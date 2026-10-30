@@ -13,9 +13,8 @@
 2. Примените миграции:
    ```bash
    npx supabase login
-   npx supabase init
    npx supabase link --project-ref <ref проекта>
-   npx supabase db push
+   npx supabase db push --remote
    ```
 3. В Authentication → Users добавьте себя (почта и пароль), а в настройках
    Authentication отключите регистрацию новых пользователей. Пользователя
