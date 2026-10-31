@@ -119,3 +119,39 @@ describe("ограничения", () => {
     await expect(close("Готово")).resolves.toBeDefined();
   });
 });
+
+describe("перенос задач", () => {
+  const carry = (today: string) => db.query("select carry_over_tasks($1, $2)", [ALICE, today]);
+
+  it("переносит только незакрытые, считает переносы и не создаёт дублей", async () => {
+    await db.query("delete from focus_tasks where user_id = $1", [ALICE]);
+    await db.query(
+      `insert into focus_tasks (user_id, day_date, title, status, done_at) values
+         ($1, '2026-03-02', 'Открытая', 'open', null),
+         ($1, '2026-03-02', 'Закрытая', 'done', now())`,
+      [ALICE],
+    );
+
+    await carry("2026-03-03");
+    await carry("2026-03-03");
+    await carry("2026-03-04");
+
+    const { rows } = await db.query(
+      `select title, day_date::text, status, carried_from_date::text, carry_count
+       from focus_tasks where user_id = $1 order by title desc, day_date`,
+      [ALICE],
+    );
+    expect(rows).toEqual([
+      { title: "Открытая", day_date: "2026-03-02", status: "carried", carried_from_date: null, carry_count: 0 },
+      { title: "Открытая", day_date: "2026-03-03", status: "carried", carried_from_date: "2026-03-02", carry_count: 1 },
+      { title: "Открытая", day_date: "2026-03-04", status: "open", carried_from_date: "2026-03-03", carry_count: 2 },
+      { title: "Закрытая", day_date: "2026-03-02", status: "done", carried_from_date: null, carry_count: 0 },
+    ]);
+  });
+
+  it("недоступен клиенту напрямую", async () => {
+    await expect(
+      as("authenticated", ALICE, `select carry_over_tasks('${ALICE}', '2026-03-05')`),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
