@@ -1,0 +1,187 @@
+import { describe, expect, it } from "vitest";
+import { evaluateGate, type DayMode } from "@/lib/rules/gate";
+import { isOpen, nextSleepWindow, sleepStatus, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
+import { assertCanAddSlot, assertCanEditSlots, assertNoteForImportant } from "@/lib/rules/tasks";
+import { dayDateAt, zonedInstant } from "@/lib/rules/time";
+
+const TZ = "Europe/Kyiv";
+const SETTINGS = {
+  weekday_bed_start: "22:30:00",
+  weekday_bed_end: "00:30:00",
+  weekday_wake_start: "06:30:00",
+  weekday_wake_end: "08:30:00",
+  weekend_bed_start: "22:30:00",
+  weekend_bed_end: "01:30:00",
+  weekend_wake_start: "06:30:00",
+  weekend_wake_end: "10:30:00",
+  weekday_limit_minutes: 120,
+  weekend_limit_minutes: 150,
+  penalty_enabled: true,
+  penalty_limit_minutes: 45,
+};
+
+// 2026-03-04 — среда, 2026-03-07 — суббота, 2026-03-09 — понедельник.
+const at = (date: string, time: string) => zonedInstant(date, `${time}:00`, TZ);
+const iso = (date: string, time: string) => at(date, time).toISOString();
+
+describe("время", () => {
+  it("относит время до 04:00 к прошлому дню", () => {
+    expect(dayDateAt(at("2026-03-04", "03:59"), TZ, "04:00:00")).toBe("2026-03-03");
+    expect(dayDateAt(at("2026-03-04", "04:00"), TZ, "04:00:00")).toBe("2026-03-04");
+    expect(dayDateAt(at("2026-03-04", "00:00"), TZ, "04:00:00")).toBe("2026-03-03");
+  });
+
+  it("учитывает часовой пояс профиля", () => {
+    const now = new Date("2026-03-04T03:00:00Z");
+    expect(dayDateAt(now, "Europe/Kyiv", "04:00:00")).toBe("2026-03-04");
+    expect(dayDateAt(now, "America/New_York", "04:00:00")).toBe("2026-03-03");
+  });
+
+  it("учитывает перевод часов", () => {
+    expect(iso("2026-03-28", "22:30")).toBe("2026-03-28T20:30:00.000Z");
+    expect(iso("2026-03-29", "06:30")).toBe("2026-03-29T03:30:00.000Z");
+    expect(iso("2026-10-25", "06:30")).toBe("2026-10-25T04:30:00.000Z");
+  });
+});
+
+describe("окна сна", () => {
+  const open = (kind: SleepKind, dayDate: string, date: string, time: string) =>
+    isOpen(sleepWindow(kind, dayDate, SETTINGS, TZ), at(date, time));
+
+  it("отбой: с 22:30 накануне до 00:30", () => {
+    expect(open("bed", "2026-03-04", "2026-03-03", "22:29")).toBe(false);
+    expect(open("bed", "2026-03-04", "2026-03-03", "22:30")).toBe(true);
+    expect(open("bed", "2026-03-04", "2026-03-04", "00:29")).toBe(true);
+    expect(open("bed", "2026-03-04", "2026-03-04", "00:30")).toBe(false);
+  });
+
+  it("подъём: с 06:30 до 08:30", () => {
+    expect(open("wake", "2026-03-04", "2026-03-04", "06:29")).toBe(false);
+    expect(open("wake", "2026-03-04", "2026-03-04", "06:30")).toBe(true);
+    expect(open("wake", "2026-03-04", "2026-03-04", "08:30")).toBe(false);
+  });
+
+  it("выходные окна действуют в ночь на субботу, но не на понедельник", () => {
+    expect(open("bed", "2026-03-07", "2026-03-07", "01:29")).toBe(true);
+    expect(open("wake", "2026-03-07", "2026-03-07", "10:29")).toBe(true);
+    expect(open("bed", "2026-03-09", "2026-03-09", "01:00")).toBe(false);
+    expect(open("wake", "2026-03-09", "2026-03-09", "09:00")).toBe(false);
+  });
+
+  it("поддерживает отбой, который начинается после полуночи", () => {
+    const late = { ...SETTINGS, weekday_bed_start: "00:15:00", weekday_bed_end: "01:15:00" };
+    const window = sleepWindow("bed", "2026-03-04", late, TZ);
+    expect(isOpen(window, at("2026-03-04", "00:20"))).toBe(true);
+    expect(isOpen(window, at("2026-03-03", "00:20"))).toBe(false);
+  });
+});
+
+describe("статус сна", () => {
+  const day = "2026-03-04";
+  const bed = iso("2026-03-03", "23:00");
+  const wake = iso(day, "07:00");
+  const status = (bedtime_at: string | null, wake_at: string | null, time: string) =>
+    sleepStatus(day, { day_date: day, bedtime_at, wake_at }, SETTINGS, TZ, at(day, time));
+
+  it("СОН ОК, если обе отметки сделаны", () => {
+    expect(status(bed, wake, "07:01")).toBe("ok");
+  });
+
+  it("ждёт подъёма, пока окно не закрылось", () => {
+    expect(status(bed, null, "08:29")).toBe("pending");
+  });
+
+  it("ПРОВАЛЕН, если пропущен подъём", () => {
+    expect(status(bed, null, "08:30")).toBe("failed");
+  });
+
+  it("ПРОВАЛЕН, если пропущен отбой, даже когда подъём вовремя", () => {
+    expect(status(null, wake, "07:01")).toBe("failed");
+    expect(status(null, null, "00:30")).toBe("failed");
+  });
+
+  it("без записи о сне день провален", () => {
+    expect(sleepStatus(day, undefined, SETTINGS, TZ, at(day, "12:00"))).toBe("failed");
+  });
+});
+
+describe("следующая отметка", () => {
+  const day = "2026-03-04";
+  const next = (time: string, logs: Parameters<typeof nextSleepWindow>[1] = [], date = day) => {
+    const window = nextSleepWindow(day, logs, SETTINGS, TZ, at(date, time));
+    return [window.kind, window.dayDate];
+  };
+
+  it("утром подъём, днём отбой", () => {
+    expect(next("05:00")).toEqual(["wake", "2026-03-04"]);
+    expect(next("09:00")).toEqual(["bed", "2026-03-05"]);
+  });
+
+  it("после отметки переходит к следующей", () => {
+    const woke = { day_date: day, bedtime_at: null, wake_at: iso(day, "07:00") };
+    const inBed = { day_date: "2026-03-05", bedtime_at: iso(day, "23:00"), wake_at: null };
+    expect(next("07:01", [woke])).toEqual(["bed", "2026-03-05"]);
+    expect(next("23:01", [woke, inBed])).toEqual(["wake", "2026-03-05"]);
+  });
+
+  it("после пропущенного отбоя ночью показывает подъём", () => {
+    expect(next("00:31", [], "2026-03-05")).toEqual(["wake", "2026-03-05"]);
+  });
+});
+
+describe("слоты фокуса", () => {
+  const locksAt = at("2026-03-04", "12:00");
+
+  it("список правится до 12:00", () => {
+    expect(() => assertCanEditSlots(at("2026-03-04", "11:59"), locksAt)).not.toThrow();
+    expect(() => assertCanEditSlots(at("2026-03-04", "12:00"), locksAt)).toThrow(/зафиксирован/);
+  });
+
+  it("пятую задачу добавить нельзя", () => {
+    const now = at("2026-03-04", "10:00");
+    expect(() => assertCanAddSlot(now, locksAt, 3)).not.toThrow();
+    expect(() => assertCanAddSlot(now, locksAt, 4)).toThrow(/Больше 4/);
+  });
+
+  it("важная задача закрывается только с заметкой", () => {
+    expect(() => assertNoteForImportant(true, true, null)).toThrow(/что сделано/);
+    expect(() => assertNoteForImportant(true, true, "Готово")).not.toThrow();
+    expect(() => assertNoteForImportant(false, true, null)).not.toThrow();
+  });
+});
+
+describe("шлюз", () => {
+  const gate = (
+    sleep: "pending" | "ok" | "failed",
+    slotsDone: number,
+    slotsTotal: number,
+    mode: DayMode = "normal",
+    penalty_enabled = true,
+  ) => evaluateGate({ mode, sleep, slotsDone, slotsTotal, settings: { ...SETTINGS, penalty_enabled } });
+
+  it("СОН ОК и все слоты закрыты → UNLOCKED", () => {
+    expect(gate("ok", 3, 3)).toEqual({ status: "UNLOCKED", limitMinutes: 120 });
+    expect(gate("ok", 4, 4).status).toBe("UNLOCKED");
+  });
+
+  it("незакрытый слот или меньше трёх слотов → LOCKED_TASKS", () => {
+    expect(gate("ok", 3, 4)).toEqual({ status: "LOCKED_TASKS", limitMinutes: 0 });
+    expect(gate("ok", 2, 2).status).toBe("LOCKED_TASKS");
+    expect(gate("ok", 0, 0).status).toBe("LOCKED_TASKS");
+  });
+
+  it("сон ещё не отмечен → LOCKED_SLEEP", () => {
+    expect(gate("pending", 3, 3).status).toBe("LOCKED_SLEEP");
+  });
+
+  it("сон провален → штрафной сеанс после задач или полный запрет", () => {
+    expect(gate("failed", 3, 3)).toEqual({ status: "PENALTY", limitMinutes: 45 });
+    expect(gate("failed", 2, 3).status).toBe("LOCKED_TASKS");
+    expect(gate("failed", 3, 3, "normal", false)).toEqual({ status: "LOCKED_SLEEP", limitMinutes: 0 });
+  });
+
+  it("в выходной слоты необязательны, лимит свой", () => {
+    expect(gate("ok", 0, 0, "weekend")).toEqual({ status: "UNLOCKED", limitMinutes: 150 });
+    expect(gate("ok", 0, 2, "weekend").status).toBe("UNLOCKED");
+  });
+});
