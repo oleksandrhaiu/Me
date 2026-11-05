@@ -1,0 +1,704 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.2"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
+      days: {
+        Row: {
+          closed_at: string | null
+          day_date: string
+          gate_status: string | null
+          mode: string
+          sleep_status: string
+          slots_done: number
+          slots_total: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          day_date: string
+          gate_status?: string | null
+          mode?: string
+          sleep_status?: string
+          slots_done?: number
+          slots_total?: number
+          user_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          day_date?: string
+          gate_status?: string | null
+          mode?: string
+          sleep_status?: string
+          slots_done?: number
+          slots_total?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      emergency_unlocks: {
+        Row: {
+          at: string
+          cost_bank_minutes: number
+          cost_streak: number
+          granted_minutes: number
+          id: string
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          cost_bank_minutes?: number
+          cost_streak?: number
+          granted_minutes: number
+          id?: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          at?: string
+          cost_bank_minutes?: number
+          cost_streak?: number
+          granted_minutes?: number
+          id?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      focus_tasks: {
+        Row: {
+          carried_from_date: string | null
+          carry_count: number
+          created_at: string
+          day_date: string
+          done_at: string | null
+          id: string
+          is_important: boolean
+          keep_reason: string | null
+          note: string | null
+          status: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          carried_from_date?: string | null
+          carry_count?: number
+          created_at?: string
+          day_date: string
+          done_at?: string | null
+          id?: string
+          is_important?: boolean
+          keep_reason?: string | null
+          note?: string | null
+          status?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          carried_from_date?: string | null
+          carry_count?: number
+          created_at?: string
+          day_date?: string
+          done_at?: string | null
+          id?: string
+          is_important?: boolean
+          keep_reason?: string | null
+          note?: string | null
+          status?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      game_bank: {
+        Row: {
+          day_date: string
+          granted_minutes: number
+          id: string
+          source: string
+          used_minutes: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day_date: string
+          granted_minutes: number
+          id?: string
+          source?: string
+          used_minutes?: number
+          user_id: string
+        }
+        Update: {
+          day_date?: string
+          granted_minutes?: number
+          id?: string
+          source?: string
+          used_minutes?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      game_sessions: {
+        Row: {
+          ended_at: string | null
+          ended_reason: string | null
+          id: string
+          planned_minutes: number
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ended_at?: string | null
+          ended_reason?: string | null
+          id?: string
+          planned_minutes: number
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          ended_at?: string | null
+          ended_reason?: string | null
+          id?: string
+          planned_minutes?: number
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      grace_days: {
+        Row: {
+          day_date: string
+          id: string
+          month: string
+          used_for: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day_date: string
+          id?: string
+          month: string
+          used_for: string
+          user_id: string
+        }
+        Update: {
+          day_date?: string
+          id?: string
+          month?: string
+          used_for?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      habit_logs: {
+        Row: {
+          day_date: string
+          done_at: string
+          habit_id: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day_date: string
+          done_at?: string
+          habit_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          day_date?: string
+          done_at?: string
+          habit_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_logs_habit_id_user_id_fkey"
+            columns: ["habit_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      habits: {
+        Row: {
+          active: boolean
+          bonus_eligible: boolean
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          bonus_eligible?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          bonus_eligible?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notification_log: {
+        Row: {
+          day_date: string
+          id: string
+          kind: string
+          sent_at: string
+          session_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day_date: string
+          id?: string
+          kind: string
+          sent_at?: string
+          session_id?: string | null
+          user_id: string
+        }
+        Update: {
+          day_date?: string
+          id?: string
+          kind?: string
+          sent_at?: string
+          session_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_log_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "game_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          api_token_hash: string | null
+          created_at: string
+          day_close_time: string
+          timezone: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_token_hash?: string | null
+          created_at?: string
+          day_close_time?: string
+          timezone?: string
+          user_id: string
+        }
+        Update: {
+          api_token_hash?: string | null
+          created_at?: string
+          day_close_time?: string
+          timezone?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          created_at: string
+          device_label: string | null
+          endpoint: string
+          id: string
+          keys: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_label?: string | null
+          endpoint: string
+          id?: string
+          keys: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_label?: string | null
+          endpoint?: string
+          id?: string
+          keys?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: []
+      }
+      settings: {
+        Row: {
+          emergency_bank_cost_percent: number
+          emergency_limit_minutes: number
+          emergency_monthly_limit: number
+          emergency_resets_streak: boolean
+          grace_monthly_limit: number
+          habit_bonus_minutes: number
+          min_sleep_minutes: number
+          penalty_enabled: boolean
+          penalty_limit_minutes: number
+          sick_day_grants_bank: boolean
+          tasks_lock_time: string
+          updated_at: string
+          user_id: string
+          weekday_bed_end: string
+          weekday_bed_start: string
+          weekday_limit_minutes: number
+          weekday_wake_end: string
+          weekday_wake_start: string
+          weekend_bed_end: string
+          weekend_bed_start: string
+          weekend_limit_minutes: number
+          weekend_wake_end: string
+          weekend_wake_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          emergency_bank_cost_percent?: number
+          emergency_limit_minutes?: number
+          emergency_monthly_limit?: number
+          emergency_resets_streak?: boolean
+          grace_monthly_limit?: number
+          habit_bonus_minutes?: number
+          min_sleep_minutes?: number
+          penalty_enabled?: boolean
+          penalty_limit_minutes?: number
+          sick_day_grants_bank?: boolean
+          tasks_lock_time?: string
+          updated_at?: string
+          user_id: string
+          weekday_bed_end?: string
+          weekday_bed_start?: string
+          weekday_limit_minutes?: number
+          weekday_wake_end?: string
+          weekday_wake_start?: string
+          weekend_bed_end?: string
+          weekend_bed_start?: string
+          weekend_limit_minutes?: number
+          weekend_wake_end?: string
+          weekend_wake_start?: string
+        }
+        Update: {
+          emergency_bank_cost_percent?: number
+          emergency_limit_minutes?: number
+          emergency_monthly_limit?: number
+          emergency_resets_streak?: boolean
+          grace_monthly_limit?: number
+          habit_bonus_minutes?: number
+          min_sleep_minutes?: number
+          penalty_enabled?: boolean
+          penalty_limit_minutes?: number
+          sick_day_grants_bank?: boolean
+          tasks_lock_time?: string
+          updated_at?: string
+          user_id?: string
+          weekday_bed_end?: string
+          weekday_bed_start?: string
+          weekday_limit_minutes?: number
+          weekday_wake_end?: string
+          weekday_wake_start?: string
+          weekend_bed_end?: string
+          weekend_bed_start?: string
+          weekend_limit_minutes?: number
+          weekend_wake_end?: string
+          weekend_wake_start?: string
+        }
+        Relationships: []
+      }
+      sleep_logs: {
+        Row: {
+          bedtime_at: string | null
+          day_date: string
+          duration_minutes: number | null
+          id: string
+          source: string
+          status: string
+          user_id: string
+          wake_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bedtime_at?: string | null
+          day_date: string
+          duration_minutes?: number | null
+          id?: string
+          source?: string
+          status?: string
+          user_id: string
+          wake_at?: string | null
+        }
+        Update: {
+          bedtime_at?: string | null
+          day_date?: string
+          duration_minutes?: number | null
+          id?: string
+          source?: string
+          status?: string
+          user_id?: string
+          wake_at?: string | null
+        }
+        Relationships: []
+      }
+      streaks: {
+        Row: {
+          best: number
+          current: number
+          habit_id: string | null
+          id: string
+          kind: string
+          last_day: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          best?: number
+          current?: number
+          habit_id?: string | null
+          id?: string
+          kind: string
+          last_day?: string | null
+          user_id: string
+        }
+        Update: {
+          best?: number
+          current?: number
+          habit_id?: string | null
+          id?: string
+          kind?: string
+          last_day?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "streaks_habit_id_user_id_fkey"
+            columns: ["habit_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      weekend_bank: {
+        Row: {
+          balance_minutes: number
+          reset_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance_minutes?: number
+          reset_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance_minutes?: number
+          reset_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      carry_over_tasks: {
+        Args: { p_today: string; p_user_id: string }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {},
+  },
+} as const
