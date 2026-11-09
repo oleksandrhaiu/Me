@@ -180,6 +180,7 @@ export type Database = {
       }
       game_sessions: {
         Row: {
+          bank_id: string
           ended_at: string | null
           ended_reason: string | null
           id: string
@@ -189,6 +190,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bank_id: string
           ended_at?: string | null
           ended_reason?: string | null
           id?: string
@@ -197,6 +199,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          bank_id?: string
           ended_at?: string | null
           ended_reason?: string | null
           id?: string
@@ -297,28 +300,34 @@ export type Database = {
       }
       notification_log: {
         Row: {
+          body: string
           day_date: string
           id: string
           kind: string
           sent_at: string
           session_id: string | null
+          title: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          body?: string
           day_date: string
           id?: string
           kind: string
           sent_at?: string
           session_id?: string | null
+          title?: string
           user_id: string
         }
         Update: {
+          body?: string
           day_date?: string
           id?: string
           kind?: string
           sent_at?: string
           session_id?: string | null
+          title?: string
           user_id?: string
         }
         Relationships: [
@@ -565,6 +574,20 @@ export type Database = {
     Functions: {
       carry_over_tasks: {
         Args: { p_today: string; p_user_id: string }
+        Returns: undefined
+      }
+      finish_game_session: {
+        Args: { p_manual: boolean; p_now: string; p_user_id: string }
+        Returns: undefined
+      }
+      start_game_session: {
+        Args: {
+          p_day_date: string
+          p_granted_minutes: number
+          p_now: string
+          p_source: string
+          p_user_id: string
+        }
         Returns: undefined
       }
     }

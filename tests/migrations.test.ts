@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const MIGRATIONS = join(__dirname, "../supabase/migrations");
 const ALICE = "00000000-0000-0000-0000-00000000000a";
@@ -102,12 +102,6 @@ describe("RLS", () => {
 });
 
 describe("ограничения", () => {
-  it("не допускают две активные игровые сессии", async () => {
-    const start = `insert into game_sessions (user_id, planned_minutes) values ('${BOB}', 30)`;
-    await db.query(start);
-    await expect(db.query(start)).rejects.toThrow(/game_sessions_one_active_idx/);
-  });
-
   it("требуют заметку при закрытии важной задачи", async () => {
     const close = (note: string) =>
       db.query(
@@ -152,6 +146,72 @@ describe("перенос задач", () => {
   it("недоступен клиенту напрямую", async () => {
     await expect(
       as("authenticated", ALICE, `select carry_over_tasks('${ALICE}', '2026-03-05')`),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("игровые сессии", () => {
+  const DAY = "2026-04-01";
+  const start = (time: string, granted = 120) =>
+    db.query("select start_game_session($1, $2, 'normal', $3, $4)", [
+      BOB, DAY, granted, `${DAY}T${time}Z`,
+    ]);
+  const finish = (time: string, manual: boolean) =>
+    db.query("select finish_game_session($1, $2, $3)", [BOB, `${DAY}T${time}Z`, manual]);
+  const sessions = async () =>
+    (
+      await db.query(
+        `select planned_minutes, ended_reason, used_minutes,
+                extract(epoch from ended_at - started_at)::int as seconds
+         from game_sessions join game_bank b on b.id = bank_id order by started_at`,
+      )
+    ).rows;
+
+  beforeEach(async () => {
+    await db.query("delete from game_bank where user_id = $1", [BOB]);
+  });
+
+  it("повторный старт не создаёт вторую сессию", async () => {
+    await start("15:00:00");
+    await start("15:00:01");
+    expect(await sessions()).toHaveLength(1);
+  });
+
+  it("остановка списывает начатые минуты, следующая сессия получает остаток", async () => {
+    await start("15:00:00");
+    await finish("15:30:01", true);
+    await start("16:00:00");
+    expect(await sessions()).toEqual([
+      { planned_minutes: 120, ended_reason: "manual", used_minutes: 31, seconds: 1801 },
+      { planned_minutes: 89, ended_reason: null, used_minutes: 31, seconds: null },
+    ]);
+  });
+
+  it("не завершает сессию раньше времени без команды пользователя", async () => {
+    await start("15:00:00");
+    await finish("16:59:59", false);
+    expect(await sessions()).toMatchObject([{ ended_reason: null, used_minutes: 0 }]);
+  });
+
+  it("по истечении закрывает ровно в момент конца, даже если проверка опоздала", async () => {
+    await start("15:00:00");
+    await finish("19:00:00", false);
+    await finish("19:01:00", false);
+    expect(await sessions()).toEqual([
+      { planned_minutes: 120, ended_reason: "bank_empty", used_minutes: 120, seconds: 7200 },
+    ]);
+  });
+
+  it("при пустом банке новая сессия не начинается", async () => {
+    await start("15:00:00");
+    await finish("17:00:00", false);
+    await start("18:00:00");
+    expect(await sessions()).toHaveLength(1);
+  });
+
+  it("недоступны клиенту напрямую", async () => {
+    await expect(
+      as("authenticated", BOB, `select finish_game_session('${BOB}', now(), true)`),
     ).rejects.toThrow(/permission denied/);
   });
 });
