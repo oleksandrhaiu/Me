@@ -157,15 +157,26 @@ describe("шлюз", () => {
     slotsTotal: number,
     mode: DayMode = "normal",
     penalty_enabled = true,
-  ) => evaluateGate({ mode, sleep, slotsDone, slotsTotal, settings: { ...SETTINGS, penalty_enabled } });
+    usedMinutes = 0,
+    inSession = false,
+  ) =>
+    evaluateGate({
+      mode,
+      sleep,
+      slotsDone,
+      slotsTotal,
+      usedMinutes,
+      inSession,
+      settings: { ...SETTINGS, penalty_enabled },
+    });
 
   it("СОН ОК и все слоты закрыты → UNLOCKED", () => {
-    expect(gate("ok", 3, 3)).toEqual({ status: "UNLOCKED", limitMinutes: 120 });
+    expect(gate("ok", 3, 3)).toEqual({ status: "UNLOCKED", limitMinutes: 120, remainingMinutes: 120 });
     expect(gate("ok", 4, 4).status).toBe("UNLOCKED");
   });
 
   it("незакрытый слот или меньше трёх слотов → LOCKED_TASKS", () => {
-    expect(gate("ok", 3, 4)).toEqual({ status: "LOCKED_TASKS", limitMinutes: 0 });
+    expect(gate("ok", 3, 4)).toEqual({ status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0 });
     expect(gate("ok", 2, 2).status).toBe("LOCKED_TASKS");
     expect(gate("ok", 0, 0).status).toBe("LOCKED_TASKS");
   });
@@ -175,13 +186,25 @@ describe("шлюз", () => {
   });
 
   it("сон провален → штрафной сеанс после задач или полный запрет", () => {
-    expect(gate("failed", 3, 3)).toEqual({ status: "PENALTY", limitMinutes: 45 });
+    expect(gate("failed", 3, 3)).toEqual({ status: "PENALTY", limitMinutes: 45, remainingMinutes: 45 });
     expect(gate("failed", 2, 3).status).toBe("LOCKED_TASKS");
-    expect(gate("failed", 3, 3, "normal", false)).toEqual({ status: "LOCKED_SLEEP", limitMinutes: 0 });
+    expect(gate("failed", 3, 3, "normal", false)).toEqual({ status: "LOCKED_SLEEP", limitMinutes: 0, remainingMinutes: 0 });
   });
 
   it("в выходной слоты необязательны, лимит свой", () => {
-    expect(gate("ok", 0, 0, "weekend")).toEqual({ status: "UNLOCKED", limitMinutes: 150 });
+    expect(gate("ok", 0, 0, "weekend")).toEqual({ status: "UNLOCKED", limitMinutes: 150, remainingMinutes: 150 });
     expect(gate("ok", 0, 2, "weekend").status).toBe("UNLOCKED");
+  });
+
+  it("сыгранное уменьшает остаток, пустой банк → EXHAUSTED", () => {
+    const used = (minutes: number) => gate("ok", 3, 3, "normal", true, minutes);
+    expect(used(50)).toEqual({ status: "UNLOCKED", limitMinutes: 120, remainingMinutes: 70 });
+    expect(used(120)).toEqual({ status: "EXHAUSTED", limitMinutes: 120, remainingMinutes: 0 });
+    expect(gate("failed", 3, 3, "normal", true, 45).status).toBe("EXHAUSTED");
+  });
+
+  it("идущая сессия → IN_SESSION, даже если задачу открыли снова", () => {
+    expect(gate("ok", 3, 3, "normal", true, 0, true).status).toBe("IN_SESSION");
+    expect(gate("ok", 2, 3, "normal", true, 0, true).status).toBe("IN_SESSION");
   });
 });
