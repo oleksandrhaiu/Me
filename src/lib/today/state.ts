@@ -3,16 +3,35 @@ import { CARRY_LIMIT, evaluateGate } from "@/lib/rules/gate";
 import { isOpen, nextSleepWindow, sleepStatus } from "@/lib/rules/sleep";
 import { addDays } from "@/lib/rules/time";
 import { loadContext, unwrap } from "./context";
-import type { TodayState } from "./types";
+import type { Notice, TodayState } from "./types";
+
+/** Сколько минут после конца сессии ещё звучит сигнал. */
+const EXPIRED_VISIBLE_MINUTES = 10;
+/** Сколько минут уведомление показывается внутри приложения. */
+const NOTICE_VISIBLE_MINUTES = 5;
+
+const minutesBefore = (now: Date, minutes: number) =>
+  new Date(now.getTime() - minutes * 60_000).toISOString();
 
 /** get_today_state(): единственное место, где вычисляется состояние дня и шлюза. */
 export async function getTodayState(userId: string): Promise<TodayState> {
   const { db, now, timeZone, settings, dayDate, mode, tasksLockAt } = await loadContext(userId);
 
   // До ночного закрытия дня (этап 4) перенос выполняется при первом обращении за день.
-  unwrap(await db.rpc("carry_over_tasks", { p_user_id: userId, p_today: dayDate }));
+  // Сессия с вышедшим временем тоже закрывается здесь, не дожидаясь планировщика.
+  const [carried, finished] = await Promise.all([
+    db.rpc("carry_over_tasks", { p_user_id: userId, p_today: dayDate }),
+    db.rpc("finish_game_session", {
+      p_user_id: userId,
+      p_now: now.toISOString(),
+      p_manual: false,
+    }),
+  ]);
+  unwrap(carried);
+  unwrap(finished);
 
-  const [logsResult, tasksResult] = await Promise.all([
+  const [logsResult, tasksResult, bankResult, activeResult, expiredResult, noticesResult] =
+    await Promise.all([
     db
       .from("sleep_logs")
       .select()
@@ -25,9 +44,32 @@ export async function getTodayState(userId: string): Promise<TodayState> {
       .eq("day_date", dayDate)
       .order("created_at")
       .order("id"),
+    db.from("game_bank").select("used_minutes").eq("user_id", userId).eq("day_date", dayDate),
+    db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
+    db
+      .from("game_sessions")
+      .select("id, ended_at")
+      .eq("user_id", userId)
+      .in("ended_reason", ["timer", "bank_empty"])
+      .gt("ended_at", minutesBefore(now, EXPIRED_VISIBLE_MINUTES))
+      .order("ended_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    db
+      .from("notification_log")
+      .select("id, kind, title, body, sent_at")
+      .eq("user_id", userId)
+      // О сессии приложение предупреждает само, по своему таймеру.
+      .is("session_id", null)
+      .gt("sent_at", minutesBefore(now, NOTICE_VISIBLE_MINUTES))
+      .order("sent_at"),
   ]);
   const logs = unwrap(logsResult) ?? [];
   const tasks = unwrap(tasksResult) ?? [];
+
+  const active = unwrap(activeResult);
+  const expired = unwrap(expiredResult);
+  const usedMinutes = (unwrap(bankResult) ?? []).reduce((sum, bank) => sum + bank.used_minutes, 0);
 
   const log = logs.find((item) => item.day_date === dayDate);
   const sleep = sleepStatus(dayDate, log, settings, timeZone, now);
@@ -43,6 +85,8 @@ export async function getTodayState(userId: string): Promise<TodayState> {
       sleep,
       slotsTotal: tasks.length,
       slotsDone: tasks.filter((task) => task.status === "done").length,
+      usedMinutes,
+      inSession: active !== null,
       settings,
     }),
     sleep: {
@@ -73,5 +117,21 @@ export async function getTodayState(userId: string): Promise<TodayState> {
       locksAt: tasksLockAt.toISOString(),
       canEdit: now < tasksLockAt,
     },
+    session: active && {
+      id: active.id,
+      startedAt: active.started_at,
+      endsAt: new Date(
+        Date.parse(active.started_at) + active.planned_minutes * 60_000,
+      ).toISOString(),
+      plannedMinutes: active.planned_minutes,
+    },
+    expiredSession: expired?.ended_at ? { id: expired.id, endedAt: expired.ended_at } : null,
+    notices: (unwrap(noticesResult) ?? []).map((notice) => ({
+      id: notice.id,
+      kind: notice.kind as Notice["kind"],
+      title: notice.title,
+      body: notice.body,
+      sentAt: notice.sent_at,
+    })),
   };
 }
