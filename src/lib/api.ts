@@ -16,11 +16,16 @@ export async function respond(handler: () => Promise<unknown>): Promise<Response
   }
 }
 
+export async function requireUserId(): Promise<string> {
+  const userId = await currentUserId();
+  if (!userId) throw new RuleError("Нужно войти", 401);
+  return userId;
+}
+
 /** Выполняет действие вошедшего пользователя и возвращает свежее состояние дня. */
 export function respondWithToday(action?: (userId: string) => Promise<unknown>) {
   return respond(async () => {
-    const userId = await currentUserId();
-    if (!userId) throw new RuleError("Нужно войти", 401);
+    const userId = await requireUserId();
     await action?.(userId);
     return getTodayState(userId);
   });
