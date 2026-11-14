@@ -1,6 +1,7 @@
-import type { TodayState } from "@/lib/today/types";
+"use client";
+
 import { formatDuration, formatTime } from "./format";
-import type { Send } from "./use-today";
+import { useToday } from "./today-provider";
 
 const STATUS = {
   ok: { label: "Сон ОК", tone: "text-success" },
@@ -8,15 +9,8 @@ const STATUS = {
   pending: { label: "Ждём подъёма", tone: "text-muted" },
 };
 
-export function SleepCard({
-  state,
-  pending,
-  send,
-}: {
-  state: TodayState;
-  pending: boolean;
-  send: Send;
-}) {
+export function SleepCard() {
+  const { state, pending, send } = useToday();
   const { sleep, nextSleep, timeZone } = state;
   const { label, tone } = STATUS[sleep.status];
   const time = (iso: string | null) => (iso ? formatTime(iso, timeZone) : "—");

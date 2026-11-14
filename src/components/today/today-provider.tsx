@@ -1,15 +1,46 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { TodayState } from "@/lib/today/types";
+import { unlockAudio } from "./sounds";
 
 const REFRESH_MS = 60_000;
 
 export type Send = (method: string, path: string, body?: unknown) => Promise<boolean>;
 
+interface Today {
+  state: TodayState;
+  error: string | null;
+  pending: boolean;
+  send: Send;
+  refresh: () => Promise<void>;
+}
+
+const TodayContext = createContext<Today | null>(null);
+
+export function useToday(): Today {
+  const today = useContext(TodayContext);
+  if (!today) throw new Error("useToday вызван вне TodayProvider");
+  return today;
+}
+
 /** Состояние дня с сервера: обновляется после действий, раз в минуту и при возврате на экран. */
-export function useToday(initialState: TodayState) {
+export function TodayProvider({
+  initialState,
+  children,
+}: {
+  initialState: TodayState;
+  children: ReactNode;
+}) {
   const router = useRouter();
   const [state, setState] = useState(initialState);
   const [error, setError] = useState<string | null>(null);
@@ -34,11 +65,16 @@ export function useToday(initialState: TodayState) {
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
-    const timer = setInterval(onVisible, REFRESH_MS);
+    // В фоне тоже обновляемся: вкладка должна услышать уведомления.
+    const timer = setInterval(() => void refresh(), REFRESH_MS);
     document.addEventListener("visibilitychange", onVisible);
+    document.addEventListener("pointerdown", unlockAudio);
+    document.addEventListener("keydown", unlockAudio);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("pointerdown", unlockAudio);
+      document.removeEventListener("keydown", unlockAudio);
     };
   }, [refresh]);
 
@@ -75,5 +111,21 @@ export function useToday(initialState: TodayState) {
     [refresh, router],
   );
 
-  return { state, error, pending, send };
+  return (
+    <TodayContext value={{ state, error, pending, send, refresh }}>{children}</TodayContext>
+  );
+}
+
+/** Текущее серверное время. Часы устройства дают только ход, а не само время. */
+export function useServerNow(): number {
+  const { serverTime } = useToday().state;
+  const [now, setNow] = useState(() => Date.parse(serverTime));
+
+  useEffect(() => {
+    const offset = Date.parse(serverTime) - Date.now();
+    const timer = setInterval(() => setNow(Date.now() + offset), 1000);
+    return () => clearInterval(timer);
+  }, [serverTime]);
+
+  return now;
 }

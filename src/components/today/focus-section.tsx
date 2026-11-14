@@ -2,20 +2,12 @@
 
 import { type FormEvent } from "react";
 import { MAX_SLOTS } from "@/lib/rules/gate";
-import type { TodayState } from "@/lib/today/types";
 import { formatTime } from "./format";
 import { TaskCard } from "./task-card";
-import type { Send } from "./use-today";
+import { useToday } from "./today-provider";
 
-export function FocusSection({
-  state,
-  pending,
-  send,
-}: {
-  state: TodayState;
-  pending: boolean;
-  send: Send;
-}) {
+export function FocusSection() {
+  const { state, pending, send } = useToday();
   const { items, canEdit, locksAt } = state.tasks;
   const done = items.filter((task) => task.done).length;
 

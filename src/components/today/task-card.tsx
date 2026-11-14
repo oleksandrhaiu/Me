@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { TodayTask } from "@/lib/today/types";
-import type { Send } from "./use-today";
+import type { Send } from "./today-provider";
 
 const FIELD =
   "w-full rounded-control border border-white/10 bg-background/60 px-4 py-3 outline-none focus-visible:border-primary";

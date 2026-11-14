@@ -1,14 +1,13 @@
 "use client";
 
-import type { TodayState } from "@/lib/today/types";
 import { FocusSection } from "./focus-section";
 import { formatDay } from "./format";
 import { GateBanner } from "./gate-banner";
 import { SleepCard } from "./sleep-card";
-import { useToday } from "./use-today";
+import { useToday } from "./today-provider";
 
-export function TodayScreen({ initialState }: { initialState: TodayState }) {
-  const { state, error, pending, send } = useToday(initialState);
+export function TodayScreen() {
+  const { state, error } = useToday();
 
   return (
     <div className="flex flex-col gap-6">
@@ -21,9 +20,9 @@ export function TodayScreen({ initialState }: { initialState: TodayState }) {
           {error}
         </p>
       )}
-      <GateBanner state={state} />
-      <SleepCard state={state} pending={pending} send={send} />
-      <FocusSection state={state} pending={pending} send={send} />
+      <GateBanner />
+      <SleepCard />
+      <FocusSection />
     </div>
   );
 }
