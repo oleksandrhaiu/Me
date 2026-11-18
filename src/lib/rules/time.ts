@@ -48,3 +48,23 @@ export function dayDateAt(now: Date, timeZone: string, dayCloseTime: string): st
   const { date, time } = wallClock(now, timeZone);
   return time < dayCloseTime ? addDays(date, -1) : date;
 }
+
+/**
+ * День, который идёт сейчас. Закрытый день заново не открывается, даже если
+ * после смены часового пояса на часах снова вчера.
+ */
+export function currentDay(
+  now: Date,
+  timeZone: string,
+  dayCloseTime: string,
+  lastClosedDay: string | null,
+): string {
+  const day = dayDateAt(now, timeZone, dayCloseTime);
+  if (lastClosedDay === null || day > lastClosedDay) return day;
+  return addDays(lastClosedDay, 1);
+}
+
+/** Момент, когда день закрывается: время закрытия следующей календарной даты. */
+export function dayClosesAt(dayDate: string, timeZone: string, dayCloseTime: string): Date {
+  return zonedInstant(addDays(dayDate, 1), dayCloseTime, timeZone);
+}

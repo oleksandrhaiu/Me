@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { evaluateGate, type DayMode } from "@/lib/rules/gate";
+import { evaluateGate, type DayMode, type GateInput } from "@/lib/rules/gate";
 import { isOpen, nextSleepWindow, sleepStatus, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
 import { assertCanAddSlot, assertCanEditSlots, assertNoteForImportant } from "@/lib/rules/tasks";
-import { dayDateAt, zonedInstant } from "@/lib/rules/time";
+import { currentDay, dayClosesAt, dayDateAt, zonedInstant } from "@/lib/rules/time";
 
 const TZ = "Europe/Kyiv";
 const SETTINGS = {
@@ -18,6 +18,7 @@ const SETTINGS = {
   weekend_limit_minutes: 150,
   penalty_enabled: true,
   penalty_limit_minutes: 45,
+  sick_day_grants_bank: true,
 };
 
 // 2026-03-04 — среда, 2026-03-07 — суббота, 2026-03-09 — понедельник.
@@ -41,6 +42,20 @@ describe("время", () => {
     expect(iso("2026-03-28", "22:30")).toBe("2026-03-28T20:30:00.000Z");
     expect(iso("2026-03-29", "06:30")).toBe("2026-03-29T03:30:00.000Z");
     expect(iso("2026-10-25", "06:30")).toBe("2026-10-25T04:30:00.000Z");
+  });
+});
+
+describe("граница дня", () => {
+  it("полночь день не меняет, 04:00 меняет", () => {
+    expect(currentDay(at("2026-03-04", "00:30"), TZ, "04:00:00", "2026-03-02")).toBe("2026-03-03");
+    expect(currentDay(at("2026-03-04", "04:00"), TZ, "04:00:00", "2026-03-02")).toBe("2026-03-04");
+    expect(dayClosesAt("2026-03-03", TZ, "04:00:00")).toEqual(at("2026-03-04", "04:00"));
+  });
+
+  it("смена пояса на запад не открывает закрытый день заново", () => {
+    const now = at("2026-03-04", "05:00");
+    expect(currentDay(now, "Europe/Kyiv", "04:00:00", "2026-03-03")).toBe("2026-03-04");
+    expect(currentDay(now, "America/New_York", "04:00:00", "2026-03-03")).toBe("2026-03-04");
   });
 });
 
@@ -159,6 +174,7 @@ describe("шлюз", () => {
     penalty_enabled = true,
     usedMinutes = 0,
     inSession = false,
+    extra: Partial<GateInput> = {},
   ) =>
     evaluateGate({
       mode,
@@ -167,7 +183,11 @@ describe("шлюз", () => {
       slotsTotal,
       usedMinutes,
       inSession,
+      grace: null,
+      weekendBankMinutes: 0,
+      emergencyMinutes: null,
       settings: { ...SETTINGS, penalty_enabled },
+      ...extra,
     });
 
   it("СОН ОК и все слоты закрыты → UNLOCKED", () => {
@@ -206,5 +226,45 @@ describe("шлюз", () => {
   it("идущая сессия → IN_SESSION, даже если задачу открыли снова", () => {
     expect(gate("ok", 3, 3, "normal", true, 0, true).status).toBe("IN_SESSION");
     expect(gate("ok", 2, 3, "normal", true, 0, true).status).toBe("IN_SESSION");
+  });
+
+  const special = (extra: Partial<GateInput>) =>
+    gate("ok", 3, 3, "normal", true, 0, false, extra);
+
+  it("больничный → REST с обычным банком или без него", () => {
+    const sick = { mode: "sick" as const, sleep: "failed" as const, slotsDone: 0 };
+    expect(special(sick)).toEqual({ status: "REST", limitMinutes: 120, remainingMinutes: 120 });
+    const settings = { ...SETTINGS, sick_day_grants_bank: false };
+    expect(special({ ...sick, settings })).toMatchObject({ status: "REST", limitMinutes: 0 });
+    expect(special({ ...sick, usedMinutes: 120 }).status).toBe("EXHAUSTED");
+  });
+
+  it("щадящий день прощает сон или один слот, но не то и другое", () => {
+    expect(special({ grace: "sleep", sleep: "failed" }).status).toBe("UNLOCKED");
+    expect(special({ grace: "sleep", sleep: "pending" }).status).toBe("LOCKED_SLEEP");
+    expect(special({ grace: "slots", slotsDone: 2 }).status).toBe("UNLOCKED");
+    expect(special({ grace: "slots", slotsDone: 1 }).status).toBe("LOCKED_TASKS");
+    expect(special({ grace: "slots", slotsDone: 2, sleep: "failed" }).status).toBe("PENALTY");
+    expect(special({ grace: "sleep", slotsDone: 2 }).status).toBe("LOCKED_TASKS");
+  });
+
+  it("банк выходного дня прибавляется только в выходной", () => {
+    expect(special({ mode: "weekend", weekendBankMinutes: 30 }).limitMinutes).toBe(180);
+    expect(special({ weekendBankMinutes: 30 }).limitMinutes).toBe(120);
+    expect(
+      special({ mode: "weekend", weekendBankMinutes: 30, sleep: "failed" }).limitMinutes,
+    ).toBe(45);
+  });
+
+  it("экстренная разблокировка открывает запертый шлюз на сокращённый лимит", () => {
+    const locked = { slotsDone: 0, emergencyMinutes: 60 };
+    expect(special(locked)).toMatchObject({ status: "OVERRIDDEN", limitMinutes: 60 });
+    expect(special({ ...locked, usedMinutes: 60 }).status).toBe("EXHAUSTED");
+    // Задачи потом закрыты: действует обычный лимит за вычетом сыгранного.
+    expect(special({ emergencyMinutes: 60, usedMinutes: 60 })).toEqual({
+      status: "UNLOCKED",
+      limitMinutes: 120,
+      remainingMinutes: 60,
+    });
   });
 });
