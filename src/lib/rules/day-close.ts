@@ -1,0 +1,119 @@
+import { MIN_SLOTS, evaluateGate, slotsClosed, type GateInput } from "./gate";
+import { addDays } from "./time";
+
+export interface Streak {
+  kind: "sleep" | "slots" | "habit";
+  habit_id: string | null;
+  current: number;
+  best: number;
+  last_day: string | null;
+}
+
+export interface WeekendBank {
+  minutes: number;
+  /** День (понедельник), в который неиспользованный банк обнуляется. */
+  resetDay: string | null;
+}
+
+export interface DayCloseInput {
+  dayDate: string;
+  gate: Omit<GateInput, "inSession" | "weekendBankMinutes">;
+  habits: { id: string; bonusEligible: boolean; done: boolean }[];
+  streaks: Streak[];
+  bank: WeekendBank;
+  habitBonusMinutes: number;
+}
+
+type Result = "done" | "missed" | "frozen";
+
+/** Первый понедельник не раньше чем через неделю после указанного дня. */
+function resetDayAfter(dayDate: string): string {
+  let day = addDays(dayDate, 7);
+  while (new Date(`${day}T00:00:00Z`).getUTCDay() !== 1) day = addDays(day, 1);
+  return day;
+}
+
+function advance(
+  streaks: Streak[],
+  kind: Streak["kind"],
+  habitId: string | null,
+  result: Result,
+  dayDate: string,
+): Streak {
+  const streak = streaks.find((item) => item.kind === kind && item.habit_id === habitId) ?? {
+    kind,
+    habit_id: habitId,
+    current: 0,
+    best: 0,
+    last_day: null,
+  };
+  if (result === "frozen") return streak;
+  if (result === "missed") return { ...streak, current: 0 };
+  const current = streak.current + 1;
+  return { ...streak, current, best: Math.max(streak.best, current), last_day: dayDate };
+}
+
+function closeBank({ dayDate, gate, habits, bank, habitBonusMinutes }: DayCloseInput): WeekendBank {
+  const nextDay = addDays(dayDate, 1);
+  let { minutes, resetDay } = bank;
+
+  // Банк тратится последним, после основного лимита выходного дня.
+  const bankWasOpen =
+    evaluateGate({ ...gate, usedMinutes: 0, inSession: false, weekendBankMinutes: 0 }).status ===
+      "UNLOCKED" && gate.mode === "weekend";
+  const spent = bankWasOpen
+    ? Math.min(minutes, Math.max(0, gate.usedMinutes - gate.settings.weekend_limit_minutes))
+    : 0;
+  if (spent > 0) {
+    minutes -= spent;
+    resetDay = resetDayAfter(nextDay);
+  }
+  if (resetDay !== null && nextDay >= resetDay) minutes = 0;
+
+  const eligible = habits.filter((habit) => habit.bonusEligible);
+  if (eligible.length > 0 && eligible.every((habit) => habit.done)) {
+    if (minutes === 0) resetDay = resetDayAfter(nextDay);
+    minutes += habitBonusMinutes;
+  }
+  return { minutes, resetDay: minutes > 0 ? resetDay : null };
+}
+
+/** Итог дня: статусы, стрики и банк выходного дня. */
+export function closeDay(input: DayCloseInput) {
+  const { dayDate, gate, habits, streaks, bank } = input;
+  const { mode, grace, sleep, slotsTotal, slotsDone } = gate;
+
+  const judge = (done: boolean, forgiven: boolean): Result => {
+    // На больничном все стрики заморожены.
+    if (mode === "sick") return "frozen";
+    if (done) return "done";
+    return forgiven ? "frozen" : "missed";
+  };
+
+  const allSlotsDone = slotsTotal >= MIN_SLOTS && slotsDone === slotsTotal;
+  return {
+    day: {
+      mode: mode !== "sick" && grace ? "grace" : mode,
+      sleep_status: sleep,
+      slots_total: slotsTotal,
+      slots_done: slotsDone,
+      gate_status: evaluateGate({ ...gate, inSession: false, weekendBankMinutes: bank.minutes })
+        .status,
+    },
+    streaks: [
+      advance(streaks, "sleep", null, judge(sleep === "ok", grace === "sleep"), dayDate),
+      // Выходной без задач и прощённый слот стрик не рвут, но и не продлевают.
+      advance(
+        streaks,
+        "slots",
+        null,
+        judge(allSlotsDone, slotsClosed(mode, slotsTotal, slotsDone, grace)),
+        dayDate,
+      ),
+      ...habits.map((habit) =>
+        advance(streaks, "habit", habit.id, judge(habit.done, grace === "habit"), dayDate),
+      ),
+    ],
+    bank: closeBank(input),
+  };
+}
