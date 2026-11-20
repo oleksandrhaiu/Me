@@ -180,7 +180,7 @@ describe("игровые сессии", () => {
   it("остановка списывает начатые минуты, следующая сессия получает остаток", async () => {
     await start("15:00:00");
     await finish("15:30:01", true);
-    await start("16:00:00");
+    await start("16:00:00", 89);
     expect(await sessions()).toEqual([
       { planned_minutes: 120, ended_reason: "manual", used_minutes: 31, seconds: 1801 },
       { planned_minutes: 89, ended_reason: null, used_minutes: 31, seconds: null },
@@ -202,16 +202,93 @@ describe("игровые сессии", () => {
     ]);
   });
 
-  it("при пустом банке новая сессия не начинается", async () => {
-    await start("15:00:00");
-    await finish("17:00:00", false);
-    await start("18:00:00");
-    expect(await sessions()).toHaveLength(1);
+  it("без минут сессия не начинается", async () => {
+    await start("18:00:00", 0);
+    expect(await sessions()).toEqual([]);
   });
 
   it("недоступны клиенту напрямую", async () => {
     await expect(
       as("authenticated", BOB, `select finish_game_session('${BOB}', now(), true)`),
     ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("экстренная разблокировка", () => {
+  const unlock = async (day: string) => {
+    const { rows } = await db.query<{ ok: boolean }>(
+      "select emergency_unlock($1, $2, 'Устал', 60, 2, 50, true, now()) as ok",
+      [BOB, day],
+    );
+    return rows[0].ok;
+  };
+  const price = async () =>
+    (
+      await db.query(
+        `select balance_minutes, current, best from weekend_bank join streaks using (user_id)
+         where user_id = $1 and kind = 'slots'`,
+        [BOB],
+      )
+    ).rows[0];
+
+  it("списывает цену один раз за день и не больше двух раз в месяц", async () => {
+    await db.query("update weekend_bank set balance_minutes = 45 where user_id = $1", [BOB]);
+    await db.query(
+      "insert into streaks (user_id, kind, current, best) values ($1, 'slots', 5, 9)",
+      [BOB],
+    );
+
+    expect(await unlock("2026-05-04")).toBe(true);
+    expect(await price()).toEqual({ balance_minutes: 22, current: 0, best: 9 });
+    expect(await unlock("2026-05-04")).toBe(true);
+    expect(await price()).toMatchObject({ balance_minutes: 22 });
+    expect(await unlock("2026-05-31")).toBe(true);
+    expect(await unlock("2026-05-20")).toBe(false);
+    expect(await price()).toMatchObject({ balance_minutes: 11 });
+    expect(await unlock("2026-06-01")).toBe(true);
+
+    const { rows } = await db.query(
+      "select cost_streak, cost_bank_minutes from emergency_unlocks order by day_date limit 1",
+    );
+    expect(rows).toEqual([{ cost_streak: 5, cost_bank_minutes: 23 }]);
+  });
+});
+
+describe("закрытие дня", () => {
+  it("фиксирует итог, стрики и банк, переносит задачи и не срабатывает дважды", async () => {
+    await db.query("delete from focus_tasks where user_id = $1", [ALICE]);
+    await db.query(
+      "insert into focus_tasks (user_id, day_date, title) values ($1, '2026-06-01', 'Хвост')",
+      [ALICE],
+    );
+    await db.query(
+      "insert into days (user_id, day_date, mode) values ($1, '2026-06-01', 'sick')",
+      [ALICE],
+    );
+    const close = (current: number) =>
+      db.query("select close_day($1, '2026-06-01', $2, $3, 15, '2026-06-15', now())", [
+        ALICE,
+        JSON.stringify({
+          mode: "normal", sleep_status: "ok", slots_total: 1, slots_done: 0, gate_status: "LOCKED_TASKS",
+        }),
+        JSON.stringify([{ kind: "sleep", habit_id: null, current, best: 7, last_day: "2026-06-01" }]),
+      ]);
+    await close(3);
+    await close(4);
+
+    const { rows } = await db.query(
+      `select d.mode, d.sleep_status, d.closed_at is not null as closed, s.current, s.best,
+              b.balance_minutes, t.day_date::text, t.carry_count
+       from days d join streaks s using (user_id) join weekend_bank b using (user_id)
+         join focus_tasks t on t.user_id = d.user_id and t.status = 'open'
+       where d.user_id = $1 and d.day_date = '2026-06-01'`,
+      [ALICE],
+    );
+    expect(rows).toEqual([
+      {
+        mode: "normal", sleep_status: "ok", closed: true, current: 3, best: 7,
+        balance_minutes: 15, day_date: "2026-06-02", carry_count: 1,
+      },
+    ]);
   });
 });

@@ -78,6 +78,7 @@ export type Database = {
           at: string
           cost_bank_minutes: number
           cost_streak: number
+          day_date: string
           granted_minutes: number
           id: string
           reason: string
@@ -88,6 +89,7 @@ export type Database = {
           at?: string
           cost_bank_minutes?: number
           cost_streak?: number
+          day_date: string
           granted_minutes: number
           id?: string
           reason: string
@@ -97,6 +99,7 @@ export type Database = {
           at?: string
           cost_bank_minutes?: number
           cost_streak?: number
+          day_date?: string
           granted_minutes?: number
           id?: string
           reason?: string
@@ -207,7 +210,15 @@ export type Database = {
           started_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "game_sessions_bank_id_fkey"
+            columns: ["bank_id"]
+            isOneToOne: false
+            referencedRelation: "game_bank"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       grace_days: {
         Row: {
@@ -548,20 +559,20 @@ export type Database = {
       weekend_bank: {
         Row: {
           balance_minutes: number
-          reset_at: string | null
+          reset_day: string | null
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           balance_minutes?: number
-          reset_at?: string | null
+          reset_day?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           balance_minutes?: number
-          reset_at?: string | null
+          reset_day?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -576,6 +587,31 @@ export type Database = {
         Args: { p_today: string; p_user_id: string }
         Returns: undefined
       }
+      close_day: {
+        Args: {
+          p_bank_minutes: number
+          p_bank_reset_day: string
+          p_day: Json
+          p_day_date: string
+          p_now: string
+          p_streaks: Json
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      emergency_unlock: {
+        Args: {
+          p_bank_cost_percent: number
+          p_day_date: string
+          p_granted_minutes: number
+          p_monthly_limit: number
+          p_now: string
+          p_reason: string
+          p_resets_streak: boolean
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       finish_game_session: {
         Args: { p_manual: boolean; p_now: string; p_user_id: string }
         Returns: undefined
@@ -583,7 +619,7 @@ export type Database = {
       start_game_session: {
         Args: {
           p_day_date: string
-          p_granted_minutes: number
+          p_minutes: number
           p_now: string
           p_source: string
           p_user_id: string
