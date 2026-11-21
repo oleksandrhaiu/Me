@@ -1,4 +1,4 @@
-import type { DayMode, Gate } from "@/lib/rules/gate";
+import type { DayMode, Gate, GraceTarget } from "@/lib/rules/gate";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import type { SleepKind, SleepStatus } from "@/lib/rules/sleep";
 
@@ -11,6 +11,15 @@ export interface TodayTask {
   carryCount: number;
   keepReason: string | null;
   needsDecision: boolean;
+}
+
+export interface TodayHabit {
+  id: string;
+  name: string;
+  done: boolean;
+  /** Стрик вместе с сегодняшней отметкой. */
+  streak: number;
+  best: number;
 }
 
 export interface Notice {
@@ -26,7 +35,17 @@ export interface TodayState {
   serverTime: string;
   timeZone: string;
   dayDate: string;
+  closesAt: string;
   mode: DayMode;
+  grace: { target: GraceTarget | null; left: number };
+  emergency: {
+    left: number;
+    grantsMinutes: number;
+    costStreak: number;
+    costBankMinutes: number;
+  };
+  weekendBankMinutes: number;
+  habits: TodayHabit[];
   gate: Gate;
   sleep: {
     status: SleepStatus;

@@ -1,0 +1,76 @@
+import "server-only";
+import type { DayMode, GateInput, GraceTarget } from "@/lib/rules/gate";
+import { sleepStatus } from "@/lib/rules/sleep";
+import { addDays, isWeekend } from "@/lib/rules/time";
+import { unwrap, type TodayContext } from "./context";
+
+/** Данные одного дня в том виде, в котором их ждут правила. Статусы считаются на момент at. */
+export async function loadDay(context: TodayContext, at: Date) {
+  const { db, userId, dayDate, timeZone, settings } = context;
+  const ofUser = { user_id: userId };
+  const ofDay = { ...ofUser, day_date: dayDate };
+
+  const [
+    logsResult,
+    tasksResult,
+    bankResult,
+    habitsResult,
+    habitLogsResult,
+    dayResult,
+    graceResult,
+    emergencyResult,
+    streaksResult,
+    weekendBankResult,
+  ] = await Promise.all([
+    db.from("sleep_logs").select().match(ofUser).in("day_date", [dayDate, addDays(dayDate, 1)]),
+    db.from("focus_tasks").select().match(ofDay).order("created_at").order("id"),
+    db.from("game_bank").select("used_minutes").match(ofDay),
+    db
+      .from("habits")
+      .select()
+      .match({ ...ofUser, active: true })
+      .lt("created_at", context.closesAt.toISOString())
+      .order("sort_order")
+      .order("created_at"),
+    db.from("habit_logs").select("habit_id").match(ofDay),
+    db.from("days").select("mode").match(ofDay).maybeSingle(),
+    db.from("grace_days").select("used_for").match(ofDay).maybeSingle(),
+    db.from("emergency_unlocks").select("granted_minutes").match(ofDay).maybeSingle(),
+    db.from("streaks").select("kind, habit_id, current, best, last_day").match(ofUser),
+    db.from("weekend_bank").select().match(ofUser).single(),
+  ]);
+  if (weekendBankResult.error) throw weekendBankResult.error;
+
+  const logs = unwrap(logsResult) ?? [];
+  const tasks = unwrap(tasksResult) ?? [];
+  const doneHabits = new Set((unwrap(habitLogsResult) ?? []).map((log) => log.habit_id));
+  const log = logs.find((item) => item.day_date === dayDate);
+  const mode: DayMode =
+    unwrap(dayResult)?.mode === "sick" ? "sick" : isWeekend(dayDate) ? "weekend" : "normal";
+
+  const gate: Omit<GateInput, "inSession" | "weekendBankMinutes"> = {
+    mode,
+    grace: (unwrap(graceResult)?.used_for ?? null) as GraceTarget | null,
+    sleep: sleepStatus(dayDate, log, settings, timeZone, at),
+    slotsTotal: tasks.length,
+    slotsDone: tasks.filter((task) => task.status === "done").length,
+    usedMinutes: (unwrap(bankResult) ?? []).reduce((sum, bank) => sum + bank.used_minutes, 0),
+    emergencyMinutes: unwrap(emergencyResult)?.granted_minutes ?? null,
+    settings,
+  };
+
+  return {
+    gate,
+    log,
+    logs,
+    tasks,
+    habits: (unwrap(habitsResult) ?? []).map((habit) => ({
+      id: habit.id,
+      name: habit.name,
+      bonusEligible: habit.bonus_eligible,
+      done: doneHabits.has(habit.id),
+    })),
+    streaks: unwrap(streaksResult) ?? [],
+    weekendBank: weekendBankResult.data,
+  };
+}

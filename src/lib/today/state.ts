@@ -1,8 +1,8 @@
 import "server-only";
 import { CARRY_LIMIT, evaluateGate } from "@/lib/rules/gate";
-import { isOpen, nextSleepWindow, sleepStatus } from "@/lib/rules/sleep";
-import { addDays } from "@/lib/rules/time";
+import { isOpen, nextSleepWindow } from "@/lib/rules/sleep";
 import { loadContext, unwrap } from "./context";
+import { loadDay } from "./day";
 import type { Notice, TodayState } from "./types";
 
 /** Сколько минут после конца сессии ещё звучит сигнал. */
@@ -13,81 +13,96 @@ const NOTICE_VISIBLE_MINUTES = 5;
 const minutesBefore = (now: Date, minutes: number) =>
   new Date(now.getTime() - minutes * 60_000).toISOString();
 
+const daysInMonth = (month: string) =>
+  new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
+
 /** get_today_state(): единственное место, где вычисляется состояние дня и шлюза. */
 export async function getTodayState(userId: string): Promise<TodayState> {
-  const { db, now, timeZone, settings, dayDate, mode, tasksLockAt } = await loadContext(userId);
+  const context = await loadContext(userId);
+  const { db, now, timeZone, settings, dayDate, tasksLockAt, closesAt } = context;
 
-  // До ночного закрытия дня (этап 4) перенос выполняется при первом обращении за день.
-  // Сессия с вышедшим временем тоже закрывается здесь, не дожидаясь планировщика.
-  const [carried, finished] = await Promise.all([
-    db.rpc("carry_over_tasks", { p_user_id: userId, p_today: dayDate }),
-    db.rpc("finish_game_session", {
+  // Сессия с вышедшим временем закрывается и здесь, не дожидаясь планировщика.
+  unwrap(
+    await db.rpc("finish_game_session", {
       p_user_id: userId,
       p_now: now.toISOString(),
       p_manual: false,
     }),
-  ]);
-  unwrap(carried);
-  unwrap(finished);
+  );
 
-  const [logsResult, tasksResult, bankResult, activeResult, expiredResult, noticesResult] =
+  const month = dayDate.slice(0, 7);
+  const monthStart = `${month}-01`;
+  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount] =
     await Promise.all([
-    db
-      .from("sleep_logs")
-      .select()
-      .eq("user_id", userId)
-      .in("day_date", [dayDate, addDays(dayDate, 1)]),
-    db
-      .from("focus_tasks")
-      .select()
-      .eq("user_id", userId)
-      .eq("day_date", dayDate)
-      .order("created_at")
-      .order("id"),
-    db.from("game_bank").select("used_minutes").eq("user_id", userId).eq("day_date", dayDate),
-    db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
-    db
-      .from("game_sessions")
-      .select("id, ended_at")
-      .eq("user_id", userId)
-      .in("ended_reason", ["timer", "bank_empty"])
-      .gt("ended_at", minutesBefore(now, EXPIRED_VISIBLE_MINUTES))
-      .order("ended_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    db
-      .from("notification_log")
-      .select("id, kind, title, body, sent_at")
-      .eq("user_id", userId)
-      // О сессии приложение предупреждает само, по своему таймеру.
-      .is("session_id", null)
-      .gt("sent_at", minutesBefore(now, NOTICE_VISIBLE_MINUTES))
-      .order("sent_at"),
-  ]);
-  const logs = unwrap(logsResult) ?? [];
-  const tasks = unwrap(tasksResult) ?? [];
+      loadDay(context, now),
+      db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
+      db
+        .from("game_sessions")
+        .select("id, ended_at")
+        .eq("user_id", userId)
+        .in("ended_reason", ["timer", "bank_empty"])
+        .gt("ended_at", minutesBefore(now, EXPIRED_VISIBLE_MINUTES))
+        .order("ended_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      db
+        .from("notification_log")
+        .select("id, kind, title, body, sent_at")
+        .eq("user_id", userId)
+        // О сессии приложение предупреждает само, по своему таймеру.
+        .is("session_id", null)
+        .gt("sent_at", minutesBefore(now, NOTICE_VISIBLE_MINUTES))
+        .order("sent_at"),
+      db
+        .from("grace_days")
+        .select("*", { count: "exact", head: true })
+        .match({ user_id: userId, month: monthStart }),
+      db
+        .from("emergency_unlocks")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .gte("day_date", monthStart)
+        .lte("day_date", `${month}-${daysInMonth(month)}`),
+    ]);
+  if (graceCount.error) throw graceCount.error;
+  if (emergencyCount.error) throw emergencyCount.error;
 
+  const { log, logs, tasks, habits, streaks, weekendBank } = day;
   const active = unwrap(activeResult);
   const expired = unwrap(expiredResult);
-  const usedMinutes = (unwrap(bankResult) ?? []).reduce((sum, bank) => sum + bank.used_minutes, 0);
-
-  const log = logs.find((item) => item.day_date === dayDate);
-  const sleep = sleepStatus(dayDate, log, settings, timeZone, now);
+  const sleep = day.gate.sleep;
   const next = nextSleepWindow(dayDate, logs, settings, timeZone, now);
 
   return {
     serverTime: now.toISOString(),
     timeZone,
     dayDate,
-    mode,
+    closesAt: closesAt.toISOString(),
+    mode: day.gate.mode,
+    grace: {
+      target: day.gate.grace,
+      left: Math.max(0, settings.grace_monthly_limit - (graceCount.count ?? 0)),
+    },
+    emergency: {
+      left: Math.max(0, settings.emergency_monthly_limit - (emergencyCount.count ?? 0)),
+      grantsMinutes: settings.emergency_limit_minutes,
+      costStreak: settings.emergency_resets_streak
+        ? (streaks.find((streak) => streak.kind === "slots")?.current ?? 0)
+        : 0,
+      costBankMinutes: Math.ceil(
+        (weekendBank.balance_minutes * settings.emergency_bank_cost_percent) / 100,
+      ),
+    },
+    weekendBankMinutes: weekendBank.balance_minutes,
+    habits: habits.map(({ id, name, done }) => {
+      const streak = streaks.find((item) => item.habit_id === id);
+      const current = (streak?.current ?? 0) + (done ? 1 : 0);
+      return { id, name, done, streak: current, best: Math.max(streak?.best ?? 0, current) };
+    }),
     gate: evaluateGate({
-      mode,
-      sleep,
-      slotsTotal: tasks.length,
-      slotsDone: tasks.filter((task) => task.status === "done").length,
-      usedMinutes,
+      ...day.gate,
       inSession: active !== null,
-      settings,
+      weekendBankMinutes: weekendBank.balance_minutes,
     }),
     sleep: {
       status: sleep,

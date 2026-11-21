@@ -1,40 +1,82 @@
 import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
-import type { DayMode } from "@/lib/rules/gate";
-import { dayDateAt, isWeekend, zonedInstant } from "@/lib/rules/time";
+import { addDays, currentDay, dayClosesAt, dayDateAt, zonedInstant } from "@/lib/rules/time";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Tables } from "@/lib/supabase/database.types";
+import { closePastDay } from "./close";
 
 export function unwrap<T>({ data, error }: { data: T; error: PostgrestError | null }): T {
   if (error) throw error;
   return data;
 }
 
-/** Всё, что нужно правилам: серверное время, логический день и настройки. */
-export async function loadContext(userId: string) {
+export interface TodayContext {
+  db: ReturnType<typeof createAdminClient>;
+  userId: string;
+  now: Date;
+  timeZone: string;
+  settings: Tables<"settings">;
+  dayDate: string;
+  tasksLockAt: Date;
+  closesAt: Date;
+}
+
+/**
+ * Всё, что нужно правилам: серверное время, логический день и настройки.
+ * Прошедшие дни к этому моменту уже закрыты, а задачи перенесены. Обычно это делает
+ * планировщик в 04:00, но если он молчал, день закроет первое же обращение.
+ */
+export async function loadContext(userId: string): Promise<TodayContext> {
   const db = createAdminClient();
   const now = new Date();
-  const [profileResult, settingsResult] = await Promise.all([
-    db.from("profiles").select("timezone, day_close_time").eq("user_id", userId).single(),
+  const [profileResult, settingsResult, closedResult] = await Promise.all([
+    db
+      .from("profiles")
+      .select("timezone, day_close_time, created_at")
+      .eq("user_id", userId)
+      .single(),
     db.from("settings").select().eq("user_id", userId).single(),
+    db
+      .from("days")
+      .select("day_date")
+      .eq("user_id", userId)
+      .not("closed_at", "is", null)
+      .order("day_date", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   if (profileResult.error) throw profileResult.error;
   if (settingsResult.error) throw settingsResult.error;
 
-  const { timezone: timeZone, day_close_time } = profileResult.data;
+  const { timezone: timeZone, day_close_time: closeTime, created_at } = profileResult.data;
   const settings = settingsResult.data;
-  const dayDate = dayDateAt(now, timeZone, day_close_time);
-  const mode: DayMode = isWeekend(dayDate) ? "weekend" : "normal";
+  const lastClosed = unwrap(closedResult)?.day_date ?? null;
+  const today = currentDay(now, timeZone, closeTime, lastClosed);
 
-  return {
+  const contextFor = (dayDate: string): TodayContext => ({
     db,
     userId,
     now,
     timeZone,
     settings,
     dayDate,
-    mode,
     tasksLockAt: zonedInstant(dayDate, settings.tasks_lock_time, timeZone),
-  };
-}
+    closesAt: dayClosesAt(dayDate, timeZone, closeTime),
+  });
 
-export type TodayContext = Awaited<ReturnType<typeof loadContext>>;
+  let day = lastClosed
+    ? addDays(lastClosed, 1)
+    : dayDateAt(new Date(created_at), timeZone, closeTime);
+  if (day < today) {
+    unwrap(
+      await db.rpc("finish_game_session", {
+        p_user_id: userId,
+        p_now: now.toISOString(),
+        p_manual: false,
+      }),
+    );
+  }
+  for (; day < today; day = addDays(day, 1)) await closePastDay(contextFor(day));
+
+  return contextFor(today);
+}
