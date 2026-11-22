@@ -5,6 +5,7 @@ export type NotificationKind =
   | "bed_closing"
   | "wake_open"
   | "tasks_left"
+  | "habits_left"
   | "gate_open"
   | "session_10"
   | "session_2"
@@ -17,31 +18,38 @@ export interface DueNotification {
   sessionId: string | null;
 }
 
+interface Period {
+  from: Date;
+  to: Date;
+}
+
 const MINUTE = 60_000;
 
 type NotificationInput = Pick<
   TodayState,
-  "mode" | "gate" | "nextSleep" | "tasks" | "session" | "expiredSession"
+  "mode" | "gate" | "nextSleep" | "tasks" | "habits" | "session" | "expiredSession"
 >;
 
 /**
  * Уведомления, которые уместны прямо сейчас. Повторную отправку отсекает
  * notification_log, поэтому здесь важен только промежуток, когда событие актуально.
- * tasksReminder — начало и конец напоминания о незакрытых задачах.
+ * reminders — когда напоминать о незакрытых задачах и привычках.
  */
 export function dueNotifications(
   state: NotificationInput,
   now: Date,
-  tasksReminder: { from: Date; to: Date },
+  reminders: { tasks: Period; habits: Period },
 ): DueNotification[] {
   const due: DueNotification[] = [];
   const add = (kind: NotificationKind, title: string, body: string, sessionId: string | null = null) =>
     due.push({ kind, title, body, sessionId });
 
-  const { nextSleep, session, expiredSession, gate, tasks, mode } = state;
+  const { nextSleep, session, expiredSession, gate, tasks, habits, mode } = state;
+  const isNow = ({ from, to }: Period) => from <= now && now < to;
 
   if (nextSleep.isOpen && nextSleep.kind === "wake") {
-    add("wake_open", "Доброе утро", "Нажми «Я проснулся»");
+    // На больничном окна сна не действуют, будить незачем.
+    if (mode !== "sick") add("wake_open", "Доброе утро", "Нажми «Я проснулся»");
   } else if (nextSleep.isOpen) {
     const left = Math.ceil((Date.parse(nextSleep.closesAt) - now.getTime()) / MINUTE);
     if (left > 30) add("bed_open", "Пора готовиться ко сну", "Окно отбоя открылось");
@@ -50,9 +58,14 @@ export function dueNotifications(
 
   if (gate.status === "LOCKED_TASKS" && mode === "normal") {
     const open = tasks.items.filter((task) => !task.done).length;
-    if (open > 0 && tasksReminder.from <= now && now < tasksReminder.to) {
+    if (open > 0 && isNow(reminders.tasks)) {
       add("tasks_left", "Шлюз закрыт", `Осталось закрыть задач: ${open}`);
     }
+  }
+
+  const habitsLeft = habits.filter((habit) => !habit.done).length;
+  if (habitsLeft > 0 && isNow(reminders.habits)) {
+    add("habits_left", "Привычки дня", `Осталось отметить: ${habitsLeft}`);
   }
 
   if (gate.status === "UNLOCKED" && gate.remainingMinutes === gate.limitMinutes) {

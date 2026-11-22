@@ -6,14 +6,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "./context";
 import { getTodayState } from "./state";
 
-const TASKS_REMINDER = { from: "17:00:00", to: "20:00:00" };
+const REMINDERS = {
+  tasks: ["17:00:00", "20:00:00"],
+  habits: ["20:30:00", "22:30:00"],
+} as const;
 
 /** Отправляет всё, что пора отправить. Запись в журнале не даёт сделать это дважды. */
 export async function sendDueNotifications(userId: string) {
   const state = await getTodayState(userId);
+  const period = ([from, to]: readonly [string, string]) => ({
+    from: zonedInstant(state.dayDate, from, state.timeZone),
+    to: zonedInstant(state.dayDate, to, state.timeZone),
+  });
   const due = dueNotifications(state, new Date(state.serverTime), {
-    from: zonedInstant(state.dayDate, TASKS_REMINDER.from, state.timeZone),
-    to: zonedInstant(state.dayDate, TASKS_REMINDER.to, state.timeZone),
+    tasks: period(REMINDERS.tasks),
+    habits: period(REMINDERS.habits),
   });
 
   const db = createAdminClient();

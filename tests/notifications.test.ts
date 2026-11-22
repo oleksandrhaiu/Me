@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { dueNotifications } from "@/lib/rules/notifications";
 
-const REMINDER = { from: new Date("2026-03-04T15:00:00Z"), to: new Date("2026-03-04T18:00:00Z") };
+const period = (from: string, to: string) => ({
+  from: new Date(`2026-03-04T${from}Z`),
+  to: new Date(`2026-03-04T${to}Z`),
+});
+const REMINDERS = {
+  tasks: period("15:00:00", "18:00:00"),
+  habits: period("18:30:00", "20:30:00"),
+};
 
 type Input = Parameters<typeof dueNotifications>[0];
 
@@ -15,6 +22,7 @@ const QUIET: Input = {
     isOpen: false,
   },
   tasks: { items: [], locksAt: "2026-03-04T10:00:00Z", canEdit: false },
+  habits: [],
   session: null,
   expiredSession: null,
 };
@@ -31,7 +39,7 @@ const task = (done: boolean) => ({
 });
 
 const kinds = (time: string, changes: Partial<Input> = {}) =>
-  dueNotifications({ ...QUIET, ...changes }, new Date(`2026-03-04T${time}Z`), REMINDER).map(
+  dueNotifications({ ...QUIET, ...changes }, new Date(`2026-03-04T${time}Z`), REMINDERS).map(
     (item) => item.kind,
   );
 
@@ -50,6 +58,7 @@ describe("уведомления", () => {
   it("подъём", () => {
     const nextSleep = { ...QUIET.nextSleep, kind: "wake" as const, isOpen: true };
     expect(kinds("04:30:00", { nextSleep })).toEqual(["wake_open"]);
+    expect(kinds("04:30:00", { nextSleep, mode: "sick" })).toEqual([]);
   });
 
   it("незакрытые задачи только в часы напоминания", () => {
@@ -57,6 +66,13 @@ describe("уведомления", () => {
     expect(kinds("14:59:00", { tasks })).toEqual([]);
     expect(kinds("15:00:00", { tasks })).toEqual(["tasks_left"]);
     expect(kinds("18:00:00", { tasks })).toEqual([]);
+  });
+
+  it("неотмеченные привычки вечером", () => {
+    const habit = { id: "h", name: "Вода", done: false, streak: 0, best: 0 };
+    expect(kinds("18:30:00", { habits: [habit] })).toEqual(["habits_left"]);
+    expect(kinds("18:30:00", { habits: [{ ...habit, done: true }] })).toEqual([]);
+    expect(kinds("18:29:00", { habits: [habit] })).toEqual([]);
   });
 
   it("открытый шлюз, пока не начали играть", () => {
