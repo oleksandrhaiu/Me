@@ -43,3 +43,11 @@ export function readText(value: unknown, maxLength: number): string {
   if (text.length > maxLength) throw new RuleError(`Не длиннее ${maxLength} символов`, 400);
   return text;
 }
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export async function readId(params: Promise<{ id: string }>): Promise<string> {
+  const { id } = await params;
+  if (!UUID.test(id)) throw new RuleError("Не найдено", 404);
+  return id;
+}
