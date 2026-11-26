@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Modal } from "@/components/modal";
-import { MIN_SLOTS, type GateStatus } from "@/lib/rules/gate";
+import { MIN_SLOTS, isLocked, type GateStatus } from "@/lib/rules/gate";
 import type { TodayState } from "@/lib/today/types";
 import { formatCountdown } from "./format";
+import { LockedDialog } from "./locked-dialog";
 import { playSound, unlockAudio } from "./sounds";
 import { useServerNow, useToday } from "./today-provider";
 
@@ -14,6 +14,8 @@ const VIEW: Record<GateStatus, { label: string; tone: string }> = {
   UNLOCKED: { label: "Шлюз открыт", tone: "text-success" },
   PENALTY: { label: "Штрафной режим", tone: "text-glow" },
   IN_SESSION: { label: "Идёт игра", tone: "text-glow" },
+  OVERRIDDEN: { label: "Открыт экстренно", tone: "text-glow" },
+  REST: { label: "Больничный", tone: "text-primary" },
   EXHAUSTED: { label: "Лимит исчерпан", tone: "text-muted" },
 };
 
@@ -27,6 +29,10 @@ function hint({ gate, sleep, tasks }: TodayState): string {
       return "Сон сорвался, поэтому сегодня короткий сеанс";
     case "IN_SESSION":
       return "Время идёт, даже если закрыть приложение";
+    case "OVERRIDDEN":
+      return "Цена уже уплачена: стрик задач и часть банка";
+    case "REST":
+      return gate.limitMinutes > 0 ? "Отдыхай, поправляйся" : "Отдыхай, сегодня без игр";
     case "EXHAUSTED":
       return "На сегодня всё. Завтра будет новый банк";
     case "LOCKED_SLEEP":
@@ -47,7 +53,7 @@ export function GateBanner() {
   const [refused, setRefused] = useState(false);
   const { gate, session } = state;
   const { label, tone } = VIEW[gate.status];
-  const locked = gate.status === "LOCKED_SLEEP" || gate.status === "LOCKED_TASKS";
+  const locked = isLocked(gate.status);
 
   function start() {
     if (locked) {
@@ -88,7 +94,7 @@ export function GateBanner() {
           Завершить
         </button>
       ) : (
-        gate.status !== "EXHAUSTED" && (
+        (locked || gate.remainingMinutes > 0) && (
           <button
             type="button"
             disabled={pending}
@@ -102,17 +108,8 @@ export function GateBanner() {
         )
       )}
 
-      {refused && (
-        <Modal title="Шлюз закрыт" onClose={() => setRefused(false)}>
-          <p className="mt-2 text-muted">{hint(state)}</p>
-          <button
-            type="button"
-            onClick={() => setRefused(false)}
-            className="mt-6 w-full rounded-control bg-white/10 px-4 py-3 font-bold"
-          >
-            Понятно
-          </button>
-        </Modal>
+      {refused && locked && (
+        <LockedDialog hint={hint(state)} onClose={() => setRefused(false)} />
       )}
     </section>
   );

@@ -12,7 +12,11 @@ const STATUS = {
 export function SleepCard() {
   const { state, pending, send } = useToday();
   const { sleep, nextSleep, timeZone } = state;
-  const { label, tone } = STATUS[sleep.status];
+  const excused = state.mode === "sick" || state.grace.target === "sleep";
+  const { label, tone } =
+    sleep.status === "failed" && excused
+      ? { label: "Срыв не считается", tone: "text-glow" }
+      : STATUS[sleep.status];
   const time = (iso: string | null) => (iso ? formatTime(iso, timeZone) : "—");
 
   return (

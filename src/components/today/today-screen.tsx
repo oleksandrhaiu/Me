@@ -3,6 +3,8 @@
 import { FocusSection } from "./focus-section";
 import { formatDay } from "./format";
 import { GateBanner } from "./gate-banner";
+import { HabitsRow } from "./habits-row";
+import { ModeSection } from "./mode-section";
 import { SleepCard } from "./sleep-card";
 import { useToday } from "./today-provider";
 
@@ -23,6 +25,8 @@ export function TodayScreen() {
       <GateBanner />
       <SleepCard />
       <FocusSection />
+      <HabitsRow />
+      <ModeSection />
     </div>
   );
 }
