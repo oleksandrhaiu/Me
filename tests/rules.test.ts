@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateGate, type DayMode, type GateInput } from "@/lib/rules/gate";
-import { isOpen, nextSleepWindow, sleepStatus, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
+import { isOpen, markWindows, nextSleepWindow, sleepStatus, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
 import { assertCanAddSlot, assertCanEditSlots, assertNoteForImportant } from "@/lib/rules/tasks";
 import { currentDay, dayClosesAt, dayDateAt, zonedInstant } from "@/lib/rules/time";
 
@@ -88,6 +88,26 @@ describe("окна сна", () => {
     const window = sleepWindow("bed", "2026-03-04", late, TZ);
     expect(isOpen(window, at("2026-03-04", "00:20"))).toBe(true);
     expect(isOpen(window, at("2026-03-03", "00:20"))).toBe(false);
+  });
+});
+
+describe("авточекин", () => {
+  // Сервер сам решает, что это за отметка, по открытому окну.
+  const detect = (dayDate: string, date: string, time: string) => {
+    const open = markWindows(null, dayDate, SETTINGS, TZ).find((item) => isOpen(item, at(date, time)));
+    return open ? [open.kind, open.dayDate] : null;
+  };
+
+  it("вечером отбой следующего дня, утром подъём сегодняшнего", () => {
+    expect(detect("2026-03-03", "2026-03-03", "23:00")).toEqual(["bed", "2026-03-04"]);
+    expect(detect("2026-03-03", "2026-03-04", "00:10")).toEqual(["bed", "2026-03-04"]);
+    expect(detect("2026-03-04", "2026-03-04", "07:00")).toEqual(["wake", "2026-03-04"]);
+  });
+
+  it("вне окон ничего не отмечает", () => {
+    expect(detect("2026-03-03", "2026-03-03", "22:29")).toBeNull();
+    expect(detect("2026-03-03", "2026-03-04", "00:30")).toBeNull();
+    expect(detect("2026-03-04", "2026-03-04", "13:00")).toBeNull();
   });
 });
 

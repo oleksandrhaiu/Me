@@ -1,7 +1,6 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
-import { durationMinutes, isOpen, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
-import { addDays } from "@/lib/rules/time";
+import { durationMinutes, isOpen, markWindows, type SleepKind } from "@/lib/rules/sleep";
 import { loadContext, unwrap } from "./context";
 
 /**
@@ -15,12 +14,7 @@ export async function recordSleep(
 ): Promise<SleepKind> {
   const { db, now, timeZone, settings, dayDate } = await loadContext(userId);
 
-  // Отбой относится к следующему утру, подъём к текущему дню.
-  const windows = [
-    sleepWindow("bed", addDays(dayDate, 1), settings, timeZone),
-    sleepWindow("wake", dayDate, settings, timeZone),
-  ].filter((item) => kind === null || item.kind === kind);
-
+  const windows = markWindows(kind, dayDate, settings, timeZone);
   const window = windows.find((item) => isOpen(item, now));
   if (!window) {
     const upcoming = windows.find((item) => now < item.opensAt);

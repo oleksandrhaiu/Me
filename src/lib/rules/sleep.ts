@@ -70,6 +70,22 @@ export function sleepStatus(
   return "pending";
 }
 
+/**
+ * Окна, в которые сегодня можно сделать отметку: отбой относится к следующему
+ * утру, подъём к текущему дню. Без kind подходит любое.
+ */
+export function markWindows(
+  kind: SleepKind | null,
+  dayDate: string,
+  settings: SleepSettings,
+  timeZone: string,
+): SleepWindow[] {
+  return [
+    sleepWindow("bed", addDays(dayDate, 1), settings, timeZone),
+    sleepWindow("wake", dayDate, settings, timeZone),
+  ].filter((item) => kind === null || item.kind === kind);
+}
+
 /** Ближайшая отметка, которую ещё можно сделать: она и показывается на кнопке. */
 export function nextSleepWindow(
   dayDate: string,
