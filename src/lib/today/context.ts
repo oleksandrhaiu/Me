@@ -1,5 +1,6 @@
 import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { RuleError } from "@/lib/rules/error";
 import { addDays, currentDay, dayClosesAt, dayDateAt, zonedInstant } from "@/lib/rules/time";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Tables } from "@/lib/supabase/database.types";
@@ -79,4 +80,17 @@ export async function loadContext(userId: string): Promise<TodayContext> {
   for (; day < today; day = addDays(day, 1)) await closePastDay(contextFor(day));
 
   return contextFor(today);
+}
+
+/** Когда и для какого дня отметка сделана на устройстве, если оно было без сети. */
+export interface OfflineStamp {
+  dayDate?: string;
+  clientAt?: string;
+}
+
+/** Отметка, дошедшая после закрытия своего дня, не должна попасть в новый. */
+export function assertSameDay(context: TodayContext, { dayDate }: OfflineStamp) {
+  if (dayDate !== undefined && dayDate !== context.dayDate) {
+    throw new RuleError("Отметка не засчитана: тот день уже закрыт");
+  }
 }

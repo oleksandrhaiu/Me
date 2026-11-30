@@ -1,6 +1,7 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { currentUserId } from "@/lib/supabase/user";
+import type { OfflineStamp } from "@/lib/today/context";
 import { getTodayState } from "@/lib/today/state";
 
 /** Превращает ошибки правил в понятный ответ, остальные скрывает за 500. */
@@ -50,4 +51,13 @@ export async function readId(params: Promise<{ id: string }>): Promise<string> {
   const { id } = await params;
   if (!UUID.test(id)) throw new RuleError("Не найдено", 404);
   return id;
+}
+
+export function readOfflineStamp({ dayDate, clientAt }: Record<string, unknown>): OfflineStamp {
+  const isText = (value: unknown) => value === undefined || typeof value === "string";
+  if (!isText(dayDate) || !isText(clientAt)) throw new RuleError("Неверный запрос", 400);
+  if (clientAt !== undefined && Number.isNaN(Date.parse(clientAt as string))) {
+    throw new RuleError("Неверный запрос", 400);
+  }
+  return { dayDate: dayDate as string | undefined, clientAt: clientAt as string | undefined };
 }

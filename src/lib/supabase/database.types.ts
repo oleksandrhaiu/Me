@@ -111,6 +111,7 @@ export type Database = {
         Row: {
           carried_from_date: string | null
           carry_count: number
+          client_done_at: string | null
           created_at: string
           day_date: string
           done_at: string | null
@@ -126,6 +127,7 @@ export type Database = {
         Insert: {
           carried_from_date?: string | null
           carry_count?: number
+          client_done_at?: string | null
           created_at?: string
           day_date: string
           done_at?: string | null
@@ -140,6 +142,7 @@ export type Database = {
         Update: {
           carried_from_date?: string | null
           carry_count?: number
+          client_done_at?: string | null
           created_at?: string
           day_date?: string
           done_at?: string | null
@@ -247,6 +250,7 @@ export type Database = {
       }
       habit_logs: {
         Row: {
+          client_done_at: string | null
           day_date: string
           done_at: string
           habit_id: string
@@ -255,6 +259,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_done_at?: string | null
           day_date: string
           done_at?: string
           habit_id: string
@@ -262,6 +267,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          client_done_at?: string | null
           day_date?: string
           done_at?: string
           habit_id?: string

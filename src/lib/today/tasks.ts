@@ -1,9 +1,15 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { assertCanAddSlot, assertCanEditSlots, assertNoteForImportant } from "@/lib/rules/tasks";
-import { loadContext, unwrap, type TodayContext } from "./context";
+import {
+  assertSameDay,
+  loadContext,
+  unwrap,
+  type OfflineStamp,
+  type TodayContext,
+} from "./context";
 
-export interface TaskPatch {
+export interface TaskPatch extends OfflineStamp {
   done?: boolean;
   note?: string;
   keepReason?: string;
@@ -40,6 +46,7 @@ export async function addTask(userId: string, title: string, isImportant: boolea
 
 export async function updateTask(userId: string, id: string, patch: TaskPatch) {
   const context = await loadContext(userId);
+  assertSameDay(context, patch);
   const task = await findTodayTask(context, id);
 
   const wasDone = task.status === "done";
@@ -47,12 +54,14 @@ export async function updateTask(userId: string, id: string, patch: TaskPatch) {
   const note = patch.note === undefined ? task.note : patch.note || null;
   assertNoteForImportant(task.is_important, done, note);
 
+  const justDone = done && !wasDone;
   unwrap(
     await context.db
       .from("focus_tasks")
       .update({
         status: done ? "done" : "open",
-        done_at: done ? (wasDone ? task.done_at : context.now.toISOString()) : null,
+        done_at: justDone ? context.now.toISOString() : done ? task.done_at : null,
+        client_done_at: justDone ? (patch.clientAt ?? null) : done ? task.client_done_at : null,
         note,
         keep_reason: patch.keepReason || task.keep_reason,
       })

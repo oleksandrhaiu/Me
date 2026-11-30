@@ -1,6 +1,6 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
-import { loadContext, unwrap } from "./context";
+import { assertSameDay, loadContext, unwrap, type OfflineStamp } from "./context";
 
 export async function addHabit(userId: string, name: string) {
   const { db } = await loadContext(userId);
@@ -13,8 +13,15 @@ export async function archiveHabit(userId: string, id: string) {
   unwrap(await db.from("habits").update({ active: false }).match({ id, user_id: userId }));
 }
 
-export async function checkHabit(userId: string, id: string, done: boolean) {
-  const { db, dayDate, now } = await loadContext(userId);
+export async function checkHabit(
+  userId: string,
+  id: string,
+  done: boolean,
+  stamp: OfflineStamp,
+) {
+  const context = await loadContext(userId);
+  assertSameDay(context, stamp);
+  const { db, dayDate, now } = context;
   const key = { user_id: userId, habit_id: id, day_date: dayDate };
   if (!done) {
     unwrap(await db.from("habit_logs").delete().match(key));
@@ -29,7 +36,7 @@ export async function checkHabit(userId: string, id: string, done: boolean) {
     await db
       .from("habit_logs")
       .upsert(
-        { ...key, done_at: now.toISOString() },
+        { ...key, done_at: now.toISOString(), client_done_at: stamp.clientAt ?? null },
         { onConflict: "habit_id,day_date", ignoreDuplicates: true },
       ),
   );
