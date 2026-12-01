@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/bottom-nav";
 import { Logo } from "@/components/logo";
+import { OfflineBanner } from "@/components/offline/offline-banner";
 import { Alerts } from "@/components/today/alerts";
 import { TodayProvider } from "@/components/today/today-provider";
 import { currentUserId } from "@/lib/supabase/user";
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <header className="mb-6">
           <Logo />
         </header>
+        <OfflineBanner />
         <main>{children}</main>
         <BottomNav />
       </div>

@@ -6,10 +6,20 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import {
+  enqueue,
+  flushQueue,
+  readQueue,
+  readSavedState,
+  saveState,
+  useQueue,
+} from "@/components/offline/queue";
+import { applyMarks, toMark } from "@/lib/rules/offline";
 import type { TodayState } from "@/lib/today/types";
 import { unlockAudio } from "./sounds";
 
@@ -42,36 +52,55 @@ export function TodayProvider({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [state, setState] = useState(initialState);
+  const [serverState, setServerState] = useState(initialState);
+  const queue = useQueue();
+  const state = useMemo(() => applyMarks(serverState, queue), [serverState, queue]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   // Ответ фонового обновления не должен затирать результат более нового действия.
   const latestRequest = useRef(0);
 
+  const accept = useCallback((next: TodayState) => {
+    saveState(next);
+    setServerState(next);
+  }, []);
+
   const refresh = useCallback(async () => {
+    if (readQueue().length > 0) {
+      const rejected = await flushQueue();
+      if (rejected) setError(rejected);
+    }
     const request = ++latestRequest.current;
     try {
       const response = await fetch("/api/today", { cache: "no-store" });
       if (response.status === 401) return router.push("/login");
       if (!response.ok) return;
       const next: TodayState = await response.json();
-      if (request === latestRequest.current) setState(next);
+      if (request === latestRequest.current) accept(next);
     } catch {
-      // Нет сети: остаётся последнее известное состояние.
+      // Нет сети. Экран мог открыться из кэша, тогда сохранённое состояние свежее.
+      const saved = readSavedState();
+      if (saved) {
+        setServerState((current) => (saved.serverTime > current.serverTime ? saved : current));
+      }
     }
-  }, [router]);
+  }, [accept, router]);
 
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
+    const firstRefresh = setTimeout(() => void refresh());
     // В фоне тоже обновляемся: вкладка должна услышать уведомления.
     const timer = setInterval(() => void refresh(), REFRESH_MS);
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", refresh);
     document.addEventListener("pointerdown", unlockAudio);
     document.addEventListener("keydown", unlockAudio);
     return () => {
+      clearTimeout(firstRefresh);
       clearInterval(timer);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", onVisible);
       document.removeEventListener("pointerdown", unlockAudio);
       document.removeEventListener("keydown", unlockAudio);
@@ -80,6 +109,15 @@ export function TodayProvider({
 
   const send: Send = useCallback(
     async (method, path, body) => {
+      const mark = toMark(method, path, body, serverState.dayDate, new Date());
+      // Пока очередь не пуста, новые отметки встают в её конец, чтобы не нарушить порядок.
+      if (mark && (!navigator.onLine || readQueue().length > 0)) {
+        enqueue(mark);
+        setError(null);
+        if (navigator.onLine) void refresh();
+        return true;
+      }
+
       const request = ++latestRequest.current;
       setPending(true);
       setError(null);
@@ -99,16 +137,20 @@ export function TodayProvider({
           void refresh();
           return false;
         }
-        if (request === latestRequest.current) setState(result);
+        if (request === latestRequest.current) accept(result);
         return true;
       } catch {
+        if (mark) {
+          enqueue(mark);
+          return true;
+        }
         setError("Нужна сеть, попробуй ещё раз");
         return false;
       } finally {
         setPending(false);
       }
     },
-    [refresh, router],
+    [accept, refresh, router, serverState.dayDate],
   );
 
   return (
