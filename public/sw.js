@@ -1,6 +1,81 @@
-// Push-уведомления. Офлайн-кэш появится на этапе 5.
+// Push-уведомления и офлайн-копия экранов.
+const CACHE = "me-v1";
+const PAGES = ["/", "/progress", "/settings"];
+const MAX_ENTRIES = 250;
+// При разработке файлы меняются, не меняя имени, и кэш отдавал бы старые.
+const DEVELOPMENT = self.location.hostname === "localhost";
+
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  );
+});
+
+// Сохраняет экран вместе со скриптами и стилями, без которых он не оживёт.
+async function cachePage(path, response) {
+  if (!response.ok || response.redirected) return;
+  const cache = await caches.open(CACHE);
+  const html = await response.clone().text();
+  await cache.put(path, response);
+  const assets = new Set(html.match(/\/_next\/static\/[^"'\\\s)<>]+/g));
+  await Promise.allSettled(
+    [...assets].map(async (asset) => (await cache.match(asset)) || cache.add(asset)),
+  );
+  // Файлы прошлых сборок вытесняются, начиная с самых старых.
+  const keys = await cache.keys();
+  const old = keys.filter((request) => !PAGES.includes(new URL(request.url).pathname));
+  for (const request of old.slice(0, Math.max(0, keys.length - MAX_ENTRIES))) {
+    await cache.delete(request);
+  }
+}
+
+async function openPage(event, path) {
+  try {
+    const response = await fetch(event.request);
+    if (response.ok && !response.redirected) {
+      event.waitUntil(
+        (async () => {
+          await cachePage(path, response.clone());
+          // Остальные экраны сохраняем заранее: офлайн их уже не открыть впервые.
+          const cache = await caches.open(CACHE);
+          for (const page of PAGES) {
+            if (!(await cache.match(page))) await cachePage(page, await fetch(page));
+          }
+        })().catch(() => {}),
+      );
+    }
+    return response;
+  } catch (error) {
+    const cached = await caches.match(path);
+    if (cached) return cached;
+    throw error;
+  }
+}
+
+async function openAsset(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) await (await caches.open(CACHE)).put(request, response.clone());
+  return response;
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (DEVELOPMENT) return;
+  if (request.mode === "navigate" && PAGES.includes(url.pathname)) {
+    event.respondWith(openPage(event, url.pathname));
+  } else if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+    event.respondWith(openAsset(request));
+  }
+});
 
 self.addEventListener("push", (event) => {
   const { kind, title, body } = event.data.json();
