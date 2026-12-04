@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { request } from "./request";
 
 type Status = "loading" | "unsupported" | "denied" | "off" | "on";
 
@@ -17,17 +18,6 @@ async function readStatus(): Promise<Status> {
   }
   if (Notification.permission === "denied") return "denied";
   return (await currentSubscription()) ? "on" : "off";
-}
-
-async function call(method: string, path: string, body?: unknown) {
-  const response = await fetch(path, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error);
-  return result;
 }
 
 export function PushSettings() {
@@ -61,7 +51,7 @@ export function PushSettings() {
       applicationServerKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     });
     try {
-      await call("POST", "/api/push", subscription);
+      await request("POST", "/api/push", subscription);
     } catch (error) {
       // Сервер не узнал об устройстве, значит, уведомления не включены.
       await subscription.unsubscribe();
@@ -73,14 +63,14 @@ export function PushSettings() {
   async function disable() {
     const subscription = await currentSubscription();
     if (subscription) {
-      await call("DELETE", "/api/push", { endpoint: subscription.endpoint });
+      await request("DELETE", "/api/push", { endpoint: subscription.endpoint });
       await subscription.unsubscribe();
     }
     return null;
   }
 
   async function test() {
-    const { sent } = await call("POST", "/api/push/test");
+    const { sent } = await request<{ sent: number }>("POST", "/api/push/test");
     return sent > 0 ? `Отправлено на устройства: ${sent}` : "Ни одно устройство не приняло уведомление";
   }
 
