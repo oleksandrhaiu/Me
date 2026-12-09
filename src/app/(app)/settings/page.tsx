@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { ExportSettings } from "@/components/settings/export-settings";
 import { LogoutButton } from "@/components/settings/logout-button";
 import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
@@ -48,6 +49,7 @@ export default async function SettingsPage() {
         url={`${protocol}://${host}/api/sleep/checkin`}
         hasToken={api_token_hash !== null}
       />
+      <ExportSettings />
       <LogoutButton />
     </div>
   );

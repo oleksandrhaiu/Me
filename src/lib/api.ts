@@ -7,7 +7,8 @@ import { getTodayState } from "@/lib/today/state";
 /** Превращает ошибки правил в понятный ответ, остальные скрывает за 500. */
 export async function respond(handler: () => Promise<unknown>): Promise<Response> {
   try {
-    return Response.json(await handler());
+    const result = await handler();
+    return result instanceof Response ? result : Response.json(result);
   } catch (error) {
     if (error instanceof RuleError) {
       return Response.json({ error: error.message, ...error.details }, { status: error.status });

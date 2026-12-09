@@ -1,0 +1,175 @@
+import "server-only";
+import type { PostgrestError } from "@supabase/supabase-js";
+import { toCsv } from "@/lib/rules/csv";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { loadContext } from "@/lib/today/context";
+
+const PAGE = 1000;
+
+// Supabase отдаёт не больше 1000 строк за запрос.
+async function fetchAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: PostgrestError | null }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) return rows;
+  }
+}
+
+type Db = ReturnType<typeof createAdminClient>;
+type Time = (iso: string | null) => string | null;
+type Exporter = (db: Db, userId: string, time: Time) => Promise<string>;
+
+const exporters = {
+  async days(db, userId, time) {
+    const [days, sleep, banks] = await Promise.all([
+      fetchAll((from, to) =>
+        db
+          .from("days")
+          .select()
+          .eq("user_id", userId)
+          .not("closed_at", "is", null)
+          .order("day_date")
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        db.from("sleep_logs").select().eq("user_id", userId).order("day_date").range(from, to),
+      ),
+      fetchAll((from, to) =>
+        db
+          .from("game_bank")
+          .select()
+          .eq("user_id", userId)
+          .order("day_date")
+          .order("source")
+          .range(from, to),
+      ),
+    ]);
+    const sleepByDay = new Map(sleep.map((log) => [log.day_date, log]));
+    const played = new Map<string, number>();
+    for (const bank of banks) {
+      played.set(bank.day_date, (played.get(bank.day_date) ?? 0) + bank.used_minutes);
+    }
+    return toCsv(
+      ["день", "режим", "сон", "отбой", "подъём", "сон, мин", "задач", "закрыто", "шлюз", "игры, мин"],
+      days.map((day) => {
+        const log = sleepByDay.get(day.day_date);
+        return [
+          day.day_date,
+          day.mode,
+          day.sleep_status,
+          time(log?.bedtime_at ?? null),
+          time(log?.wake_at ?? null),
+          log?.duration_minutes,
+          day.slots_total,
+          day.slots_done,
+          day.gate_status,
+          played.get(day.day_date) ?? 0,
+        ];
+      }),
+    );
+  },
+
+  async tasks(db, userId, time) {
+    const tasks = await fetchAll((from, to) =>
+      db
+        .from("focus_tasks")
+        .select()
+        .eq("user_id", userId)
+        .order("day_date")
+        .order("id")
+        .range(from, to),
+    );
+    return toCsv(
+      ["день", "задача", "важная", "статус", "закрыта", "заметка", "переносов", "почему оставлена"],
+      tasks.map((task) => [
+        task.day_date,
+        task.title,
+        task.is_important,
+        task.status,
+        time(task.done_at),
+        task.note,
+        task.carry_count,
+        task.keep_reason,
+      ]),
+    );
+  },
+
+  async habits(db, userId, time) {
+    const [habits, logs] = await Promise.all([
+      fetchAll((from, to) =>
+        db.from("habits").select().eq("user_id", userId).order("id").range(from, to),
+      ),
+      fetchAll((from, to) =>
+        db
+          .from("habit_logs")
+          .select()
+          .eq("user_id", userId)
+          .order("day_date")
+          .order("id")
+          .range(from, to),
+      ),
+    ]);
+    const names = new Map(habits.map((habit) => [habit.id, habit.name]));
+    return toCsv(
+      ["день", "привычка", "отмечена"],
+      logs.map((log) => [log.day_date, names.get(log.habit_id), time(log.done_at)]),
+    );
+  },
+
+  async sessions(db, userId, time) {
+    const sessions = await fetchAll((from, to) =>
+      db
+        .from("game_sessions")
+        .select()
+        .eq("user_id", userId)
+        .order("started_at")
+        .range(from, to),
+    );
+    return toCsv(
+      ["начало", "конец", "план, мин", "чем закончилась"],
+      sessions.map((session) => [
+        time(session.started_at),
+        time(session.ended_at),
+        session.planned_minutes,
+        session.ended_reason,
+      ]),
+    );
+  },
+
+  async unlocks(db, userId, time) {
+    const unlocks = await fetchAll((from, to) =>
+      db.from("emergency_unlocks").select().eq("user_id", userId).order("at").range(from, to),
+    );
+    return toCsv(
+      ["когда", "зачем", "выдано, мин", "сгорел стрик", "списано из банка, мин"],
+      unlocks.map((unlock) => [
+        time(unlock.at),
+        unlock.reason,
+        unlock.granted_minutes,
+        unlock.cost_streak,
+        unlock.cost_bank_minutes,
+      ]),
+    );
+  },
+} satisfies Record<string, Exporter>;
+
+export type Dataset = keyof typeof exporters;
+
+export function isDataset(value: string): value is Dataset {
+  return Object.hasOwn(exporters, value);
+}
+
+export async function exportCsv(userId: string, dataset: Dataset): Promise<string> {
+  const { db, timeZone } = await loadContext(userId);
+  // Шведский формат совпадает с ISO: «2026-03-04 07:15», таблицы его понимают.
+  const format = new Intl.DateTimeFormat("sv-SE", {
+    timeZone,
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+  return exporters[dataset](db, userId, (iso) => (iso ? format.format(new Date(iso)) : null));
+}
