@@ -14,7 +14,10 @@ export function formatDay(dayDate: string): string {
 }
 
 export function formatDuration(minutes: number): string {
-  return `${Math.floor(minutes / 60)} ч ${minutes % 60} мин`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} мин`;
+  return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`;
 }
 
 export function formatCountdown(milliseconds: number): string {

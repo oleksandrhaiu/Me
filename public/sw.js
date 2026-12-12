@@ -37,7 +37,8 @@ async function cachePage(path, response) {
 async function openPage(event, path) {
   try {
     const response = await fetch(event.request);
-    if (response.ok && !response.redirected) {
+    // Прошлые месяцы календаря не сохраняем: офлайн откроется текущий.
+    if (response.ok && !response.redirected && !new URL(event.request.url).search) {
       event.waitUntil(
         (async () => {
           await cachePage(path, response.clone());
