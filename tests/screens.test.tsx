@@ -1,0 +1,127 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { TodayProvider } from "@/components/today/today-provider";
+import { TodayScreen } from "@/components/today/today-screen";
+import type { TodayState } from "@/lib/today/types";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+
+const task = (id: string, done: boolean, extra = {}) => ({
+  id,
+  title: `Задача ${id}`,
+  isImportant: false,
+  done,
+  note: null,
+  carryCount: 0,
+  keepReason: null,
+  needsDecision: false,
+  ...extra,
+});
+
+const BASE: TodayState = {
+  serverTime: "2026-03-04T13:00:00Z",
+  timeZone: "Europe/Kyiv",
+  dayDate: "2026-03-04",
+  closesAt: "2026-03-05T02:00:00Z",
+  mode: "normal",
+  grace: { target: null, left: 2 },
+  emergency: { left: 2, grantsMinutes: 60, costStreak: 5, costBankMinutes: 8 },
+  weekendBankMinutes: 15,
+  habits: [{ id: "h", name: "Вода", done: true, streak: 3, best: 7 }],
+  gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0 },
+  sleep: {
+    status: "ok",
+    bedtimeAt: "2026-03-03T21:00:00Z",
+    wakeAt: "2026-03-04T05:00:00Z",
+    durationMinutes: 480,
+    goalMinutes: 420,
+  },
+  nextSleep: {
+    kind: "bed",
+    opensAt: "2026-03-04T20:30:00Z",
+    closesAt: "2026-03-04T22:30:00Z",
+    isOpen: false,
+  },
+  tasks: {
+    items: [task("1", true), task("2", true), task("3", false)],
+    locksAt: "2026-03-04T10:00:00Z",
+    canEdit: false,
+  },
+  session: null,
+  expiredSession: null,
+  notices: [],
+};
+
+const render = (changes: Partial<TodayState>) =>
+  renderToStaticMarkup(
+    <TodayProvider initialState={{ ...BASE, ...changes }}>
+      <TodayScreen />
+    </TodayProvider>,
+  ).replace(/<!-- -->/g, "");
+
+describe("экран «Сегодня» в разных состояниях", () => {
+  it("шлюз закрыт", () => {
+    const html = render({});
+    expect(html).toContain("Шлюз закрыт");
+    expect(html).toContain("Осталось закрыть задач: 1");
+    expect(html).toContain("Начать сессию");
+    expect(html).toContain("07:00</span> · 8 ч");
+    expect(html).toContain("Откроется в 22:30");
+  });
+
+  it("активный таймер", () => {
+    const html = render({
+      gate: { status: "IN_SESSION", limitMinutes: 120, remainingMinutes: 120 },
+      session: {
+        id: "s",
+        startedAt: "2026-03-04T12:00:00Z",
+        endsAt: "2026-03-04T14:00:00Z",
+        plannedMinutes: 120,
+      },
+    });
+    expect(html).toContain("1:00:00");
+    expect(html).toContain("Завершить");
+    expect(html).not.toContain("Начать сессию");
+  });
+
+  it("исчерпанный банк", () => {
+    const html = render({ gate: { status: "EXHAUSTED", limitMinutes: 120, remainingMinutes: 0 } });
+    expect(html).toContain("Лимит исчерпан");
+    expect(html).not.toContain("Начать сессию");
+  });
+
+  it("частичный срыв: сон провален, штрафной сеанс", () => {
+    const html = render({
+      gate: { status: "PENALTY", limitMinutes: 45, remainingMinutes: 45 },
+      sleep: { ...BASE.sleep, status: "failed", wakeAt: null, durationMinutes: null },
+    });
+    expect(html).toContain("Штрафной режим");
+    expect(html).toContain("Сон провален");
+    expect(html).toContain("Начать сессию");
+  });
+
+  it("больничный без игр", () => {
+    const html = render({
+      mode: "sick",
+      gate: { status: "REST", limitMinutes: 0, remainingMinutes: 0 },
+    });
+    expect(html).toContain("Отдыхай, сегодня без игр");
+    expect(html).toContain("Отменить больничный");
+    expect(html).not.toContain("Начать сессию");
+    expect(html).not.toContain("Щадящий день ·");
+  });
+
+  it("утро: список ещё можно менять, задача просит решения", () => {
+    const html = render({
+      tasks: {
+        ...BASE.tasks,
+        canEdit: true,
+        items: [task("1", false, { carryCount: 3, needsDecision: true })],
+      },
+    });
+    expect(html).toContain("Запланируй минимум 3 задачи");
+    expect(html).toContain("Новая задача");
+    expect(html).toContain("Перенесена ×3");
+    expect(html).toContain("Почему оставляю");
+  });
+});
