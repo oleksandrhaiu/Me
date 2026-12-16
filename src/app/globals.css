@@ -45,6 +45,11 @@ body::before {
     radial-gradient(36rem 30rem at 0% 100%, rgb(157 107 255 / 0.16), transparent 70%);
 }
 
+/* Под открытым окном страница не прокручивается. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;
@@ -142,15 +147,50 @@ summary {
   }
 }
 
-/* Появление экрана при переходе. */
-@utility screen-in {
-  animation: screen-in 220ms ease-out;
+/* Отдельно прокручиваемая колонка. Место под полосу прокрутки занято всегда. */
+@utility pane {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(250 248 245 / 0.15) transparent;
+
+  @media (width >= 48rem) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
 }
 
-@keyframes screen-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+/* Экран только проявляется: сдвиг поверх заглушки выглядел бы рывком. */
+@utility screen-in {
+  animation: fade-in 180ms ease-out;
+}
+
+/* Если данные пришли быстрее 150 мс, заглушка не успевает мелькнуть. */
+@utility skeleton-in {
+  & > * {
+    animation: fade-in 200ms ease-out 150ms backwards;
+  }
+}
+
+/* Блик двигается сдвигом, поэтому не нагружает процессор. */
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: rgb(250 248 245 / 0.06);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(250 248 245 / 0.07), transparent);
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
   }
 }
 
@@ -181,6 +221,8 @@ dialog[open] {
   ::after,
   ::backdrop {
     animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
 }

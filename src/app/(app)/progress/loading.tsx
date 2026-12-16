@@ -1,5 +1,10 @@
-import { ScreenSkeleton } from "@/components/shell/app-shell";
+import { Screen } from "@/components/shell/screen";
+import { ProgressSkeleton } from "@/components/shell/skeletons";
 
 export default function ProgressLoading() {
-  return <ScreenSkeleton title="Привычки и прогресс" />;
+  return (
+    <Screen title="Привычки и прогресс" animated={false}>
+      <ProgressSkeleton />
+    </Screen>
+  );
 }

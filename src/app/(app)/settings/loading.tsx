@@ -1,5 +1,10 @@
-import { ScreenSkeleton } from "@/components/shell/app-shell";
+import { Screen } from "@/components/shell/screen";
+import { SettingsSkeleton } from "@/components/shell/skeletons";
 
 export default function SettingsLoading() {
-  return <ScreenSkeleton title="Правила и настройки" />;
+  return (
+    <Screen title="Правила и настройки" animated={false}>
+      <SettingsSkeleton />
+    </Screen>
+  );
 }

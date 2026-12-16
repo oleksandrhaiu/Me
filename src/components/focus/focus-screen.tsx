@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { DurationInput } from "@/components/duration-input";
-import { Screen } from "@/components/shell/app-shell";
+import { ProgressBar } from "@/components/progress-bar";
+import { Screen } from "@/components/shell/screen";
 import { DIFFICULTY } from "@/components/today/difficulty";
 import { formatCountdown, formatDuration } from "@/components/today/format";
 import { tasksOf } from "@/components/today/lists";
@@ -201,14 +202,11 @@ export function FocusScreen() {
                 {formatDuration(state.points.focusMinutes)}
               </span>
             </p>
-            <div className="h-2 overflow-hidden rounded-full bg-white/8">
-              <div
-                style={{
-                  width: `${Math.min(100, (state.points.focusMinutes / MIN_FOCUS_MINUTES) * 100)}%`,
-                }}
-                className="h-full rounded-full bg-primary transition-[width] duration-500"
-              />
-            </div>
+            <ProgressBar
+              label="Фокус за день"
+              value={state.points.focusMinutes / MIN_FOCUS_MINUTES}
+              className="bg-primary"
+            />
             <p className="text-sm text-muted">
               Минимум для игр — {formatDuration(MIN_FOCUS_MINUTES)}. Помодоро: {pomodoros}
             </p>

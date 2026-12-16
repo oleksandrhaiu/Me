@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { FocusScreen } from "@/components/focus/focus-screen";
-import { AppShell } from "@/components/shell/app-shell";
+import { AppBody } from "@/components/shell/app-shell";
 import { TodayProvider } from "@/components/today/today-provider";
 import { TodayScreen } from "@/components/today/today-screen";
 import type { TodayState } from "@/lib/today/types";
@@ -69,9 +69,9 @@ const PLAY = ">Играть</button>";
 const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen />) =>
   renderToStaticMarkup(
     <TodayProvider initialState={{ ...BASE, ...changes }}>
-      <AppShell>
+      <AppBody>
         {screen}
-      </AppShell>
+      </AppBody>
     </TodayProvider>,
   ).replace(/<!-- -->/g, "");
 

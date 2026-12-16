@@ -35,7 +35,7 @@ export function AppNav() {
   return (
     <nav
       aria-label="Основная навигация"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail/90 px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl md:static md:flex md:w-18 md:shrink-0 md:flex-col md:items-center md:gap-6 md:border-t-0 md:border-r md:bg-rail md:px-0 md:py-5"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:static md:flex md:w-18 md:shrink-0 md:flex-col md:items-center md:gap-6 md:border-t-0 md:border-r md:bg-rail md:px-0 md:py-5"
     >
       <div className="hidden md:block">
         <Logo className="text-3xl" />

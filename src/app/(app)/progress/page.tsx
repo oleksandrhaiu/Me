@@ -1,8 +1,9 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Calendar } from "@/components/progress/calendar";
 import { GameTime } from "@/components/progress/game-time";
 import { HabitCatalog } from "@/components/progress/habit-catalog";
-import { Screen } from "@/components/shell/app-shell";
+import { Screen } from "@/components/shell/screen";
 import { WeekReview } from "@/components/progress/week-review";
 import type { Difficulty } from "@/lib/rules/points";
 import { shiftMonth, weekStart, weeklyMinutes } from "@/lib/rules/progress";
@@ -12,6 +13,8 @@ import { currentUserId } from "@/lib/supabase/user";
 import { loadContext, unwrap } from "@/lib/today/context";
 
 const WEEKS = 6;
+
+export const metadata: Metadata = { title: "Прогресс" };
 
 export default async function ProgressPage({ searchParams }: PageProps<"/progress">) {
   const userId = await currentUserId();

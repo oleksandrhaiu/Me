@@ -11,7 +11,7 @@ const jetbrainsMono = JetBrains_Mono({
 const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: "700" });
 
 export const metadata: Metadata = {
-  title: "Me",
+  title: { default: "Me", template: "%s · Me" },
   description: "Сначала дисциплина — потом дофамин",
   appleWebApp: { capable: true, title: "Me", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { useCallback } from "react";
 import type { TodayTask } from "@/lib/today/types";
 import { formatShortDay } from "./format";
 import { LISTS, tasksOf } from "./lists";
@@ -8,34 +9,40 @@ import { useStartFocus } from "./start-focus";
 import { TaskRow } from "./task-row";
 import { useToday } from "./today-provider";
 
-export function TaskList({
-  selectedId,
-  onSelect,
-}: {
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-}) {
-  const { state, list, act } = useToday();
+/** Длиннее этого списки меняются без анимации переезда. */
+const MAX_ANIMATED = 60;
+
+export function TaskList() {
+  const { state, list, act, selectedId, select } = useToday();
   const startFocus = useStartFocus();
   const { dayDate } = state;
   const tasks = tasksOf(list, state.tasks, dayDate);
   const open = tasks.filter((task) => !task.done);
   const done = tasks.filter((task) => task.done);
 
+  const order = tasks.length > MAX_ANIMATED ? "" : [...open, ...done].map(({ id }) => id).join();
+
+  const toggle = useCallback(
+    (task: TodayTask) => act("PATCH", `/api/tasks/${task.id}`, { done: !task.done }),
+    [act],
+  );
+
   const row = (task: TodayTask) => (
     <TaskRow
       key={task.id}
       task={task}
       selected={task.id === selectedId}
-      onToggle={() => act("PATCH", `/api/tasks/${task.id}`, { done: !task.done })}
-      onSelect={() => onSelect(task.id)}
-      onFocus={startFocus && task.day === dayDate && !task.done ? () => startFocus(task.id) : undefined}
+      order={order}
+      onToggle={toggle}
+      onSelect={select}
+      onFocus={task.day === dayDate && !task.done ? startFocus : null}
     />
   );
   const heading = (key: string, text: string) => (
     <motion.li
       key={key}
-      layout="position"
+      layout={order ? "position" : false}
+      layoutDependency={order}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

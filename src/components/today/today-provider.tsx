@@ -1,6 +1,5 @@
 "use client";
 
-import { MotionConfig } from "motion/react";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -22,19 +21,24 @@ import {
   useQueue,
 } from "@/components/offline/queue";
 import { applyMarks, toMark } from "@/lib/rules/offline";
-import type { Optimistic } from "@/lib/rules/optimistic";
+import { withoutTask, type Optimistic } from "@/lib/rules/optimistic";
+import { share } from "@/lib/rules/share";
 import type { TodayState } from "@/lib/today/types";
 import type { ListKey } from "./lists";
 import { playSound, unlockAudio, type Sound } from "./sounds";
 
 const REFRESH_MS = 60_000;
 const TOAST_MS = 7000;
+const UNDO_MS = 5000;
+/** Меньшее расхождение часов — это задержка сети, таймеры из-за него не двигаем. */
+const CLOCK_STEP_MS = 1500;
 
 export interface Toast {
   id: string;
   title: string;
   body?: string;
   tone?: "error";
+  undo?: () => void;
 }
 
 /** Отправляет действие на сервер. Возвращает текст ошибки или null. */
@@ -54,6 +58,13 @@ interface Today {
   /** Открытый список дел. Живёт здесь, чтобы не сбрасываться при смене экрана. */
   list: ListKey;
   setList: (list: ListKey) => void;
+  /** Дело, открытое в деталях. Повторный выбор закрывает его. */
+  selectedId: string | null;
+  select: (id: string | null) => void;
+  /** Убирает дело сразу, а на сервере — когда пройдёт время на отмену. */
+  removeTask: (id: string, title: string) => void;
+  /** Примерное серверное время для обработчиков и таймеров. */
+  now: () => number;
   toasts: Toast[];
   showToast: (toast: Toast, sound?: Sound) => void;
 }
@@ -82,6 +93,7 @@ export function TodayProvider({
   const [serverState, setServerState] = useState(initialState);
   const [guesses, setGuesses] = useState<Optimistic[]>([]);
   const [list, setList] = useState<ListKey>("today");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const queue = useQueue();
   const state = useMemo(
@@ -106,10 +118,23 @@ export function TodayProvider({
     [showToast],
   );
 
-  const accept = useCallback((next: TodayState) => {
-    saveState(next);
-    setServerState(next);
+  const clock = useRef<number | null>(null);
+  const syncClock = useCallback((serverTime: string) => {
+    const offset = Date.parse(serverTime) - Date.now();
+    const known = clock.current;
+    clock.current =
+      known === null || Math.abs(offset - known) > CLOCK_STEP_MS ? offset : Math.max(known, offset);
   }, []);
+  const now = useCallback(() => Date.now() + (clock.current ?? 0), []);
+
+  const accept = useCallback(
+    (next: TodayState) => {
+      saveState(next);
+      syncClock(next.serverTime);
+      setServerState((current) => share(current, next));
+    },
+    [syncClock],
+  );
 
   const flushMarks = useCallback(
     () =>
@@ -201,6 +226,41 @@ export function TodayProvider({
     [send, showError],
   );
 
+  const select = useCallback(
+    (id: string | null) => setSelectedId((current) => (current === id ? null : id)),
+    [],
+  );
+
+  const removeTask = useCallback(
+    (id: string, title: string) => {
+      const hidden = withoutTask(id);
+      const restore = () => setGuesses((current) => current.filter((item) => item !== hidden));
+      setGuesses((current) => [...current, hidden]);
+      const timer = setTimeout(() => {
+        // Если закрыть вкладку раньше, дело останется: это безопаснее, чем удалить.
+        void send("DELETE", `/api/tasks/${id}`).then((error) => {
+          restore();
+          if (error) showError(error);
+        });
+      }, UNDO_MS);
+      const toast: Toast = {
+        id: `removed-${id}`,
+        title: "Дело удалено",
+        body: title,
+        undo: () => {
+          clearTimeout(timer);
+          restore();
+          setToasts((current) => current.filter((item) => item !== toast));
+        },
+      };
+      setToasts((current) => [...current, toast]);
+      setTimeout(() => setToasts((current) => current.filter((item) => item !== toast)), UNDO_MS);
+    },
+    [send, showError],
+  );
+
+  useEffect(() => syncClock(initialState.serverTime), [initialState.serverTime, syncClock]);
+
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
@@ -223,13 +283,23 @@ export function TodayProvider({
   }, [refresh]);
 
   return (
-    <TodayContext value={{ state, send, act, refresh, list, setList, toasts, showToast }}>
-      <MotionConfig
-        reducedMotion="user"
-        transition={{ type: "spring", stiffness: 520, damping: 38, mass: 0.8 }}
-      >
-        {children}
-      </MotionConfig>
+    <TodayContext
+      value={{
+        state,
+        send,
+        act,
+        refresh,
+        list,
+        setList,
+        selectedId,
+        select,
+        removeTask,
+        now,
+        toasts,
+        showToast,
+      }}
+    >
+      {children}
     </TodayContext>
   );
 }
@@ -254,14 +324,20 @@ export function useAction() {
 
 /** Текущее серверное время. Часы устройства дают только ход, а не само время. */
 export function useServerNow(): number {
-  const { serverTime } = useToday().state;
-  const [now, setNow] = useState(() => Date.parse(serverTime));
+  const { state, now } = useToday();
+  const [time, setTime] = useState(() => Date.parse(state.serverTime));
 
   useEffect(() => {
-    const offset = Date.parse(serverTime) - Date.now();
-    const timer = setInterval(() => setNow(Date.now() + offset), 1000);
-    return () => clearInterval(timer);
-  }, [serverTime]);
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const current = now();
+      setTime(current);
+      // Следующий тик ровно на границе секунды, иначе цифры иногда перескакивают.
+      timer = setTimeout(tick, 1000 - (current % 1000));
+    };
+    timer = setTimeout(tick);
+    return () => clearTimeout(timer);
+  }, [now]);
 
-  return now;
+  return time;
 }

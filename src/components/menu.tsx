@@ -19,6 +19,7 @@ export function Menu({
   children: (close: () => void) => ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
 
@@ -32,7 +33,9 @@ export function Menu({
       // Esc закрывает только меню, а не панель под ним.
       event.stopPropagation();
       setOpen(false);
+      ref.current?.querySelector("button")?.focus();
     };
+    list.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({ preventScroll: true });
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey, true);
     return () => {
@@ -53,7 +56,7 @@ export function Menu({
           setAlignRight(left + WIDTH > window.innerWidth);
           setOpen(!open);
         }}
-        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted transition-colors hover:bg-white/7 hover:text-foreground disabled:opacity-50"
+        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted pointer-coarse:min-h-11 transition-colors hover:bg-white/7 hover:text-foreground disabled:opacity-50"
       >
         {trigger}
       </button>
@@ -63,6 +66,15 @@ export function Menu({
             initial={{ opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1 } }}
+            ref={list}
+            onKeyDown={(event) => {
+              const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+              if (!step) return;
+              event.preventDefault();
+              const items = [...event.currentTarget.querySelectorAll("button:not(:disabled)")];
+              const next = items.indexOf(document.activeElement!) + step;
+              (items[(next + items.length) % items.length] as HTMLElement).focus();
+            }}
             className={`absolute top-full z-20 mt-1 flex w-56 flex-col rounded-control border border-white/10 bg-raised p-1 shadow-xl shadow-black/50 ${alignRight ? "right-0" : "left-0"}`}
           >
             {children(() => setOpen(false))}

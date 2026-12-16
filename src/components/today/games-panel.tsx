@@ -2,16 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { GameIcon } from "@/components/game-icon";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+import { ProgressBar } from "@/components/progress-bar";
 import { isLocked } from "@/lib/rules/gate";
 import { MIN_FOCUS_MINUTES } from "@/lib/rules/points";
 import type { TodayState } from "@/lib/today/types";
 import { formatCountdown, formatDuration } from "./format";
 import { LockedDialog } from "./locked-dialog";
-import { PlayDialog } from "./play-dialog";
 import { useAction, useServerNow, useToday } from "./today-provider";
 import { UrgeDialog } from "./urge-dialog";
+
+// Каталог игр с иконками тяжёлый, а нужен редко: грузим его отдельно от первого экрана.
+const loadPlayDialog = () => import("./play-dialog");
+const PlayDialog = dynamic(() => loadPlayDialog().then((module) => module.PlayDialog));
+const GameIcon = dynamic(() => import("@/components/game-icon").then((module) => module.GameIcon), {
+  loading: () => <span className="size-7" />,
+});
+const PRELOAD_MS = 2000;
 
 function hint({ gate, sleep, points }: TodayState): string {
   const more = gate.capMinutes - gate.limitMinutes;
@@ -49,6 +57,12 @@ export function GamesPanel() {
   const { gate, points, session } = state;
   const locked = isLocked(gate.status);
 
+  // Окно подгружается заранее в тишине, поэтому открывается без ожидания.
+  useEffect(() => {
+    const timer = setTimeout(() => void loadPlayDialog().catch(() => {}), PRELOAD_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   const left = session ? Math.max(0, Date.parse(session.endsAt) - now) : 0;
   const fraction = session
     ? left / (session.plannedMinutes * 60_000)
@@ -80,12 +94,11 @@ export function GamesPanel() {
           )}
         </p>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/8">
-        <div
-          style={{ width: `${fraction * 100}%` }}
-          className={`h-full rounded-full transition-[width] duration-700 ${session ? "bg-glow" : locked ? "bg-primary" : "bg-success"}`}
-        />
-      </div>
+      <ProgressBar
+        label={locked ? "До открытия игр" : "Осталось времени"}
+        value={fraction}
+        className={session ? "bg-glow" : locked ? "bg-primary" : "bg-success"}
+      />
       <p className="text-sm text-muted">{hint(state)}</p>
 
       {session ? (

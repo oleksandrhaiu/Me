@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { memo } from "react";
 import { REWARD } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
 import { Check } from "./check";
@@ -8,22 +9,29 @@ import { DifficultyMark } from "./difficulty";
 import { formatDuration } from "./format";
 import { Flag } from "./task-menus";
 
-export function TaskRow({
+/**
+ * Строка перерисовывается, только когда поменялось само дело или порядок списка.
+ * order пустой у длинных списков: переезд сотен строк заметно тормозит телефон.
+ */
+export const TaskRow = memo(function TaskRow({
   task,
   selected,
+  order,
   onToggle,
   onSelect,
   onFocus,
 }: {
   task: TodayTask;
   selected: boolean;
-  onToggle: () => void;
-  onSelect: () => void;
-  onFocus?: () => void;
+  order: string;
+  onToggle: (task: TodayTask) => void;
+  onSelect: (id: string) => void;
+  onFocus: ((id: string) => void) | null;
 }) {
   return (
     <motion.li
-      layout="position"
+      layout={order ? "position" : false}
+      layoutDependency={order}
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }}
@@ -36,7 +44,7 @@ export function TaskRow({
         role="checkbox"
         aria-checked={task.done}
         aria-label={task.title}
-        onClick={onToggle}
+        onClick={() => onToggle(task)}
         className="group/check grid size-12 shrink-0 place-items-center active:scale-90"
       >
         <Check done={task.done} />
@@ -44,7 +52,7 @@ export function TaskRow({
       <button
         type="button"
         aria-pressed={selected}
-        onClick={onSelect}
+        onClick={() => onSelect(task.id)}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-control py-3 text-left"
       >
         <span className="min-w-0 flex-1">
@@ -82,7 +90,7 @@ export function TaskRow({
           type="button"
           aria-label={`Начать фокус: ${task.title}`}
           title="Начать фокус"
-          onClick={onFocus}
+          onClick={() => onFocus(task.id)}
           className="mr-2 grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-primary transition hover:bg-primary/30 active:scale-90"
         >
           <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
@@ -92,4 +100,4 @@ export function TaskRow({
       )}
     </motion.li>
   );
-}
+});

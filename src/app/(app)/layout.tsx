@@ -1,19 +1,35 @@
 import { redirect } from "next/navigation";
-import { AppShell } from "@/components/shell/app-shell";
-import { Alerts } from "@/components/today/alerts";
+import { Suspense, type ReactNode } from "react";
+import { MotionProvider } from "@/components/motion-provider";
+import { AppBody } from "@/components/shell/app-shell";
+import { AppNav } from "@/components/shell/app-nav";
+import { AppSkeleton } from "@/components/shell/skeletons";
 import { TodayProvider } from "@/components/today/today-provider";
 import { currentUserId } from "@/lib/supabase/user";
 import { loadContext } from "@/lib/today/context";
 import { getTodayState } from "@/lib/today/state";
 
+async function Today({ userId, children }: { userId: string; children: ReactNode }) {
+  return (
+    <TodayProvider initialState={await getTodayState(await loadContext(userId))}>
+      <AppBody>{children}</AppBody>
+    </TodayProvider>
+  );
+}
+
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const userId = await currentUserId();
   if (!userId) redirect("/login");
 
+  // Меню и каркас уходят в браузер сразу, данные дня догоняют их в том же ответе.
   return (
-    <TodayProvider initialState={await getTodayState(await loadContext(userId))}>
-      <AppShell>{children}</AppShell>
-      <Alerts />
-    </TodayProvider>
+    <MotionProvider>
+      <div className="flex flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:flex-row md:overflow-hidden md:p-0">
+        <AppNav />
+        <Suspense fallback={<AppSkeleton />}>
+          <Today userId={userId}>{children}</Today>
+        </Suspense>
+      </div>
+    </MotionProvider>
   );
 }

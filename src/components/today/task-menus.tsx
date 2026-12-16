@@ -132,7 +132,7 @@ export function DayMenu({
               onChange={(event) => {
                 if (event.target.value >= today) onChange(event.target.value);
               }}
-              className="rounded-lg bg-background/60 px-2 py-1 font-mono"
+              className="rounded-lg bg-background/60 px-2 py-1 font-mono text-base"
             />
           </label>
         </>

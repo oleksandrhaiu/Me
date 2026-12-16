@@ -1,6 +1,6 @@
 // Push-уведомления и офлайн-копия экранов.
-const CACHE = "me-v1";
-const PAGES = ["/", "/progress", "/settings"];
+const CACHE = "me-v2";
+const PAGES = ["/", "/focus", "/progress", "/settings"];
 const MAX_ENTRIES = 250;
 // При разработке файлы меняются, не меняя имени, и кэш отдавал бы старые.
 const DEVELOPMENT = self.location.hostname === "localhost";

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { ProgressBar } from "@/components/progress-bar";
 import { GOOD_DAY_TASKS } from "@/lib/rules/gate";
 import { MAX_UNTIMED_POINTS } from "@/lib/rules/points";
 import { tasksOf } from "./lists";
@@ -43,13 +44,7 @@ export function DayScore() {
           <span className="block text-xs text-muted">очков</span>
         </p>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/8">
-        <motion.div
-          initial={false}
-          animate={{ width: `${(done / goal) * 100}%` }}
-          className="h-full rounded-full bg-success"
-        />
-      </div>
+      <ProgressBar label="Сделано дел" value={done / goal} />
       <p className="flex flex-wrap gap-x-4 text-xs text-muted">
         {parts.map(({ name, value }) => (
           <span key={name}>

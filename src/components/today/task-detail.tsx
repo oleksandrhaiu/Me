@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import type { FormEvent } from "react";
 import { AutosaveField } from "@/components/autosave-field";
-import { withTaskPatch, withoutTask } from "@/lib/rules/optimistic";
+import { withTaskPatch } from "@/lib/rules/optimistic";
 import { REWARD } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
 import { DifficultyPicker } from "./difficulty";
@@ -14,7 +14,7 @@ import { useToday } from "./today-provider";
 
 /** Детали дела. На широком экране — правая колонка, на узком — панель поверх списка. */
 export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => void }) {
-  const { state, act } = useToday();
+  const { state, act, removeTask } = useToday();
   const startFocus = useStartFocus();
   const path = `/api/tasks/${task.id}`;
   const { bonus, minFocus, rate } = REWARD[task.difficulty];
@@ -39,7 +39,7 @@ export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => 
   }
 
   function remove() {
-    act("DELETE", path, undefined, withoutTask(task.id));
+    removeTask(task.id, task.title);
     onClose();
   }
 
@@ -58,7 +58,7 @@ export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => 
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 24, transition: { duration: 0.12 } }}
-        className="fixed inset-x-0 bottom-0 z-30 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto rounded-t-card border-white/10 bg-raised p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-96 md:rounded-none md:border-l xl:static xl:h-full xl:w-full xl:border-0 xl:bg-transparent xl:shadow-none"
+        className="fixed inset-x-0 bottom-0 z-30 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-card border-white/10 bg-raised p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-96 md:rounded-none md:border-l xl:static xl:h-full xl:w-full xl:border-0 xl:bg-transparent xl:shadow-none"
       >
         <div className="flex items-start gap-3">
           <AutosaveField

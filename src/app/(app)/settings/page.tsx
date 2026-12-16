@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ExportSettings } from "@/components/settings/export-settings";
@@ -5,9 +6,11 @@ import { LogoutButton } from "@/components/settings/logout-button";
 import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
 import { ShortcutSettings } from "@/components/settings/shortcut-settings";
-import { Screen } from "@/components/shell/app-shell";
+import { Screen } from "@/components/shell/screen";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentUserId } from "@/lib/supabase/user";
+
+export const metadata: Metadata = { title: "Настройки" };
 
 export default async function SettingsPage() {
   const userId = await currentUserId();
