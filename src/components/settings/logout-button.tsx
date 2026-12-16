@@ -1,10 +1,12 @@
 "use client";
 
 import { logout } from "@/app/login/actions";
+import { forgetRemote } from "@/components/people/remote";
 import { clearDevice } from "@/components/offline/queue";
 
 export function LogoutButton() {
   async function leave() {
+    forgetRemote();
     await clearDevice();
     await logout();
   }

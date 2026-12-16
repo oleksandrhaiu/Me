@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/account/avatar";
 import { Logo } from "@/components/logo";
+import { Unread } from "@/components/people/unread";
 import { isTaskPath } from "./task-paths";
 
 const TABS = [
@@ -26,12 +27,19 @@ const TABS = [
   {
     href: "/state",
     label: "Состояние",
+    // На телефоне семь разделов не помещаются: этот открывается из угла экрана.
+    desktop: true,
     icon: "M12 20s-8-4.7-8-10.3A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.7C20 15.3 12 20 12 20Z",
   },
   {
     href: "/games",
     label: "Игры",
     icon: "M7 11h4M9 9v4m6-1h.01M18 10h.01M7 6h10a5 5 0 0 1 5 5l-.6 4.8a2.6 2.6 0 0 1-4.5 1.4L15 15H9l-1.9 2.2a2.6 2.6 0 0 1-4.5-1.4L2 11a5 5 0 0 1 5-5Z",
+  },
+  {
+    href: "/people",
+    label: "Люди",
+    icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 19.5a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 5.5",
   },
   {
     href: "/progress",
@@ -41,7 +49,11 @@ const TABS = [
 ];
 
 /** На телефоне нижнее меню, на компьютере узкая панель слева. */
-export function AppNav({ letter }: { letter: string }) {
+export function AppNav({
+  person,
+}: {
+  person: { name: string; emoji: string | null };
+}) {
   const pathname = usePathname();
 
   return (
@@ -53,10 +65,13 @@ export function AppNav({ letter }: { letter: string }) {
         <Logo className="text-3xl" />
       </div>
       <ul className="mx-auto flex max-w-md md:mx-0 md:flex-col md:gap-2">
-        {TABS.map(({ href, label, icon }) => {
-          const active = pathname === href || (href === "/" && isTaskPath(pathname));
+        {TABS.map(({ href, label, icon, desktop }) => {
+          const active =
+            pathname === href ||
+            (href === "/" && isTaskPath(pathname)) ||
+            (href === "/people" && pathname.startsWith("/people/"));
           return (
-            <li key={href} className="flex-1">
+            <li key={href} className={`flex-1 ${desktop ? "max-md:hidden" : ""}`}>
               <Link
                 href={href}
                 prefetch
@@ -84,6 +99,7 @@ export function AppNav({ letter }: { letter: string }) {
                   <path d={icon} />
                 </svg>
                 <span className="relative">{label}</span>
+                {href === "/people" && <Unread className="absolute top-0.5 left-1/2 ml-2" />}
               </Link>
             </li>
           );
@@ -97,7 +113,7 @@ export function AppNav({ letter }: { letter: string }) {
           pathname === "/settings" ? "bg-primary/15 text-primary" : "text-muted hover:text-foreground"
         }`}
       >
-        <Avatar letter={letter} className="size-8" />
+        <Avatar person={person} className="size-8 text-base" />
         Аккаунт
       </Link>
     </nav>

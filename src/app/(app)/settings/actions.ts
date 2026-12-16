@@ -1,21 +1,32 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isEmoji } from "@/lib/rules/emoji";
+import { MIN_PASSWORD } from "@/lib/rules/settings";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { currentUser } from "@/lib/supabase/user";
 
 export type FormState = { error?: string; saved?: boolean } | null;
 
-const MIN_PASSWORD = 8;
-
-export async function saveName(_previous: FormState, formData: FormData): Promise<FormState> {
+export async function saveProfile(_previous: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) return { error: "Нужно войти" };
   const name = String(formData.get("name") ?? "").trim();
-  if (name.length > 40) return { error: "Не длиннее 40 символов" };
+  const bio = String(formData.get("bio") ?? "").trim();
+  const emoji = String(formData.get("emoji") ?? "") || null;
+  if (!name || name.length > 40) return { error: "Имя — от 1 до 40 символов" };
+  if (bio.length > 200) return { error: "О себе — не длиннее 200 символов" };
+  if (emoji && !isEmoji(emoji)) return { error: "Выбери один эмодзи" };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ data: { name } });
+  const { error } = await createAdminClient()
+    .from("profiles")
+    .update({ name, emoji, bio: bio || null })
+    .eq("user_id", user.id);
   if (error) return { error: "Не получилось сохранить" };
-  // Имя лежит в токене, поэтому токен нужен свежий.
+  // Копия в токене нужна меню: оно рисуется раньше, чем приходят данные.
+  const supabase = await createClient();
+  await supabase.auth.updateUser({ data: { name, emoji } });
   await supabase.auth.refreshSession();
   revalidatePath("/", "layout");
   return { saved: true };

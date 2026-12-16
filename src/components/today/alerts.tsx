@@ -105,7 +105,7 @@ export function Alerts() {
     <>
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-0 z-40 mx-auto flex max-w-md flex-col gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] md:top-auto md:bottom-6 md:w-88 md:px-0"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 mx-auto flex max-w-md flex-col gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] md:top-auto md:bottom-24 md:w-88 md:px-0"
       >
         <AnimatePresence>
           {toasts.map((toast) => (

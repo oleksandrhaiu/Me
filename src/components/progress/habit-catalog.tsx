@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/modal";
+import { ShareButton } from "@/components/people/share-button";
 import { formatDuration } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
 import { withHabit, withoutHabit } from "@/lib/rules/optimistic";
@@ -63,6 +64,7 @@ export function HabitCatalog() {
                   <span className="font-mono text-foreground">{habit.best}</span>
                 </p>
               </div>
+              <ShareButton item={{ kind: "habit", id: habit.id }} label={`Поделиться: ${habit.name}`} />
               <button
                 type="button"
                 aria-label={`Убрать привычку «${habit.name}»`}

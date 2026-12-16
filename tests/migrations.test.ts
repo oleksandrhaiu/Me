@@ -15,7 +15,7 @@ const SUPABASE_SHIM = `
   create role authenticated;
   create role service_role bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb, email_confirmed_at timestamptz);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated, service_role;
@@ -40,12 +40,12 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("миграции", () => {
-  it("создают все 20 таблиц с включённым RLS", async () => {
+  it("создают все 26 таблиц с включённым RLS", async () => {
     const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
       `select relname, relrowsecurity from pg_class
        where relnamespace = 'public'::regnamespace and relkind = 'r'`,
     );
-    expect(rows).toHaveLength(20);
+    expect(rows).toHaveLength(26);
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
   });
 

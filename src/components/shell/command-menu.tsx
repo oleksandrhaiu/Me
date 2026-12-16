@@ -123,6 +123,8 @@ function CommandDialog({ onClose }: { onClose: () => void }) {
       { id: "/sleep", label: "Сон" },
       { id: "/state", label: "Состояние" },
       { id: "/games", label: "Игры" },
+      { id: "/people", label: "Люди" },
+      { id: "/people/chats", label: "Сообщения" },
       { id: "/progress", label: "Прогресс" },
       { id: "/done", label: "Выполненные" },
       { id: "/archive", label: "Архив" },

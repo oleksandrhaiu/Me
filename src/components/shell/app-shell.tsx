@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { OfflineBanner } from "@/components/offline/offline-banner";
+import { ShareProvider } from "@/components/people/share-dialog";
 import { Alerts } from "@/components/today/alerts";
 import { ListNav } from "@/components/today/list-nav";
 import { CommandMenu } from "./command-menu";
@@ -17,7 +18,7 @@ export function AppBody({ children }: { children: ReactNode }) {
   const onTasks = isTaskPath(usePathname());
 
   return (
-    <>
+    <ShareProvider>
       {onTasks ? (
         <aside
           aria-label="Списки и что сейчас"
@@ -33,6 +34,6 @@ export function AppBody({ children }: { children: ReactNode }) {
       <main className="min-w-0 flex-1">{children}</main>
       <OfflineBanner />
       <Alerts />
-    </>
+    </ShareProvider>
   );
 }

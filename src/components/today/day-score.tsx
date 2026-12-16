@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { ShareButton } from "@/components/people/share-button";
 import { ProgressBar } from "@/components/progress-bar";
 import { DAY_GOAL_POINTS, MAX_UNTIMED_POINTS } from "@/lib/rules/points";
 import { formatDuration, formatPoints } from "./format";
@@ -28,8 +29,8 @@ export function DayScore() {
 
   return (
     <section aria-label="Счёт дня" className="card flex flex-col gap-3 p-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="font-bold">{next}</p>
+      <div className="flex items-baseline gap-3">
+        <p className="min-w-0 flex-1 font-bold">{next}</p>
         <p className="font-mono tabular-nums">
           <motion.span
             key={points.total}
@@ -41,6 +42,9 @@ export function DayScore() {
           </motion.span>
           <span className="text-sm text-muted"> / {DAY_GOAL_POINTS}</span>
         </p>
+        <span className="-mr-1.5 self-center">
+          <ShareButton item={{ kind: "day" }} label="Поделиться итогом дня" />
+        </span>
       </div>
       <ProgressBar label="Очки за день" value={points.total / DAY_GOAL_POINTS} />
       <p className="flex flex-wrap gap-x-4 text-xs text-muted">

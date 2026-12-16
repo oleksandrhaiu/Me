@@ -3,6 +3,7 @@
 import { AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { ShareButton } from "@/components/people/share-button";
 import type { Point } from "@/components/popover";
 import { NowCards } from "@/components/shell/now-cards";
 import { PhoneLinks } from "@/components/shell/phone-links";
@@ -89,6 +90,7 @@ export function TodayScreen() {
                   <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
                 </button>
               )}
+              {own && <ShareButton item={{ kind: "list", id: own.id }} label="Поделиться списком" />}
             </div>
             <p className="text-sm text-muted first-letter:uppercase">{formatDay(dayDate)}</p>
           </header>

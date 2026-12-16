@@ -39,6 +39,40 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocks: {
+        Row: {
+          blocked_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          blocked_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "blocks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       days: {
         Row: {
           closed_at: string | null
@@ -476,6 +510,52 @@ export type Database = {
         }
         Relationships: []
       }
+      messages: {
+        Row: {
+          created_at: string
+          id: string
+          read_at: string | null
+          recipient_id: string
+          share: Json
+          text: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          share?: Json
+          text?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          share?: Json
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       notification_log: {
         Row: {
           body: string
@@ -518,26 +598,148 @@ export type Database = {
           },
         ]
       }
+      post_comments: {
+        Row: {
+          created_at: string
+          hidden_at: string | null
+          id: string
+          post_id: string
+          text: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          hidden_at?: string | null
+          id?: string
+          post_id: string
+          text: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          hidden_at?: string | null
+          id?: string
+          post_id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      post_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          created_at: string
+          hidden_at: string | null
+          id: string
+          share: Json
+          text: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          hidden_at?: string | null
+          id?: string
+          share?: Json
+          text?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          hidden_at?: string | null
+          id?: string
+          share?: Json
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           api_token_hash: string | null
+          bio: string | null
           created_at: string
           day_close_time: string
+          emoji: string | null
+          name: string
           timezone: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           api_token_hash?: string | null
+          bio?: string | null
           created_at?: string
           day_close_time?: string
+          emoji?: string | null
+          name?: string
           timezone?: string
           user_id: string
         }
         Update: {
           api_token_hash?: string | null
+          bio?: string | null
           created_at?: string
           day_close_time?: string
+          emoji?: string | null
+          name?: string
           timezone?: string
           user_id?: string
         }
@@ -570,6 +772,52 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      reports: {
+        Row: {
+          author_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          target_id: string
+          text: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          target_id: string
+          text: string
+          user_id: string
+        }
+        Update: {
+          author_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          target_id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "reports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       settings: {
         Row: {
@@ -826,6 +1074,99 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_comment: {
+        Args: { p_id: string; p_post: string; p_text: string; p_user: string }
+        Returns: string
+      }
+      add_post: {
+        Args: { p_id: string; p_share: Json; p_text: string; p_user: string }
+        Returns: string
+      }
+      can_see: {
+        Args: { p_author: string; p_viewer: string }
+        Returns: boolean
+      }
+      comments_of: {
+        Args: { p_post: string; p_viewer: string }
+        Returns: {
+          author_emoji: string
+          author_id: string
+          author_name: string
+          created_at: string
+          id: string
+          text: string
+        }[]
+      }
+      conversations: {
+        Args: { p_viewer: string }
+        Returns: {
+          created_at: string
+          mine: boolean
+          peer_emoji: string
+          peer_id: string
+          peer_name: string
+          shared: boolean
+          text: string
+          unread: number
+        }[]
+      }
+      feed: {
+        Args: { p_author?: string; p_before?: string; p_post?: string; p_viewer: string }
+        Returns: {
+          author_emoji: string
+          author_id: string
+          author_name: string
+          comments: number
+          created_at: string
+          hidden: boolean
+          id: string
+          liked: boolean
+          likes: number
+          share: Json
+          text: string
+        }[]
+      }
+      is_confirmed: {
+        Args: { p_user: string }
+        Returns: boolean
+      }
+      messages_with: {
+        Args: { p_peer: string; p_viewer: string }
+        Returns: {
+          created_at: string
+          id: string
+          mine: boolean
+          read: boolean
+          share: Json
+          text: string
+        }[]
+      }
+      people: {
+        Args: { p_person?: string; p_query?: string; p_viewer: string }
+        Returns: {
+          bio: string
+          blocked: boolean
+          emoji: string
+          id: string
+          name: string
+        }[]
+      }
+      report_content: {
+        Args: { p_id: string; p_kind: string; p_user: string }
+        Returns: string
+      }
+      send_message: {
+        Args: { p_id: string; p_recipient: string; p_share: Json; p_text: string; p_user: string }
+        Returns: string
+      }
+      shared_item: {
+        Args: { p_id: string; p_kind: string; p_viewer: string }
+        Returns: Json
+      }
+      unread_messages: {
+        Args: { p_viewer: string }
+        Returns: number
+      }
       carry_over_tasks: {
         Args: { p_today: string; p_user_id: string }
         Returns: undefined

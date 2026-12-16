@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
-import { changePassword, saveName, type FormState } from "@/app/(app)/settings/actions";
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import { changePassword, saveProfile, type FormState } from "@/app/(app)/settings/actions";
+import { EmojiPicker } from "@/components/emoji-picker";
 import { LogoutButton } from "@/components/settings/logout-button";
 import { Avatar } from "./avatar";
 
@@ -14,37 +16,72 @@ function Result({ state, saved }: { state: FormState; saved: string }) {
   );
 }
 
-export function Profile({ name, email }: { name: string; email: string }) {
-  const [nameState, submitName, savingName] = useActionState(saveName, null);
+export function Profile({
+  id,
+  name,
+  emoji: saved,
+  bio,
+  email,
+}: {
+  id: string;
+  name: string;
+  emoji: string | null;
+  bio: string | null;
+  email: string;
+}) {
+  const [profileState, submitProfile, saving] = useActionState(saveProfile, null);
   const [passwordState, submitPassword, savingPassword] = useActionState(changePassword, null);
+  const [emoji, setEmoji] = useState(saved);
 
   return (
     <section aria-label="Профиль" className="card flex flex-col gap-5 p-6">
       <div className="flex items-center gap-4">
-        <Avatar letter={name || email} className="size-14 text-2xl" />
-        <div className="min-w-0">
+        <Avatar person={{ name: name || email, emoji }} className="size-14 text-3xl" />
+        <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-bold">{name || "Без имени"}</p>
           <p className="truncate text-sm text-muted">{email}</p>
         </div>
+        <Link href={`/people/${id}`} className="btn shrink-0 px-3 py-2 text-sm">
+          Мои записи
+        </Link>
       </div>
-      <form action={submitName} className="flex flex-col gap-2">
-        <div className="flex gap-2">
+      <form action={submitProfile} className="flex flex-col gap-4">
+        <label className="flex flex-col gap-2 text-sm text-muted">
+          Имя
           <input
             // После сохранения поле берёт новое имя.
             key={name}
             name="name"
-            aria-label="Имя"
-            placeholder="Имя"
             defaultValue={name}
             maxLength={40}
             autoComplete="given-name"
-            className="field"
+            required
+            className="field text-base"
           />
-          <button type="submit" disabled={savingName} className="btn shrink-0">
-            Сохранить
-          </button>
-        </div>
-        <Result state={nameState} saved="Сохранено" />
+        </label>
+        <label className="flex flex-col gap-2 text-sm text-muted">
+          О себе
+          <textarea
+            key={bio}
+            name="bio"
+            defaultValue={bio ?? ""}
+            rows={2}
+            maxLength={200}
+            className="field field-sizing-content resize-none text-base"
+          />
+        </label>
+        <details>
+          <summary className="font-bold">Аватар</summary>
+          <div className="mt-3">
+            <EmojiPicker value={emoji} onChange={setEmoji} />
+          </div>
+        </details>
+        <input type="hidden" name="emoji" value={emoji ?? ""} />
+        <p className="text-sm text-muted">Имя, аватар и «О себе» видят все, почту — никто</p>
+        <Result state={profileState} saved="Сохранено" />
+        <button type="submit" disabled={saving} className="btn">
+          Сохранить
+        </button>
       </form>
       <details>
         <summary className="font-bold">Сменить пароль</summary>

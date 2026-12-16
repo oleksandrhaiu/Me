@@ -79,7 +79,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  const { kind, title, body } = event.data.json();
+  const { kind, title, body, url = "/" } = event.data.json();
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
@@ -87,15 +87,22 @@ self.addEventListener("push", (event) => {
       renotify: true,
       icon: "/icons/icon-192.png",
       requireInteraction: kind === "session_end",
+      data: { url },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = event.notification.data?.url ?? "/";
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
-      .then(([client]) => (client ? client.focus() : self.clients.openWindow("/"))),
+      .then(([client]) => {
+        if (!client) return self.clients.openWindow(url);
+        // Обычное уведомление просто возвращает в приложение, сообщение открывает переписку.
+        if (url !== "/") void client.navigate(url).catch(() => {});
+        return client.focus();
+      }),
   );
 });

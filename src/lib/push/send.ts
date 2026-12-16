@@ -7,6 +7,8 @@ export interface PushMessage {
   kind: string;
   title: string;
   body: string;
+  /** Экран, который откроется по нажатию. */
+  url?: string;
 }
 
 function vapidDetails() {

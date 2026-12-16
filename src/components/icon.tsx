@@ -33,5 +33,6 @@ export const ICONS = {
   close: "M3 8h10m-4-4 4 4-4 4",
   back: "M10 3.5 5.5 8l4.5 4.5",
   next: "M6 3.5 10.5 8 6 12.5",
+  share: "M8 10V2m-3 3 3-3 3 3M3 8v5.5h10V8",
   plus: "M8 3v10M3 8h10",
 } as const;
