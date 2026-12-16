@@ -168,8 +168,8 @@ export type Database = {
           id: string
           keep_reason: string | null
           note: string | null
-          priority: number
           plan: string | null
+          priority: number
           status: string
           title: string
           user_id: string
@@ -187,8 +187,8 @@ export type Database = {
           id?: string
           keep_reason?: string | null
           note?: string | null
-          priority?: number
           plan?: string | null
+          priority?: number
           status?: string
           title: string
           user_id: string
@@ -205,8 +205,8 @@ export type Database = {
           id?: string
           keep_reason?: string | null
           note?: string | null
-          priority?: number
           plan?: string | null
+          priority?: number
           status?: string
           title?: string
           user_id?: string
