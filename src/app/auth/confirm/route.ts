@@ -1,19 +1,49 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { RESET_COOKIE, RESET_SECONDS } from "@/lib/rules/settings";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Сюда ведёт ссылка из письма. Если её открыли в другом браузере, войти сразу не выйдет,
- * но почта уже подтверждена: остаётся ввести пароль.
+ * Сюда ведут ссылки из писем: подтверждение почты и новый пароль. Ссылка с token_hash
+ * работает в любом браузере, с code — только в том, где письмо запросили.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
   if (searchParams.has("error_code") || searchParams.has("error")) return to("/login?mail=expired");
 
+  const { auth } = await createClient();
+  const enter = (userId: string | undefined, recovery: boolean) => {
+    if (!recovery || !userId) return to("/");
+    const response = to("/reset");
+    // Пропуск к смене пароля без старого: его даёт только письмо.
+    response.cookies.set(RESET_COOKIE, userId, {
+      httpOnly: true,
+      secure: request.nextUrl.protocol === "https:",
+      sameSite: "lax",
+      path: "/reset",
+      maxAge: RESET_SECONDS,
+    });
+    return response;
+  };
+
+  const tokenHash = searchParams.get("token_hash");
+  if (tokenHash) {
+    const recovery = searchParams.get("type") === "recovery";
+    const { data, error } = await auth.verifyOtp({
+      token_hash: tokenHash,
+      type: recovery ? "recovery" : "email",
+    });
+    return error ? to("/login?mail=expired") : enter(data.user?.id, recovery);
+  }
+
   const code = searchParams.get("code");
   if (code) {
-    const { error } = await (await createClient()).auth.exchangeCodeForSession(code);
-    if (!error) return to("/");
+    const { data, error } = await auth.exchangeCodeForSession(code);
+    if (!error) {
+      // Тип письма библиотека возвращает, но в её типах этого поля нет.
+      const { redirectType } = data as { redirectType?: string | null };
+      return enter(data.user?.id, redirectType === "recovery");
+    }
   }
   return to("/login?mail=confirmed");
 }

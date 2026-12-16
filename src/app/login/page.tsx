@@ -2,8 +2,10 @@ import { Logo } from "@/components/logo";
 import { LoginForm } from "./login-form";
 
 const NOTES: Record<string, string> = {
-  confirmed: "Почта подтверждена, теперь войди",
-  expired: "Ссылка устарела. Создай аккаунт ещё раз, придёт новая",
+  confirmed:
+    "Почта подтверждена, теперь войди. Если меняешь пароль, открой ссылку в том же браузере, где просишь письмо",
+  expired: "Ссылка устарела. Запроси письмо ещё раз",
+  deleted: "Аккаунт удалён",
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -13,7 +15,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <header className="flex justify-center">
         <Logo className="text-7xl" />
       </header>
-      <LoginForm note={typeof mail === "string" ? NOTES[mail] : undefined} />
+      <LoginForm note={typeof mail === "string" ? NOTES[mail] : undefined} forget={mail === "deleted"} />
     </main>
   );
 }

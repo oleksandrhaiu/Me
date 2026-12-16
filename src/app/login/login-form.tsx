@@ -1,13 +1,24 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { clearDevice } from "@/components/offline/queue";
+import { forgetRemote } from "@/components/people/remote";
 import { MIN_PASSWORD } from "@/lib/rules/settings";
-import { login, signup } from "./actions";
+import { login, requestReset, signup } from "./actions";
 
-const MODES = { login: "Войти", signup: "Создать аккаунт" };
+const MODES = { login: "Войти", signup: "Создать аккаунт", reset: "Отправить письмо" };
+const ACTIONS = { login, signup, reset: requestReset };
 
-export function LoginForm({ note }: { note?: string }) {
+export function LoginForm({ note, forget = false }: { note?: string; forget?: boolean }) {
   const [mode, setMode] = useState<keyof typeof MODES>("login");
+
+  // После удаления аккаунта на устройстве не должно остаться его данных.
+  useEffect(() => {
+    if (!forget) return;
+    forgetRemote();
+    void clearDevice();
+  }, [forget]);
+
   return (
     <div className="card flex flex-col gap-5 p-6">
       <div role="group" aria-label="Вход" className="flex gap-1 rounded-control bg-white/5 p-1">
@@ -23,21 +34,31 @@ export function LoginForm({ note }: { note?: string }) {
           </button>
         ))}
       </div>
-      {note && <p className="text-sm text-success">{note}</p>}
+      {mode === "login" && note && <p className="text-sm text-success">{note}</p>}
       <Fields key={mode} mode={mode} />
+      {mode === "login" && (
+        <button
+          type="button"
+          onClick={() => setMode("reset")}
+          className="self-center rounded-lg px-3 py-1 text-sm font-semibold text-muted transition-colors hover:text-foreground"
+        >
+          Не помню пароль
+        </button>
+      )}
     </div>
   );
 }
 
 function Fields({ mode }: { mode: keyof typeof MODES }) {
   const signingUp = mode === "signup";
-  const [state, action, pending] = useActionState(signingUp ? signup : login, null);
+  const [state, action, pending] = useActionState(ACTIONS[mode], null);
 
   if (state?.sent) {
     return (
       <p role="status">
-        Отправили письмо на <b className="break-words">{state.email}</b>. Открой ссылку из него, чтобы
-        войти.
+        {signingUp ? "Отправили письмо на " : "Если аккаунт есть, письмо придёт на "}
+        <b className="break-words">{state.email}</b>. Открой ссылку из него
+        {signingUp ? ", чтобы войти." : " в этом же браузере."}
       </p>
     );
   }
@@ -73,18 +94,20 @@ function Fields({ mode }: { mode: keyof typeof MODES }) {
           required
         />
       </label>
-      <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
-        Пароль
-        <input
-          className="field text-base"
-          type="password"
-          name="password"
-          autoComplete={signingUp ? "new-password" : "current-password"}
-          minLength={signingUp ? MIN_PASSWORD : undefined}
-          placeholder={signingUp ? `От ${MIN_PASSWORD} символов` : undefined}
-          required
-        />
-      </label>
+      {mode !== "reset" && (
+        <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
+          Пароль
+          <input
+            className="field text-base"
+            type="password"
+            name="password"
+            autoComplete={signingUp ? "new-password" : "current-password"}
+            minLength={signingUp ? MIN_PASSWORD : undefined}
+            placeholder={signingUp ? `От ${MIN_PASSWORD} символов` : undefined}
+            required
+          />
+        </label>
+      )}
       {state?.error && (
         <p role="alert" className="text-sm text-danger">
           {state.error}

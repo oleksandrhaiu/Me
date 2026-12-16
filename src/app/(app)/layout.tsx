@@ -5,13 +5,26 @@ import { AppBody } from "@/components/shell/app-shell";
 import { AppNav } from "@/components/shell/app-nav";
 import { AppSkeleton } from "@/components/shell/skeletons";
 import { TodayProvider } from "@/components/today/today-provider";
+import { RuleError } from "@/lib/rules/error";
 import { currentUser } from "@/lib/supabase/user";
 import { loadContext } from "@/lib/today/context";
 import { getTodayState } from "@/lib/today/state";
 
+/** Аккаунт могли удалить на другом устройстве, тогда здесь остаётся только выйти. */
+async function loadDay(userId: string) {
+  try {
+    return await getTodayState(await loadContext(userId));
+  } catch (error) {
+    if (error instanceof RuleError && error.status === 401) return null;
+    throw error;
+  }
+}
+
 async function Today({ userId, children }: { userId: string; children: ReactNode }) {
+  const day = await loadDay(userId);
+  if (!day) redirect("/auth/out");
   return (
-    <TodayProvider initialState={await getTodayState(await loadContext(userId))}>
+    <TodayProvider initialState={day}>
       <AppBody>{children}</AppBody>
     </TodayProvider>
   );

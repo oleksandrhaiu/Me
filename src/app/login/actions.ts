@@ -24,6 +24,11 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   redirect("/");
 }
 
+async function confirmUrl() {
+  const list = await headers();
+  return `${list.get("x-forwarded-proto") ?? "http"}://${list.get("host")}/auth/confirm`;
+}
+
 const SIGNUP_ERRORS: Record<string, string> = {
   signup_disabled: "Регистрация сейчас закрыта",
   weak_password: "Слишком простой пароль",
@@ -42,15 +47,13 @@ export async function signup(_previous: LoginState, formData: FormData): Promise
     return { error: `Пароль — от ${MIN_PASSWORD} символов`, email, name };
   }
 
-  const requestHeaders = await headers();
-  const origin = `${requestHeaders.get("x-forwarded-proto") ?? "http"}://${requestHeaders.get("host")}`;
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: { name, timezone: String(formData.get("timezone") ?? "") },
-      emailRedirectTo: `${origin}/auth/confirm`,
+      emailRedirectTo: await confirmUrl(),
     },
   });
   if (error) {
@@ -62,6 +65,17 @@ export async function signup(_previous: LoginState, formData: FormData): Promise
   }
   if (data.session) redirect("/");
   // Если такая почта уже есть, ответ такой же: так нельзя узнать, кто здесь зарегистрирован.
+  return { sent: true, email };
+}
+
+/** Ответ всегда одинаковый: по нему нельзя узнать, есть ли такой аккаунт. */
+export async function requestReset(_previous: LoginState, formData: FormData): Promise<LoginState> {
+  const email = String(formData.get("email") ?? "").trim();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: await confirmUrl(),
+  });
+  if (error) console.error(error);
   return { sent: true, email };
 }
 

@@ -516,7 +516,7 @@ export type Database = {
           id: string
           read_at: string | null
           recipient_id: string
-          share: Json
+          share: Json | null
           text: string
           user_id: string
         }
@@ -526,7 +526,7 @@ export type Database = {
           id?: string
           read_at?: string | null
           recipient_id: string
-          share?: Json
+          share?: Json | null
           text?: string
           user_id: string
         }
@@ -535,7 +535,7 @@ export type Database = {
           id?: string
           read_at?: string | null
           recipient_id?: string
-          share?: Json
+          share?: Json | null
           text?: string
           user_id?: string
         }
@@ -680,7 +680,7 @@ export type Database = {
           created_at: string
           hidden_at: string | null
           id: string
-          share: Json
+          share: Json | null
           text: string
           user_id: string
         }
@@ -689,7 +689,7 @@ export type Database = {
           created_at?: string
           hidden_at?: string | null
           id?: string
-          share?: Json
+          share?: Json | null
           text?: string
           user_id: string
         }
@@ -697,7 +697,7 @@ export type Database = {
           created_at?: string
           hidden_at?: string | null
           id?: string
-          share?: Json
+          share?: Json | null
           text?: string
           user_id?: string
         }
@@ -1086,6 +1086,22 @@ export type Database = {
         Args: { p_author: string; p_viewer: string }
         Returns: boolean
       }
+      carry_over_tasks: {
+        Args: { p_today: string; p_user_id: string }
+        Returns: undefined
+      }
+      close_day: {
+        Args: {
+          p_bank_minutes: number
+          p_bank_reset_day: string
+          p_day: Json
+          p_day_date: string
+          p_now: string
+          p_streaks: Json
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       comments_of: {
         Args: { p_post: string; p_viewer: string }
         Returns: {
@@ -1110,8 +1126,26 @@ export type Database = {
           unread: number
         }[]
       }
+      emergency_unlock: {
+        Args: {
+          p_bank_cost_percent: number
+          p_day_date: string
+          p_granted_minutes: number
+          p_monthly_limit: number
+          p_now: string
+          p_reason: string
+          p_resets_streak: boolean
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       feed: {
-        Args: { p_author?: string; p_before?: string; p_post?: string; p_viewer: string }
+        Args: {
+          p_author?: string
+          p_before?: string
+          p_post?: string
+          p_viewer: string
+        }
         Returns: {
           author_emoji: string
           author_id: string
@@ -1126,10 +1160,11 @@ export type Database = {
           text: string
         }[]
       }
-      is_confirmed: {
-        Args: { p_user: string }
-        Returns: boolean
+      finish_game_session: {
+        Args: { p_manual: boolean; p_now: string; p_user_id: string }
+        Returns: undefined
       }
+      is_confirmed: { Args: { p_user: string }; Returns: boolean }
       messages_with: {
         Args: { p_peer: string; p_viewer: string }
         Returns: {
@@ -1156,49 +1191,18 @@ export type Database = {
         Returns: string
       }
       send_message: {
-        Args: { p_id: string; p_recipient: string; p_share: Json; p_text: string; p_user: string }
+        Args: {
+          p_id: string
+          p_recipient: string
+          p_share: Json
+          p_text: string
+          p_user: string
+        }
         Returns: string
       }
       shared_item: {
         Args: { p_id: string; p_kind: string; p_viewer: string }
         Returns: Json
-      }
-      unread_messages: {
-        Args: { p_viewer: string }
-        Returns: number
-      }
-      carry_over_tasks: {
-        Args: { p_today: string; p_user_id: string }
-        Returns: undefined
-      }
-      close_day: {
-        Args: {
-          p_bank_minutes: number
-          p_bank_reset_day: string
-          p_day: Json
-          p_day_date: string
-          p_now: string
-          p_streaks: Json
-          p_user_id: string
-        }
-        Returns: undefined
-      }
-      emergency_unlock: {
-        Args: {
-          p_bank_cost_percent: number
-          p_day_date: string
-          p_granted_minutes: number
-          p_monthly_limit: number
-          p_now: string
-          p_reason: string
-          p_resets_streak: boolean
-          p_user_id: string
-        }
-        Returns: boolean
-      }
-      finish_game_session: {
-        Args: { p_manual: boolean; p_now: string; p_user_id: string }
-        Returns: undefined
       }
       start_game_session: {
         Args: {
@@ -1213,6 +1217,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      unread_messages: { Args: { p_viewer: string }; Returns: number }
     }
     Enums: {
       [_ in never]: never

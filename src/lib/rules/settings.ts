@@ -12,6 +12,9 @@ const NUMBER_FIELDS = [
 const FLAG_FIELDS = ["penalty_enabled", "sick_day_grants_bank"] as const;
 
 export const MIN_PASSWORD = 8;
+/** Сколько действует переход из письма к смене пароля. */
+export const RESET_SECONDS = 15 * 60;
+export const RESET_COOKIE = "me-reset";
 
 export type RuleSettings = Record<(typeof NUMBER_FIELDS)[number], number> &
   Record<(typeof FLAG_FIELDS)[number], boolean>;

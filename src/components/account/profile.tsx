@@ -6,6 +6,7 @@ import { changePassword, saveProfile, type FormState } from "@/app/(app)/setting
 import { EmojiPicker } from "@/components/emoji-picker";
 import { LogoutButton } from "@/components/settings/logout-button";
 import { Avatar } from "./avatar";
+import { DeleteAccount } from "./delete-account";
 
 function Result({ state, saved }: { state: FormState; saved: string }) {
   if (!state) return null;
@@ -112,6 +113,7 @@ export function Profile({
         </form>
       </details>
       <LogoutButton />
+      <DeleteAccount />
     </section>
   );
 }

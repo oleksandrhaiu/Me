@@ -175,8 +175,29 @@ describe("сообщения", () => {
     expect(await send(CLARA, person(31))).toBe("first");
   });
 
-  it("аккаунт удаляется вместе со всем, что написал", async () => {
+  it("аккаунт удаляется вместе со всем, что у него было", async () => {
+    const id = () => crypto.randomUUID();
+    const [folder, list, task, habit] = [id(), id(), id(), id()];
+    await db.exec(`
+      insert into list_folders (id, user_id, title) values ('${folder}', '${ANNA}', 'Папка');
+      insert into task_lists (id, user_id, title, folder_id) values ('${list}', '${ANNA}', 'Список', '${folder}');
+      insert into focus_tasks (id, user_id, title, list_id) values ('${task}', '${ANNA}', 'Дело', '${list}');
+      insert into focus_tasks (user_id, title, parent_id) values ('${ANNA}', 'Подзадача', '${task}');
+      insert into focus_sessions (user_id, day_date, started_at, task_id) values ('${ANNA}', '2026-01-01', now(), '${task}');
+      insert into habits (id, user_id, name) values ('${habit}', '${ANNA}', 'Вода');
+      insert into habit_logs (user_id, habit_id, day_date) values ('${ANNA}', '${habit}', '2026-01-01');
+      insert into blocks values ('${ANNA}', '${BORYS}'), ('${BORYS}', '${ANNA}');`);
+    const own = await post(ANNA, "Моё");
+    await one("select report_content($1, 'post', $2)", [CLARA, own.id]);
     await db.query("delete from auth.users where id = $1", [ANNA]);
-    expect(await one("select count(*)::int from messages where user_id = $1", [ANNA])).toBe(0);
+    const tables = await rows(
+      "select table_name from information_schema.columns where table_schema = 'public' and column_name = 'user_id'",
+    );
+    expect(tables.length).toBeGreaterThan(20);
+    for (const { table_name } of tables) {
+      const left = await one(`select count(*)::int from "${table_name}" where user_id = $1`, [ANNA]);
+      expect([table_name, left]).toEqual([table_name, 0]);
+    }
+    expect(await one("select count(*)::int from messages where recipient_id = $1", [ANNA])).toBe(0);
   });
 });

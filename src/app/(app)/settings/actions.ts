@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { isEmoji } from "@/lib/rules/emoji";
 import { MIN_PASSWORD } from "@/lib/rules/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { passwordError } from "@/lib/supabase/password";
 import { createClient } from "@/lib/supabase/server";
 import { currentUser } from "@/lib/supabase/user";
 
@@ -32,6 +34,19 @@ export async function saveProfile(_previous: FormState, formData: FormData): Pro
   return { saved: true };
 }
 
+/** Без пароля сменить его или удалить аккаунт мог бы любой, кто сел за открытый ноутбук. */
+async function checkPassword(email: string, password: FormDataEntryValue | null) {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password: String(password ?? ""),
+  });
+  if (!error) return null;
+  return error.code === "invalid_credentials"
+    ? "Пароль не подошёл"
+    : "Не получилось проверить пароль. Попробуй чуть позже";
+}
+
 export async function changePassword(_previous: FormState, formData: FormData): Promise<FormState> {
   const user = await currentUser();
   if (!user) return { error: "Нужно войти" };
@@ -39,30 +54,27 @@ export async function changePassword(_previous: FormState, formData: FormData): 
   if (password.length < MIN_PASSWORD) return { error: `Минимум ${MIN_PASSWORD} символов` };
 
   const supabase = await createClient();
-  // Без старого пароля его мог бы сменить любой, кто сел за открытый ноутбук.
-  const { error: wrong } = await supabase.auth.signInWithPassword({
-    email: user.email,
-    password: String(formData.get("current") ?? ""),
-  });
-  if (wrong) {
-    return {
-      error:
-        wrong.code === "invalid_credentials"
-          ? "Текущий пароль не подошёл"
-          : "Не получилось проверить пароль. Попробуй чуть позже",
-    };
-  }
+  const wrong = await checkPassword(user.email, formData.get("current"));
+  if (wrong) return { error: wrong };
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) {
-    return {
-      error:
-        error.code === "same_password"
-          ? "Новый пароль совпадает со старым"
-          : error.code === "weak_password"
-            ? "Слишком простой пароль"
-            : "Не получилось сменить пароль",
-    };
-  }
+  if (error) return { error: passwordError(error.code) };
   await supabase.auth.signOut({ scope: "others" });
   return { saved: true };
+}
+
+/** Вместе с аккаунтом база удаляет все его строки: это проверяет тест. */
+export async function deleteAccount(_previous: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) return { error: "Нужно войти" };
+  const wrong = await checkPassword(user.email, formData.get("password"));
+  if (wrong) return { error: wrong };
+
+  const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
+  if (error) {
+    console.error(error);
+    return { error: "Не получилось удалить аккаунт. Попробуй чуть позже" };
+  }
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login?mail=deleted");
 }

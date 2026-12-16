@@ -34,8 +34,8 @@ export async function loadContext(userId: string): Promise<TodayContext> {
       .from("profiles")
       .select("timezone, day_close_time, created_at")
       .eq("user_id", userId)
-      .single(),
-    db.from("settings").select().eq("user_id", userId).single(),
+      .maybeSingle(),
+    db.from("settings").select().eq("user_id", userId).maybeSingle(),
     db
       .from("days")
       .select("day_date")
@@ -47,6 +47,8 @@ export async function loadContext(userId: string): Promise<TodayContext> {
   ]);
   if (profileResult.error) throw profileResult.error;
   if (settingsResult.error) throw settingsResult.error;
+  // Токен ещё действует, а аккаунт уже удалён на другом устройстве.
+  if (!profileResult.data || !settingsResult.data) throw new RuleError("Нужно войти", 401);
 
   const { timezone: timeZone, day_close_time: closeTime, created_at } = profileResult.data;
   const settings = settingsResult.data;
