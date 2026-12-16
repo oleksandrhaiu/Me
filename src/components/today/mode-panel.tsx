@@ -31,7 +31,7 @@ export function ModePanel() {
       )}
       {mode === "weekend" && (
         <p className="text-muted">
-          Выходной: окна сна шире, 30м фокуса не обязательны.
+          Выходной: окна сна шире, дневной счёт можно не набирать.
           {state.weekendBankMinutes > 0 &&
             ` В лимит входит банк: ${formatDuration(state.weekendBankMinutes)}.`}
         </p>

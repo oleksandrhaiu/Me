@@ -5,6 +5,7 @@ import { DurationInput } from "@/components/duration-input";
 import { Screen } from "@/components/shell/app-shell";
 import { DIFFICULTY } from "@/components/today/difficulty";
 import { formatCountdown, formatDuration } from "@/components/today/format";
+import { tasksOf } from "@/components/today/lists";
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import { MAX_FOCUS_MINUTES, breakMinutes, focusSeconds } from "@/lib/rules/focus";
 import {
@@ -25,14 +26,14 @@ export function FocusScreen() {
   const { state, act } = useToday();
   const now = useServerNow();
   const { active, pomodoros } = state.focus;
-  const open = state.tasks.items.filter((task) => !task.done);
+  const open = tasksOf("today", state.tasks, state.dayDate).filter((task) => !task.done);
   const [mode, setMode] = useState<"pomodoro" | "stopwatch">("pomodoro");
   const [minutes, setMinutes] = useState<number | null>(25);
   const [picked, setPicked] = useState(0);
   const [taskId, setTaskId] = useState<string | null>(null);
 
   const current = active ? active.taskId : taskId;
-  const task = state.tasks.items.find((item) => item.id === current);
+  const task = state.tasks.find((item) => item.id === current);
   const planned = active ? active.plannedMinutes : mode === "pomodoro" ? minutes : null;
   const seconds = active ? focusSeconds(active, now) : 0;
   const shown = planned === null ? seconds : planned * 60 - seconds;

@@ -24,6 +24,7 @@ import {
 import { applyMarks, toMark } from "@/lib/rules/offline";
 import type { Optimistic } from "@/lib/rules/optimistic";
 import type { TodayState } from "@/lib/today/types";
+import type { ListKey } from "./lists";
 import { playSound, unlockAudio, type Sound } from "./sounds";
 
 const REFRESH_MS = 60_000;
@@ -50,6 +51,9 @@ interface Today {
   /** То же, что send, но об ошибке сообщает всплывающей плашкой. */
   act: (...args: Parameters<Send>) => void;
   refresh: () => void;
+  /** Открытый список дел. Живёт здесь, чтобы не сбрасываться при смене экрана. */
+  list: ListKey;
+  setList: (list: ListKey) => void;
   toasts: Toast[];
   showToast: (toast: Toast, sound?: Sound) => void;
 }
@@ -77,6 +81,7 @@ export function TodayProvider({
   const router = useRouter();
   const [serverState, setServerState] = useState(initialState);
   const [guesses, setGuesses] = useState<Optimistic[]>([]);
+  const [list, setList] = useState<ListKey>("today");
   const [toasts, setToasts] = useState<Toast[]>([]);
   const queue = useQueue();
   const state = useMemo(
@@ -218,7 +223,7 @@ export function TodayProvider({
   }, [refresh]);
 
   return (
-    <TodayContext value={{ state, send, act, refresh, toasts, showToast }}>
+    <TodayContext value={{ state, send, act, refresh, list, setList, toasts, showToast }}>
       <MotionConfig
         reducedMotion="user"
         transition={{ type: "spring", stiffness: 520, damping: 38, mass: 0.8 }}

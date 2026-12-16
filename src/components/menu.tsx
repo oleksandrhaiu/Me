@@ -1,0 +1,100 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+/** Ширина списка (w-56) с небольшим запасом до края экрана. */
+const WIDTH = 232;
+
+/** Кнопка с выпадающим списком. Закрывается выбором, нажатием мимо и клавишей Esc. */
+export function Menu({
+  label,
+  trigger,
+  disabled = false,
+  children,
+}: {
+  label: string;
+  trigger: ReactNode;
+  disabled?: boolean;
+  children: (close: () => void) => ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // Esc закрывает только меню, а не панель под ним.
+      event.stopPropagation();
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={(event) => {
+          const { left } = event.currentTarget.getBoundingClientRect();
+          setAlignRight(left + WIDTH > window.innerWidth);
+          setOpen(!open);
+        }}
+        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted transition-colors hover:bg-white/7 hover:text-foreground disabled:opacity-50"
+      >
+        {trigger}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1 } }}
+            className={`absolute top-full z-20 mt-1 flex w-56 flex-col rounded-control border border-white/10 bg-raised p-1 shadow-xl shadow-black/50 ${alignRight ? "right-0" : "left-0"}`}
+          >
+            {children(() => setOpen(false))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export function MenuItem({
+  selected,
+  disabled = false,
+  onSelect,
+  children,
+}: {
+  selected: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onSelect}
+      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors disabled:opacity-40 ${
+        selected ? "bg-primary/20" : "hover:bg-white/7"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

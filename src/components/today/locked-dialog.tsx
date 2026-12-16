@@ -19,7 +19,7 @@ export function LockedDialog({ hint, onClose }: { hint: string; onClose: () => v
   }
 
   return (
-    <Modal title={unlocking ? "Открыть экстренно" : "Пока рано"} onClose={onClose}>
+    <Modal title={unlocking ? "Открыть раньше" : "Игры ещё не открыты"} onClose={onClose}>
       {unlocking ? (
         <form onSubmit={unlock} className="mt-2 flex flex-col gap-4">
           <p className="text-muted">

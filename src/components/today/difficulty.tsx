@@ -1,6 +1,6 @@
 "use client";
 
-import { DIFFICULTIES, MAX_HARD_TASKS, type Difficulty } from "@/lib/rules/points";
+import { DIFFICULTIES, type Difficulty } from "@/lib/rules/points";
 
 export const DIFFICULTY: Record<Difficulty, { label: string; tone: string; level: number }> = {
   easy: { label: "Лёгкое", tone: "text-success", level: 1 },
@@ -28,26 +28,21 @@ export function DifficultyPicker({
   label,
   value,
   onChange,
-  hardDisabled = false,
 }: {
   label: string;
   value: Difficulty | null;
   onChange: (difficulty: Difficulty) => void;
-  hardDisabled?: boolean;
 }) {
   return (
     <div role="group" aria-label={label} className="flex gap-1">
       {DIFFICULTIES.map((difficulty) => {
-        const disabled = difficulty === "hard" && hardDisabled;
         return (
           <button
             key={difficulty}
             type="button"
-            disabled={disabled}
-            title={disabled ? `Сложных дел в день не больше ${MAX_HARD_TASKS}` : undefined}
             aria-pressed={value === difficulty}
             onClick={() => onChange(difficulty)}
-            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-bold transition-colors disabled:opacity-40 ${
+            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-bold transition-colors ${
               value === difficulty ? "bg-white/12" : "text-muted hover:text-foreground"
             }`}
           >

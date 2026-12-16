@@ -1,3 +1,5 @@
+import { addDays } from "@/lib/rules/time";
+
 export { formatDuration } from "@/lib/rules/duration";
 
 export function formatTime(iso: string, timeZone: string): string {
@@ -13,6 +15,19 @@ export function formatDay(dayDate: string): string {
     day: "numeric",
     month: "long",
   }).format(new Date(`${dayDate}T00:00:00Z`));
+}
+
+/** «Сегодня», «Завтра», «Пт, 18 дек.» или «Без даты». */
+export function formatShortDay(day: string | null, today: string): string {
+  if (day === null) return "Без даты";
+  if (day === today) return "Сегодня";
+  if (day === addDays(today, 1)) return "Завтра";
+  return new Intl.DateTimeFormat("ru", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(`${day}T00:00:00Z`));
 }
 
 export function formatCountdown(milliseconds: number): string {

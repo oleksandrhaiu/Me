@@ -2,7 +2,7 @@ import Link from "next/link";
 import { dayColor, monthGrid, shiftMonth, type ClosedDay, type DayColor } from "@/lib/rules/progress";
 
 const COLORS: Record<DayColor, { label: string; cell: string }> = {
-  green: { label: "Идеальный день", cell: "bg-success text-background" },
+  green: { label: "Хороший день", cell: "bg-success text-background" },
   yellow: { label: "Частично", cell: "bg-amber text-background" },
   red: { label: "Срыв", cell: "bg-danger text-background" },
   gray: { label: "Отдых", cell: "bg-white/20 text-foreground" },
