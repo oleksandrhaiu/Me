@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Modal } from "@/components/modal";
+import { focusSeconds } from "@/lib/rules/focus";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import { playSound, type Sound } from "./sounds";
 import { useServerNow, useToday } from "./today-provider";
@@ -61,6 +62,22 @@ export function Alerts() {
     if (before.remaining > 0 && remaining <= 0) refresh();
   }, [session, remaining, refresh, show]);
 
+  const { active } = state.focus;
+  const focusLeft =
+    active?.plannedMinutes && active.resumedAt
+      ? active.plannedMinutes * 60 - focusSeconds(active, now)
+      : null;
+  const previousFocus = useRef<{ id: string; left: number } | null>(null);
+  useEffect(() => {
+    const before = previousFocus.current;
+    previousFocus.current = active && focusLeft !== null ? { id: active.id, left: focusLeft } : null;
+    if (!active || focusLeft === null || before?.id !== active.id) return;
+    if (before.left > 0 && focusLeft <= 0) {
+      show({ id: active.id, title: "Фокус завершён", body: "Сделай перерыв" }, "victory");
+      refresh();
+    }
+  }, [active, focusLeft, refresh, show]);
+
   // На сервере "": до загрузки страницы сигнал не показываем.
   const [justAcknowledged, setJustAcknowledged] = useState<string | null>(null);
   const acknowledged = useSyncExternalStore(
@@ -109,7 +126,7 @@ export function Alerts() {
       </div>
       {ringing && (
         <Modal title="Время вышло">
-          <p className="mt-2 text-muted">Игровой сеанс закончен. Закрывай игру.</p>
+          <p className="mt-2 text-muted">Запланированное время закончилось. Доиграй матч, если он идёт, и закрывай игру.</p>
           <button
             type="button"
             onClick={() => acknowledge(ringing)}

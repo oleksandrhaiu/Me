@@ -3,51 +3,52 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MIN_SLOTS, isLocked, type GateStatus } from "@/lib/rules/gate";
+import { isLocked, type GateStatus } from "@/lib/rules/gate";
+import { MIN_FOCUS_MINUTES } from "@/lib/rules/points";
 import type { TodayState } from "@/lib/today/types";
-import { formatCountdown } from "./format";
+import { formatCountdown, formatDuration } from "./format";
 import { LockedDialog } from "./locked-dialog";
-import { playSound, unlockAudio } from "./sounds";
+import { PlayDialog } from "./play-dialog";
+import { UrgeDialog } from "./urge-dialog";
 import { useServerNow, useToday, useAction } from "./today-provider";
 
 const VIEW: Record<GateStatus, { label: string; tone: string }> = {
-  LOCKED_SLEEP: { label: "Шлюз закрыт", tone: "text-danger" },
-  LOCKED_TASKS: { label: "Шлюз закрыт", tone: "text-danger" },
-  UNLOCKED: { label: "Шлюз открыт", tone: "text-success" },
+  LOCKED_SLEEP: { label: "Сначала сон", tone: "text-primary" },
+  LOCKED_TASKS: { label: "Зарабатываем время", tone: "text-primary" },
+  UNLOCKED: { label: "Можно играть", tone: "text-success" },
   PENALTY: { label: "Штрафной режим", tone: "text-glow" },
   IN_SESSION: { label: "Идёт игра", tone: "text-glow" },
   OVERRIDDEN: { label: "Открыт экстренно", tone: "text-glow" },
   REST: { label: "Больничный", tone: "text-primary" },
-  EXHAUSTED: { label: "Лимит исчерпан", tone: "text-muted" },
+  EXHAUSTED: { label: "На сегодня сыграно", tone: "text-muted" },
 };
 
-function hint({ gate, sleep, tasks }: TodayState): string {
+function hint({ gate, sleep, points, mode }: TodayState): string {
+  const canEarn = gate.capMinutes - gate.limitMinutes;
   switch (gate.status) {
     case "UNLOCKED":
-      return gate.remainingMinutes < gate.limitMinutes
-        ? `Остаток из ${gate.limitMinutes} мин`
-        : "Сон в порядке, задачи закрыты. Ты это заслужил";
+      return canEarn > 0
+        ? `Можно заработать ещё ${formatDuration(canEarn)}`
+        : "Максимум на сегодня, всё честно заработано";
     case "PENALTY":
-      return "Сон сорвался, поэтому сегодня короткий сеанс";
+      return `Сон сорвался, поэтому сегодня до ${formatDuration(gate.capMinutes)}`;
     case "IN_SESSION":
       return "Время идёт, даже если закрыть приложение";
     case "OVERRIDDEN":
-      return "Цена уже уплачена: стрик задач и часть банка";
+      return "Открыто экстренно, цена уже уплачена";
     case "REST":
       return gate.limitMinutes > 0 ? "Отдыхай, поправляйся" : "Отдыхай, сегодня без игр";
     case "EXHAUSTED":
-      return "На сегодня всё. Завтра будет новый банк";
+      return canEarn > 0
+        ? `Фокус откроет ещё до ${formatDuration(canEarn)}`
+        : "Это весь лимит. Завтра будет новый день";
     case "LOCKED_SLEEP":
       return sleep.status === "failed" ? "Сон сорвался, сегодня без игр" : "Сначала отметь подъём";
     case "LOCKED_TASKS": {
-      const open = tasks.items.filter((task) => !task.done).length;
-      if (tasks.items.length >= MIN_SLOTS) {
-        // Задачи уже отмечены на экране, а сервер ещё не подтвердил.
-        return open > 0 ? `Осталось закрыть задач: ${open}` : "Открываем…";
-      }
-      return tasks.canEdit
-        ? `Запланируй минимум ${MIN_SLOTS} задачи`
-        : `До фиксации списка не набралось ${MIN_SLOTS} задач`;
+      const left = MIN_FOCUS_MINUTES - points.focusMinutes;
+      return mode === "normal" && left > 0
+        ? `Ещё ${formatDuration(left)} фокуса, и время откроется`
+        : "Начни фокус, и появятся первые минуты";
     }
   }
 }
@@ -60,27 +61,19 @@ export function GatePanel() {
   const router = useRouter();
   const now = useServerNow();
   const { run, pending, error } = useAction();
-  const [refused, setRefused] = useState(false);
-  const { gate, session } = state;
+  const [dialog, setDialog] = useState<"play" | "locked" | "urge" | null>(null);
+  const { gate, points, session } = state;
   const { label, tone } = VIEW[gate.status];
   const locked = isLocked(gate.status);
 
   const left = session ? Math.max(0, Date.parse(session.endsAt) - now) : 0;
   const fraction = session
     ? left / (session.plannedMinutes * 60_000)
-    : gate.limitMinutes > 0
-      ? gate.remainingMinutes / gate.limitMinutes
-      : 0;
-
-  function start() {
-    if (locked) {
-      unlockAudio();
-      playSound("warning");
-      setRefused(true);
-      return;
-    }
-    void run("POST", "/api/session/start");
-  }
+    : gate.status === "LOCKED_TASKS"
+      ? Math.min(1, points.focusMinutes / MIN_FOCUS_MINUTES)
+      : gate.capMinutes > 0
+        ? gate.remainingMinutes / gate.capMinutes
+        : 0;
 
   async function stop() {
     // Экран прогресса показывает сыгранное время, его копия устарела.
@@ -89,7 +82,7 @@ export function GatePanel() {
 
   return (
     <section
-      aria-label="Игровой шлюз"
+      aria-label="Игровое время"
       className="card relative flex flex-col gap-4 overflow-hidden p-4 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:p-0"
     >
       <div
@@ -144,8 +137,10 @@ export function GatePanel() {
                   <span className="text-xl md:text-3xl">{formatCountdown(left)}</span>
                 ) : (
                   <>
-                    <span className="text-3xl md:text-5xl">{gate.remainingMinutes}</span>
-                    <span className="block font-sans text-xs text-muted md:text-sm">минут</span>
+                    <span className="text-2xl md:text-4xl">
+                      {formatDuration(gate.remainingMinutes)}
+                    </span>
+                    <span className="block font-sans text-xs text-muted md:text-sm">на игры</span>
                   </>
                 )}
               </motion.p>
@@ -158,6 +153,23 @@ export function GatePanel() {
         </div>
       </div>
 
+      {!session && state.mode !== "sick" && (
+        <dl className="relative grid grid-cols-3 gap-2 text-center text-xs text-muted">
+          {[
+            ["Фокус", points.focus],
+            ["Дела", points.tasks],
+            ["Привычки", points.habits],
+          ].map(([name, value]) => (
+            <div key={name} className="rounded-control bg-white/5 py-2">
+              <dd className="font-mono text-base font-bold text-foreground tabular-nums">
+                +{value}
+              </dd>
+              <dt>{name}</dt>
+            </div>
+          ))}
+        </dl>
+      )}
+
       {session ? (
         <button type="button" disabled={pending} onClick={stop} className="btn relative w-full py-3">
           {pending ? "Завершаем…" : "Завершить"}
@@ -166,13 +178,21 @@ export function GatePanel() {
         (locked || gate.remainingMinutes > 0) && (
           <button
             type="button"
-            disabled={pending}
-            onClick={start}
+            onClick={() => setDialog(locked ? "locked" : "play")}
             className={`btn relative w-full py-3 ${locked ? "text-muted" : "btn-success"}`}
           >
-            {pending ? "Запускаем…" : "Начать сессию"}
+            Играть
           </button>
         )
+      )}
+      {!session && (
+        <button
+          type="button"
+          onClick={() => setDialog("urge")}
+          className="relative text-sm font-bold text-muted transition-colors hover:text-foreground"
+        >
+          Тянет играть?
+        </button>
       )}
       {error && (
         <p role="alert" className="text-sm text-danger">
@@ -180,8 +200,10 @@ export function GatePanel() {
         </p>
       )}
 
-      {refused && locked && (
-        <LockedDialog hint={hint(state)} onClose={() => setRefused(false)} />
+      {dialog === "play" && <PlayDialog onClose={() => setDialog(null)} />}
+      {dialog === "urge" && <UrgeDialog onClose={() => setDialog(null)} />}
+      {dialog === "locked" && locked && (
+        <LockedDialog hint={hint(state)} onClose={() => setDialog(null)} />
       )}
     </section>
   );

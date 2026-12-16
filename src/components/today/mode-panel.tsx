@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { Modal } from "@/components/modal";
 import type { GraceTarget } from "@/lib/rules/gate";
+import { formatDuration } from "./format";
 import { useAction, useToday } from "./today-provider";
 
 const GRACE: Record<GraceTarget, { label: string; used: string }> = {
   sleep: { label: "Простить сон", used: "сон прощён" },
-  slots: { label: "Простить одну задачу", used: "одна задача прощена" },
+  slots: { label: "Играть без 30м фокуса", used: "минимум фокуса не нужен" },
   habit: { label: "Сохранить стрики привычек", used: "стрики привычек сохранены" },
 };
 
@@ -30,9 +31,9 @@ export function ModePanel() {
       )}
       {mode === "weekend" && (
         <p className="text-muted">
-          Выходной: окна сна шире, задачи необязательны.
+          Выходной: окна сна шире, 30м фокуса не обязательны.
           {state.weekendBankMinutes > 0 &&
-            ` В лимит входит бонус за привычки: ${state.weekendBankMinutes} мин.`}
+            ` В лимит входит банк: ${formatDuration(state.weekendBankMinutes)}.`}
         </p>
       )}
       {grace.target && mode !== "sick" && (

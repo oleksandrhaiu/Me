@@ -3,6 +3,8 @@
 import { motion } from "motion/react";
 import type { TodayTask } from "@/lib/today/types";
 import { Check } from "./check";
+import { DifficultyMark } from "./difficulty";
+import { formatDuration } from "./format";
 
 export function TaskRow({
   task,
@@ -33,7 +35,7 @@ export function TaskRow({
         onClick={onToggle}
         className="group/check grid size-12 shrink-0 place-items-center active:scale-90"
       >
-        <Check done={task.done} accent={task.isImportant} />
+        <Check done={task.done} accent={task.difficulty === "hard"} />
       </button>
       <button
         type="button"
@@ -56,7 +58,12 @@ export function TaskRow({
               ↻ {task.carryCount}
             </span>
           )}
-          {task.isImportant && <span className="text-primary">Важная</span>}
+          {task.focusMinutes > 0 && (
+            <span title="Время в фокусе" className="font-mono text-muted tabular-nums">
+              {formatDuration(task.focusMinutes)}
+            </span>
+          )}
+          <DifficultyMark difficulty={task.difficulty} />
         </span>
       </button>
     </motion.li>

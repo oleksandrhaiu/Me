@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/modal";
+import { formatDuration } from "./format";
 import { useAction, useToday } from "./today-provider";
 
 /** Экран «Шлюз закрыт» с экстренным разблокировщиком и его ценой. */
@@ -18,17 +19,17 @@ export function LockedDialog({ hint, onClose }: { hint: string; onClose: () => v
   }
 
   return (
-    <Modal title={unlocking ? "Экстренная разблокировка" : "Шлюз закрыт"} onClose={onClose}>
+    <Modal title={unlocking ? "Открыть экстренно" : "Пока рано"} onClose={onClose}>
       {unlocking ? (
         <form onSubmit={unlock} className="mt-2 flex flex-col gap-4">
           <p className="text-muted">
-            Получишь {grantsMinutes} мин. Осталось разблокировок в этом месяце: {left}.
+            Получишь {formatDuration(grantsMinutes)}. Осталось разблокировок в этом месяце: {left}.
           </p>
           <div>
             <p className="font-bold">Цена</p>
             <ul className="mt-1 list-inside list-disc text-danger">
-              <li>Стрик задач сгорит: {costStreak}</li>
-              <li>Банк выходного дня: −{costBankMinutes} мин</li>
+              {costStreak > 0 && <li>Стрик задач сгорит: {costStreak}</li>}
+              <li>Банк выходного дня: −{formatDuration(costBankMinutes)}</li>
             </ul>
           </div>
           <textarea

@@ -1,12 +1,17 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, type FormEvent } from "react";
-import { withKeptTask, withoutTask } from "@/lib/rules/optimistic";
+import { withFelt, withFocusStarted, withKeptTask, withoutTask } from "@/lib/rules/optimistic";
+import { REWARD } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
+import { DIFFICULTY, DifficultyPicker } from "./difficulty";
+import { formatDuration } from "./format";
 import { useToday } from "./today-provider";
 
 const AUTOSAVE_MS = 800;
+const DEFAULT_FOCUS = 25;
 
 /**
  * Детали задачи. На широком экране — правая колонка, на узком — панель поверх
@@ -22,6 +27,7 @@ export function TaskDetail({
   onClose: () => void;
 }) {
   const { state, act } = useToday();
+  const router = useRouter();
   const { canEdit } = state.tasks;
   const path = `/api/tasks/${task.id}`;
   const field = useRef<HTMLTextAreaElement>(null);
@@ -63,6 +69,19 @@ export function TaskDetail({
     if (!task.done) onClose();
   }
 
+  const { bonus, minFocus } = REWARD[task.difficulty];
+
+  function startFocus() {
+    const id = crypto.randomUUID();
+    act(
+      "POST",
+      "/api/focus",
+      { action: "start", id, taskId: task.id, plannedMinutes: DEFAULT_FOCUS },
+      withFocusStarted(id, task.id, DEFAULT_FOCUS, Date.parse(state.serverTime)),
+    );
+    router.push("/focus");
+  }
+
   function keep(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const keepReason = String(new FormData(event.currentTarget).get("reason")).trim();
@@ -100,20 +119,41 @@ export function TaskDetail({
             ✕
           </button>
         </div>
-        {(task.isImportant || task.carryCount > 0) && (
-          <p className="flex flex-wrap gap-x-3 text-sm font-bold">
-            {task.isImportant && <span className="text-primary">Важная</span>}
-            {task.carryCount > 0 && (
-              <span className="text-glow">Перенесена ×{task.carryCount}</span>
-            )}
+        <p className="flex flex-wrap gap-x-3 text-sm font-bold">
+          <span className={DIFFICULTY[task.difficulty].tone}>
+            {DIFFICULTY[task.difficulty].label}
+          </span>
+          {task.carryCount > 0 && <span className="text-glow">Перенесена ×{task.carryCount}</span>}
+        </p>
+        {task.plan && (
+          <p className="rounded-control bg-primary/10 px-4 py-3 text-sm break-words">
+            <span className="font-bold text-primary">Если застряну:</span> {task.plan}
           </p>
         )}
+        <div className="flex items-center justify-between gap-3 rounded-control bg-white/5 px-4 py-3 text-sm">
+          <p>
+            <span className="font-mono font-bold tabular-nums">
+              {formatDuration(task.focusMinutes)}
+            </span>{" "}
+            в фокусе
+            <span className="block text-xs text-muted">
+              {task.focusMinutes >= minFocus
+                ? `За завершение +${bonus}`
+                : `С ${formatDuration(minFocus)} фокуса завершение даст +${bonus}`}
+            </span>
+          </p>
+          {!task.done && !state.focus.active && !state.session && (
+            <button type="button" onClick={startFocus} className="btn btn-primary shrink-0 px-3 py-2">
+              ▶ Фокус
+            </button>
+          )}
+        </div>
 
         <textarea
           ref={field}
           aria-label="Что сделано"
-          placeholder={needsNote ? "Что сделано? Без этого важную не закрыть" : "Что сделано"}
-          rows={6}
+          placeholder={needsNote ? "Что сделано? Без этого сложное дело не закрыть" : "Что сделано"}
+          rows={4}
           maxLength={2000}
           defaultValue={task.note ?? ""}
           onChange={(event) => {
@@ -124,6 +164,17 @@ export function TaskDetail({
           onBlur={() => saveNote.current()}
           className="field resize-none md:flex-1 xl:max-h-80"
         />
+
+        {task.done && (
+          <div className="flex flex-col gap-2 text-sm">
+            <p className="text-muted">Как было на деле? Поможет оценивать точнее</p>
+            <DifficultyPicker
+              label="Как было на деле"
+              value={task.felt}
+              onChange={(felt) => act("PATCH", path, { felt }, withFelt(task.id, felt))}
+            />
+          </div>
+        )}
 
         {task.needsDecision && (
           <form onSubmit={keep} className="flex flex-col gap-3 rounded-control bg-glow/10 p-4">

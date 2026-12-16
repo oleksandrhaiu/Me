@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { OfflineBanner } from "@/components/offline/offline-banner";
 import { GatePanel } from "@/components/today/gate-panel";
 import { ModePanel } from "@/components/today/mode-panel";
+import { SessionReview } from "@/components/today/session-review";
 import { SleepPanel } from "@/components/today/sleep-panel";
 import { AppNav } from "./app-nav";
 
@@ -24,6 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`${onToday ? "flex" : "hidden"} flex-col gap-3 p-4 pb-0 md:flex md:w-76 md:shrink-0 md:gap-4 md:overflow-y-auto md:border-r md:border-white/5 md:bg-pane md:p-5`}
       >
         <GatePanel />
+        <SessionReview />
         <SleepPanel />
         <ModePanel />
       </aside>

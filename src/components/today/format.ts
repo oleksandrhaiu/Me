@@ -1,3 +1,5 @@
+export { formatDuration } from "@/lib/rules/duration";
+
 export function formatTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("ru", { timeZone, hour: "2-digit", minute: "2-digit" }).format(
     new Date(iso),
@@ -11,13 +13,6 @@ export function formatDay(dayDate: string): string {
     day: "numeric",
     month: "long",
   }).format(new Date(`${dayDate}T00:00:00Z`));
-}
-
-export function formatDuration(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest} мин`;
-  return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`;
 }
 
 export function formatCountdown(milliseconds: number): string {

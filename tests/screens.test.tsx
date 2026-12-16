@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { FocusScreen } from "@/components/focus/focus-screen";
 import { AppShell } from "@/components/shell/app-shell";
 import { TodayProvider } from "@/components/today/today-provider";
 import { TodayScreen } from "@/components/today/today-screen";
@@ -14,6 +16,10 @@ const task = (id: string, done: boolean, extra = {}) => ({
   id,
   title: `Задача ${id}`,
   isImportant: false,
+  difficulty: "medium" as const,
+  plan: null,
+  felt: null,
+  focusMinutes: 0,
   done,
   note: null,
   carryCount: 0,
@@ -32,7 +38,12 @@ const BASE: TodayState = {
   emergency: { left: 2, grantsMinutes: 60, costStreak: 5, costBankMinutes: 8 },
   weekendBankMinutes: 15,
   habits: [{ id: "h", name: "Вода", done: true, streak: 3, best: 7 }],
-  gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0 },
+  gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0, capMinutes: 120 },
+  points: { total: 14, focus: 9, tasks: 0, habits: 5, focusMinutes: 12 },
+  focus: { active: null, pomodoros: 0 },
+  recentGames: ["Dota 2"],
+  review: null,
+  urgePlan: "",
   sleep: {
     status: "ok",
     bedtimeAt: "2026-03-03T21:00:00Z",
@@ -56,28 +67,30 @@ const BASE: TodayState = {
   notices: [],
 };
 
-const render = (changes: Partial<TodayState>) =>
+const PLAY = ">Играть</button>";
+
+const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen />) =>
   renderToStaticMarkup(
     <TodayProvider initialState={{ ...BASE, ...changes }}>
       <AppShell>
-        <TodayScreen />
+        {screen}
       </AppShell>
     </TodayProvider>,
   ).replace(/<!-- -->/g, "");
 
 describe("экран «Сегодня» в разных состояниях", () => {
-  it("шлюз закрыт", () => {
+  it("время ещё не заработано", () => {
     const html = render({});
-    expect(html).toContain("Шлюз закрыт");
-    expect(html).toContain("Осталось закрыть задач: 1");
-    expect(html).toContain("Начать сессию");
-    expect(html).toContain("07:00</span> · 8 ч");
+    expect(html).toContain("Зарабатываем время");
+    expect(html).toContain("Ещё 18м фокуса");
+    expect(html).toContain(PLAY);
+    expect(html).toContain("07:00</span> · 8ч");
     expect(html).toContain("откроется в 22:30");
   });
 
   it("активный таймер", () => {
     const html = render({
-      gate: { status: "IN_SESSION", limitMinutes: 120, remainingMinutes: 120 },
+      gate: { status: "IN_SESSION", limitMinutes: 120, remainingMinutes: 120, capMinutes: 120 },
       session: {
         id: "s",
         startedAt: "2026-03-04T12:00:00Z",
@@ -87,33 +100,33 @@ describe("экран «Сегодня» в разных состояниях", (
     });
     expect(html).toContain("1:00:00");
     expect(html).toContain("Завершить");
-    expect(html).not.toContain("Начать сессию");
+    expect(html).not.toContain(PLAY);
   });
 
   it("исчерпанный банк", () => {
-    const html = render({ gate: { status: "EXHAUSTED", limitMinutes: 120, remainingMinutes: 0 } });
-    expect(html).toContain("Лимит исчерпан");
-    expect(html).not.toContain("Начать сессию");
+    const html = render({ gate: { status: "EXHAUSTED", limitMinutes: 120, remainingMinutes: 0, capMinutes: 120 } });
+    expect(html).toContain("На сегодня сыграно");
+    expect(html).not.toContain(PLAY);
   });
 
   it("частичный срыв: сон провален, штрафной сеанс", () => {
     const html = render({
-      gate: { status: "PENALTY", limitMinutes: 45, remainingMinutes: 45 },
+      gate: { status: "PENALTY", limitMinutes: 45, remainingMinutes: 45, capMinutes: 120 },
       sleep: { ...BASE.sleep, status: "failed", wakeAt: null, durationMinutes: null },
     });
     expect(html).toContain("Штрафной режим");
     expect(html).toContain("Сон провален");
-    expect(html).toContain("Начать сессию");
+    expect(html).toContain(PLAY);
   });
 
   it("больничный без игр", () => {
     const html = render({
       mode: "sick",
-      gate: { status: "REST", limitMinutes: 0, remainingMinutes: 0 },
+      gate: { status: "REST", limitMinutes: 0, remainingMinutes: 0, capMinutes: 120 },
     });
     expect(html).toContain("Отдыхай, сегодня без игр");
     expect(html).toContain("Отменить больничный");
-    expect(html).not.toContain("Начать сессию");
+    expect(html).not.toContain(PLAY);
     expect(html).not.toContain("Щадящий день ·");
   });
 
@@ -125,9 +138,35 @@ describe("экран «Сегодня» в разных состояниях", (
         items: [task("1", false, { carryCount: 3, needsDecision: true })],
       },
     });
-    expect(html).toContain("Запланируй минимум 3 задачи");
     expect(html).toContain("Новая задача");
     expect(html).toContain("↻ 3");
     expect(html).toContain("Реши судьбу");
+  });
+
+  it("после игры спрашивает, как прошло", () => {
+    expect(render({ review: { id: "s", game: "Dota 2" } })).toContain("Как после игры в Dota 2?");
+  });
+
+  it("экран фокуса: пауза не прибавляет времени", () => {
+    const html = render(
+      {
+        focus: {
+          pomodoros: 0,
+          active: {
+            id: "f",
+            taskId: "3",
+            plannedMinutes: 25,
+            resumedAt: null,
+            activeSeconds: 300,
+            distractions: ["Проверить почту"],
+          },
+        },
+      },
+      <FocusScreen />,
+    );
+    expect(html).toContain("20:00");
+    expect(html).toContain("Продолжить");
+    expect(html).toContain("Задача 3");
+    expect(html).toContain("Проверить почту");
   });
 });

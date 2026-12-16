@@ -22,7 +22,7 @@ export default async function SettingsPage() {
          weekend_bed_start, weekend_bed_end, weekend_wake_start, weekend_wake_end,
          min_sleep_minutes, weekday_limit_minutes, weekend_limit_minutes,
          penalty_limit_minutes, emergency_limit_minutes, habit_bonus_minutes,
-         penalty_enabled, sick_day_grants_bank`,
+         penalty_enabled, sick_day_grants_bank, urge_plan`,
       )
       .eq("user_id", userId)
       .single(),

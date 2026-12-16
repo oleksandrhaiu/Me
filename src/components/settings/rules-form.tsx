@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAction } from "@/components/today/today-provider";
+import { DurationInput } from "@/components/duration-input";
+import { parseDuration } from "@/lib/rules/duration";
 import type { ProfileSettings, RuleSettings } from "@/lib/rules/settings";
 
 const INPUT =
@@ -46,10 +48,11 @@ export function RulesForm({ initial }: { initial: Values }) {
     const times = WINDOWS.flatMap(({ start, end }) => [start, end]);
     const body = Object.fromEntries([
       ...times.map((name) => [name, data.get(name)]),
-      ...NUMBERS.map(({ name }) => [name, Number(data.get(name))]),
+      ...NUMBERS.map(({ name }) => [name, parseDuration(String(data.get(name)))]),
       ...FLAGS.map(({ name }) => [name, data.has(name)]),
       ["day_close_time", data.get("day_close_time")],
       ["timezone", timeZone.trim()],
+      ["urge_plan", data.get("urge_plan")],
     ]);
     if (!(await run("PUT", "/api/settings", body))) return;
     setSaved(true);
@@ -93,16 +96,10 @@ export function RulesForm({ initial }: { initial: Values }) {
       <div className="flex flex-col gap-3">
         {NUMBERS.map(({ name, label }) => (
           <label key={name} className="flex items-center justify-between gap-4">
-            <span className="text-sm font-semibold text-muted">{label}, мин</span>
-            <input
-              type="number"
+            <span className="text-sm font-semibold text-muted">{label}</span>
+            <DurationInput
               name={name}
-              min={0}
-              max={1440}
-              step={1}
-              inputMode="numeric"
-              defaultValue={initial[name]}
-              required
+              defaultMinutes={initial[name]}
               className={`${INPUT} w-24 text-right`}
             />
           </label>
@@ -122,6 +119,17 @@ export function RulesForm({ initial }: { initial: Values }) {
           </label>
         ))}
       </div>
+
+      <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
+        Если тянет играть, то я…
+        <input
+          name="urge_plan"
+          defaultValue={initial.urge_plan}
+          maxLength={200}
+          placeholder="выйду пройтись на 10 минут"
+          className="field font-normal"
+        />
+      </label>
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">

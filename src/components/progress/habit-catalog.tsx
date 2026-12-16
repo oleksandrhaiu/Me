@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/modal";
+import { formatDuration } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
 import { withHabit, withoutHabit } from "@/lib/rules/optimistic";
 import type { TodayHabit } from "@/lib/today/types";
@@ -30,7 +31,7 @@ export function HabitCatalog() {
     <section aria-label="Привычки" className="card flex flex-col gap-3 p-5">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-lg font-bold">Привычки</h2>
-        <p className="text-sm text-muted">Банк выходного дня: {state.weekendBankMinutes} мин</p>
+        <p className="text-sm text-muted">Банк выходного дня: {formatDuration(state.weekendBankMinutes)}</p>
       </div>
       <form onSubmit={add}>
         <input

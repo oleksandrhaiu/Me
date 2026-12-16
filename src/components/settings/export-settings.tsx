@@ -3,6 +3,8 @@ const DATASETS = [
   { name: "tasks", label: "Задачи" },
   { name: "habits", label: "Привычки" },
   { name: "sessions", label: "Игры" },
+  { name: "focus", label: "Фокус" },
+  { name: "urges", label: "Тяга" },
   { name: "unlocks", label: "Разблокировки" },
 ];
 

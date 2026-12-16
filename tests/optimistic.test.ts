@@ -9,7 +9,7 @@ const STATE = {
 } as unknown as TodayState;
 
 it("действия видны до ответа сервера, но шлюз не меняют", () => {
-  const next = [withTask("b", "Б", true), withKeptTask("a", "Жду"), withHabit("i", "Чтение")].reduce(
+  const next = [withTask("b", "Б", "hard", "Разобью"), withKeptTask("a", "Жду"), withHabit("i", "Чтение")].reduce(
     (state, guess) => guess(state),
     STATE,
   );
