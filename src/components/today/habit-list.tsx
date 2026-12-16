@@ -24,7 +24,7 @@ export function HabitList() {
           href="/progress"
           className="rounded-control px-3.5 py-3 text-muted transition-colors hover:bg-white/5 hover:text-foreground"
         >
-          + Добавь первую привычку в «Прогрессе»
+          + Добавить привычку
         </Link>
       ) : (
         <ul className="grid gap-x-2 sm:grid-cols-2">

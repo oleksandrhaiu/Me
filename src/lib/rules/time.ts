@@ -31,6 +31,9 @@ function wallClock(instant: Date, timeZone: string): { date: string; time: strin
   };
 }
 
+/** Время на часах в поясе timeZone: HH:MM:SS. */
+export const zonedClock = (instant: Date, timeZone: string) => wallClock(instant, timeZone).time;
+
 /** Момент, когда часы в поясе timeZone показывают указанные дату и время. */
 export function zonedInstant(date: string, time: string, timeZone: string): Date {
   const asUtc = Date.parse(`${date}T${time}Z`);

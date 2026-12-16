@@ -17,7 +17,7 @@ export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => 
   const { act, removeTask } = useToday();
   const startFocus = useStartFocus();
   const path = `/api/tasks/${task.id}`;
-  const { bonus, minFocus, rate } = REWARD[task.difficulty];
+  const { bonus, rate } = REWARD[task.difficulty];
 
   const change = (patch: Partial<TodayTask>) => act("PATCH", path, patch, withTaskPatch(task.id, patch));
 
@@ -95,7 +95,7 @@ export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => 
             </span>{" "}
             в фокусе
             <span className="block text-xs text-muted">
-              +{bonus} за завершение и +{Math.round(60 * rate)} за час фокуса
+              +{Math.round(60 * rate)} очков за час
             </span>
           </p>
           {startFocus && !task.done && (
@@ -133,8 +133,7 @@ export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => 
         {task.done && (
           <div className="flex flex-col gap-2 text-sm">
             <p className="text-muted">
-              Как было на деле? С таймером от {formatDuration(minFocus)} очки за дело не попадают под
-              дневной предел
+              Как было на деле?
             </p>
             <DifficultyPicker
               label="Как было на деле"
@@ -147,8 +146,7 @@ export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => 
         {task.needsDecision && (
           <form onSubmit={keep} className="flex flex-col gap-3 rounded-control bg-glow/10 p-4">
             <p className="text-sm">
-              Это дело переезжает уже {task.carryCount}-й раз. Разбей его на части, перенеси, удали
-              или напиши, почему оставляешь.
+              Уже {task.carryCount}-й перенос. Разбить, перенести, удалить или оставить?
             </p>
             <input
               name="reason"

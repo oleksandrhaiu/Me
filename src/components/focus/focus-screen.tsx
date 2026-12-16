@@ -105,9 +105,9 @@ export function FocusScreen() {
               <p className="font-mono text-5xl font-bold tabular-nums">
                 {formatCountdown(Math.max(0, shown) * 1000)}
               </p>
-              <p className="text-sm text-muted">
-                {active ? (active.resumedAt ? "Идёт фокус" : "Пауза") : "Готов, когда ты готов"}
-              </p>
+              {active && (
+                <p className="text-sm text-muted">{active.resumedAt ? "Идёт фокус" : "Пауза"}</p>
+              )}
             </div>
           </div>
 
@@ -138,7 +138,7 @@ export function FocusScreen() {
                 <input
                   name="text"
                   aria-label="Отвлекающая мысль"
-                  placeholder="Отвлекла мысль? Запиши и вернись к делу"
+                  placeholder="Записать мысль и вернуться к делу"
                   maxLength={200}
                   autoComplete="off"
                   className="field"
@@ -208,7 +208,7 @@ export function FocusScreen() {
               className="bg-primary"
             />
             <p className="text-sm text-muted">
-              Минимум для игр — {formatDuration(MIN_FOCUS_MINUTES)}. Помодоро: {pomodoros}
+              Цель на день {formatDuration(MIN_FOCUS_MINUTES)} · помодоро {pomodoros}
             </p>
           </section>
 

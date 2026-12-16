@@ -1,0 +1,34 @@
+import Link from "next/link";
+
+const LINK =
+  "grid size-11 place-items-center rounded-full text-muted transition-colors hover:text-foreground";
+const ICON = {
+  "aria-hidden": true,
+  viewBox: "0 0 24 24",
+  className: "size-6",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
+
+/** На телефоне в нижнем меню пять разделов, остальное живёт в углу экрана. */
+export function PhoneLinks({ archive = false }: { archive?: boolean }) {
+  return (
+    <div className="absolute -top-1 right-0 flex md:hidden">
+      {archive && (
+        <Link href="/archive" aria-label="Архив" className={LINK}>
+          <svg {...ICON}>
+            <path d="M3 5h18v4H3zM5 9v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" />
+          </svg>
+        </Link>
+      )}
+      <Link href="/settings" aria-label="Аккаунт" className={LINK}>
+        <svg {...ICON}>
+          <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0" />
+        </svg>
+      </Link>
+    </div>
+  );
+}

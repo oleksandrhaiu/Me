@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { FocusScreen } from "@/components/focus/focus-screen";
+import { GamesScreen } from "@/components/games/games-screen";
 import { AppBody } from "@/components/shell/app-shell";
+import { SleepNow } from "@/components/sleep/sleep-now";
+import { ModePanel } from "@/components/today/mode-panel";
 import { TodayProvider } from "@/components/today/today-provider";
 import { TodayScreen } from "@/components/today/today-screen";
 import type { TodayState } from "@/lib/today/types";
@@ -44,7 +47,6 @@ const BASE: TodayState = {
   focus: { active: null, pomodoros: 0 },
   recentGames: ["Dota 2"],
   review: null,
-  urgePlan: "",
   sleep: {
     status: "ok",
     bedtimeAt: "2026-03-03T21:00:00Z",
@@ -64,7 +66,7 @@ const BASE: TodayState = {
   notices: [],
 };
 
-const PLAY = ">Играть</button>";
+const PLAY = "Играть 45м</button>";
 
 const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen />) =>
   renderToStaticMarkup(
@@ -75,19 +77,36 @@ const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen /
     </TodayProvider>,
   ).replace(/<!-- -->/g, "");
 
-describe("экран «Сегодня» в разных состояниях", () => {
-  it("время ещё не заработано", () => {
+describe("игры", () => {
+  it("в списке дел их нет, пока ничего не идёт", () => {
     const html = render({});
     expect(html).toContain("Сделано 2 из 3");
     expect(html).toContain("Новая задача");
-    expect(html).toContain("Появятся после 18м фокуса");
-    expect(html).not.toContain(PLAY);
-    expect(html).toContain("07:00</span> · 8ч");
-    expect(html).toContain("откроется в 22:30");
+    expect(html).not.toContain("Идёт игра");
+    expect(html).not.toContain("Чтобы поиграть сегодня");
   });
 
-  it("активный таймер", () => {
-    const html = render({
+  it("не открыты: показывают, что осталось сделать", () => {
+    const html = render({}, <GamesScreen />);
+    expect(html).toContain("Чтобы поиграть сегодня");
+    expect(html).toContain("Продолжить, ещё 18м");
+    expect(html).not.toContain(PLAY);
+  });
+
+  it("сон не отмечен, а играть после этого нельзя", () => {
+    const html = render(
+      {
+        gate: { status: "LOCKED_SLEEP", limitMinutes: 0, remainingMinutes: 0, capMinutes: 0 },
+        sleep: { ...BASE.sleep, status: "failed", wakeAt: null, durationMinutes: null },
+      },
+      <GamesScreen />,
+    );
+    expect(html).toContain("сегодня без игр");
+    expect(html).not.toContain("Поработать в фокусе");
+  });
+
+  it("активный таймер виден и среди дел", () => {
+    const playing: Partial<TodayState> = {
       gate: { status: "IN_SESSION", limitMinutes: 120, remainingMinutes: 120, capMinutes: 120 },
       session: {
         id: "s",
@@ -95,39 +114,61 @@ describe("экран «Сегодня» в разных состояниях", (
         endsAt: "2026-03-04T14:00:00Z",
         plannedMinutes: 120,
       },
-    });
-    expect(html).toContain("1:00:00");
-    expect(html).toContain("Завершить");
+    };
+    for (const html of [render(playing), render(playing, <GamesScreen />)]) {
+      expect(html).toContain("1:00:00");
+      expect(html).toContain("Завершить");
+    }
+  });
+
+  it("время сыграно", () => {
+    const html = render(
+      { gate: { status: "EXHAUSTED", limitMinutes: 120, remainingMinutes: 0, capMinutes: 120 } },
+      <GamesScreen />,
+    );
+    expect(html).toContain("На сегодня всё");
     expect(html).not.toContain(PLAY);
   });
 
-  it("исчерпанный банк", () => {
-    const html = render({ gate: { status: "EXHAUSTED", limitMinutes: 120, remainingMinutes: 0, capMinutes: 120 } });
-    expect(html).toContain("На сегодня хватит");
-    expect(html).not.toContain(PLAY);
-  });
-
-  it("частичный срыв: сон провален, штрафной сеанс", () => {
-    const html = render({
-      gate: { status: "PENALTY", limitMinutes: 45, remainingMinutes: 45, capMinutes: 120 },
-      sleep: { ...BASE.sleep, status: "failed", wakeAt: null, durationMinutes: null },
-    });
-    expect(html).toContain("45м</p>");
-    expect(html).toContain("Сон провален");
+  it("после срыва сна можно играть меньше", () => {
+    const html = render(
+      {
+        gate: { status: "PENALTY", limitMinutes: 45, remainingMinutes: 45, capMinutes: 45 },
+        sleep: { ...BASE.sleep, status: "failed", wakeAt: null, durationMinutes: null },
+      },
+      <GamesScreen />,
+    );
     expect(html).toContain(PLAY);
   });
 
-  it("больничный без игр", () => {
-    const html = render({
+  it("болеешь: отдых", () => {
+    const rest: Partial<TodayState> = {
       mode: "sick",
-      gate: { status: "REST", limitMinutes: 0, remainingMinutes: 0, capMinutes: 120 },
-    });
-    expect(html).toContain("Отдыхай, сегодня без игр");
-    expect(html).toContain("Отменить больничный");
-    expect(html).not.toContain(PLAY);
-    expect(html).not.toContain("Щадящий день ·");
+      gate: { status: "REST", limitMinutes: 0, remainingMinutes: 0, capMinutes: 0 },
+    };
+    expect(render(rest, <GamesScreen />)).toContain("Сегодня отдых");
+    const panel = render(rest, <ModePanel />);
+    expect(panel).toContain("Мне лучше");
+    expect(panel).not.toContain("Нужна поблажка");
+  });
+});
+
+describe("сон сейчас", () => {
+  it("вне окна показывает время отбоя, а не мёртвую кнопку", () => {
+    const html = render({}, <SleepNow />);
+    expect(html).toContain("Отбой в 23:30");
+    expect(html).toContain("с 22:30");
+    expect(html).not.toContain("Ложусь спать");
   });
 
+  it("в окне появляется кнопка, и она видна среди дел", () => {
+    const html = render({ nextSleep: { ...BASE.nextSleep, isOpen: true } });
+    expect(html).toContain("Ложусь спать");
+    expect(html).toContain("Отметь до 00:30");
+  });
+});
+
+describe("экран дел", () => {
   it("в «Сегодня» только сегодняшние дела, важные сверху", () => {
     const html = render({
       tasks: [
@@ -141,11 +182,11 @@ describe("экран «Сегодня» в разных состояниях", (
     expect(html).not.toContain("Задача завтрашняя");
     expect(html).not.toContain("Задача без даты");
     expect(html).toContain("↻ 3");
-    expect(html).toContain("Реши судьбу");
+    expect(html).toContain("Что с ним?");
   });
 
   it("после игры спрашивает, как прошло", () => {
-    expect(render({ review: { id: "s", game: "Dota 2" } })).toContain("Как после игры в Dota 2?");
+    expect(render({ review: { id: "s", game: "Dota 2" } })).toContain("Получилось остановиться вовремя?");
   });
 
   it("экран фокуса: пауза не прибавляет времени", () => {

@@ -1,38 +1,35 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { Profile } from "@/components/account/profile";
 import { ExportSettings } from "@/components/settings/export-settings";
-import { LogoutButton } from "@/components/settings/logout-button";
 import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
 import { ShortcutSettings } from "@/components/settings/shortcut-settings";
 import { Screen } from "@/components/shell/screen";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { currentUserId } from "@/lib/supabase/user";
+import { currentUser } from "@/lib/supabase/user";
 
-export const metadata: Metadata = { title: "Настройки" };
+export const metadata: Metadata = { title: "Аккаунт" };
 
 export default async function SettingsPage() {
-  const userId = await currentUserId();
-  if (!userId) redirect("/login");
+  const user = await currentUser();
+  if (!user) redirect("/login");
 
   const db = createAdminClient();
   const [settingsResult, profileResult, requestHeaders] = await Promise.all([
     db
       .from("settings")
       .select(
-        `weekday_bed_start, weekday_bed_end, weekday_wake_start, weekday_wake_end,
-         weekend_bed_start, weekend_bed_end, weekend_wake_start, weekend_wake_end,
-         min_sleep_minutes, weekday_limit_minutes, weekend_limit_minutes,
-         penalty_limit_minutes, emergency_limit_minutes, habit_bonus_minutes,
-         penalty_enabled, sick_day_grants_bank, urge_plan`,
+        `weekday_limit_minutes, weekend_limit_minutes, penalty_limit_minutes,
+         emergency_limit_minutes, habit_bonus_minutes, penalty_enabled, sick_day_grants_bank`,
       )
-      .eq("user_id", userId)
+      .eq("user_id", user.id)
       .single(),
     db
       .from("profiles")
       .select("timezone, day_close_time, api_token_hash")
-      .eq("user_id", userId)
+      .eq("user_id", user.id)
       .single(),
     headers(),
   ]);
@@ -45,17 +42,19 @@ export default async function SettingsPage() {
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
 
   return (
-    <Screen title="Правила и настройки">
+    <Screen title="Аккаунт">
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <RulesForm initial={{ ...settingsResult.data, ...profile }} />
         <div className="flex flex-col gap-6">
-      <PushSettings />
-      <ShortcutSettings
-        url={`${protocol}://${host}/api/sleep/checkin`}
-        hasToken={api_token_hash !== null}
-      />
-      <ExportSettings />
-      <LogoutButton />
+          <Profile name={user.name} email={user.email} />
+          <PushSettings />
+        </div>
+        <div className="flex flex-col gap-6">
+          <RulesForm initial={{ ...settingsResult.data, ...profile }} />
+          <ShortcutSettings
+            url={`${protocol}://${host}/api/sleep/checkin`}
+            hasToken={api_token_hash !== null}
+          />
+          <ExportSettings />
         </div>
       </div>
     </Screen>

@@ -191,7 +191,7 @@ export function DifficultyMenu({
             </MenuItem>
           ))}
           <p className="px-3 py-2 text-xs text-muted">
-            Сложных в день — до {MAX_HARD_TASKS}. Фокус по таймеру даёт очки сверх этого
+            Не больше {MAX_HARD_TASKS} сложных в день
           </p>
         </>
       )}

@@ -2,6 +2,8 @@
 
 import { AnimatePresence } from "motion/react";
 import { useEffect } from "react";
+import { NowCards } from "@/components/shell/now-cards";
+import { PhoneLinks } from "@/components/shell/phone-links";
 import { DayScore } from "./day-score";
 import { formatDay } from "./format";
 import { HabitList } from "./habit-list";
@@ -37,14 +39,16 @@ export function TodayScreen() {
     <div className="md:flex md:h-full">
       <div className="min-w-0 flex-1 pane p-4 md:p-8">
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
-          <header className="px-3.5 md:px-0">
+          <header className="relative px-3.5 md:px-0">
+            <PhoneLinks archive />
             <h1 className="text-2xl font-bold">
               {LISTS.find(({ key }) => key === list)?.label}
             </h1>
             <p className="text-sm text-muted first-letter:uppercase">{formatDay(dayDate)}</p>
           </header>
-          <div className="md:hidden">
+          <div className="flex flex-col gap-4 md:hidden">
             <ListNav horizontal />
+            <NowCards />
           </div>
           {/* Новый ключ возвращает форме дату выбранного списка. */}
           <TaskAdd key={`${list}-${dayDate}`} defaultDay={defaultDay} />
@@ -57,7 +61,7 @@ export function TodayScreen() {
       <div className="xl:relative xl:w-88 xl:shrink-0 xl:border-l xl:border-white/5 xl:bg-pane">
         {!selected && (
           <p className="hidden h-full place-items-center p-8 text-center text-sm text-muted xl:grid">
-            Выбери дело, чтобы поменять дату, приоритет или написать заметку
+            Выбери дело, чтобы открыть детали
           </p>
         )}
         <AnimatePresence mode="popLayout">

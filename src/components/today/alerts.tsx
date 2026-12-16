@@ -54,7 +54,7 @@ export function Alerts() {
       const mark = minutes * 60_000;
       if (before.remaining > mark && remaining <= mark && remaining > 0) {
         show(
-          { id: `${session.id}-${minutes}`, title: `Осталось минут: ${minutes}`, body: "Заканчивай игру" },
+          { id: `${session.id}-${minutes}`, title: `Осталось минут: ${minutes}`, body: "Пора закругляться" },
           "short",
         );
       }
@@ -137,7 +137,7 @@ export function Alerts() {
       </div>
       {ringing && (
         <Modal title="Время вышло">
-          <p className="mt-2 text-muted">Запланированное время закончилось. Доиграй матч, если он идёт, и закрывай игру.</p>
+          <p className="mt-2 text-muted">Если идёт матч, доиграй и закрывай.</p>
           <button
             type="button"
             onClick={() => acknowledge(ringing)}

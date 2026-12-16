@@ -4,7 +4,7 @@ import { dayColor, monthGrid, shiftMonth, type ClosedDay, type DayColor } from "
 const COLORS: Record<DayColor, { label: string; cell: string }> = {
   green: { label: "Хороший день", cell: "bg-success text-background" },
   yellow: { label: "Частично", cell: "bg-amber text-background" },
-  red: { label: "Срыв", cell: "bg-danger text-background" },
+  red: { label: "Мимо", cell: "bg-danger text-background" },
   gray: { label: "Отдых", cell: "bg-white/20 text-foreground" },
 };
 
@@ -27,7 +27,7 @@ export function Calendar({
   }).format(new Date(`${month}-01T00:00:00Z`));
 
   return (
-    <section aria-label="Календарь дисциплины" className="card flex flex-col gap-4 p-5">
+    <section aria-label="Календарь" className="card flex flex-col gap-4 p-5">
       <div className="flex items-center justify-between gap-2">
         <Link
           href={`/progress?month=${shiftMonth(month, -1)}`}

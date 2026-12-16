@@ -51,33 +51,33 @@ export function dueNotifications(
 
   if (nextSleep.isOpen && nextSleep.kind === "wake") {
     // На больничном окна сна не действуют, будить незачем.
-    if (mode !== "sick") add("wake_open", "Доброе утро", "Нажми «Я проснулся»");
+    if (mode !== "sick") add("wake_open", "Доброе утро", "Отметь подъём");
   } else if (nextSleep.isOpen) {
     const left = Math.ceil((Date.parse(nextSleep.closesAt) - now.getTime()) / MINUTE);
-    if (left > 30) add("bed_open", "Пора готовиться ко сну", "Окно отбоя открылось");
-    else add("bed_closing", "Скоро дедлайн сна", `Осталось минут: ${left}. Нажми «Я спать»`);
+    if (left > 30) add("bed_open", "Скоро спать", "Отметь отбой, когда ляжешь");
+    else add("bed_closing", "Пора спать", `Отметить отбой можно ещё ${left} мин`);
   }
 
   if (gate.status === "LOCKED_TASKS" && mode === "normal") {
     const left = MIN_FOCUS_MINUTES - points.focusMinutes;
     if (left > 0 && isNow(reminders.tasks)) {
-      add("tasks_left", "Игры пока закрыты", `Осталось минут фокуса: ${left}`);
+      add("tasks_left", "Время для фокуса", `До цели дня ${left} мин`);
     }
   }
 
   const habitsLeft = habits.filter((habit) => !habit.done).length;
   if (habitsLeft > 0 && isNow(reminders.habits)) {
-    add("habits_left", "Привычки дня", `Осталось отметить: ${habitsLeft}`);
+    add("habits_left", "Привычки", `Осталось отметить: ${habitsLeft}`);
   }
 
   if (gate.status === "UNLOCKED" && gate.remainingMinutes === gate.limitMinutes) {
-    add("gate_open", "Игры открыты", `Заработано: ${formatDuration(gate.limitMinutes)}`);
+    add("gate_open", "Можно поиграть", `Доступно ${formatDuration(gate.limitMinutes)}`);
   }
 
   if (session) {
     const left = (Date.parse(session.endsAt) - now.getTime()) / MINUTE;
     if (left > 0 && left <= 2 && session.plannedMinutes > 2) {
-      add("session_2", "Осталось 2 минуты", "Заканчивай игру", session.id);
+      add("session_2", "Осталось 2 минуты", "Пора закругляться", session.id);
     } else if (left > 2 && left <= 10 && session.plannedMinutes > 10) {
       add("session_10", "Осталось 10 минут", "Новый матч уже не успеть", session.id);
     }

@@ -68,7 +68,6 @@ export interface TodayState {
   recentGames: string[];
   /** Законченная сегодня сессия, о которой ещё не рассказали. */
   review: { id: string; game: string | null } | null;
-  urgePlan: string;
   sleep: {
     status: SleepStatus;
     bedtimeAt: string | null;

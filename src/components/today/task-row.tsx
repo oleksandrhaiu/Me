@@ -64,7 +64,7 @@ export const TaskRow = memo(function TaskRow({
           )}
         </span>
         <span className="flex shrink-0 items-center gap-2.5 pr-3 text-xs font-bold">
-          {task.needsDecision && <span className="text-danger">Реши судьбу</span>}
+          {task.needsDecision && <span className="text-danger">Что с ним?</span>}
           {task.carryCount > 0 && (
             <span title="Сколько раз перенесена" className="text-glow">
               ↻ {task.carryCount}

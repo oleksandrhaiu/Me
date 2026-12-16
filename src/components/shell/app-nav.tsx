@@ -3,12 +3,13 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Avatar } from "@/components/account/avatar";
 import { Logo } from "@/components/logo";
 
 const TABS = [
   {
     href: "/",
-    label: "Сегодня",
+    label: "Дела",
     icon: "M9 11.5 11.5 14 20 5.5M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9",
   },
   {
@@ -17,40 +18,44 @@ const TABS = [
     icon: "M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM9.5 2h5",
   },
   {
+    href: "/sleep",
+    label: "Сон",
+    icon: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z",
+  },
+  {
+    href: "/games",
+    label: "Игры",
+    icon: "M7 11h4M9 9v4m6-1h.01M18 10h.01M7 6h10a5 5 0 0 1 5 5l-.6 4.8a2.6 2.6 0 0 1-4.5 1.4L15 15H9l-1.9 2.2a2.6 2.6 0 0 1-4.5-1.4L2 11a5 5 0 0 1 5-5Z",
+  },
+  {
     href: "/progress",
     label: "Прогресс",
     icon: "M8 3v3m8-3v3M4 10h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z",
   },
-  {
-    href: "/settings",
-    label: "Настройки",
-    icon: "M4 7h9m4 0h3M4 17h3m4 0h9M17 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm-6 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
-  },
 ];
 
 /** На телефоне нижнее меню, на компьютере узкая панель слева. */
-export function AppNav() {
+export function AppNav({ letter }: { letter: string }) {
   const pathname = usePathname();
 
   return (
     <nav
       aria-label="Основная навигация"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:static md:flex md:w-18 md:shrink-0 md:flex-col md:items-center md:gap-6 md:border-t-0 md:border-r md:bg-rail md:px-0 md:py-5"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:static md:flex md:w-20 md:shrink-0 md:flex-col md:items-center md:gap-6 md:border-t-0 md:border-r md:bg-rail md:px-0 md:py-5"
     >
       <div className="hidden md:block">
         <Logo className="text-3xl" />
       </div>
       <ul className="mx-auto flex max-w-md md:mx-0 md:flex-col md:gap-2">
         {TABS.map(({ href, label, icon }) => {
-          const active = pathname === href;
+          const active = pathname === href || (href === "/" && pathname === "/archive");
           return (
             <li key={href} className="flex-1">
               <Link
                 href={href}
                 prefetch
-                title={label}
                 aria-current={active ? "page" : undefined}
-                className={`group relative flex flex-col items-center gap-0.5 rounded-control py-1.5 text-xs font-semibold transition-colors duration-150 active:scale-95 md:size-12 md:justify-center md:py-0 ${
+                className={`group relative flex flex-col items-center gap-0.5 rounded-control py-1.5 text-xs font-semibold transition-colors duration-150 active:scale-95 md:w-16 md:py-2 md:text-[0.6875rem] ${
                   active ? "text-primary" : "text-muted hover:text-foreground"
                 }`}
               >
@@ -72,12 +77,23 @@ export function AppNav() {
                 >
                   <path d={icon} />
                 </svg>
-                <span className="relative md:sr-only">{label}</span>
+                <span className="relative">{label}</span>
               </Link>
             </li>
           );
         })}
       </ul>
+      <Link
+        href="/settings"
+        prefetch
+        aria-current={pathname === "/settings" ? "page" : undefined}
+        className={`mt-auto hidden w-16 flex-col items-center gap-1 rounded-control py-2 text-[0.6875rem] font-semibold transition-colors md:flex ${
+          pathname === "/settings" ? "bg-primary/15 text-primary" : "text-muted hover:text-foreground"
+        }`}
+      >
+        <Avatar letter={letter} className="size-8" />
+        Аккаунт
+      </Link>
     </nav>
   );
 }

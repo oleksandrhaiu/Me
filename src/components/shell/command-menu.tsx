@@ -115,8 +115,11 @@ function CommandDialog({ onClose }: { onClose: () => void }) {
     })).filter(({ label }) => matches(label)),
     ...[
       { id: "/focus", label: "Фокус" },
+      { id: "/sleep", label: "Сон" },
+      { id: "/games", label: "Игры" },
       { id: "/progress", label: "Прогресс" },
-      { id: "/settings", label: "Настройки" },
+      { id: "/archive", label: "Архив" },
+      { id: "/settings", label: "Аккаунт и настройки" },
     ]
       .filter(({ label }) => matches(label))
       .map((screen) => ({ ...screen, hint: "Экран", run: () => router.push(screen.id) })),

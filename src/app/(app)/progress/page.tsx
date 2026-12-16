@@ -33,7 +33,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   // Раньше самой старой недели данные не нужны, weeklyMinutes отбросит лишнее.
   const weeksFrom = `${shiftMonth(currentMonth, -2)}-01`;
   const twoWeeksAgo = addDays(weekStart(dayDate), -7);
-  const [daysResult, banksResult, focusResult, gamesResult, urgesResult, tasksResult] = await Promise.all([
+  const [daysResult, banksResult, focusResult, gamesResult, tasksResult] = await Promise.all([
     db
       .from("days")
       .select("day_date, mode, sleep_status, slots_done")
@@ -54,11 +54,10 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
       .gte("day_date", twoWeeksAgo),
     db
       .from("game_sessions")
-      .select("started_at, ended_at, game, motive, stopped_in_time, game_bank!inner(day_date)")
+      .select("started_at, ended_at, game, stopped_in_time, game_bank!inner(day_date)")
       .eq("user_id", userId)
       .not("ended_at", "is", null)
       .gte("game_bank.day_date", twoWeeksAgo),
-    db.from("urges").select("day_date, resisted").eq("user_id", userId).gte("day_date", twoWeeksAgo),
     db
       .from("focus_tasks")
       .select("day_date, difficulty, felt")
@@ -77,12 +76,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
         day: row.game_bank.day_date,
         minutes: Math.ceil((Date.parse(row.ended_at!) - Date.parse(row.started_at)) / 60_000),
         game: row.game,
-        motive: row.motive,
         stoppedInTime: row.stopped_in_time,
-      })),
-      urges: (unwrap(urgesResult) ?? []).map((row) => ({
-        day: row.day_date,
-        resisted: row.resisted,
       })),
       tasks: (unwrap(tasksResult) ?? []).map((row) => ({
         day: row.day_date!,
@@ -94,7 +88,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   );
 
   return (
-    <Screen title="Привычки и прогресс">
+    <Screen title="Прогресс">
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
           <Calendar month={month} today={dayDate} days={unwrap(daysResult) ?? []} />

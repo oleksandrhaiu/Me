@@ -31,7 +31,7 @@ export function HabitCatalog() {
     <section aria-label="Привычки" className="card flex flex-col gap-3 p-5">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-lg font-bold">Привычки</h2>
-        <p className="text-sm text-muted">Банк выходного дня: {formatDuration(state.weekendBankMinutes)}</p>
+        <p className="text-sm text-muted">Банк выходных: {formatDuration(state.weekendBankMinutes)}</p>
       </div>
       <form onSubmit={add}>
         <input
@@ -76,7 +76,7 @@ export function HabitCatalog() {
         </AnimatePresence>
       </ul>
       <p className="text-sm text-muted">
-        Отметь за день все привычки, и в банк выходного дня добавятся минуты.
+        Все привычки за день — плюс к времени игр в выходные.
       </p>
 
       {removing && (

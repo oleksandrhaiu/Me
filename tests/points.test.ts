@@ -93,15 +93,14 @@ describe("таймер фокуса", () => {
 });
 
 describe("итоги недели", () => {
-  const game = (day: string, motive: string, stoppedInTime: boolean | null = true) => ({
+  const game = (day: string, stoppedInTime: boolean | null = true) => ({
     day,
     minutes: 60,
     game: "Dota 2",
-    motive,
     stoppedInTime,
   });
 
-  it("сравнивают недели и подсказывают по мотивам", () => {
+  it("сравнивают недели и подсказывают", () => {
     const week = reviewWeek(
       {
         focus: [
@@ -109,13 +108,12 @@ describe("итоги недели", () => {
           { day: "2026-03-02", seconds: 3600 },
         ],
         games: [
-          game("2026-02-20", "fun"),
-          game("2026-02-28", "fun"),
-          game("2026-03-02", "escape"),
-          game("2026-03-03", "escape", false),
-          game("2026-03-04", "rest", null),
+          game("2026-02-20"),
+          game("2026-02-28"),
+          game("2026-03-02"),
+          game("2026-03-03", false),
+          game("2026-03-04", null),
         ],
-        urges: [{ day: "2026-03-03", resisted: true }],
         tasks: [{ day: "2026-03-03", difficulty: "hard", felt: "easy" }],
       },
       "2026-03-04",
@@ -125,14 +123,9 @@ describe("итоги недели", () => {
       focusBefore: 10,
       playedMinutes: 180,
       playedBefore: 60,
-      motives: [
-        { motive: "escape", count: 2 },
-        { motive: "rest", count: 1 },
-      ],
-      urges: { total: 1, resisted: 1 },
       stops: { total: 2, inTime: 1 },
       overrated: 1,
     });
-    expect(weekAdvice(week)[0]).toMatch(/уйти от проблем/);
+    expect(weekAdvice(week)[0]).toMatch(/Игр заметно больше/);
   });
 });

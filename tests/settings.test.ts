@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseSettings } from "@/lib/rules/settings";
+import { assertWindows, parseSettings } from "@/lib/rules/settings";
 
-const VALID = {
+const WINDOWS = {
   weekday_bed_start: "22:30",
   weekday_bed_end: "00:30",
   weekday_wake_start: "06:30",
@@ -10,7 +10,8 @@ const VALID = {
   weekend_bed_end: "01:30",
   weekend_wake_start: "06:30",
   weekend_wake_end: "10:30",
-  min_sleep_minutes: 420,
+};
+const VALID = {
   weekday_limit_minutes: 120,
   weekend_limit_minutes: 120,
   penalty_limit_minutes: 45,
@@ -18,12 +19,14 @@ const VALID = {
   habit_bonus_minutes: 15,
   penalty_enabled: true,
   sick_day_grants_bank: true,
-  urge_plan: "",
   timezone: "Europe/Kyiv",
   day_close_time: "04:00",
 };
 
-const parse = (changes: Record<string, unknown>) => () => parseSettings({ ...VALID, ...changes });
+const parse = (changes: Record<string, unknown>) => () =>
+  parseSettings({ ...VALID, ...changes }, WINDOWS);
+const windows = (changes: Partial<typeof WINDOWS>) => () =>
+  assertWindows({ ...WINDOWS, ...changes }, "04:00:00");
 
 describe("настройки", () => {
   it("принимают значения по умолчанию и отбрасывают лишнее", () => {
@@ -35,18 +38,22 @@ describe("настройки", () => {
   });
 
   it("разрешают отбой после полуночи и до самого закрытия дня", () => {
-    expect(parse({ weekend_bed_start: "00:30", weekend_bed_end: "04:00" })).not.toThrow();
+    expect(windows({ weekend_bed_start: "00:30", weekend_bed_end: "04:00" })).not.toThrow();
   });
 
   it("не дают окнам сна противоречить друг другу", () => {
-    expect(parse({ weekday_wake_end: "06:30" })).toThrow(/подъёма/);
-    expect(parse({ weekday_bed_end: "05:00" })).toThrow(/до закрытия дня/);
-    expect(parse({ weekday_bed_start: "08:00" })).toThrow(/после полудня/);
-    expect(parse({ weekend_wake_end: "23:00" })).toThrow(/после окна подъёма/);
+    expect(windows({ weekday_wake_end: "06:30" })).toThrow(/подъём слишком/);
+    expect(windows({ weekday_bed_end: "05:00" })).toThrow(/слишком поздний отбой/);
+    expect(windows({ weekday_bed_start: "08:00" })).toThrow(/вечером/);
+    expect(windows({ weekend_wake_end: "23:00" })).toThrow(/после подъёма/);
+  });
+
+  it("не дают перенести закрытие дня внутрь окна сна", () => {
+    expect(parse({ day_close_time: "07:00" })).toThrow(/подъём слишком/);
   });
 
   it("проверяют формат", () => {
-    expect(parse({ weekday_bed_start: "25:00" })).toThrow(/ЧЧ:ММ/);
+    expect(parse({ day_close_time: "25:00" })).toThrow(/ЧЧ:ММ/);
     expect(parse({ weekday_limit_minutes: -1 })).toThrow(/Минуты/);
     expect(parse({ weekday_limit_minutes: 1.5 })).toThrow(/Минуты/);
     expect(parse({ timezone: "Mars/Olympus" })).toThrow(/пояса/);

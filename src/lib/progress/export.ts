@@ -54,7 +54,7 @@ const exporters = {
       played.set(bank.day_date, (played.get(bank.day_date) ?? 0) + bank.used_minutes);
     }
     return toCsv(
-      ["день", "режим", "сон", "отбой", "подъём", "сон, мин", "задач", "закрыто", "шлюз", "игры, мин"],
+      ["день", "режим", "сон", "отбой", "подъём", "сон, мин", "задач", "закрыто", "доступ к играм", "игры, мин"],
       days.map((day) => {
         const log = sleepByDay.get(day.day_date);
         return [
@@ -132,16 +132,13 @@ const exporters = {
         .range(from, to),
     );
     return toCsv(
-      ["начало", "конец", "план, мин", "чем закончилась", "игра", "зачем", "тяга", "настроение", "вовремя"],
+      ["начало", "конец", "план, мин", "чем закончилась", "игра", "вовремя"],
       sessions.map((session) => [
         time(session.started_at),
         time(session.ended_at),
         session.planned_minutes,
         session.ended_reason,
         session.game,
-        session.motive,
-        session.urge,
-        session.mood_after,
         session.stopped_in_time,
       ]),
     );
@@ -166,23 +163,6 @@ const exporters = {
         Math.floor(session.active_seconds / 60),
         session.task_id && titles.get(session.task_id),
         session.distractions.join("; "),
-      ]),
-    );
-  },
-
-  async urges(db, userId, time) {
-    const urges = await fetchAll((from, to) =>
-      db.from("urges").select().eq("user_id", userId).order("at").order("id").range(from, to),
-    );
-    return toCsv(
-      ["когда", "сила", "сила после", "зачем", "что сделано", "удержался"],
-      urges.map((urge) => [
-        time(urge.at),
-        urge.intensity,
-        urge.intensity_after,
-        urge.motive,
-        urge.action,
-        urge.resisted,
       ]),
     );
   },

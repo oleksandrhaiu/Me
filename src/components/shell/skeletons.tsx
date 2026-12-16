@@ -32,15 +32,13 @@ function Rows({ count, className = "h-12" }: { count: number; className?: string
 export function AppSkeleton() {
   return (
     <Loading className="contents">
-      <div className="hidden w-76 shrink-0 flex-col gap-4 border-r border-white/5 bg-pane p-5 md:flex">
+      <div className="hidden w-72 shrink-0 flex-col gap-4 border-r border-white/5 bg-pane p-5 md:flex">
         <Bone className="h-9.5 rounded-control" />
         <div className="flex flex-col gap-1">
-          {[0, 1, 2].map((index) => (
+          {[0, 1, 2, 3].map((index) => (
             <Bone key={index} className="h-11 rounded-control" />
           ))}
         </div>
-        <Bone className="h-36 rounded-card" />
-        <Bone className="h-44 rounded-card" />
       </div>
       <div className="min-w-0 flex-1 p-4 md:p-8">
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -93,21 +91,27 @@ export function ProgressSkeleton() {
   );
 }
 
-export function SettingsSkeleton() {
+/** Две колонки карточек заданной высоты. */
+export function CardsSkeleton({ heights }: { heights: string[][] }) {
   return (
     <Loading className="grid items-start gap-6 lg:grid-cols-2">
-      <div className="card flex flex-col gap-5 p-6">
-        <Bone className="h-6 w-28" />
-        {Array.from({ length: 9 }, (_, index) => (
-          <div key={index} className="flex items-center justify-between gap-4">
-            <Bone className="h-4 w-2/5" />
-            <Bone className="h-10 w-24 rounded-control" />
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-col gap-6">
-        <Bone className="h-44 rounded-card" />
-        <Bone className="h-56 rounded-card" />
+      {heights.map((column, index) => (
+        <div key={index} className="flex flex-col gap-6">
+          {column.map((height) => (
+            <Bone key={height} className={`${height} rounded-card`} />
+          ))}
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
+export function ListSkeleton() {
+  return (
+    <Loading className="flex max-w-3xl flex-col gap-5">
+      <Bone className="h-11 rounded-control" />
+      <div>
+        <Rows count={8} />
       </div>
     </Loading>
   );

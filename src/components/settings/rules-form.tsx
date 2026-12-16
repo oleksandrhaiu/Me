@@ -2,162 +2,118 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { useAction } from "@/components/today/today-provider";
 import { DurationInput } from "@/components/duration-input";
+import { useAction } from "@/components/today/today-provider";
 import { parseDuration } from "@/lib/rules/duration";
 import type { ProfileSettings, RuleSettings } from "@/lib/rules/settings";
 
-const INPUT =
-  "rounded-control border border-white/10 bg-background/60 px-3 py-2 font-mono text-base text-foreground tabular-nums outline-none focus-visible:border-primary";
-
 type Values = RuleSettings & ProfileSettings;
-type TimeField = { [K in keyof Values]: K extends `${string}_${"start" | "end" | "time"}` ? K : never }[keyof Values];
 type NumberField = { [K in keyof Values]: Values[K] extends number ? K : never }[keyof Values];
 type FlagField = { [K in keyof Values]: Values[K] extends boolean ? K : never }[keyof Values];
 
-const WINDOWS: { label: string; start: TimeField; end: TimeField }[] = [
-  { label: "Отбой в будни", start: "weekday_bed_start", end: "weekday_bed_end" },
-  { label: "Подъём в будни", start: "weekday_wake_start", end: "weekday_wake_end" },
-  { label: "Отбой в выходные", start: "weekend_bed_start", end: "weekend_bed_end" },
-  { label: "Подъём в выходные", start: "weekend_wake_start", end: "weekend_wake_end" },
+const LIMITS: { name: NumberField; label: string }[] = [
+  { name: "weekday_limit_minutes", label: "В будни" },
+  { name: "weekend_limit_minutes", label: "В выходные" },
 ];
-
-const NUMBERS: { name: NumberField; label: string }[] = [
-  { name: "min_sleep_minutes", label: "Цель сна" },
-  { name: "weekday_limit_minutes", label: "Игры в будни" },
-  { name: "weekend_limit_minutes", label: "Игры в выходные" },
-  { name: "penalty_limit_minutes", label: "Штрафной сеанс" },
-  { name: "emergency_limit_minutes", label: "Экстренный сеанс" },
+const DETAILS: { name: NumberField; label: string }[] = [
+  { name: "penalty_limit_minutes", label: "Если сон не отмечен или болеешь" },
+  { name: "emergency_limit_minutes", label: "Если открыть раньше" },
   { name: "habit_bonus_minutes", label: "Бонус за все привычки" },
 ];
-
 const FLAGS: { name: FlagField; label: string }[] = [
-  { name: "penalty_enabled", label: "После срыва сна штрафной сеанс вместо полного запрета" },
-  { name: "sick_day_grants_bank", label: "На больничном можно играть" },
+  { name: "penalty_enabled", label: "Играть, даже если сон не отмечен" },
+  { name: "sick_day_grants_bank", label: "Играть, когда болеешь" },
 ];
+const ROW = "flex items-center justify-between gap-4 text-sm";
 
 export function RulesForm({ initial }: { initial: Values }) {
   const { run, pending, error } = useAction();
   const router = useRouter();
-  const [saved, setSaved] = useState(false);
+  const [status, setStatus] = useState<"same" | "changed" | "saved">("same");
   const [timeZone, setTimeZone] = useState(initial.timezone);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const times = WINDOWS.flatMap(({ start, end }) => [start, end]);
     const body = Object.fromEntries([
-      ...times.map((name) => [name, data.get(name)]),
-      ...NUMBERS.map(({ name }) => [name, parseDuration(String(data.get(name)))]),
+      ...[...LIMITS, ...DETAILS].map(({ name }) => [name, parseDuration(String(data.get(name)))]),
       ...FLAGS.map(({ name }) => [name, data.has(name)]),
       ["day_close_time", data.get("day_close_time")],
       ["timezone", timeZone.trim()],
-      ["urge_plan", data.get("urge_plan")],
     ]);
     if (!(await run("PUT", "/api/settings", body))) return;
-    setSaved(true);
+    setStatus("saved");
     // Заранее загруженная копия этого экрана хранит старые значения.
     router.refresh();
   }
 
-  const time = (name: TimeField, label: string) => (
-    <input
-      type="time"
-      name={name}
-      aria-label={label}
-      defaultValue={initial[name].slice(0, 5)}
-      required
-      className={INPUT}
-    />
+  const duration = ({ name, label }: { name: NumberField; label: string }) => (
+    <label key={name} className={ROW}>
+      {label}
+      <DurationInput
+        name={name}
+        defaultMinutes={initial[name]}
+        className="field w-24 shrink-0 py-2 text-right font-mono"
+      />
+    </label>
   );
 
   return (
     <form
       onSubmit={save}
-      onChange={() => setSaved(false)}
-      aria-label="Правила"
-      className="card flex flex-col gap-6 p-6"
+      onChange={() => setStatus("changed")}
+      aria-label="Лимиты игр"
+      className="card flex flex-col gap-4 p-6"
     >
-      <h2 className="text-lg font-bold">Правила</h2>
-
-      <div className="flex flex-col gap-4">
-        {WINDOWS.map(({ label, start, end }) => (
-          <div key={start} className="flex flex-col gap-2">
-            <p className="text-sm font-semibold text-muted">{label}</p>
-            <div className="flex items-center gap-2">
-              {time(start, `${label}, начало`)}
-              <span aria-hidden>–</span>
-              {time(end, `${label}, конец`)}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-3">
-        {NUMBERS.map(({ name, label }) => (
-          <label key={name} className="flex items-center justify-between gap-4">
-            <span className="text-sm font-semibold text-muted">{label}</span>
-            <DurationInput
-              name={name}
-              defaultMinutes={initial[name]}
-              className={`${INPUT} w-24 text-right`}
-            />
-          </label>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-3">
-        {FLAGS.map(({ name, label }) => (
-          <label key={name} className="flex items-center justify-between gap-4">
-            <span className="text-sm font-semibold text-muted">{label}</span>
+      <h2 className="text-lg font-bold">Лимит игр в день</h2>
+      {LIMITS.map(duration)}
+      <details>
+        <summary className="text-sm font-bold text-muted">Ещё настройки</summary>
+        <div className="mt-4 flex flex-col gap-4">
+          {FLAGS.map(({ name, label }) => (
+            <label key={name} className={ROW}>
+              {label}
+              <input
+                type="checkbox"
+                name={name}
+                defaultChecked={initial[name]}
+                className="size-6 shrink-0 accent-primary"
+              />
+            </label>
+          ))}
+          {DETAILS.map(duration)}
+          <label className={ROW}>
+            Новый день начинается в
             <input
-              type="checkbox"
-              name={name}
-              defaultChecked={initial[name]}
-              className="size-6 shrink-0 accent-primary"
+              type="time"
+              name="day_close_time"
+              defaultValue={initial.day_close_time.slice(0, 5)}
+              required
+              className="field w-28 shrink-0 py-2 font-mono"
             />
           </label>
-        ))}
-      </div>
-
-      <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
-        Если тянет играть, то я…
-        <input
-          name="urge_plan"
-          defaultValue={initial.urge_plan}
-          maxLength={200}
-          placeholder="выйду пройтись на 10 минут"
-          className="field font-normal"
-        />
-      </label>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-sm font-semibold text-muted">День закрывается в</span>
-          {time("day_close_time", "Время закрытия дня")}
+          <label className={ROW}>
+            Часовой пояс
+            <input
+              value={timeZone}
+              onChange={(event) => setTimeZone(event.target.value)}
+              autoComplete="off"
+              required
+              className="field max-w-48 py-2"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+              setStatus("changed");
+            }}
+            className="self-end text-sm font-bold text-primary"
+          >
+            Как на этом устройстве
+          </button>
         </div>
-        <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
-          Часовой пояс
-          <input
-            value={timeZone}
-            onChange={(event) => setTimeZone(event.target.value)}
-            autoComplete="off"
-            required
-            className={INPUT}
-          />
-        </label>
-        <button
-          type="button"
-          onClick={() => {
-            setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-            setSaved(false);
-          }}
-          className="self-start text-sm font-bold text-primary"
-        >
-          Взять с этого устройства
-        </button>
-      </div>
-
+      </details>
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -165,10 +121,10 @@ export function RulesForm({ initial }: { initial: Values }) {
       )}
       <button
         type="submit"
-        disabled={pending}
-        className="btn btn-primary py-3"
+        disabled={pending || status !== "changed"}
+        className={`btn py-3 ${status === "changed" ? "btn-primary" : ""}`}
       >
-        {pending ? "Сохраняем…" : saved ? "✓ Сохранено" : "Сохранить"}
+        {pending ? "Сохраняем…" : status === "saved" ? "Сохранено" : "Сохранить"}
       </button>
     </form>
   );

@@ -62,7 +62,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         .lte("day_date", `${month}-${daysInMonth(month)}`),
       db
         .from("game_sessions")
-        .select("id, game, ended_at, mood_after, game_bank!inner(day_date)")
+        .select("id, game, ended_at, stopped_in_time, game_bank!inner(day_date)")
         .eq("user_id", userId)
         .order("started_at", { ascending: false })
         .limit(RECENT_SESSIONS),
@@ -153,10 +153,9 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
     },
     recentGames: [...new Set(recent.flatMap(({ game }) => game ?? []))].slice(0, RECENT_GAMES),
     review:
-      last?.ended_at && last.mood_after === null && last.game_bank.day_date === dayDate
+      last?.ended_at && last.stopped_in_time === null && last.game_bank.day_date === dayDate
         ? { id: last.id, game: last.game }
         : null,
-    urgePlan: settings.urge_plan,
     sleep: {
       status: sleep,
       bedtimeAt: log?.bedtime_at ?? null,

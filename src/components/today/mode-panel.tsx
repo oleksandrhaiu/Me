@@ -3,13 +3,12 @@
 import { useState } from "react";
 import { Modal } from "@/components/modal";
 import type { GraceTarget } from "@/lib/rules/gate";
-import { formatDuration } from "./format";
 import { useAction, useToday } from "./today-provider";
 
 const GRACE: Record<GraceTarget, { label: string; used: string }> = {
-  sleep: { label: "Простить сон", used: "сон прощён" },
-  slots: { label: "Играть без 30м фокуса", used: "минимум фокуса не нужен" },
-  habit: { label: "Сохранить стрики привычек", used: "стрики привычек сохранены" },
+  sleep: { label: "Не считать прошлую ночь", used: "прошлая ночь не считается" },
+  slots: { label: "Играть без 30м фокуса", used: "играть можно без фокуса" },
+  habit: { label: "Сохранить стрики привычек", used: "стрики привычек в безопасности" },
 };
 
 export function ModePanel() {
@@ -23,21 +22,15 @@ export function ModePanel() {
   }
 
   return (
-    <section aria-label="Режим дня" className="flex flex-col gap-3 text-sm">
+    <section aria-label="День не по плану" className="card flex flex-col gap-3 p-5 text-sm">
+      <h2 className="text-lg font-bold">День не по плану?</h2>
       {mode === "sick" && (
         <p className="text-muted">
-          Больничный до конца дня. Сон и задачи не обязательны, стрики заморожены.
-        </p>
-      )}
-      {mode === "weekend" && (
-        <p className="text-muted">
-          Выходной: окна сна шире, дневной счёт можно не набирать.
-          {state.weekendBankMinutes > 0 &&
-            ` В лимит входит банк: ${formatDuration(state.weekendBankMinutes)}.`}
+          Отдыхай. Сегодня ничего не обязательно, стрики на паузе.
         </p>
       )}
       {grace.target && mode !== "sick" && (
-        <p className="text-glow">Щадящий день: {GRACE[grace.target].used}</p>
+        <p className="text-glow">Поблажка: {GRACE[grace.target].used}</p>
       )}
       <div className="flex gap-2">
         <button
@@ -46,7 +39,7 @@ export function ModePanel() {
           onClick={() => run("POST", "/api/mode", { mode: "sick", on: mode !== "sick" })}
           className="btn flex-1 px-3"
         >
-          {mode === "sick" ? "Отменить больничный" : "Я болею"}
+          {mode === "sick" ? "Мне лучше" : "Я болею"}
         </button>
         {mode !== "sick" && !grace.target && (
           <button
@@ -55,7 +48,7 @@ export function ModePanel() {
             onClick={() => setChoosing(true)}
             className="btn flex-1 px-3 whitespace-nowrap"
           >
-            Щадящий день · {grace.left}
+            Нужна поблажка
           </button>
         )}
       </div>
@@ -66,9 +59,9 @@ export function ModePanel() {
       )}
 
       {choosing && (
-        <Modal title="Щадящий день" onClose={() => setChoosing(false)}>
+        <Modal title="Какая поблажка?" onClose={() => setChoosing(false)}>
           <p className="mt-2 text-muted">
-            Осталось в этом месяце: {grace.left}. Отменить выбор будет нельзя.
+            Осталось в этом месяце: {grace.left}. Отменить не получится.
           </p>
           <div className="mt-6 flex flex-col gap-2">
             {(Object.keys(GRACE) as GraceTarget[]).map((target) => (

@@ -5,7 +5,7 @@ import { AppBody } from "@/components/shell/app-shell";
 import { AppNav } from "@/components/shell/app-nav";
 import { AppSkeleton } from "@/components/shell/skeletons";
 import { TodayProvider } from "@/components/today/today-provider";
-import { currentUserId } from "@/lib/supabase/user";
+import { currentUser } from "@/lib/supabase/user";
 import { loadContext } from "@/lib/today/context";
 import { getTodayState } from "@/lib/today/state";
 
@@ -18,16 +18,16 @@ async function Today({ userId, children }: { userId: string; children: ReactNode
 }
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const userId = await currentUserId();
-  if (!userId) redirect("/login");
+  const user = await currentUser();
+  if (!user) redirect("/login");
 
   // Меню и каркас уходят в браузер сразу, данные дня догоняют их в том же ответе.
   return (
     <MotionProvider>
       <div className="flex flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:flex-row md:overflow-hidden md:p-0">
-        <AppNav />
+        <AppNav letter={user.name || user.email} />
         <Suspense fallback={<AppSkeleton />}>
-          <Today userId={userId}>{children}</Today>
+          <Today userId={user.id}>{children}</Today>
         </Suspense>
       </div>
     </MotionProvider>

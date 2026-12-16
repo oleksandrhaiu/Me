@@ -26,7 +26,7 @@ export function DayScore() {
           Сделано {done} из {today.length}
           <span className="block text-sm font-normal text-muted">
             {done >= GOOD_DAY_TASKS
-              ? "Хороший день, стрик продлён"
+              ? "Отличный день"
               : `До хорошего дня ещё ${GOOD_DAY_TASKS - done}`}
             {habits.length > 0 &&
               ` · привычки ${habits.filter((habit) => habit.done).length}/${habits.length}`}
@@ -53,7 +53,7 @@ export function DayScore() {
         ))}
         {points.untimedCapped && (
           <span className="text-glow">
-            Без таймера сегодня уже максимум: +{MAX_UNTIMED_POINTS}. Дальше очки даёт фокус
+            Дальше очки даёт фокус: за галочки уже +{MAX_UNTIMED_POINTS}
           </span>
         )}
       </p>

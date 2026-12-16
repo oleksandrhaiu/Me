@@ -1,14 +1,13 @@
 import { readJson, requireUserId, respond } from "@/lib/api";
 import { parseSettings } from "@/lib/rules/settings";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { loadContext, unwrap } from "@/lib/today/context";
 import { getTodayState } from "@/lib/today/state";
 
 export async function PUT(request: Request) {
   return respond(async () => {
     const userId = await requireUserId();
-    const { profile, settings } = parseSettings(await readJson(request));
-    const db = createAdminClient();
+    const { db, settings: current } = await loadContext(userId);
+    const { profile, settings } = parseSettings(await readJson(request), current);
     unwrap(
       await db
         .from("settings")
