@@ -42,7 +42,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
     <section aria-label="Автоотметка сна" className="card flex flex-col gap-4 p-6">
       <h2 className="text-lg font-bold">Автоотметка сна на iPhone</h2>
       <p className="text-muted">
-        Телефон сам отметит отбой, когда вечером встанет на зарядку. Вне окна отбоя ничего не
+        Телефон сам отметит отбой, когда вечером встанет на зарядку. Вне окон сна ничего не
         произойдёт.
       </p>
 

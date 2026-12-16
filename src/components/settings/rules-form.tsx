@@ -5,7 +5,7 @@ import { useToday } from "@/components/today/today-provider";
 import type { ProfileSettings, RuleSettings } from "@/lib/rules/settings";
 
 const INPUT =
-  "rounded-control border border-white/10 bg-background/60 px-3 py-2 font-mono text-foreground tabular-nums outline-none focus-visible:border-primary";
+  "rounded-control border border-white/10 bg-background/60 px-3 py-2 font-mono text-base text-foreground tabular-nums outline-none focus-visible:border-primary";
 
 type Values = RuleSettings & ProfileSettings;
 type TimeField = { [K in keyof Values]: K extends `${string}_${"start" | "end" | "time"}` ? K : never }[keyof Values];
