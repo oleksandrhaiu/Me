@@ -1,16 +1,26 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useOnline, useQueue } from "./queue";
 
 export function OfflineBanner() {
   const online = useOnline();
   const waiting = useQueue().length;
-  if (online && waiting === 0) return null;
 
   return (
-    <p role="status" className="card mb-6 px-4 py-3 text-sm text-muted">
-      {!online && "Нет сети. Задачи и привычки можно отмечать, для сна и игр нужна связь. "}
-      {waiting > 0 && `Ожидает отправки: ${waiting}`}
-    </p>
+    <AnimatePresence>
+      {!online && (
+        <motion.p
+          role="status"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
+          className="fixed inset-x-4 bottom-20 z-20 mx-auto max-w-md rounded-control border border-white/10 bg-raised px-4 py-3 text-sm text-muted shadow-xl shadow-black/50 md:bottom-6"
+        >
+          Нет сети. Задачи и привычки отмечай, остальное подождёт связи.
+          {waiting > 0 && ` Ожидает отправки: ${waiting}`}
+        </motion.p>
+      )}
+    </AnimatePresence>
   );
 }

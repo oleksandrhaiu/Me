@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Modal } from "@/components/modal";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import { playSound, type Sound } from "./sounds";
@@ -8,18 +9,11 @@ import { useServerNow, useToday } from "./today-provider";
 
 const ACKNOWLEDGED = "me:acknowledged-session";
 const LAST_NOTICE = "me:last-notice";
-const TOAST_MS = 8000;
 
 const NOTICE_SOUNDS: Partial<Record<NotificationKind, Sound>> = {
   tasks_left: "short",
   gate_open: "victory",
 };
-
-interface Toast {
-  id: string;
-  title: string;
-  body: string;
-}
 
 function subscribeToStorage(onChange: () => void) {
   window.addEventListener("storage", onChange);
@@ -28,18 +22,8 @@ function subscribeToStorage(onChange: () => void) {
 
 /** Баннеры, звуки и сигнал конца сессии. Живёт в общем layout, поэтому слышен на любом экране. */
 export function Alerts() {
-  const { state, refresh } = useToday();
+  const { state, refresh, toasts, showToast: show } = useToday();
   const now = useServerNow();
-  const [toasts, setToasts] = useState<Toast[]>([]);
-
-  const show = useCallback((toast: Toast, sound: Sound) => {
-    playSound(sound);
-    setToasts((current) => [...current.filter((item) => item.id !== toast.id), toast]);
-    setTimeout(
-      () => setToasts((current) => current.filter((item) => item !== toast)),
-      TOAST_MS,
-    );
-  }, []);
 
   // Уведомления по расписанию приходят с сервера вместе с состоянием дня.
   useEffect(() => {
@@ -74,7 +58,7 @@ export function Alerts() {
         );
       }
     }
-    if (before.remaining > 0 && remaining <= 0) void refresh();
+    if (before.remaining > 0 && remaining <= 0) refresh();
   }, [session, remaining, refresh, show]);
 
   // На сервере "": до загрузки страницы сигнал не показываем.
@@ -103,17 +87,25 @@ export function Alerts() {
     <>
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-0 z-20 mx-auto flex max-w-md flex-col gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))]"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 mx-auto flex max-w-md flex-col gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] md:inset-x-auto md:top-auto md:right-6 md:bottom-6 md:w-88 md:px-0"
       >
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className="rounded-control border border-white/10 bg-surface px-4 py-3 shadow-lg shadow-black/40"
-          >
-            <p className="font-bold">{toast.title}</p>
-            <p className="text-sm text-muted">{toast.body}</p>
-          </div>
-        ))}
+        <AnimatePresence>
+          {toasts.map((toast) => (
+            <motion.div
+              key={toast.id}
+              layout
+              initial={{ opacity: 0, y: 16, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="rounded-control border border-white/10 bg-raised px-4 py-3 shadow-xl shadow-black/50"
+            >
+              <p className={`font-bold ${toast.tone === "error" ? "text-danger" : ""}`}>
+                {toast.title}
+              </p>
+              {toast.body && <p className="text-sm text-muted">{toast.body}</p>}
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
       {ringing && (
         <Modal title="Время вышло">
@@ -121,7 +113,7 @@ export function Alerts() {
           <button
             type="button"
             onClick={() => acknowledge(ringing)}
-            className="mt-6 w-full rounded-control bg-primary px-4 py-4 text-lg font-bold text-background"
+            className="btn btn-primary mt-6 w-full py-4 text-lg"
           >
             Ок
           </button>

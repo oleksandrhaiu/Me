@@ -5,7 +5,7 @@ import { request } from "./request";
 
 type Status = "loading" | "unsupported" | "denied" | "off" | "on";
 
-const BUTTON = "rounded-control px-4 py-3 font-bold transition active:scale-[0.98] disabled:opacity-60";
+const BUTTON = "btn py-3";
 
 async function currentSubscription() {
   const registration = await navigator.serviceWorker.ready;
@@ -91,7 +91,7 @@ export function PushSettings() {
           type="button"
           disabled={pending}
           onClick={() => run(enable)}
-          className={`${BUTTON} bg-primary text-background`}
+          className={`${BUTTON} btn-primary`}
         >
           Включить на этом устройстве
         </button>
@@ -102,7 +102,7 @@ export function PushSettings() {
             type="button"
             disabled={pending}
             onClick={() => run(test)}
-            className={`${BUTTON} flex-1 bg-white/10`}
+            className={`${BUTTON} flex-1`}
           >
             Проверить
           </button>
@@ -110,7 +110,7 @@ export function PushSettings() {
             type="button"
             disabled={pending}
             onClick={() => run(disable)}
-            className={`${BUTTON} flex-1 bg-white/5 text-muted`}
+            className={`${BUTTON} flex-1 text-muted`}
           >
             Выключить
           </button>

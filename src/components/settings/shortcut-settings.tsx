@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { request } from "./request";
 
-const BUTTON = "rounded-control px-4 py-3 font-bold transition active:scale-[0.98] disabled:opacity-60";
+const BUTTON = "btn py-3";
 const CODE = "block rounded-control bg-background/60 px-4 py-3 font-mono text-sm break-all select-all";
 
 export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boolean }) {
@@ -60,7 +60,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
           type="button"
           disabled={pending}
           onClick={create}
-          className={`${BUTTON} flex-1 ${active ? "bg-white/10" : "bg-primary text-background"}`}
+          className={`${BUTTON} flex-1 ${active ? "" : "btn-primary"}`}
         >
           {active ? "Новый токен" : "Создать токен"}
         </button>
@@ -69,7 +69,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
             type="button"
             disabled={pending}
             onClick={revoke}
-            className={`${BUTTON} flex-1 bg-white/5 text-danger`}
+            className={`${BUTTON} flex-1 text-danger`}
           >
             Отозвать
           </button>

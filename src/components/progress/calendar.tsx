@@ -8,7 +8,7 @@ const COLORS: Record<DayColor, { label: string; cell: string }> = {
   gray: { label: "Отдых", cell: "bg-white/20 text-foreground" },
 };
 
-const ARROW = "grid size-11 place-items-center rounded-control bg-white/5 text-lg font-bold";
+const ARROW = "btn grid size-10 place-items-center p-0 text-lg";
 
 export function Calendar({
   month,
@@ -48,7 +48,7 @@ export function Calendar({
             ›
           </Link>
         ) : (
-          <span className="size-11" />
+          <span className="size-10" />
         )}
       </div>
 
@@ -69,7 +69,7 @@ export function Calendar({
               aria-current={date === today ? "date" : undefined}
               aria-label={color ? `${number}: ${color.label}` : undefined}
               title={color?.label}
-              className={`grid aspect-square place-items-center rounded-xl font-mono text-sm font-bold tabular-nums ${
+              className={`grid aspect-square place-items-center rounded-xl font-mono text-sm font-bold tabular-nums transition-transform duration-150 hover:scale-110 ${
                 color ? color.cell : "text-muted"
               } ${date === today ? "ring-2 ring-primary" : ""}`}
             >

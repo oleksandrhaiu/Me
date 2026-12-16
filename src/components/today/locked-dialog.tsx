@@ -2,18 +2,19 @@
 
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/modal";
-import { useToday } from "./today-provider";
+import { useAction, useToday } from "./today-provider";
 
 /** Экран «Шлюз закрыт» с экстренным разблокировщиком и его ценой. */
 export function LockedDialog({ hint, onClose }: { hint: string; onClose: () => void }) {
-  const { state, error, pending, send } = useToday();
+  const { state } = useToday();
+  const { run, pending, error } = useAction();
   const [unlocking, setUnlocking] = useState(false);
   const { left, grantsMinutes, costStreak, costBankMinutes } = state.emergency;
 
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const reason = new FormData(event.currentTarget).get("reason");
-    if (await send("POST", "/api/emergency-unlock", { reason })) onClose();
+    if (await run("POST", "/api/emergency-unlock", { reason })) onClose();
   }
 
   return (
@@ -37,7 +38,7 @@ export function LockedDialog({ hint, onClose }: { hint: string; onClose: () => v
             rows={2}
             maxLength={500}
             required
-            className="w-full rounded-control border border-white/10 bg-background/60 px-4 py-3 outline-none focus-visible:border-primary"
+            className="field"
           />
           {error && (
             <p role="alert" className="text-sm text-danger">
@@ -47,7 +48,7 @@ export function LockedDialog({ hint, onClose }: { hint: string; onClose: () => v
           <button
             type="submit"
             disabled={pending}
-            className="rounded-control bg-danger px-4 py-3 font-bold text-background disabled:opacity-60"
+            className="btn bg-danger py-3 text-background hover:bg-danger"
           >
             Заплатить и открыть
           </button>
@@ -59,7 +60,7 @@ export function LockedDialog({ hint, onClose }: { hint: string; onClose: () => v
             type="button"
             disabled={left === 0}
             onClick={() => setUnlocking(true)}
-            className="mt-6 w-full rounded-control px-4 py-3 font-bold text-danger disabled:text-muted"
+            className="btn mt-6 w-full bg-transparent py-3 text-danger disabled:text-muted"
           >
             {left === 0 ? "Разблокировки в этом месяце закончились" : "Открыть экстренно"}
           </button>
@@ -68,7 +69,7 @@ export function LockedDialog({ hint, onClose }: { hint: string; onClose: () => v
       <button
         type="button"
         onClick={onClose}
-        className="mt-3 w-full rounded-control bg-white/10 px-4 py-3 font-bold"
+        className="btn mt-3 w-full py-3"
       >
         {unlocking ? "Не надо" : "Понятно"}
       </button>

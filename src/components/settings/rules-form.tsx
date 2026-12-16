@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { useToday } from "@/components/today/today-provider";
+import { useAction } from "@/components/today/today-provider";
 import type { ProfileSettings, RuleSettings } from "@/lib/rules/settings";
 
 const INPUT =
@@ -34,7 +35,8 @@ const FLAGS: { name: FlagField; label: string }[] = [
 ];
 
 export function RulesForm({ initial }: { initial: Values }) {
-  const { error, pending, send } = useToday();
+  const { run, pending, error } = useAction();
+  const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [timeZone, setTimeZone] = useState(initial.timezone);
 
@@ -49,7 +51,10 @@ export function RulesForm({ initial }: { initial: Values }) {
       ["day_close_time", data.get("day_close_time")],
       ["timezone", timeZone.trim()],
     ]);
-    setSaved(await send("PUT", "/api/settings", body));
+    if (!(await run("PUT", "/api/settings", body))) return;
+    setSaved(true);
+    // Заранее загруженная копия этого экрана хранит старые значения.
+    router.refresh();
   }
 
   const time = (name: TimeField, label: string) => (
@@ -153,9 +158,9 @@ export function RulesForm({ initial }: { initial: Values }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-control bg-primary px-4 py-3 font-bold text-background transition active:scale-[0.98] disabled:opacity-60"
+        className="btn btn-primary py-3"
       >
-        {saved ? "Сохранено" : "Сохранить"}
+        {pending ? "Сохраняем…" : saved ? "✓ Сохранено" : "Сохранить"}
       </button>
     </form>
   );

@@ -11,7 +11,7 @@ export function LogoutButton() {
 
   return (
     <form action={leave}>
-      <button type="submit" className="card w-full px-4 py-3 font-bold text-danger">
+      <button type="submit" className="btn w-full py-3 text-danger">
         Выйти
       </button>
     </form>

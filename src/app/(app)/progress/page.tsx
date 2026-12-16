@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Calendar } from "@/components/progress/calendar";
 import { GameTime } from "@/components/progress/game-time";
 import { HabitCatalog } from "@/components/progress/habit-catalog";
+import { Screen } from "@/components/shell/app-shell";
 import { shiftMonth, weeklyMinutes } from "@/lib/rules/progress";
 import { currentUserId } from "@/lib/supabase/user";
 import { loadContext, unwrap } from "@/lib/today/context";
@@ -40,11 +41,14 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Привычки и прогресс</h1>
-      <Calendar month={month} today={dayDate} days={unwrap(daysResult) ?? []} />
-      <HabitCatalog />
-      <GameTime weeks={weeklyMinutes(unwrap(banksResult) ?? [], dayDate, WEEKS)} />
-    </div>
+    <Screen title="Привычки и прогресс">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="flex flex-col gap-6">
+          <Calendar month={month} today={dayDate} days={unwrap(daysResult) ?? []} />
+          <GameTime weeks={weeklyMinutes(unwrap(banksResult) ?? [], dayDate, WEEKS)} />
+        </div>
+        <HabitCatalog />
+      </div>
+    </Screen>
   );
 }

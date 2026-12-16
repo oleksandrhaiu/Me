@@ -1,78 +1,80 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/modal";
 import { useToday } from "@/components/today/today-provider";
+import { withHabit, withoutHabit } from "@/lib/rules/optimistic";
 import type { TodayHabit } from "@/lib/today/types";
 
 export function HabitCatalog() {
-  const { state, error, pending, send } = useToday();
+  const { state, act } = useToday();
   const [removing, setRemoving] = useState<TodayHabit | null>(null);
 
-  async function add(event: FormEvent<HTMLFormElement>) {
+  function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    if (await send("POST", "/api/habits", { name: new FormData(form).get("name") })) form.reset();
+    const name = String(new FormData(form).get("name")).trim();
+    if (!name) return;
+    const id = crypto.randomUUID();
+    act("POST", "/api/habits", { id, name }, withHabit(id, name));
+    form.reset();
   }
 
-  async function remove(habit: TodayHabit) {
-    await send("DELETE", `/api/habits/${habit.id}`);
+  function remove(habit: TodayHabit) {
+    act("DELETE", `/api/habits/${habit.id}`, undefined, withoutHabit(habit.id));
     setRemoving(null);
   }
 
   return (
-    <section aria-label="Привычки" className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-4 px-2">
+    <section aria-label="Привычки" className="card flex flex-col gap-3 p-5">
+      <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-lg font-bold">Привычки</h2>
         <p className="text-sm text-muted">Банк выходного дня: {state.weekendBankMinutes} мин</p>
       </div>
-      {error && (
-        <p role="alert" className="card px-4 py-3 text-danger">
-          {error}
-        </p>
-      )}
-      <ul className="flex flex-col gap-3">
-        {state.habits.map((habit) => (
-          <li key={habit.id} className="card flex items-center gap-4 p-4">
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold break-words">{habit.name}</p>
-              <p className="text-sm text-muted">
-                Стрик <span className="font-mono text-foreground">{habit.streak}</span>
-                {" · рекорд "}
-                <span className="font-mono text-foreground">{habit.best}</span>
-              </p>
-            </div>
-            <button
-              type="button"
-              aria-label={`Убрать привычку «${habit.name}»`}
-              disabled={pending}
-              onClick={() => setRemoving(habit)}
-              className="rounded-control bg-white/5 px-4 py-2 text-sm font-bold text-muted"
-            >
-              Убрать
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form onSubmit={add} className="card flex gap-3 p-4">
+      <form onSubmit={add}>
         <input
           name="name"
           aria-label="Новая привычка"
-          placeholder="Новая привычка"
+          placeholder="+ Добавить привычку"
           maxLength={60}
           autoComplete="off"
-          required
-          className="min-w-0 flex-1 rounded-control border border-white/10 bg-background/60 px-4 py-3 outline-none focus-visible:border-primary"
+          enterKeyHint="done"
+          className="field"
         />
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-control bg-primary px-4 py-2 font-bold text-background disabled:opacity-60"
-        >
-          Добавить
-        </button>
       </form>
-      <p className="px-2 text-sm text-muted">
+      <ul className="-mx-2">
+        <AnimatePresence initial={false}>
+          {state.habits.map((habit) => (
+            <motion.li
+              key={habit.id}
+              layout="position"
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }}
+              className="flex items-center gap-3 rounded-control px-2 py-2 transition-colors hover:bg-white/5"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold break-words">{habit.name}</p>
+                <p className="text-sm text-muted">
+                  Стрик <span className="font-mono text-foreground">{habit.streak}</span>
+                  {" · рекорд "}
+                  <span className="font-mono text-foreground">{habit.best}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={`Убрать привычку «${habit.name}»`}
+                onClick={() => setRemoving(habit)}
+                className="btn bg-transparent px-3 text-sm text-muted"
+              >
+                Убрать
+              </button>
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+      <p className="text-sm text-muted">
         Отметь за день все привычки, и в банк выходного дня добавятся минуты.
       </p>
 
@@ -80,18 +82,13 @@ export function HabitCatalog() {
         <Modal title={`Убрать «${removing.name}»?`} onClose={() => setRemoving(null)}>
           <p className="mt-2 text-muted">Привычка исчезнет из списка вместе со стриком.</p>
           <div className="mt-6 flex gap-3">
-            <button
-              type="button"
-              onClick={() => setRemoving(null)}
-              className="flex-1 rounded-control bg-white/10 px-4 py-3 font-bold"
-            >
+            <button type="button" onClick={() => setRemoving(null)} className="btn flex-1 py-3">
               Оставить
             </button>
             <button
               type="button"
-              disabled={pending}
               onClick={() => remove(removing)}
-              className="flex-1 rounded-control px-4 py-3 font-bold text-danger"
+              className="btn flex-1 py-3 text-danger"
             >
               Убрать
             </button>

@@ -1,10 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { AppShell } from "@/components/shell/app-shell";
 import { TodayProvider } from "@/components/today/today-provider";
 import { TodayScreen } from "@/components/today/today-screen";
 import type { TodayState } from "@/lib/today/types";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: () => {}, refresh: () => {} }),
+  usePathname: () => "/",
+}));
 
 const task = (id: string, done: boolean, extra = {}) => ({
   id,
@@ -55,7 +59,9 @@ const BASE: TodayState = {
 const render = (changes: Partial<TodayState>) =>
   renderToStaticMarkup(
     <TodayProvider initialState={{ ...BASE, ...changes }}>
-      <TodayScreen />
+      <AppShell>
+        <TodayScreen />
+      </AppShell>
     </TodayProvider>,
   ).replace(/<!-- -->/g, "");
 
@@ -66,7 +72,7 @@ describe("экран «Сегодня» в разных состояниях", (
     expect(html).toContain("Осталось закрыть задач: 1");
     expect(html).toContain("Начать сессию");
     expect(html).toContain("07:00</span> · 8 ч");
-    expect(html).toContain("Откроется в 22:30");
+    expect(html).toContain("откроется в 22:30");
   });
 
   it("активный таймер", () => {
@@ -121,7 +127,7 @@ describe("экран «Сегодня» в разных состояниях", (
     });
     expect(html).toContain("Запланируй минимум 3 задачи");
     expect(html).toContain("Новая задача");
-    expect(html).toContain("Перенесена ×3");
-    expect(html).toContain("Почему оставляю");
+    expect(html).toContain("↻ 3");
+    expect(html).toContain("Реши судьбу");
   });
 });

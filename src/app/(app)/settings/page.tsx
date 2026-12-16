@@ -5,6 +5,7 @@ import { LogoutButton } from "@/components/settings/logout-button";
 import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
 import { ShortcutSettings } from "@/components/settings/shortcut-settings";
+import { Screen } from "@/components/shell/app-shell";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentUserId } from "@/lib/supabase/user";
 
@@ -41,9 +42,10 @@ export default async function SettingsPage() {
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Правила и настройки</h1>
-      <RulesForm initial={{ ...settingsResult.data, ...profile }} />
+    <Screen title="Правила и настройки">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <RulesForm initial={{ ...settingsResult.data, ...profile }} />
+        <div className="flex flex-col gap-6">
       <PushSettings />
       <ShortcutSettings
         url={`${protocol}://${host}/api/sleep/checkin`}
@@ -51,6 +53,8 @@ export default async function SettingsPage() {
       />
       <ExportSettings />
       <LogoutButton />
-    </div>
+        </div>
+      </div>
+    </Screen>
   );
 }

@@ -16,7 +16,7 @@ export function ExportSettings() {
             <a
               href={`/api/export/${name}`}
               download
-              className="block rounded-control bg-white/5 px-4 py-3 font-bold"
+              className="btn block"
             >
               {label}
             </a>
