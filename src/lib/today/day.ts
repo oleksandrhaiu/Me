@@ -1,5 +1,7 @@
 import "server-only";
 import type { DayMode, GateInput, GraceTarget } from "@/lib/rules/gate";
+import { focusSeconds } from "@/lib/rules/focus";
+import { countPoints, type Difficulty } from "@/lib/rules/points";
 import { sleepStatus } from "@/lib/rules/sleep";
 import { addDays, isWeekend } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "./context";
@@ -21,6 +23,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     emergencyResult,
     streaksResult,
     weekendBankResult,
+    focusResult,
   ] = await Promise.all([
     db.from("sleep_logs").select().match(ofUser).in("day_date", [dayDate, addDays(dayDate, 1)]),
     db.from("focus_tasks").select().match(ofDay).order("created_at").order("id"),
@@ -38,6 +41,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     db.from("emergency_unlocks").select("granted_minutes").match(ofDay).maybeSingle(),
     db.from("streaks").select("kind, habit_id, current, best, last_day").match(ofUser),
     db.from("weekend_bank").select().match(ofUser).single(),
+    db.from("focus_sessions").select().match(ofDay).order("started_at"),
   ]);
   if (weekendBankResult.error) throw weekendBankResult.error;
 
@@ -48,12 +52,42 @@ export async function loadDay(context: TodayContext, at: Date) {
   const mode: DayMode =
     unwrap(dayResult)?.mode === "sick" ? "sick" : isWeekend(dayDate) ? "weekend" : "normal";
 
+  const habits = (unwrap(habitsResult) ?? []).map((habit) => ({
+    id: habit.id,
+    name: habit.name,
+    bonusEligible: habit.bonus_eligible,
+    done: doneHabits.has(habit.id),
+  }));
+  const focus = (unwrap(focusResult) ?? []).map((session) => {
+    const timer = {
+      plannedMinutes: session.planned_minutes,
+      resumedAt: session.resumed_at,
+      activeSeconds: session.active_seconds,
+    };
+    return {
+      ...timer,
+      id: session.id,
+      taskId: session.task_id,
+      distractions: session.distractions,
+      ended: session.ended_at !== null,
+      seconds: focusSeconds(timer, at.getTime()),
+    };
+  });
+  const points = countPoints(
+    tasks.map((task) => ({
+      id: task.id,
+      difficulty: task.difficulty as Difficulty,
+      done: task.status === "done",
+    })),
+    focus,
+    habits.filter((habit) => habit.done).length,
+  );
+
   const gate: Omit<GateInput, "inSession" | "weekendBankMinutes"> = {
     mode,
     grace: (unwrap(graceResult)?.used_for ?? null) as GraceTarget | null,
     sleep: sleepStatus(dayDate, log, settings, timeZone, at),
-    slotsTotal: tasks.length,
-    slotsDone: tasks.filter((task) => task.status === "done").length,
+    points,
     usedMinutes: (unwrap(bankResult) ?? []).reduce((sum, bank) => sum + bank.used_minutes, 0),
     emergencyMinutes: unwrap(emergencyResult)?.granted_minutes ?? null,
     settings,
@@ -64,12 +98,9 @@ export async function loadDay(context: TodayContext, at: Date) {
     log,
     logs,
     tasks,
-    habits: (unwrap(habitsResult) ?? []).map((habit) => ({
-      id: habit.id,
-      name: habit.name,
-      bonusEligible: habit.bonus_eligible,
-      done: doneHabits.has(habit.id),
-    })),
+    focus,
+    points,
+    habits,
     streaks: unwrap(streaksResult) ?? [],
     weekendBank: weekendBankResult.data,
   };

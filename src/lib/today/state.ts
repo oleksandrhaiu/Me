@@ -1,12 +1,18 @@
 import "server-only";
 import { CARRY_LIMIT, evaluateGate } from "@/lib/rules/gate";
+import { isFocusOver } from "@/lib/rules/focus";
+import type { Difficulty } from "@/lib/rules/points";
 import { isOpen, nextSleepWindow } from "@/lib/rules/sleep";
 import { unwrap, type TodayContext } from "./context";
 import { loadDay } from "./day";
+import { finishFocus } from "./focus";
 import type { Notice, TodayState } from "./types";
 
 /** Сколько минут после конца сессии ещё звучит сигнал. */
 const EXPIRED_VISIBLE_MINUTES = 10;
+/** Сколько последних сессий просматриваем, чтобы вспомнить недавние игры. */
+const RECENT_SESSIONS = 30;
+const RECENT_GAMES = 5;
 /** Сколько минут уведомление показывается внутри приложения. */
 const NOTICE_VISIBLE_MINUTES = 5;
 
@@ -22,7 +28,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
 
   const month = dayDate.slice(0, 7);
   const monthStart = `${month}-01`;
-  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount] =
+  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult] =
     await Promise.all([
       loadDay(context, now),
       db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
@@ -53,11 +59,17 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         .eq("user_id", userId)
         .gte("day_date", monthStart)
         .lte("day_date", `${month}-${daysInMonth(month)}`),
+      db
+        .from("game_sessions")
+        .select("id, game, ended_at, mood_after, game_bank!inner(day_date)")
+        .eq("user_id", userId)
+        .order("started_at", { ascending: false })
+        .limit(RECENT_SESSIONS),
     ]);
   if (graceCount.error) throw graceCount.error;
   if (emergencyCount.error) throw emergencyCount.error;
 
-  const { log, logs, tasks, habits, streaks, weekendBank } = day;
+  const { log, logs, focus, points, tasks, habits, streaks, weekendBank } = day;
   const active = unwrap(activeResult);
   const endsAt =
     active && new Date(Date.parse(active.started_at) + active.planned_minutes * 60_000);
@@ -72,6 +84,13 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
     );
     return getTodayState(context);
   }
+  const running = focus.find((session) => !session.ended);
+  if (running && isFocusOver(running, now.getTime())) {
+    await finishFocus(context, now);
+    return getTodayState(context);
+  }
+  const recent = unwrap(recentResult) ?? [];
+  const last = recent[0];
   const expired = unwrap(expiredResult);
   const sleep = day.gate.sleep;
   const next = nextSleepWindow(dayDate, logs, settings, timeZone, now);
@@ -107,6 +126,29 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       inSession: active !== null,
       weekendBankMinutes: weekendBank.balance_minutes,
     }),
+    points,
+    focus: {
+      active: running
+        ? {
+            id: running.id,
+            taskId: running.taskId,
+            plannedMinutes: running.plannedMinutes,
+            resumedAt: running.resumedAt,
+            activeSeconds: running.activeSeconds,
+            distractions: running.distractions,
+          }
+        : null,
+      pomodoros: focus.filter(
+        ({ ended, plannedMinutes, seconds }) =>
+          ended && plannedMinutes !== null && seconds >= plannedMinutes * 60,
+      ).length,
+    },
+    recentGames: [...new Set(recent.flatMap(({ game }) => game ?? []))].slice(0, RECENT_GAMES),
+    review:
+      last?.ended_at && last.mood_after === null && last.game_bank.day_date === dayDate
+        ? { id: last.id, game: last.game }
+        : null,
+    urgePlan: settings.urge_plan,
     sleep: {
       status: sleep,
       bedtimeAt: log?.bedtime_at ?? null,
@@ -125,6 +167,12 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         id: task.id,
         title: task.title,
         isImportant: task.is_important,
+        difficulty: task.difficulty as Difficulty,
+        plan: task.plan,
+        felt: task.felt as Difficulty | null,
+        focusMinutes: Math.floor(
+          focus.reduce((sum, item) => sum + (item.taskId === task.id ? item.seconds : 0), 0) / 60,
+        ),
         done: task.status === "done",
         note: task.note,
         carryCount: task.carry_count,

@@ -84,11 +84,12 @@ const exporters = {
         .range(from, to),
     );
     return toCsv(
-      ["день", "задача", "важная", "статус", "закрыта", "заметка", "переносов", "почему оставлена"],
+      ["день", "задача", "сложность", "было на деле", "статус", "закрыта", "заметка", "переносов", "почему оставлена"],
       tasks.map((task) => [
         task.day_date,
         task.title,
-        task.is_important,
+        task.difficulty,
+        task.felt,
         task.status,
         time(task.done_at),
         task.note,
@@ -130,12 +131,57 @@ const exporters = {
         .range(from, to),
     );
     return toCsv(
-      ["начало", "конец", "план, мин", "чем закончилась"],
+      ["начало", "конец", "план, мин", "чем закончилась", "игра", "зачем", "тяга", "настроение", "вовремя"],
       sessions.map((session) => [
         time(session.started_at),
         time(session.ended_at),
         session.planned_minutes,
         session.ended_reason,
+        session.game,
+        session.motive,
+        session.urge,
+        session.mood_after,
+        session.stopped_in_time,
+      ]),
+    );
+  },
+
+  async focus(db, userId, time) {
+    const [sessions, tasks] = await Promise.all([
+      fetchAll((from, to) =>
+        db.from("focus_sessions").select().eq("user_id", userId).order("started_at").range(from, to),
+      ),
+      fetchAll((from, to) =>
+        db.from("focus_tasks").select("id, title").eq("user_id", userId).order("id").range(from, to),
+      ),
+    ]);
+    const titles = new Map(tasks.map((task) => [task.id, task.title]));
+    return toCsv(
+      ["день", "начало", "конец", "фокус, мин", "задача", "отвлечения"],
+      sessions.map((session) => [
+        session.day_date,
+        time(session.started_at),
+        time(session.ended_at),
+        Math.floor(session.active_seconds / 60),
+        session.task_id && titles.get(session.task_id),
+        session.distractions.join("; "),
+      ]),
+    );
+  },
+
+  async urges(db, userId, time) {
+    const urges = await fetchAll((from, to) =>
+      db.from("urges").select().eq("user_id", userId).order("at").order("id").range(from, to),
+    );
+    return toCsv(
+      ["когда", "сила", "сила после", "зачем", "что сделано", "удержался"],
+      urges.map((urge) => [
+        time(urge.at),
+        urge.intensity,
+        urge.intensity_after,
+        urge.motive,
+        urge.action,
+        urge.resisted,
       ]),
     );
   },

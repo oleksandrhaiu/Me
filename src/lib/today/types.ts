@@ -1,11 +1,17 @@
 import type { DayMode, Gate, GraceTarget } from "@/lib/rules/gate";
+import type { FocusTimer } from "@/lib/rules/focus";
 import type { NotificationKind } from "@/lib/rules/notifications";
+import type { Difficulty, Points } from "@/lib/rules/points";
 import type { SleepKind, SleepStatus } from "@/lib/rules/sleep";
 
 export interface TodayTask {
   id: string;
   title: string;
   isImportant: boolean;
+  difficulty: Difficulty;
+  plan: string | null;
+  felt: Difficulty | null;
+  focusMinutes: number;
   done: boolean;
   note: string | null;
   carryCount: number;
@@ -20,6 +26,12 @@ export interface TodayHabit {
   /** Стрик вместе с сегодняшней отметкой. */
   streak: number;
   best: number;
+}
+
+export interface ActiveFocus extends FocusTimer {
+  id: string;
+  taskId: string | null;
+  distractions: string[];
 }
 
 export interface Notice {
@@ -47,6 +59,13 @@ export interface TodayState {
   weekendBankMinutes: number;
   habits: TodayHabit[];
   gate: Gate;
+  points: Points;
+  focus: { active: ActiveFocus | null; pomodoros: number };
+  /** Названия недавних игр, последняя первой. */
+  recentGames: string[];
+  /** Законченная сегодня сессия, о которой ещё не рассказали. */
+  review: { id: string; game: string | null } | null;
+  urgePlan: string;
   sleep: {
     status: SleepStatus;
     bedtimeAt: string | null;

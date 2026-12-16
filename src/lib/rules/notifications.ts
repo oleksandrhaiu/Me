@@ -1,4 +1,6 @@
 import type { TodayState } from "@/lib/today/types";
+import { formatDuration } from "./duration";
+import { MIN_FOCUS_MINUTES } from "./points";
 
 export type NotificationKind =
   | "bed_open"
@@ -27,7 +29,7 @@ const MINUTE = 60_000;
 
 type NotificationInput = Pick<
   TodayState,
-  "mode" | "gate" | "nextSleep" | "tasks" | "habits" | "session" | "expiredSession"
+  "mode" | "gate" | "nextSleep" | "habits" | "points" | "session" | "expiredSession"
 >;
 
 /**
@@ -44,7 +46,7 @@ export function dueNotifications(
   const add = (kind: NotificationKind, title: string, body: string, sessionId: string | null = null) =>
     due.push({ kind, title, body, sessionId });
 
-  const { nextSleep, session, expiredSession, gate, tasks, habits, mode } = state;
+  const { nextSleep, session, expiredSession, gate, points, habits, mode } = state;
   const isNow = ({ from, to }: Period) => from <= now && now < to;
 
   if (nextSleep.isOpen && nextSleep.kind === "wake") {
@@ -57,9 +59,9 @@ export function dueNotifications(
   }
 
   if (gate.status === "LOCKED_TASKS" && mode === "normal") {
-    const open = tasks.items.filter((task) => !task.done).length;
-    if (open > 0 && isNow(reminders.tasks)) {
-      add("tasks_left", "Шлюз закрыт", `Осталось закрыть задач: ${open}`);
+    const left = MIN_FOCUS_MINUTES - points.focusMinutes;
+    if (left > 0 && isNow(reminders.tasks)) {
+      add("tasks_left", "Игры пока закрыты", `Осталось минут фокуса: ${left}`);
     }
   }
 
@@ -69,7 +71,7 @@ export function dueNotifications(
   }
 
   if (gate.status === "UNLOCKED" && gate.remainingMinutes === gate.limitMinutes) {
-    add("gate_open", "Шлюз открыт", `Игровой лимит: ${gate.limitMinutes} мин`);
+    add("gate_open", "Игры открыты", `Заработано: ${formatDuration(gate.limitMinutes)}`);
   }
 
   if (session) {
@@ -81,7 +83,7 @@ export function dueNotifications(
     }
   }
   if (expiredSession) {
-    add("session_end", "Время вышло", "Игровой лимит исчерпан", expiredSession.id);
+    add("session_end", "Время вышло", "Запланированное время закончилось", expiredSession.id);
   }
 
   return due;

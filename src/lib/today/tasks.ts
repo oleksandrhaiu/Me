@@ -1,6 +1,7 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
-import { assertCanAddSlot, assertCanEditSlots, assertNoteForImportant } from "@/lib/rules/tasks";
+import { assertCanAddSlot, assertCanEditSlots, assertHardTask, assertNoteForImportant } from "@/lib/rules/tasks";
+import type { Difficulty } from "@/lib/rules/points";
 import {
   assertSameDay,
   unwrap,
@@ -12,6 +13,7 @@ export interface TaskPatch extends OfflineStamp {
   done?: boolean;
   note?: string;
   keepReason?: string;
+  felt?: Difficulty;
 }
 
 // Менять можно только задачи текущего дня: прошлые дни закрыты.
@@ -29,21 +31,28 @@ async function findTodayTask({ db, userId, dayDate }: TodayContext, id: string) 
 
 export async function addTask(
   { db, userId, now, dayDate, tasksLockAt }: TodayContext,
-  title: string,
-  isImportant: boolean,
-  id?: string,
+  task: { id?: string; title: string; difficulty: Difficulty; plan: string | null },
 ) {
-  const { count, error } = await db
-    .from("focus_tasks")
-    .select("*", { count: "exact", head: true })
-    .match({ user_id: userId, day_date: dayDate });
-  if (error) throw error;
-  assertCanAddSlot(now, tasksLockAt, count ?? 0);
+  const today =
+    unwrap(
+      await db
+        .from("focus_tasks")
+        .select("difficulty")
+        .match({ user_id: userId, day_date: dayDate }),
+    ) ?? [];
+  assertCanAddSlot(now, tasksLockAt, today.length);
+  const isHard = task.difficulty === "hard";
+  assertHardTask(
+    task.difficulty,
+    task.plan,
+    today.filter(({ difficulty }) => difficulty === "hard").length,
+  );
 
   unwrap(
     await db
       .from("focus_tasks")
-      .insert({ id, user_id: userId, day_date: dayDate, title, is_important: isImportant }),
+      // Сложное дело закрывается только с заметкой о результате.
+      .insert({ ...task, user_id: userId, day_date: dayDate, is_important: isHard }),
   );
 }
 
@@ -65,6 +74,7 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
         done_at: justDone ? context.now.toISOString() : done ? task.done_at : null,
         client_done_at: justDone ? (patch.clientAt ?? null) : done ? task.client_done_at : null,
         note,
+        felt: done ? (patch.felt ?? task.felt) : null,
         keep_reason: patch.keepReason || task.keep_reason,
       })
       .match({ id, user_id: context.userId }),

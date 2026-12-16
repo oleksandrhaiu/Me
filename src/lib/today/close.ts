@@ -1,16 +1,22 @@
 import "server-only";
 import { closeDay, type Streak } from "@/lib/rules/day-close";
 import type { TodayContext } from "./context";
+import { finishFocus } from "./focus";
 import { loadDay } from "./day";
 
 /** Подводит итог прошедшего дня. Повторный вызов для закрытого дня ничего не меняет. */
 export async function closePastDay(context: TodayContext) {
   const { db, userId, dayDate, closesAt, now, settings } = context;
-  const { gate, habits, streaks, weekendBank } = await loadDay(context, closesAt);
+  await finishFocus(context, closesAt);
+  const { gate, tasks, habits, streaks, weekendBank } = await loadDay(context, closesAt);
 
   const { day, ...result } = closeDay({
     dayDate,
     gate,
+    slots: {
+      total: tasks.length,
+      done: tasks.filter((task) => task.status === "done").length,
+    },
     habits,
     streaks: streaks as Streak[],
     bank: { minutes: weekendBank.balance_minutes, resetDay: weekendBank.reset_day },

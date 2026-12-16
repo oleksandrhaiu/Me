@@ -1,3 +1,4 @@
+import { MIN_FOCUS_MINUTES, type Points } from "./points";
 import type { SleepStatus } from "./sleep";
 
 export const MIN_SLOTS = 3;
@@ -10,6 +11,7 @@ export type DayMode = "normal" | "weekend" | "sick";
 export type GraceTarget = "sleep" | "slots" | "habit";
 export type GateStatus =
   | "LOCKED_SLEEP"
+  /** Игровое время ещё не заработано. Имя хранится в базе с первой версии шлюза. */
   | "LOCKED_TASKS"
   | "UNLOCKED"
   | "PENALTY"
@@ -28,63 +30,63 @@ export interface GateSettings {
 
 export interface Gate {
   status: GateStatus;
+  /** Сколько игрового времени уже открыто. */
   limitMinutes: number;
   remainingMinutes: number;
-}
-
-export function slotsClosed(
-  mode: DayMode,
-  total: number,
-  done: number,
-  grace: GraceTarget | null,
-): boolean {
-  // В выходной слоты необязательны.
-  if (mode === "weekend") return true;
-  const forgiven = grace === "slots" ? 1 : 0;
-  return total >= MIN_SLOTS && done >= total - forgiven;
+  /** Больше этого сегодня не заработать. */
+  capMinutes: number;
 }
 
 export interface GateInput {
   mode: DayMode;
   grace: GraceTarget | null;
   sleep: SleepStatus;
-  slotsTotal: number;
-  slotsDone: number;
+  points: Pick<Points, "total" | "focusMinutes">;
   usedMinutes: number;
   inSession: boolean;
-  /** Банк выходного дня, прибавляется к лимиту только в выходные. */
+  /** Банк выходного дня, прибавляется к заработанному только в выходные. */
   weekendBankMinutes: number;
   /** Лимит экстренной разблокировки, если она сегодня была. */
   emergencyMinutes: number | null;
   settings: GateSettings;
 }
 
-/** Что разрешено по режиму, сну и задачам, без учёта уже сыгранного. */
-function baseGate(input: GateInput): Omit<Gate, "remainingMinutes"> {
-  const { mode, grace, slotsTotal, slotsDone, settings } = input;
+type Allowed = Omit<Gate, "remainingMinutes">;
+
+/** Что разрешено по режиму, сну и очкам, без учёта уже сыгранного. */
+function baseGate(input: GateInput): Allowed {
+  const { mode, grace, points, settings } = input;
   if (mode === "sick") {
-    return {
-      status: "REST",
-      limitMinutes: settings.sick_day_grants_bank ? settings.weekday_limit_minutes : 0,
-    };
+    // Иначе «Я болею» давал бы больше, чем целый день работы.
+    const minutes = settings.sick_day_grants_bank ? settings.penalty_limit_minutes : 0;
+    return { status: "REST", limitMinutes: minutes, capMinutes: minutes };
   }
 
   const sleep = input.sleep === "failed" && grace === "sleep" ? "ok" : input.sleep;
-  if (sleep === "pending" || (sleep === "failed" && !settings.penalty_enabled)) {
-    return { status: "LOCKED_SLEEP", limitMinutes: 0 };
-  }
-  if (!slotsClosed(mode, slotsTotal, slotsDone, grace)) {
-    return { status: "LOCKED_TASKS", limitMinutes: 0 };
-  }
-  if (sleep === "failed") {
-    return { status: "PENALTY", limitMinutes: settings.penalty_limit_minutes };
-  }
+  const bank = mode === "weekend" && sleep === "ok" ? input.weekendBankMinutes : 0;
+  const cap =
+    sleep === "failed"
+      ? settings.penalty_limit_minutes
+      : mode === "weekend"
+        ? settings.weekend_limit_minutes
+        : settings.weekday_limit_minutes;
+  const closed = (status: GateStatus, capMinutes: number): Allowed => ({
+    status,
+    limitMinutes: 0,
+    capMinutes,
+  });
+
+  if (sleep === "failed" && !settings.penalty_enabled) return closed("LOCKED_SLEEP", 0);
+  if (sleep === "pending") return closed("LOCKED_SLEEP", cap);
+
+  const enoughFocus =
+    mode === "weekend" || grace === "slots" || points.focusMinutes >= MIN_FOCUS_MINUTES;
+  const limitMinutes = Math.min(points.total, cap) + bank;
+  if (!enoughFocus || limitMinutes === 0) return closed("LOCKED_TASKS", cap + bank);
   return {
-    status: "UNLOCKED",
-    limitMinutes:
-      mode === "weekend"
-        ? settings.weekend_limit_minutes + input.weekendBankMinutes
-        : settings.weekday_limit_minutes,
+    status: sleep === "failed" ? "PENALTY" : "UNLOCKED",
+    limitMinutes,
+    capMinutes: cap + bank,
   };
 }
 
@@ -93,10 +95,11 @@ export function isLocked(status: GateStatus): boolean {
 }
 
 export function evaluateGate(input: GateInput): Gate {
-  let { status, limitMinutes } = baseGate(input);
+  let { status, limitMinutes, capMinutes } = baseGate(input);
   if (isLocked(status) && input.emergencyMinutes !== null) {
     status = "OVERRIDDEN";
     limitMinutes = input.emergencyMinutes;
+    capMinutes = Math.max(capMinutes, limitMinutes);
   }
   const remainingMinutes = Math.max(0, limitMinutes - input.usedMinutes);
 
@@ -107,5 +110,5 @@ export function evaluateGate(input: GateInput): Gate {
     // Больничный без игрового банка — это отдых, а не исчерпанный лимит.
     if (status !== "REST" || limitMinutes > 0) status = "EXHAUSTED";
   }
-  return { status, limitMinutes, remainingMinutes };
+  return { status, limitMinutes, remainingMinutes, capMinutes };
 }

@@ -107,8 +107,86 @@ export type Database = {
         }
         Relationships: []
       }
+      focus_sessions: {
+        Row: {
+          id: string
+          user_id: string
+          day_date: string
+          task_id: string | null
+          planned_minutes: number | null
+          started_at: string
+          resumed_at: string | null
+          active_seconds: number
+          ended_at: string | null
+          distractions: string[]
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          day_date: string
+          task_id?: string | null
+          planned_minutes?: number | null
+          started_at: string
+          resumed_at?: string | null
+          active_seconds?: number
+          ended_at?: string | null
+          distractions?: string[]
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          day_date?: string
+          task_id?: string | null
+          planned_minutes?: number | null
+          started_at?: string
+          resumed_at?: string | null
+          active_seconds?: number
+          ended_at?: string | null
+          distractions?: string[]
+        }
+        Relationships: []
+      }
+      urges: {
+        Row: {
+          id: string
+          user_id: string
+          day_date: string
+          at: string
+          intensity: number
+          intensity_after: number | null
+          motive: string | null
+          action: string
+          resisted: boolean
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          day_date: string
+          at?: string
+          intensity: number
+          intensity_after?: number | null
+          motive?: string | null
+          action: string
+          resisted: boolean
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          day_date?: string
+          at?: string
+          intensity?: number
+          intensity_after?: number | null
+          motive?: string | null
+          action?: string
+          resisted?: boolean
+        }
+        Relationships: []
+      }
       focus_tasks: {
         Row: {
+          felt: string | null
+          plan: string | null
+          difficulty: string
           carried_from_date: string | null
           carry_count: number
           client_done_at: string | null
@@ -125,6 +203,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          felt?: string | null
+          plan?: string | null
+          difficulty?: string
           carried_from_date?: string | null
           carry_count?: number
           client_done_at?: string | null
@@ -140,6 +221,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          felt?: string | null
+          plan?: string | null
+          difficulty?: string
           carried_from_date?: string | null
           carry_count?: number
           client_done_at?: string | null
@@ -186,6 +270,11 @@ export type Database = {
       }
       game_sessions: {
         Row: {
+          stopped_in_time: boolean | null
+          mood_after: number | null
+          urge: number | null
+          motive: string | null
+          game: string | null
           bank_id: string
           ended_at: string | null
           ended_reason: string | null
@@ -196,6 +285,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          stopped_in_time?: boolean | null
+          mood_after?: number | null
+          urge?: number | null
+          motive?: string | null
+          game?: string | null
           bank_id: string
           ended_at?: string | null
           ended_reason?: string | null
@@ -205,6 +299,11 @@ export type Database = {
           user_id: string
         }
         Update: {
+          stopped_in_time?: boolean | null
+          mood_after?: number | null
+          urge?: number | null
+          motive?: string | null
+          game?: string | null
           bank_id?: string
           ended_at?: string | null
           ended_reason?: string | null
@@ -412,6 +511,7 @@ export type Database = {
       }
       settings: {
         Row: {
+          urge_plan: string
           emergency_bank_cost_percent: number
           emergency_limit_minutes: number
           emergency_monthly_limit: number
@@ -438,6 +538,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          urge_plan?: string
           emergency_bank_cost_percent?: number
           emergency_limit_minutes?: number
           emergency_monthly_limit?: number
@@ -463,6 +564,7 @@ export type Database = {
           weekend_wake_start?: string
         }
         Update: {
+          urge_plan?: string
           emergency_bank_cost_percent?: number
           emergency_limit_minutes?: number
           emergency_monthly_limit?: number
@@ -624,6 +726,9 @@ export type Database = {
       }
       start_game_session: {
         Args: {
+          p_game: string
+          p_motive: string
+          p_urge: number
           p_day_date: string
           p_minutes: number
           p_now: string

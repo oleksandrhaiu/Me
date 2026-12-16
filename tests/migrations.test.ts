@@ -40,12 +40,12 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("миграции", () => {
-  it("создают все 15 таблиц с включённым RLS", async () => {
+  it("создают все 17 таблиц с включённым RLS", async () => {
     const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
       `select relname, relrowsecurity from pg_class
        where relnamespace = 'public'::regnamespace and relkind = 'r'`,
     );
-    expect(rows).toHaveLength(15);
+    expect(rows).toHaveLength(17);
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
   });
 
@@ -153,7 +153,7 @@ describe("перенос задач", () => {
 describe("игровые сессии", () => {
   const DAY = "2026-04-01";
   const start = (time: string, granted = 120) =>
-    db.query("select start_game_session($1, $2, 'normal', $3, $4)", [
+    db.query("select start_game_session($1, $2, 'normal', $3, $4, 'Dota 2', 'rest', 4)", [
       BOB, DAY, granted, `${DAY}T${time}Z`,
     ]);
   const finish = (time: string, manual: boolean) =>
@@ -211,6 +211,42 @@ describe("игровые сессии", () => {
     await expect(
       as("authenticated", BOB, `select finish_game_session('${BOB}', now(), true)`),
     ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("фокус", () => {
+  it("одновременно идёт только один, удаление задачи его не стирает", async () => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into focus_tasks (user_id, day_date, title, difficulty, plan)
+       values ($1, '2026-04-02', 'Сложная', 'hard', 'Разобью') returning id`,
+      [BOB],
+    );
+    const start = () =>
+      db.query(
+        `insert into focus_sessions (user_id, day_date, task_id, started_at, resumed_at)
+         values ($1, '2026-04-02', $2, now(), now())`,
+        [BOB, rows[0].id],
+      );
+    await start();
+    await expect(start()).rejects.toThrow(/duplicate key/);
+
+    await db.query("select carry_over_tasks($1, '2026-04-03')", [BOB]);
+    const carried = await db.query(
+      "select difficulty, plan from focus_tasks where user_id = $1 and day_date = '2026-04-03'",
+      [BOB],
+    );
+    expect(carried.rows).toEqual([{ difficulty: "hard", plan: "Разобью" }]);
+
+    await db.query("delete from focus_tasks where id = $1", [rows[0].id]);
+    const left = await db.query("select task_id from focus_sessions where user_id = $1", [BOB]);
+    expect(left.rows).toEqual([{ task_id: null }]);
+  });
+
+  it("клиент не может записать себе минуты", async () => {
+    await expect(
+      as("authenticated", BOB, "update focus_sessions set active_seconds = 9999"),
+    ).rejects.toThrow(/permission denied/);
+    expect(await as("authenticated", ALICE, "select id from focus_sessions")).toEqual([]);
   });
 });
 

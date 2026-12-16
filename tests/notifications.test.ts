@@ -14,29 +14,18 @@ type Input = Parameters<typeof dueNotifications>[0];
 
 const QUIET: Input = {
   mode: "normal",
-  gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0 },
+  gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0, capMinutes: 120 },
   nextSleep: {
     kind: "bed",
     opensAt: "2026-03-04T20:30:00Z",
     closesAt: "2026-03-04T22:30:00Z",
     isOpen: false,
   },
-  tasks: { items: [], locksAt: "2026-03-04T10:00:00Z", canEdit: false },
+  points: { total: 50, focus: 50, tasks: 0, habits: 0, focusMinutes: 50 },
   habits: [],
   session: null,
   expiredSession: null,
 };
-
-const task = (done: boolean) => ({
-  id: "t",
-  title: "Задача",
-  isImportant: false,
-  done,
-  note: null,
-  carryCount: 0,
-  keepReason: null,
-  needsDecision: false,
-});
 
 const kinds = (time: string, changes: Partial<Input> = {}) =>
   dueNotifications({ ...QUIET, ...changes }, new Date(`2026-03-04T${time}Z`), REMINDERS).map(
@@ -61,11 +50,11 @@ describe("уведомления", () => {
     expect(kinds("04:30:00", { nextSleep, mode: "sick" })).toEqual([]);
   });
 
-  it("незакрытые задачи только в часы напоминания", () => {
-    const tasks = { ...QUIET.tasks, items: [task(true), task(false)] };
-    expect(kinds("14:59:00", { tasks })).toEqual([]);
-    expect(kinds("15:00:00", { tasks })).toEqual(["tasks_left"]);
-    expect(kinds("18:00:00", { tasks })).toEqual([]);
+  it("нехватка фокуса только в часы напоминания", () => {
+    const points = { ...QUIET.points, focusMinutes: 10 };
+    expect(kinds("14:59:00", { points })).toEqual([]);
+    expect(kinds("15:00:00", { points })).toEqual(["tasks_left"]);
+    expect(kinds("18:00:00", { points })).toEqual([]);
   });
 
   it("неотмеченные привычки вечером", () => {
@@ -76,7 +65,7 @@ describe("уведомления", () => {
   });
 
   it("открытый шлюз, пока не начали играть", () => {
-    const gate = { status: "UNLOCKED" as const, limitMinutes: 120, remainingMinutes: 120 };
+    const gate = { status: "UNLOCKED" as const, limitMinutes: 120, remainingMinutes: 120, capMinutes: 120 };
     expect(kinds("13:00:00", { gate })).toEqual(["gate_open"]);
     expect(kinds("13:00:00", { gate: { ...gate, remainingMinutes: 60 } })).toEqual([]);
   });

@@ -24,7 +24,7 @@ const FLAG_FIELDS = ["penalty_enabled", "sick_day_grants_bank"] as const;
 
 export type RuleSettings = Record<(typeof TIME_FIELDS)[number], string> &
   Record<(typeof NUMBER_FIELDS)[number], number> &
-  Record<(typeof FLAG_FIELDS)[number], boolean>;
+  Record<(typeof FLAG_FIELDS)[number], boolean> & { urge_plan: string };
 
 export interface ProfileSettings {
   timezone: string;
@@ -45,6 +45,13 @@ function readMinutes(value: unknown): number {
     throw invalid("Минуты — целое число от 0 до 1440");
   }
   return value;
+}
+
+function readPlan(value: unknown): string {
+  if (typeof value !== "string" || value.length > 200) {
+    throw invalid("План на случай тяги — не длиннее 200 символов");
+  }
+  return value.trim();
 }
 
 function readTimeZone(value: unknown): string {
@@ -98,6 +105,7 @@ export function parseSettings(body: Record<string, unknown>): {
       if (typeof body[field] !== "boolean") throw invalid("Неверное значение переключателя");
       return [field, body[field]];
     }),
+    ["urge_plan", readPlan(body.urge_plan)],
   ]) as RuleSettings;
   const profile = {
     timezone: readTimeZone(body.timezone),

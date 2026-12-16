@@ -28,13 +28,13 @@ function close(
       mode: "normal",
       grace: null,
       sleep: "ok",
-      slotsTotal: 3,
-      slotsDone: 3,
+      points: { total: 120, focusMinutes: 120 },
       usedMinutes: 0,
       emergencyMinutes: null,
       settings: SETTINGS,
       ...gate,
     },
+    slots: { total: 3, done: 3 },
     habits: [{ id: "h", bonusEligible: true, done: true }],
     streaks: [streak("sleep"), streak("slots"), streak("habit", "h")],
     bank: { minutes: 0, resetDay: null },
@@ -45,6 +45,9 @@ function close(
 
 const currents = (result: ReturnType<typeof close>) => result.streaks.map((item) => item.current);
 const missedHabit = { habits: [{ id: "h", bonusEligible: true, done: false }] };
+const missedSlot = { slots: { total: 3, done: 2 } };
+const noSlots = { slots: { total: 0, done: 0 } };
+const missedAll = { ...missedHabit, ...missedSlot };
 
 describe("стрики", () => {
   it("растут в удачный день и обновляют рекорд", () => {
@@ -54,7 +57,7 @@ describe("стрики", () => {
   });
 
   it("обнуляются при срыве, рекорд остаётся", () => {
-    const result = close({ sleep: "failed", slotsDone: 2 }, missedHabit);
+    const result = close({ sleep: "failed" }, { ...missedHabit, ...missedSlot });
     expect(currents(result)).toEqual([0, 0, 0]);
     expect(result.streaks[0].best).toBe(4);
   });
@@ -64,26 +67,26 @@ describe("стрики", () => {
   });
 
   it("меньше трёх задач в будни — срыв", () => {
-    expect(currents(close({ slotsTotal: 2, slotsDone: 2 }))[1]).toBe(0);
+    expect(currents(close({}, { slots: { total: 2, done: 2 } }))[1]).toBe(0);
   });
 
   it("на больничном заморожены", () => {
-    const result = close({ mode: "sick", sleep: "failed", slotsTotal: 0, slotsDone: 0 }, missedHabit);
+    const result = close({ mode: "sick", sleep: "failed" }, { ...missedHabit, ...noSlots });
     expect(currents(result)).toEqual([4, 4, 4]);
     expect(result.day).toMatchObject({ mode: "sick", gate_status: "REST" });
   });
 
   it("щадящий день сохраняет только то, на что потрачен", () => {
-    const failed = { sleep: "failed" as const, slotsDone: 2 };
-    expect(currents(close({ ...failed, grace: "sleep" }, missedHabit))).toEqual([4, 0, 0]);
-    expect(currents(close({ ...failed, grace: "slots" }, missedHabit))).toEqual([0, 4, 0]);
-    expect(currents(close({ ...failed, grace: "habit" }, missedHabit))).toEqual([0, 0, 4]);
+    const failed = { sleep: "failed" as const };
+    expect(currents(close({ ...failed, grace: "sleep" }, missedAll))).toEqual([4, 0, 0]);
+    expect(currents(close({ ...failed, grace: "slots" }, missedAll))).toEqual([0, 4, 0]);
+    expect(currents(close({ ...failed, grace: "habit" }, missedAll))).toEqual([0, 0, 4]);
     expect(close({ ...failed, grace: "sleep" }).day.mode).toBe("grace");
   });
 
   it("выходной без задач стрик слотов не рвёт, с задачами продлевает", () => {
     const weekend = { mode: "weekend" as const };
-    expect(currents(close({ ...weekend, slotsTotal: 0, slotsDone: 0 }))[1]).toBe(4);
+    expect(currents(close(weekend, noSlots))[1]).toBe(4);
     expect(currents(close(weekend))[1]).toBe(5);
   });
 });
@@ -123,6 +126,22 @@ describe("банк выходного дня", () => {
       minutes: 0,
       resetDay: null,
     });
+  });
+
+  it("в выходной сначала тратится заработанное за день", () => {
+    const gate = {
+      mode: "weekend" as const,
+      usedMinutes: 50,
+      points: { total: 40, focusMinutes: 40 },
+    };
+    expect(bank("2026-03-07", 30, "2026-03-09", gate).minutes).toBe(20);
+  });
+
+  it("получает заработанное сверх лимита, но не больше 30 минут", () => {
+    const earned = (total: number) => ({ points: { total, focusMinutes: total } });
+    expect(bank("2026-03-04", 0, null, earned(135))).toEqual({ minutes: 15, resetDay: "2026-03-16" });
+    expect(bank("2026-03-04", 10, "2026-03-16", earned(300)).minutes).toBe(40);
+    expect(bank("2026-03-04", 0, null, { ...earned(300), sleep: "failed" }).minutes).toBe(0);
   });
 
   it("в будни не тратится", () => {

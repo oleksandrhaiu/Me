@@ -18,6 +18,7 @@ const VALID = {
   habit_bonus_minutes: 15,
   penalty_enabled: true,
   sick_day_grants_bank: true,
+  urge_plan: "",
   timezone: "Europe/Kyiv",
   day_close_time: "04:00",
 };
