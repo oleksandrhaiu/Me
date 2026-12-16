@@ -1,30 +1,57 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { Point } from "@/components/popover";
 import { NowCards } from "@/components/shell/now-cards";
 import { PhoneLinks } from "@/components/shell/phone-links";
+import { addDays } from "@/lib/rules/time";
 import { DayScore } from "./day-score";
 import { formatDay } from "./format";
 import { HabitList } from "./habit-list";
+import { ListDialog } from "./list-dialog";
 import { ListNav } from "./list-nav";
-import { LISTS } from "./lists";
+import { homeOf, listInfo } from "./lists";
 import { TaskAdd } from "./task-add";
-import { TaskDetail } from "./task-detail";
+import { TaskDetail, TaskPeek } from "./task-detail";
 import { TaskList } from "./task-list";
+import { TaskMenu } from "./task-menu";
 import { useToday } from "./today-provider";
-import { addDays } from "@/lib/rules/time";
 
 export function TodayScreen() {
-  const { state, list, selectedId, select } = useToday();
-  const selected = state.tasks.find((task) => task.id === selectedId && !task.archived);
-  const { dayDate } = state;
+  const { state, list, setList, selectedId, openTask, showToast } = useToday();
+  const [menu, setMenu] = useState<{ id: string; at: Point } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const { dayDate, tasks } = state;
+  const find = (id: string | null | undefined) =>
+    tasks.find((task) => task.id === id && !task.archived);
+  const selected = find(selectedId);
+  const menuTask = find(menu?.id);
+  const own = state.lists.find(({ id }) => list === `list:${id}`);
   const defaultDay =
     list === "today" ? dayDate : list === "upcoming" ? addDays(dayDate, 1) : null;
 
+  const close = useCallback(() => openTask(null), [openTask]);
+  const openMenu = useCallback((id: string, at: Point) => setMenu({ id, at }), []);
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  // Ссылка на дело: /?task=… открывает его сбоку.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("task");
+    if (!id) return;
+    window.history.replaceState(null, "", "/");
+    const task = tasks.find((item) => item.id === id && !item.archived);
+    if (!task) {
+      showToast({ id: "link", title: "Дела уже нет в списках", tone: "error" });
+      return;
+    }
+    setList(homeOf(task, dayDate));
+    openTask(id);
+  }, [tasks, dayDate, setList, openTask, showToast]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") return select(null);
+      if (event.key === "Escape") return close();
       const typing = (event.target as HTMLElement).closest("input, textarea, dialog");
       // N — новое дело. По коду клавиши, чтобы работало и в русской раскладке.
       if (event.code !== "KeyN" || typing || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -33,17 +60,33 @@ export function TodayScreen() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [select]);
+  }, [close]);
 
   return (
-    <div className="md:flex md:h-full">
-      <div className="min-w-0 flex-1 pane p-4 md:p-8">
+    <>
+      {/* Открытое дело не накрывает список, а отодвигает его. */}
+      <div
+        className={`pane p-4 transition-[padding] duration-240 ease-out md:h-full md:p-8 ${
+          selected ? "xl:pr-[calc(28rem+2rem)]" : ""
+        }`}
+      >
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
           <header className="relative px-3.5 md:px-0">
             <PhoneLinks tasks />
-            <h1 className="text-2xl font-bold">
-              {LISTS.find(({ key }) => key === list)?.label}
-            </h1>
+            <div className="flex items-center gap-3 max-md:pr-32">
+              <h1 className="min-w-0 truncate text-2xl font-bold">
+                {listInfo(list, state.lists).label}
+              </h1>
+              {own && (
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+                >
+                  Изменить
+                </button>
+              )}
+            </div>
             <p className="text-sm text-muted first-letter:uppercase">{formatDay(dayDate)}</p>
           </header>
           <div className="flex flex-col gap-4 md:hidden">
@@ -51,25 +94,29 @@ export function TodayScreen() {
             <NowCards />
           </div>
           {/* Новый ключ возвращает форме дату выбранного списка. */}
-          <TaskAdd key={`${list}-${dayDate}`} defaultDay={defaultDay} />
+          <TaskAdd
+            key={`${list}-${dayDate}`}
+            defaultDay={defaultDay}
+            listId={own?.id ?? null}
+            tags={list.startsWith("tag:") ? [list.slice(4)] : []}
+          />
           {list === "today" && <DayScore />}
-          <TaskList />
+          <TaskList onMenu={openMenu} />
           {list === "today" && <HabitList />}
         </div>
       </div>
 
-      <div className="xl:relative xl:w-88 xl:shrink-0 xl:border-l xl:border-white/5 xl:bg-pane">
-        {!selected && (
-          <p className="hidden h-full place-items-center p-8 text-center text-sm text-muted xl:grid">
-            Выбери дело, чтобы открыть детали
-          </p>
+      <AnimatePresence>
+        {selected && (
+          <TaskPeek key="peek" onClose={close}>
+            <TaskDetail key={selected.id} task={selected} onClose={close} onMenu={openMenu} />
+          </TaskPeek>
         )}
-        <AnimatePresence mode="popLayout">
-          {selected && (
-            <TaskDetail key={selected.id} task={selected} onClose={() => select(null)} />
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
+      </AnimatePresence>
+      {menu && menuTask && (
+        <TaskMenu key={menu.id} task={menuTask} at={menu.at} onClose={closeMenu} />
+      )}
+      {editing && own && <ListDialog list={own} onClose={() => setEditing(false)} />}
+    </>
   );
 }

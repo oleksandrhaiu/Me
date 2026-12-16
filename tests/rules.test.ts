@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOpen, markWindows, nextSleepWindow, sleepStatus, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
-import { assertCanRate, assertHardTask, byPriority, readTaskDay } from "@/lib/rules/tasks";
+import { assertCanRate, assertHardTask, assertParent, byPriority, readTags, readTaskDay } from "@/lib/rules/tasks";
 import { currentDay, dayClosesAt, dayDateAt, zonedInstant } from "@/lib/rules/time";
 
 const TZ = "Europe/Kyiv";
@@ -187,13 +187,29 @@ describe("дела", () => {
     expect(() => assertCanRate(true, 0)).toThrow(/до начала/);
   });
 
-  it("сортируются по приоритету, внутри него по порядку", () => {
+  it("метки чистятся от решёток и повторов", () => {
+    expect(readTags([" #Дом", "дом", "работа", " "])).toEqual(["Дом", "работа"]);
+    expect(() => readTags("дом")).toThrow();
+    expect(() => readTags(["а".repeat(31)])).toThrow(/не длиннее/);
+    expect(() => readTags(Array.from({ length: 11 }, (_, index) => `${index}`))).toThrow(/Не больше/);
+  });
+
+  it("вложенность подзадач одна", () => {
+    const parent = { id: "p", parent_id: null };
+    expect(() => assertParent("t", parent, false)).not.toThrow();
+    expect(() => assertParent("p", parent, false)).toThrow();
+    expect(() => assertParent("t", parent, true)).toThrow();
+    expect(() => assertParent("t", { id: "p", parent_id: "x" }, false)).toThrow();
+  });
+
+  it("сортируются: закреплённые, потом по приоритету, внутри него по порядку", () => {
     const tasks = [
-      { id: "a", priority: 0 },
-      { id: "b", priority: 3 },
-      { id: "c", priority: 3 },
-      { id: "d", priority: 1 },
+      { id: "a", priority: 0, pinned: false },
+      { id: "b", priority: 3, pinned: false },
+      { id: "c", priority: 3, pinned: false },
+      { id: "d", priority: 1, pinned: false },
+      { id: "e", priority: 0, pinned: true },
     ];
-    expect(byPriority(tasks).map((task) => task.id)).toEqual(["b", "c", "d", "a"]);
+    expect(byPriority(tasks).map((task) => task.id)).toEqual(["e", "b", "c", "d", "a"]);
   });
 });

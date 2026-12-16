@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Modal } from "@/components/modal";
 import { formatShortDay } from "@/components/today/format";
-import { LISTS } from "@/components/today/lists";
+import { LISTS, homeOf, type ListKey } from "@/components/today/lists";
 import { useToday } from "@/components/today/today-provider";
 import { withTask } from "@/lib/rules/optimistic";
 
@@ -64,7 +64,7 @@ export function CommandMenu({ button }: { button: boolean }) {
 }
 
 function CommandDialog({ onClose }: { onClose: () => void }) {
-  const { state, act, setList, selectedId, select } = useToday();
+  const { state, act, setList, openTask } = useToday();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
@@ -72,21 +72,21 @@ function CommandDialog({ onClose }: { onClose: () => void }) {
   const text = query.trim();
   const matches = (label: string) => label.toLowerCase().includes(text.toLowerCase());
 
-  const openList = (key: (typeof LISTS)[number]["key"]) => {
+  const openList = (key: ListKey) => {
     setList(key);
     router.push("/");
   };
   const commands: Command[] = [
     ...state.tasks
-      .filter((task) => text && !task.archived && matches(task.title))
+      .filter((task) => text && !task.archived && (task.day ?? state.dayDate) >= state.dayDate && matches(task.title))
       .slice(0, MAX_TASKS)
       .map((task) => ({
         id: task.id,
         label: task.title,
         hint: task.done ? "Сделано" : formatShortDay(task.day, state.dayDate),
         run: () => {
-          openList(task.day === null ? "inbox" : task.day > state.dayDate ? "upcoming" : "today");
-          if (task.id !== selectedId) select(task.id);
+          openList(homeOf(task, state.dayDate));
+          openTask(task.id);
         },
       })),
     ...(text
@@ -109,7 +109,10 @@ function CommandDialog({ onClose }: { onClose: () => void }) {
           },
         ]
       : []),
-    ...LISTS.map(({ key, label }) => ({
+    ...[
+      ...LISTS,
+      ...state.lists.map(({ id, title }) => ({ key: `list:${id}` as const, label: title })),
+    ].map(({ key, label }) => ({
       id: key,
       label,
       hint: "Список",
@@ -118,6 +121,7 @@ function CommandDialog({ onClose }: { onClose: () => void }) {
     ...[
       { id: "/focus", label: "Фокус" },
       { id: "/sleep", label: "Сон" },
+      { id: "/state", label: "Состояние" },
       { id: "/games", label: "Игры" },
       { id: "/progress", label: "Прогресс" },
       { id: "/done", label: "Выполненные" },

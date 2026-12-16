@@ -1,4 +1,4 @@
-import type { TodayState, TodayTask } from "@/lib/today/types";
+import type { TaskList, TodayState, TodayTask } from "@/lib/today/types";
 import { focusSeconds } from "./focus";
 
 /**
@@ -8,13 +8,14 @@ import { focusSeconds } from "./focus";
 export type Optimistic = (state: TodayState) => TodayState;
 
 export const withTask =
-  (task: Pick<TodayTask, "id" | "title" | "difficulty" | "priority" | "day">): Optimistic =>
+  (
+    task: Pick<TodayTask, "id" | "title" | "difficulty" | "priority" | "day"> & Partial<TodayTask>,
+  ): Optimistic =>
   (state) => ({
     ...state,
     tasks: [
       ...state.tasks,
       {
-        ...task,
         done: false,
         note: null,
         plan: null,
@@ -24,6 +25,11 @@ export const withTask =
         keepReason: null,
         needsDecision: false,
         archived: false,
+        pinned: false,
+        tags: [],
+        listId: null,
+        parentId: null,
+        ...task,
       },
     ],
   });
@@ -37,7 +43,29 @@ export const withTaskPatch =
 
 export const withoutTask =
   (id: string): Optimistic =>
-  (state) => ({ ...state, tasks: state.tasks.filter((task) => task.id !== id) });
+  (state) => ({
+    ...state,
+    tasks: state.tasks
+      .filter((task) => task.id !== id)
+      .map((task) => (task.parentId === id ? { ...task, parentId: null } : task)),
+  });
+
+export const withList =
+  (list: TaskList): Optimistic =>
+  (state) => ({
+    ...state,
+    lists: state.lists.some(({ id }) => id === list.id)
+      ? state.lists.map((item) => (item.id === list.id ? list : item))
+      : [...state.lists, list],
+  });
+
+export const withoutList =
+  (id: string): Optimistic =>
+  (state) => ({
+    ...state,
+    lists: state.lists.filter((list) => list.id !== id),
+    tasks: state.tasks.map((task) => (task.listId === id ? { ...task, listId: null } : task)),
+  });
 
 /** now — примерное серверное время: точные минуты посчитает сервер. */
 export const withFocusStarted =
@@ -81,8 +109,6 @@ export const withoutFocus: Optimistic = withFocus(() => null);
 
 export const withDistraction = (text: string): Optimistic =>
   withFocus((active) => ({ ...active, distractions: [...active.distractions, text] }));
-
-export const withoutReview: Optimistic = (state) => ({ ...state, review: null });
 
 export const withHabit =
   (id: string, name: string): Optimistic =>

@@ -93,11 +93,10 @@ describe("таймер фокуса", () => {
 });
 
 describe("итоги недели", () => {
-  const game = (day: string, stoppedInTime: boolean | null = true) => ({
+  const game = (day: string) => ({
     day,
     minutes: 60,
     game: "Dota 2",
-    stoppedInTime,
   });
 
   it("сравнивают недели и подсказывают", () => {
@@ -111,8 +110,8 @@ describe("итоги недели", () => {
           game("2026-02-20"),
           game("2026-02-28"),
           game("2026-03-02"),
-          game("2026-03-03", false),
-          game("2026-03-04", null),
+          game("2026-03-03"),
+          game("2026-03-04"),
         ],
         tasks: [{ day: "2026-03-03", difficulty: "hard", felt: "easy" }],
       },
@@ -123,7 +122,6 @@ describe("итоги недели", () => {
       focusBefore: 10,
       playedMinutes: 180,
       playedBefore: 60,
-      stops: { total: 2, inTime: 1 },
       overrated: 1,
     });
     expect(weekAdvice(week)[0]).toMatch(/Игр заметно больше/);

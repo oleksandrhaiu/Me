@@ -14,6 +14,7 @@ const EXPIRED_VISIBLE_MINUTES = 10;
 /** Сколько последних сессий просматриваем, чтобы вспомнить недавние игры. */
 const RECENT_SESSIONS = 30;
 const RECENT_GAMES = 5;
+const MAX_OLD_SUBTASKS = 200;
 /** Сколько минут уведомление показывается внутри приложения. */
 const NOTICE_VISIBLE_MINUTES = 5;
 
@@ -29,7 +30,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
 
   const month = dayDate.slice(0, 7);
   const monthStart = `${month}-01`;
-  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult, presetsResult] =
+  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult, presetsResult, subtasksResult, listsResult] =
     await Promise.all([
       loadDay(context, now),
       db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
@@ -62,7 +63,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         .lte("day_date", `${month}-${daysInMonth(month)}`),
       db
         .from("game_sessions")
-        .select("id, game, ended_at, stopped_in_time, game_bank!inner(day_date)")
+        .select("game")
         .eq("user_id", userId)
         .order("started_at", { ascending: false })
         .limit(RECENT_SESSIONS),
@@ -79,6 +80,17 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         .select("id, title, minutes")
         .eq("user_id", userId)
         .order("created_at"),
+      // Подзадачи, сделанные раньше: без них у дела сбился бы счёт.
+      db
+        .from("focus_tasks")
+        .select()
+        .match({ user_id: userId, status: "done" })
+        .not("parent_id", "is", null)
+        .is("archived_at", null)
+        .lt("day_date", dayDate)
+        .order("day_date", { ascending: false })
+        .limit(MAX_OLD_SUBTASKS),
+      db.from("task_lists").select("id, title").eq("user_id", userId).order("created_at"),
     ]);
   if (graceCount.error) throw graceCount.error;
   if (emergencyCount.error) throw emergencyCount.error;
@@ -104,7 +116,9 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
     return getTodayState(context);
   }
   const recent = unwrap(recentResult) ?? [];
-  const last = recent[0];
+  const current = [...tasks, ...(unwrap(plannedResult) ?? [])];
+  const currentIds = new Set(current.map(({ id }) => id));
+  const oldSubtasks = (unwrap(subtasksResult) ?? []).filter((task) => currentIds.has(task.parent_id!));
   const expired = unwrap(expiredResult);
   const sleep = day.gate.sleep;
   const next = nextSleepWindow(dayDate, logs, settings, timeZone, now);
@@ -170,10 +184,6 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         })),
     },
     recentGames: [...new Set(recent.flatMap(({ game }) => game ?? []))].slice(0, RECENT_GAMES),
-    review:
-      last?.ended_at && last.stopped_in_time === null && last.game_bank.day_date === dayDate
-        ? { id: last.id, game: last.game }
-        : null,
     sleep: {
       status: sleep,
       bedtimeAt: log?.bedtime_at ?? null,
@@ -187,7 +197,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       closesAt: next.closesAt.toISOString(),
       isOpen: isOpen(next, now),
     },
-    tasks: [...tasks, ...(unwrap(plannedResult) ?? [])].map((task) => ({
+    tasks: [...current, ...oldSubtasks].map((task) => ({
       id: task.id,
       title: task.title,
       day: task.day_date,
@@ -201,10 +211,15 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       done: task.status === "done",
       note: task.note,
       archived: task.archived_at !== null,
+      pinned: task.pinned,
+      tags: task.tags,
+      listId: task.list_id,
+      parentId: task.parent_id,
       carryCount: task.carry_count,
       keepReason: task.keep_reason,
       needsDecision: task.status === "open" && task.carry_count >= CARRY_LIMIT && !task.keep_reason,
     })),
+    lists: unwrap(listsResult) ?? [],
     session: active && endsAt && {
       id: active.id,
       startedAt: active.started_at,

@@ -3,7 +3,7 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 
 /**
  * Одно очко — минута игры. Основа — измеренное сервером время: одинаковые усилия дают
- * одинаковый результат. Игры открывает только измеренный фокус. Числа общие для всех
+ * одинаковый результат. Числа общие для всех
  * пользователей и не настраиваются.
  */
 export const REWARD: Record<Difficulty, { rate: number; bonus: number; minFocus: number }> = {
@@ -15,8 +15,11 @@ export const REWARD: Record<Difficulty, { rate: number; bonus: number; minFocus:
 /** Фокус без задачи оценивается как лёгкий. */
 const FREE_RATE = REWARD.easy.rate;
 
-/** Меньше этого фокуса за день игры не открываются, сколько бы ни было очков. */
-export const MIN_FOCUS_MINUTES = 30;
+/**
+ * Цель дня: столько очков открывают игры и продлевают стрик. Больше, чем дают одни
+ * привычки, поэтому без дел или фокуса её не набрать.
+ */
+export const DAY_GOAL_POINTS = 30;
 export const MAX_HARD_TASKS = 2;
 export const HABIT_POINTS = 5;
 export const MAX_HABIT_POINTS = 15;

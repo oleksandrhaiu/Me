@@ -21,6 +21,16 @@ export interface TodayTask {
   keepReason: string | null;
   needsDecision: boolean;
   archived: boolean;
+  pinned: boolean;
+  tags: string[];
+  listId: string | null;
+  /** Главное дело, если это подзадача. */
+  parentId: string | null;
+}
+
+export interface TaskList {
+  id: string;
+  title: string;
 }
 
 export interface TodayHabit {
@@ -88,8 +98,6 @@ export interface TodayState {
   };
   /** Названия недавних игр, последняя первой. */
   recentGames: string[];
-  /** Законченная сегодня сессия, о которой ещё не рассказали. */
-  review: { id: string; game: string | null } | null;
   sleep: {
     status: SleepStatus;
     bedtimeAt: string | null;
@@ -103,8 +111,9 @@ export interface TodayState {
     closesAt: string;
     isOpen: boolean;
   };
-  /** Дела на сегодня, а также открытые на будущее и без даты. */
+  /** Дела на сегодня, открытые на будущее и без даты, а ещё недавно сделанные подзадачи. */
   tasks: TodayTask[];
+  lists: TaskList[];
   session: { id: string; startedAt: string; endsAt: string; plannedMinutes: number } | null;
   /** Сессия, время которой вышло только что: по ней звучит сигнал. */
   expiredSession: { id: string; endedAt: string } | null;

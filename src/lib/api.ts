@@ -55,6 +55,11 @@ export function readNewId(value: unknown): string | undefined {
   return value;
 }
 
+/** Ссылка на список или дело: null убирает её, пропуск оставляет прежней. */
+export function readLink(value: unknown): string | null | undefined {
+  return value === null ? null : readNewId(value);
+}
+
 export async function readId(params: Promise<{ id: string }>): Promise<string> {
   const { id } = await params;
   if (!UUID.test(id)) throw new RuleError("Не найдено", 404);

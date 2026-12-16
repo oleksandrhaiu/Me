@@ -63,14 +63,13 @@ export function AppSkeleton() {
             <Bone className="h-4 w-28" />
           </div>
           <Bone className="h-9 rounded-control md:hidden" />
-          <Bone className="h-30 rounded-card md:h-23" />
-          <Bone className="h-33 rounded-card" />
+          <Bone className="h-14.5 rounded-card" />
+          <Bone className="h-29 rounded-card" />
           <div>
             <Rows count={6} />
           </div>
         </div>
       </div>
-      <div className="hidden w-88 shrink-0 border-l border-white/5 bg-pane xl:block" />
     </Loading>
   );
 }

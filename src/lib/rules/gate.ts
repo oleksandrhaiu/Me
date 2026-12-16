@@ -1,8 +1,6 @@
-import { MIN_FOCUS_MINUTES, type Points } from "./points";
+import { DAY_GOAL_POINTS, type Points } from "./points";
 import type { SleepStatus } from "./sleep";
 
-/** Столько сделанных дел нужно для удачного дня и стрика. */
-export const GOOD_DAY_TASKS = 3;
 /** После стольких переносов задача требует решения. */
 export const CARRY_LIMIT = 3;
 
@@ -41,7 +39,7 @@ export interface GateInput {
   mode: DayMode;
   grace: GraceTarget | null;
   sleep: SleepStatus;
-  points: Pick<Points, "total" | "focusMinutes">;
+  points: Pick<Points, "total">;
   usedMinutes: number;
   inSession: boolean;
   /** Банк выходного дня, прибавляется к заработанному только в выходные. */
@@ -59,8 +57,8 @@ export function earnedMinutes(
   grace: GraceTarget | null,
   cap: number,
 ): number {
-  const enoughFocus = grace === "slots" || points.focusMinutes >= MIN_FOCUS_MINUTES;
-  return enoughFocus ? Math.min(points.total, cap) : 0;
+  const enough = grace === "slots" || points.total >= DAY_GOAL_POINTS;
+  return enough ? Math.min(points.total, cap) : 0;
 }
 
 /** Что разрешено по режиму, сну и очкам, без учёта уже сыгранного. */

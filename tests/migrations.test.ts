@@ -40,12 +40,12 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("миграции", () => {
-  it("создают все 18 таблиц с включённым RLS", async () => {
+  it("создают все 19 таблиц с включённым RLS", async () => {
     const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
       `select relname, relrowsecurity from pg_class
        where relnamespace = 'public'::regnamespace and relkind = 'r'`,
     );
-    expect(rows).toHaveLength(18);
+    expect(rows).toHaveLength(19);
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
   });
 
@@ -217,6 +217,38 @@ describe("игровые сессии", () => {
   });
 });
 
+describe("подзадачи", () => {
+  it("при переносе остаются у того же дела", async () => {
+    await db.query("delete from focus_tasks where user_id = $1", [BOB]);
+    const add = async (title: string, day: string | null, status: string, parent: string | null) => {
+      const { rows } = await db.query<{ id: string }>(
+        `insert into focus_tasks (user_id, title, day_date, status, done_at, parent_id, tags, pinned)
+         values ($1, $2, $3, $4, case when $4 = 'done' then now() end, $5, '{дом}', true) returning id`,
+        [BOB, title, day, status, parent],
+      );
+      return rows[0].id;
+    };
+    const parent = await add("Главное", "2026-03-10", "open", null);
+    await add("Открытая", "2026-03-10", "open", parent);
+    await add("Сделанная", "2026-03-10", "done", parent);
+    await add("Без даты", null, "open", parent);
+    await db.query("select carry_over_tasks($1, '2026-03-11')", [BOB]);
+    await db.query("select carry_over_tasks($1, '2026-03-12')", [BOB]);
+
+    const { rows } = await db.query(
+      `select t.title, p.title as parent, p.day_date::text as day, t.tags, t.pinned
+       from focus_tasks t join focus_tasks p on p.id = t.parent_id
+       where t.user_id = $1 and t.status <> 'carried' order by t.title`,
+      [BOB],
+    );
+    const row = (title: string) => ({
+      title, parent: "Главное", day: "2026-03-12", tags: ["дом"], pinned: true,
+    });
+    expect(rows).toEqual([row("Без даты"), row("Открытая"), row("Сделанная")]);
+    await db.query("delete from focus_tasks where user_id = $1", [BOB]);
+  });
+});
+
 describe("фокус", () => {
   it("одновременно идёт только один, удаление задачи его не стирает", async () => {
     const { rows } = await db.query<{ id: string }>(
@@ -308,7 +340,7 @@ describe("закрытие дня", () => {
       db.query("select close_day($1, '2026-06-01', $2, $3, 15, '2026-06-15', now())", [
         ALICE,
         JSON.stringify({
-          mode: "normal", sleep_status: "ok", slots_total: 9, slots_done: 0, gate_status: "LOCKED_TASKS",
+          mode: "normal", sleep_status: "ok", slots_total: 9, slots_done: 0, points: 42, gate_status: "LOCKED_TASKS",
         }),
         JSON.stringify([{ kind: "sleep", habit_id: null, current, best: 7, last_day: "2026-06-01" }]),
       ]);
@@ -316,7 +348,7 @@ describe("закрытие дня", () => {
     await close(4);
 
     const { rows } = await db.query(
-      `select d.mode, d.sleep_status, d.closed_at is not null as closed, s.current, s.best,
+      `select d.mode, d.points, d.sleep_status, d.closed_at is not null as closed, s.current, s.best,
               b.balance_minutes, t.day_date::text, t.carry_count
        from days d join streaks s using (user_id) join weekend_bank b using (user_id)
          join focus_tasks t on t.user_id = d.user_id and t.status = 'open'
@@ -325,7 +357,7 @@ describe("закрытие дня", () => {
     );
     expect(rows).toEqual([
       {
-        mode: "normal", sleep_status: "ok", closed: true, current: 3, best: 7,
+        mode: "normal", points: 42, sleep_status: "ok", closed: true, current: 3, best: 7,
         balance_minutes: 15, day_date: "2026-06-02", carry_count: 1,
       },
     ]);

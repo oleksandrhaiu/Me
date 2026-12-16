@@ -16,7 +16,7 @@ import {
   withFocusStarted,
   withoutFocus,
 } from "@/lib/rules/optimistic";
-import { MIN_FOCUS_MINUTES } from "@/lib/rules/points";
+import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import { BreakTimer } from "./break-timer";
 import { Presets } from "./presets";
 import { Records } from "./records";
@@ -205,12 +205,12 @@ export function FocusScreen() {
               </span>
             </p>
             <ProgressBar
-              label="Фокус за день"
-              value={state.points.focusMinutes / MIN_FOCUS_MINUTES}
+              label="Очки за день"
+              value={state.points.total / DAY_GOAL_POINTS}
               className="bg-primary"
             />
             <p className="text-sm text-muted">
-              Цель на день {formatDuration(MIN_FOCUS_MINUTES)} · помодоро {pomodoros}
+              Очки {state.points.total} / {DAY_GOAL_POINTS} · помодоро {pomodoros}
             </p>
           </section>
 

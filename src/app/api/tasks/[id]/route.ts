@@ -1,7 +1,7 @@
-import { readId, readJson, readOfflineStamp, readText, respondWithToday } from "@/lib/api";
+import { readId, readJson, readLink, readOfflineStamp, readText, respondWithToday } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { isDifficulty } from "@/lib/rules/points";
-import { isPriority, readTaskDay } from "@/lib/rules/tasks";
+import { isPriority, readTags, readTaskDay } from "@/lib/rules/tasks";
 import { deleteTask, updateTask } from "@/lib/today/tasks";
 
 /** Пропущенное поле остаётся прежним, неверное отклоняет запрос. */
@@ -32,6 +32,10 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
       difficulty: optional(body.difficulty, isDifficulty),
       priority: optional(body.priority, isPriority),
       day: body.day === undefined ? undefined : readTaskDay(body.day, context.dayDate),
+      pinned: optional(body.pinned, isBoolean),
+      tags: body.tags === undefined ? undefined : readTags(body.tags),
+      listId: readLink(body.listId),
+      parentId: readLink(body.parentId),
     });
   });
 }

@@ -2,6 +2,12 @@ import { addDays } from "@/lib/rules/time";
 
 export { formatDuration } from "@/lib/rules/duration";
 
+const POINTS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "очко", few: "очка" };
+
+export function formatPoints(count: number): string {
+  return `${count} ${POINTS[new Intl.PluralRules("ru").select(count)] ?? "очков"}`;
+}
+
 export function formatTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("ru", { timeZone, hour: "2-digit", minute: "2-digit" }).format(
     new Date(iso),

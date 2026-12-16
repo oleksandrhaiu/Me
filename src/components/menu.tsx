@@ -3,19 +3,22 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Ширина списка (w-56) с небольшим запасом до края экрана. */
+/** Ширина списка с небольшим запасом до края экрана. */
 const WIDTH = 232;
+const WIDE = 280;
 
 /** Кнопка с выпадающим списком. Закрывается выбором, нажатием мимо и клавишей Esc. */
 export function Menu({
   label,
   trigger,
   disabled = false,
+  wide = false,
   children,
 }: {
   label: string;
   trigger: ReactNode;
   disabled?: boolean;
+  wide?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -53,10 +56,10 @@ export function Menu({
         disabled={disabled}
         onClick={(event) => {
           const { left } = event.currentTarget.getBoundingClientRect();
-          setAlignRight(left + WIDTH > window.innerWidth);
+          setAlignRight(left + (wide ? WIDE : WIDTH) > window.innerWidth);
           setOpen(!open);
         }}
-        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted pointer-coarse:min-h-11 transition-colors hover:bg-white/7 hover:text-foreground disabled:opacity-50"
+        className="flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted pointer-coarse:min-h-11 transition-colors hover:bg-white/7 hover:text-foreground disabled:opacity-50"
       >
         {trigger}
       </button>
@@ -75,7 +78,7 @@ export function Menu({
               const next = items.indexOf(document.activeElement!) + step;
               (items[(next + items.length) % items.length] as HTMLElement).focus();
             }}
-            className={`absolute top-full z-20 mt-1 flex w-56 flex-col rounded-control border border-white/10 bg-raised p-1 shadow-xl shadow-black/50 ${alignRight ? "right-0" : "left-0"}`}
+            className={`absolute top-full z-20 mt-1 flex flex-col rounded-control border border-white/10 bg-raised p-1 shadow-xl shadow-black/50 ${wide ? "w-68" : "w-56"} ${alignRight ? "right-0" : "left-0"}`}
           >
             {children(() => setOpen(false))}
           </motion.div>

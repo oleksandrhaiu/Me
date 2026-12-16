@@ -1,6 +1,6 @@
 import type { TodayState } from "@/lib/today/types";
 import { formatDuration } from "./duration";
-import { MIN_FOCUS_MINUTES } from "./points";
+import { DAY_GOAL_POINTS } from "./points";
 
 export type NotificationKind =
   | "bed_open"
@@ -59,9 +59,9 @@ export function dueNotifications(
   }
 
   if (gate.status === "LOCKED_TASKS" && mode === "normal") {
-    const left = MIN_FOCUS_MINUTES - points.focusMinutes;
+    const left = DAY_GOAL_POINTS - points.total;
     if (left > 0 && isNow(reminders.tasks)) {
-      add("tasks_left", "Время для фокуса", `До цели дня ${left} мин`);
+      add("tasks_left", "До игр осталось немного", `Очков не хватает: ${left}`);
     }
   }
 

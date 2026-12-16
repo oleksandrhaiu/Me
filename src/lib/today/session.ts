@@ -58,18 +58,3 @@ export async function stopSession({ db, userId, now }: TodayContext) {
     }),
   );
 }
-
-/** Ответ после игры: получилось ли остановиться вовремя. */
-export async function reviewSession(
-  { db, userId }: TodayContext,
-  id: string,
-  stoppedInTime: boolean,
-) {
-  unwrap(
-    await db
-      .from("game_sessions")
-      .update({ stopped_in_time: stoppedInTime })
-      .match({ id, user_id: userId })
-      .not("ended_at", "is", null),
-  );
-}

@@ -4,7 +4,6 @@ import { Screen } from "@/components/shell/screen";
 import { Nights } from "@/components/sleep/nights";
 import { SleepNow } from "@/components/sleep/sleep-now";
 import { SleepPlan } from "@/components/sleep/sleep-plan";
-import { ModePanel } from "@/components/today/mode-panel";
 import { readSchedule, toNight } from "@/lib/rules/schedule";
 import { addDays, isWeekend } from "@/lib/rules/time";
 import { currentUserId } from "@/lib/supabase/user";
@@ -41,11 +40,8 @@ export default async function SleepPage() {
             today={dayDate}
           />
         </div>
-        <div className="flex flex-col gap-6">
-          {/* Ближайший отбой относится к завтрашнему утру. */}
-          <SleepPlan schedule={schedule} isWeekend={isWeekend(addDays(dayDate, 1))} />
-          <ModePanel />
-        </div>
+        {/* Ближайший отбой относится к завтрашнему утру. */}
+        <SleepPlan schedule={schedule} isWeekend={isWeekend(addDays(dayDate, 1))} />
       </div>
     </Screen>
   );

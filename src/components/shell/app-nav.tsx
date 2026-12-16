@@ -24,6 +24,11 @@ const TABS = [
     icon: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z",
   },
   {
+    href: "/state",
+    label: "Состояние",
+    icon: "M12 20s-8-4.7-8-10.3A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.7C20 15.3 12 20 12 20Z",
+  },
+  {
     href: "/games",
     label: "Игры",
     icon: "M7 11h4M9 9v4m6-1h.01M18 10h.01M7 6h10a5 5 0 0 1 5 5l-.6 4.8a2.6 2.6 0 0 1-4.5 1.4L15 15H9l-1.9 2.2a2.6 2.6 0 0 1-4.5-1.4L2 11a5 5 0 0 1 5-5Z",
@@ -42,7 +47,7 @@ export function AppNav({ letter }: { letter: string }) {
   return (
     <nav
       aria-label="Основная навигация"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:static md:flex md:w-20 md:shrink-0 md:flex-col md:items-center md:gap-6 md:border-t-0 md:border-r md:bg-rail md:px-0 md:py-5"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:static md:flex md:w-20 md:shrink-0 md:flex-col md:items-center md:gap-6 md:border-t-0 md:border-r md:bg-rail md:px-0 md:py-5"
     >
       <div className="hidden md:block">
         <Logo className="text-3xl" />
@@ -56,7 +61,7 @@ export function AppNav({ letter }: { letter: string }) {
                 href={href}
                 prefetch
                 aria-current={active ? "page" : undefined}
-                className={`group relative flex flex-col items-center gap-0.5 rounded-control py-1.5 text-xs font-semibold transition-colors duration-150 active:scale-95 md:w-16 md:py-2 md:text-[0.6875rem] ${
+                className={`group relative flex flex-col items-center gap-0.5 rounded-control py-1.5 text-[0.6875rem] font-semibold transition-colors duration-150 active:scale-95 md:w-16 md:py-2 ${
                   active ? "text-primary" : "text-muted hover:text-foreground"
                 }`}
               >

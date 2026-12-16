@@ -54,7 +54,7 @@ const exporters = {
       played.set(bank.day_date, (played.get(bank.day_date) ?? 0) + bank.used_minutes);
     }
     return toCsv(
-      ["день", "режим", "сон", "отбой", "подъём", "сон, мин", "задач", "закрыто", "доступ к играм", "игры, мин"],
+      ["день", "режим", "сон", "отбой", "подъём", "сон, мин", "задач", "закрыто", "очки", "доступ к играм", "игры, мин"],
       days.map((day) => {
         const log = sleepByDay.get(day.day_date);
         return [
@@ -66,6 +66,7 @@ const exporters = {
           log?.duration_minutes,
           day.slots_total,
           day.slots_done,
+          day.points,
           day.gate_status,
           played.get(day.day_date) ?? 0,
         ];
@@ -77,14 +78,14 @@ const exporters = {
     const tasks = await fetchAll((from, to) =>
       db
         .from("focus_tasks")
-        .select()
+        .select("*, task_lists(title)")
         .eq("user_id", userId)
         .order("day_date")
         .order("id")
         .range(from, to),
     );
     return toCsv(
-      ["день", "задача", "приоритет", "сложность", "было на деле", "статус", "закрыта", "заметка", "переносов", "почему оставлена"],
+      ["день", "задача", "приоритет", "сложность", "было на деле", "статус", "закрыта", "заметка", "переносов", "почему оставлена", "список", "метки"],
       tasks.map((task) => [
         task.day_date,
         task.title,
@@ -96,6 +97,8 @@ const exporters = {
         task.note,
         task.carry_count,
         task.keep_reason,
+        task.task_lists?.title,
+        task.tags.join("; "),
       ]),
     );
   },
@@ -132,14 +135,13 @@ const exporters = {
         .range(from, to),
     );
     return toCsv(
-      ["начало", "конец", "план, мин", "чем закончилась", "игра", "вовремя"],
+      ["начало", "конец", "план, мин", "чем закончилась", "игра"],
       sessions.map((session) => [
         time(session.started_at),
         time(session.ended_at),
         session.planned_minutes,
         session.ended_reason,
         session.game,
-        session.stopped_in_time,
       ]),
     );
   },

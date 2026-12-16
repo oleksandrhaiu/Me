@@ -4,7 +4,7 @@ import { addDays } from "./time";
 
 export interface WeekInput {
   focus: { day: string; seconds: number }[];
-  games: { day: string; minutes: number; game: string | null; stoppedInTime: boolean | null }[];
+  games: { day: string; minutes: number; game: string | null }[];
   tasks: { day: string; difficulty: Difficulty; felt: Difficulty | null }[];
 }
 
@@ -14,7 +14,6 @@ export interface WeekReview {
   playedMinutes: number;
   playedBefore: number;
   games: { name: string; minutes: number }[];
-  stops: { total: number; inTime: number };
   /** Сколько дел оказались легче, чем оценивались. */
   overrated: number;
 }
@@ -37,7 +36,6 @@ export function reviewWeek(input: WeekInput, today: string): WeekReview {
   const played = (items: WeekInput["games"]) => items.reduce((sum, item) => sum + item.minutes, 0);
 
   const games = now(input.games);
-  const rated = games.filter((game) => game.stoppedInTime !== null);
   return {
     focusMinutes: focus(now(input.focus)),
     focusBefore: focus(past(input.focus)),
@@ -46,7 +44,6 @@ export function reviewWeek(input: WeekInput, today: string): WeekReview {
     games: tally(games.map((item) => [item.game ?? "Без названия", item.minutes])).map(
       ([name, minutes]) => ({ name, minutes }),
     ),
-    stops: { total: rated.length, inTime: rated.filter((game) => game.stoppedInTime).length },
     overrated: now(input.tasks).filter(
       ({ difficulty, felt }) => felt !== null && REWARD[felt].rate < REWARD[difficulty].rate,
     ).length,
@@ -56,9 +53,6 @@ export function reviewWeek(input: WeekInput, today: string): WeekReview {
 /** Одна-две подсказки по итогам недели: что заметно и что попробовать. */
 export function weekAdvice(week: WeekReview): string[] {
   const advice: string[] = [];
-  if (week.stops.total >= 3 && week.stops.inTime / week.stops.total < 0.6) {
-    advice.push("Вовремя остановиться сложно. Бери время с запасом на один матч.");
-  }
   if (week.overrated >= 3) {
     advice.push("Дела выходят легче, чем кажется. Ставь сложность на ступень ниже.");
   }

@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { FocusScreen } from "@/components/focus/focus-screen";
 import { GamesScreen } from "@/components/games/games-screen";
 import { AppBody } from "@/components/shell/app-shell";
+import { StateScreen } from "@/components/state-screen";
 import { SleepNow } from "@/components/sleep/sleep-now";
-import { ModePanel } from "@/components/today/mode-panel";
 import { TodayProvider } from "@/components/today/today-provider";
 import { TodayScreen } from "@/components/today/today-screen";
 import type { TodayState } from "@/lib/today/types";
@@ -30,6 +30,10 @@ const task = (id: string, done: boolean, extra = {}) => ({
   keepReason: null,
   needsDecision: false,
   archived: false,
+  pinned: false,
+  tags: [] as string[],
+  listId: null,
+  parentId: null,
   ...extra,
 });
 
@@ -47,7 +51,6 @@ const BASE: TodayState = {
   points: { total: 14, focus: 9, tasks: 0, habits: 5, focusMinutes: 12, untimedCapped: false },
   focus: { active: null, pomodoros: 0, presets: [], records: [] },
   recentGames: ["Dota 2"],
-  review: null,
   sleep: {
     status: "ok",
     bedtimeAt: "2026-03-03T21:00:00Z",
@@ -62,6 +65,7 @@ const BASE: TodayState = {
     isOpen: false,
   },
   tasks: [task("1", true), task("2", true), task("3", false)],
+  lists: [],
   session: null,
   expiredSession: null,
   notices: [],
@@ -81,7 +85,7 @@ const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen /
 describe("игры", () => {
   it("в списке дел их нет, пока ничего не идёт", () => {
     const html = render({});
-    expect(html).toContain("Сделано 2 из 3");
+    expect(html).toContain("До игр ещё 16 очков");
     expect(html).toContain("Новая задача");
     expect(html).not.toContain("Идёт игра");
     expect(html).not.toContain("Чтобы поиграть сегодня");
@@ -90,7 +94,7 @@ describe("игры", () => {
   it("не открыты: показывают, что осталось сделать", () => {
     const html = render({}, <GamesScreen />);
     expect(html).toContain("Чтобы поиграть сегодня");
-    expect(html).toContain("Продолжить, ещё 18м");
+    expect(html).toContain("Набрать 30 очков");
     expect(html).not.toContain(PLAY);
   });
 
@@ -103,7 +107,7 @@ describe("игры", () => {
       <GamesScreen />,
     );
     expect(html).toContain("сегодня без игр");
-    expect(html).not.toContain("Поработать в фокусе");
+    expect(html).not.toContain("Набрать");
   });
 
   it("активный таймер виден и среди дел", () => {
@@ -148,9 +152,9 @@ describe("игры", () => {
       gate: { status: "REST", limitMinutes: 0, remainingMinutes: 0, capMinutes: 0 },
     };
     expect(render(rest, <GamesScreen />)).toContain("Сегодня отдых");
-    const panel = render(rest, <ModePanel />);
+    const panel = render(rest, <StateScreen />);
     expect(panel).toContain("Мне лучше");
-    expect(panel).not.toContain("Нужна поблажка");
+    expect(panel).not.toContain("Поблажка");
   });
 });
 
@@ -186,10 +190,6 @@ describe("экран дел", () => {
     expect(html).toContain("Что с ним?");
   });
 
-  it("после игры спрашивает, как прошло", () => {
-    expect(render({ review: { id: "s", game: "Dota 2" } })).toContain("Получилось остановиться вовремя?");
-  });
-
   it("экран фокуса: пауза не прибавляет времени", () => {
     const html = render(
       {
@@ -214,6 +214,24 @@ describe("экран дел", () => {
     expect(html).toContain("Проверить почту");
   });
 
+  it("подзадача стоит под главным делом, закреплённое сверху", () => {
+    const html = render({
+      tasks: [
+        task("главная", false),
+        task("важная", false, { priority: 3 }),
+        task("часть", false, { parentId: "главная" }),
+        task("старая", true, { parentId: "главная", day: "2026-03-01" }),
+        task("сверху", false, { pinned: true, tags: ["дом"] }),
+      ],
+    });
+    const order = ["сверху", "важная", "главная", "часть"].map((id) => html.indexOf(`>Задача ${id}<`));
+    expect(order).toEqual(order.toSorted((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(0);
+    expect(html).toContain("1/2");
+    expect(html).toContain("#дом");
+    expect(html).not.toContain("Задача старая");
+  });
+
   it("свои таймеры и записи за день", () => {
     const html = render(
       {
@@ -232,11 +250,10 @@ describe("экран дел", () => {
     expect(html).toMatch(/12:00.*Отчёт.*вручную.*20м/);
   });
 
-  it("архивное дело уходит из списка, но остаётся сделанным", () => {
+  it("архивное дело уходит из списка", () => {
     const html = render({
       tasks: [task("спрятанная", true, { archived: true }), task("видимая", false)],
     });
-    expect(html).toContain("Сделано 1 из 2");
     expect(html).not.toContain("Задача спрятанная");
     expect(html).toContain("Задача видимая");
   });

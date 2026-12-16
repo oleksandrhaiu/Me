@@ -1,27 +1,76 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { withTask } from "@/lib/rules/optimistic";
 import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import { DayMenu, DifficultyMenu, PriorityMenu } from "./task-menus";
 import { useToday } from "./today-provider";
 
-/** Строка добавления: всегда на месте, Enter сохраняет и сразу можно писать следующее. */
-export function TaskAdd({ defaultDay }: { defaultDay: string | null }) {
+/** Плавно раздвигает место. Пока едет, лишнее обрезано, потом видны выпадающие списки. */
+function Reveal({ children }: { children: ReactNode }) {
+  const [settled, setSettled] = useState(false);
+  return (
+    <motion.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+      onAnimationComplete={() => setSettled(true)}
+      className={settled ? "" : "overflow-hidden"}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Строка добавления. Дата, приоритет и сложность выезжают, когда начинаешь писать.
+ * Enter сохраняет, и сразу можно писать следующее.
+ */
+export function TaskAdd({
+  defaultDay,
+  listId,
+  tags,
+}: {
+  defaultDay: string | null;
+  listId: string | null;
+  tags: string[];
+}) {
   const { act } = useToday();
+  const ref = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
   const [day, setDay] = useState(defaultDay);
   const [priority, setPriority] = useState<Priority>(0);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
 
+  useEffect(() => {
+    if (!open) return;
+    // Не blur: Safari не даёт кнопкам фокус, и панель закрывалась бы до нажатия.
+    const onLeave = (event: Event) => {
+      const form = ref.current;
+      if (!form || form.contains(event.target as Node)) return;
+      if (!form.querySelector("input")?.value.trim()) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onLeave);
+    document.addEventListener("focusin", onLeave);
+    return () => {
+      document.removeEventListener("pointerdown", onLeave);
+      document.removeEventListener("focusin", onLeave);
+    };
+  }, [open]);
+
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const title = String(new FormData(form).get("title")).trim();
+    const input = form.querySelector("input");
+    const title = input?.value.trim();
     if (!title) return;
-    const task = { id: crypto.randomUUID(), title, difficulty, priority, day };
+    const task = { id: crypto.randomUUID(), title, difficulty, priority, day, listId, tags };
     act("POST", "/api/tasks", task, withTask(task));
     form.reset();
+    input?.focus();
     setPriority(0);
     setDifficulty("medium");
     setDay(defaultDay);
@@ -29,28 +78,41 @@ export function TaskAdd({ defaultDay }: { defaultDay: string | null }) {
 
   return (
     <form
+      ref={ref}
       onSubmit={add}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        setOpen(false);
+        (event.target as HTMLElement).blur();
+      }}
       className="rounded-card border border-white/10 bg-white/4 p-2 transition-colors focus-within:border-primary"
     >
-      <div className="flex items-center gap-2">
-        <input
-          name="title"
-          aria-label="Новая задача"
-          placeholder="+ Добавить задачу"
-          maxLength={200}
-          autoComplete="off"
-          enterKeyHint="done"
-          className="min-w-0 flex-1 bg-transparent px-2.5 py-2 outline-none"
-        />
-        <button type="submit" className="btn btn-primary px-3 py-2 text-sm">
-          Добавить
-        </button>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-1">
-        <DayMenu value={day} onChange={setDay} />
-        <PriorityMenu value={priority} onChange={setPriority} />
-        <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />
-      </div>
+      <input
+        name="title"
+        aria-label="Новая задача"
+        placeholder="+ Добавить задачу"
+        maxLength={200}
+        autoComplete="off"
+        enterKeyHint="done"
+        onFocus={() => setOpen(true)}
+        onInput={() => setOpen(true)}
+        className="w-full bg-transparent px-2.5 py-2 outline-none"
+      />
+      <AnimatePresence initial={false}>
+        {open && (
+          <Reveal>
+            <div className="flex flex-wrap items-center gap-x-1 pt-1">
+              <DayMenu value={day} onChange={setDay} />
+              <PriorityMenu value={priority} onChange={setPriority} />
+              <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />
+              <button type="submit" className="btn btn-primary ml-auto px-3 py-2 text-sm">
+                Добавить
+              </button>
+            </div>
+          </Reveal>
+        )}
+      </AnimatePresence>
     </form>
   );
 }

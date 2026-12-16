@@ -1,4 +1,5 @@
-import { GOOD_DAY_TASKS, earnedMinutes, evaluateGate, type GateInput } from "./gate";
+import { earnedMinutes, evaluateGate, type GateInput } from "./gate";
+import { DAY_GOAL_POINTS } from "./points";
 import { addDays } from "./time";
 
 export interface Streak {
@@ -99,24 +100,24 @@ export function closeDay(input: DayCloseInput) {
     return forgiven ? "frozen" : "missed";
   };
 
-  const enoughDone = slots.done >= GOOD_DAY_TASKS;
   return {
     day: {
       mode: mode !== "sick" && grace ? "grace" : mode,
       sleep_status: sleep,
       slots_total: slots.total,
       slots_done: slots.done,
+      points: gate.points.total,
       gate_status: evaluateGate({ ...gate, inSession: false, weekendBankMinutes: bank.minutes })
         .status,
     },
     streaks: [
       advance(streaks, "sleep", null, judge(sleep === "ok", grace === "sleep"), dayDate),
-      // Выходной без задач и прощённые задачи стрик не рвут, но и не продлевают.
+      // Выходной без дел и поблажка стрик не рвут, но и не продлевают.
       advance(
         streaks,
         "slots",
         null,
-        judge(enoughDone, mode === "weekend" || grace === "slots"),
+        judge(gate.points.total >= DAY_GOAL_POINTS, mode === "weekend" || grace === "slots"),
         dayDate,
       ),
       ...habits.map((habit) =>

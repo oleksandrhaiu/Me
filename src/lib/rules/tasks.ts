@@ -9,7 +9,7 @@ export type Priority = (typeof PRIORITIES)[number];
 export const isPriority = (value: unknown): value is Priority =>
   PRIORITIES.includes(value as Priority);
 
-const MAX_DAYS_AHEAD = 730;
+export const MAX_DAYS_AHEAD = 730;
 
 /** Дело можно запланировать на сегодня, на будущее или оставить без даты. */
 export function readTaskDay(value: unknown, today: string): string | null {
@@ -39,7 +39,38 @@ export function assertCanRate(done: boolean, focusSeconds: number) {
   }
 }
 
-/** Сначала важные, внутри одного приоритета по порядку добавления. */
-export function byPriority<T extends { priority: number }>(tasks: T[]): T[] {
-  return tasks.toSorted((a, b) => b.priority - a.priority);
+const MAX_TAGS = 10;
+const MAX_TAG_LENGTH = 30;
+
+/** Метки без решётки и повторов: «Дом» и «дом» — одна метка. */
+export function readTags(value: unknown): string[] {
+  if (!Array.isArray(value) || value.some((tag) => typeof tag !== "string")) {
+    throw new RuleError("Неверный запрос", 400);
+  }
+  const tags = new Map<string, string>();
+  for (const item of value as string[]) {
+    const tag = item.trim().replace(/^#+/, "").trim();
+    if (tag.length > MAX_TAG_LENGTH) {
+      throw new RuleError(`Метка не длиннее ${MAX_TAG_LENGTH} символов`, 422);
+    }
+    if (tag && !tags.has(tag.toLowerCase())) tags.set(tag.toLowerCase(), tag);
+  }
+  if (tags.size > MAX_TAGS) throw new RuleError(`Не больше ${MAX_TAGS} меток`, 422);
+  return [...tags.values()];
+}
+
+/** Вложенность одна: у подзадачи своих подзадач нет. */
+export function assertParent(
+  id: string | undefined,
+  parent: { id: string; parent_id: string | null },
+  hasSubtasks: boolean,
+) {
+  if (parent.id === id || parent.parent_id !== null || hasSubtasks) {
+    throw new RuleError("Подзадачу можно вложить только в обычное дело");
+  }
+}
+
+/** Сначала закреплённые, потом важные, дальше по порядку добавления. */
+export function byPriority<T extends { priority: number; pinned: boolean }>(tasks: T[]): T[] {
+  return tasks.toSorted((a, b) => Number(b.pinned) - Number(a.pinned) || b.priority - a.priority);
 }

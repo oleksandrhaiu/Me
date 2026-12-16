@@ -1,7 +1,8 @@
 import { byPriority } from "@/lib/rules/tasks";
-import type { TodayTask } from "@/lib/today/types";
+import type { TaskList, TodayTask } from "@/lib/today/types";
 
-export type ListKey = "today" | "upcoming" | "inbox";
+/** Встроенный список, свой список или метка. */
+export type ListKey = "today" | "upcoming" | "inbox" | `list:${string}` | `tag:${string}`;
 
 export const LISTS: { key: ListKey; label: string; empty: string; icon: string }[] = [
   {
@@ -19,21 +20,70 @@ export const LISTS: { key: ListKey; label: string; empty: string; icon: string }
   {
     key: "inbox",
     label: "Входящие",
-    empty: "Дела без даты появятся здесь",
+    empty: "Дела без даты и списка появятся здесь",
     icon: "M2 9.5h3.5l1 2h3l1-2H14M4 3h8l2 6.5V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9.5L4 3Z",
   },
 ];
 
-/** Дела, по которым можно запустить таймер: сначала сегодняшние, потом остальные. */
-export function focusable(tasks: TodayTask[], today: string): TodayTask[] {
-  return LISTS.flatMap(({ key }) => tasksOf(key, tasks, today)).filter((task) => !task.done);
+export function listInfo(key: ListKey, lists: TaskList[]): { label: string; empty: string } {
+  const builtIn = LISTS.find((list) => list.key === key);
+  if (builtIn) return builtIn;
+  if (key.startsWith("tag:")) return { label: `#${key.slice(4)}`, empty: "С этой меткой дел нет" };
+  const own = lists.find(({ id }) => key === `list:${id}`);
+  return { label: own?.title ?? "Список", empty: "В списке пусто" };
+}
+
+/** Список, в котором дело точно видно. */
+export function homeOf(task: TodayTask, today: string): ListKey {
+  if (task.day !== null) return task.day > today ? "upcoming" : "today";
+  return task.listId ? `list:${task.listId}` : "inbox";
+}
+
+/** Дела, по которым можно запустить таймер: сегодняшние, будущие, потом без даты. */
+export function focusable(all: TodayTask[], today: string): TodayTask[] {
+  const open = all.filter((task) => !task.done && !task.archived);
+  return [
+    ...tasksOf("today", open, today),
+    ...tasksOf("upcoming", open, today),
+    ...byPriority(open.filter((task) => task.day === null)),
+  ];
 }
 
 export function tasksOf(list: ListKey, all: TodayTask[], today: string): TodayTask[] {
-  const tasks = all.filter((task) => !task.archived);
-  if (list === "today") return byPriority(tasks.filter((task) => task.day === today));
-  if (list === "inbox") return byPriority(tasks.filter((task) => task.day === null));
-  return byPriority(tasks.filter((task) => task.day !== null && task.day > today)).toSorted((a, b) =>
-    a.day!.localeCompare(b.day!),
+  // Подзадачи, сделанные в прошлые дни, нужны только для счёта у главного дела.
+  const tasks = byPriority(
+    all.filter((task) => !task.archived && (task.day === null || task.day >= today)),
   );
+  if (list === "today") return tasks.filter((task) => task.day === today);
+  if (list === "inbox") return tasks.filter((task) => task.day === null && task.listId === null);
+  if (list === "upcoming") {
+    return tasks
+      .filter((task) => task.day !== null && task.day > today)
+      .toSorted((a, b) => a.day!.localeCompare(b.day!));
+  }
+  if (list.startsWith("tag:")) return tasks.filter((task) => task.tags.includes(list.slice(4)));
+  return tasks.filter((task) => `list:${task.listId}` === list);
+}
+
+/** Ставит подзадачи сразу под главным делом, если оба видны рядом. */
+export function nest(
+  tasks: TodayTask[],
+  sameDay: boolean,
+): { task: TodayTask; nested: boolean }[] {
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const parentOf = (task: TodayTask) => {
+    const parent = task.parentId ? byId.get(task.parentId) : undefined;
+    return parent && (!sameDay || parent.day === task.day) ? parent.id : null;
+  };
+  const children = Map.groupBy(tasks, parentOf);
+  return (children.get(null) ?? []).flatMap((task) => [
+    { task, nested: false },
+    ...(children.get(task.id) ?? []).map((child) => ({ task: child, nested: true })),
+  ]);
+}
+
+/** Метки открытых дел по алфавиту. */
+export function tagsOf(tasks: TodayTask[]): string[] {
+  const open = tasks.filter((task) => !task.done && !task.archived);
+  return [...new Set(open.flatMap((task) => task.tags))].toSorted((a, b) => a.localeCompare(b, "ru"));
 }

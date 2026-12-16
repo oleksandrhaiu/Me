@@ -1,7 +1,7 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import type { Difficulty } from "@/lib/rules/points";
-import { assertCanRate, assertHardTask, type Priority } from "@/lib/rules/tasks";
+import { assertCanRate, assertHardTask, assertParent, type Priority } from "@/lib/rules/tasks";
 import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
 
 export interface NewTask {
@@ -10,6 +10,11 @@ export interface NewTask {
   difficulty: Difficulty;
   priority: Priority;
   day: string | null;
+  note?: string;
+  plan?: string;
+  tags?: string[];
+  listId?: string | null;
+  parentId?: string | null;
 }
 
 export interface TaskPatch extends OfflineStamp {
@@ -22,6 +27,10 @@ export interface TaskPatch extends OfflineStamp {
   difficulty?: Difficulty;
   priority?: Priority;
   day?: string | null;
+  pinned?: boolean;
+  tags?: string[];
+  listId?: string | null;
+  parentId?: string | null;
 }
 
 // Прошлые дни закрыты: менять можно дела на сегодня, на будущее и без даты.
@@ -78,12 +87,58 @@ export async function assertCanFocus(context: TodayContext, id: string) {
   assertHardTask("hard", others.size);
 }
 
-export async function addTask(context: TodayContext, { day, ...task }: NewTask) {
-  await assertHardFits(context, task.difficulty, day);
+/** Чужой список или дело подставить нельзя: оба ищем только среди своих. */
+async function assertPlace(
+  { db, userId }: TodayContext,
+  { id, listId, parentId }: { id?: string; listId?: string | null; parentId?: string | null },
+) {
+  if (listId) {
+    const list = unwrap(
+      await db.from("task_lists").select("id").match({ id: listId, user_id: userId }).maybeSingle(),
+    );
+    if (!list) throw new RuleError("Список не найден", 404);
+  }
+  if (parentId) {
+    const parent = unwrap(
+      await db
+        .from("focus_tasks")
+        .select("id, parent_id")
+        .match({ id: parentId, user_id: userId, status: "open" })
+        .maybeSingle(),
+    );
+    if (!parent) throw new RuleError("Главное дело не найдено", 404);
+    const subtasks = id
+      ? unwrap(
+          await db
+            .from("focus_tasks")
+            .select("id")
+            .match({ parent_id: id, user_id: userId })
+            .neq("status", "carried")
+            .limit(1),
+        )
+      : null;
+    assertParent(id, parent, (subtasks ?? []).length > 0);
+  }
+}
+
+export async function addTask(
+  context: TodayContext,
+  { day, listId, parentId, ...task }: NewTask,
+) {
+  await Promise.all([
+    assertHardFits(context, task.difficulty, day),
+    assertPlace(context, { id: task.id, listId, parentId }),
+  ]);
   unwrap(
     await context.db
       .from("focus_tasks")
-      .insert({ ...task, user_id: context.userId, day_date: day }),
+      .insert({
+        ...task,
+        user_id: context.userId,
+        day_date: day,
+        list_id: listId,
+        parent_id: parentId,
+      }),
   );
 }
 
@@ -91,6 +146,7 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
   assertSameDay(context, patch);
   const { db, userId, dayDate, now } = context;
   const task = await findTask(context, id);
+  await assertPlace(context, { id, listId: patch.listId, parentId: patch.parentId });
 
   const wasDone = task.status === "done";
   const done = patch.done ?? wasDone;
@@ -129,6 +185,10 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
         priority: patch.priority ?? task.priority,
         difficulty,
         day_date: day,
+        pinned: patch.pinned,
+        tags: patch.tags,
+        list_id: patch.listId,
+        parent_id: patch.parentId,
       })
       .match({ id, user_id: userId }),
   );

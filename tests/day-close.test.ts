@@ -28,7 +28,7 @@ function close(
       mode: "normal",
       grace: null,
       sleep: "ok",
-      points: { total: 120, focusMinutes: 120 },
+      points: { total: 120 },
       usedMinutes: 0,
       emergencyMinutes: null,
       settings: SETTINGS,
@@ -45,19 +45,18 @@ function close(
 
 const currents = (result: ReturnType<typeof close>) => result.streaks.map((item) => item.current);
 const missedHabit = { habits: [{ id: "h", bonusEligible: true, done: false }] };
-const missedSlot = { slots: { total: 3, done: 2 } };
-const noSlots = { slots: { total: 0, done: 0 } };
-const missedAll = { ...missedHabit, ...missedSlot };
+const lazy = { points: { total: 29 } };
 
 describe("стрики", () => {
   it("растут в удачный день и обновляют рекорд", () => {
     const result = close();
     expect(currents(result)).toEqual([5, 5, 5]);
+    expect(result.day.points).toBe(120);
     expect(result.streaks[0]).toMatchObject({ best: 5, last_day: "2026-03-04" });
   });
 
   it("обнуляются при срыве, рекорд остаётся", () => {
-    const result = close({ sleep: "failed" }, { ...missedHabit, ...missedSlot });
+    const result = close({ sleep: "failed", ...lazy }, missedHabit);
     expect(currents(result)).toEqual([0, 0, 0]);
     expect(result.streaks[0].best).toBe(4);
   });
@@ -66,28 +65,28 @@ describe("стрики", () => {
     expect(currents(close({}, { streaks: [] }))).toEqual([1, 1, 1]);
   });
 
-  it("для стрика нужно три сделанных дела, остальные не мешают", () => {
-    expect(currents(close({}, { slots: { total: 2, done: 2 } }))[1]).toBe(0);
-    expect(currents(close({}, { slots: { total: 9, done: 3 } }))[1]).toBe(5);
+  it("для стрика дел нужно 30 очков, число дел не важно", () => {
+    expect(currents(close(lazy))[1]).toBe(0);
+    expect(currents(close({ points: { total: 30 } }, { slots: { total: 9, done: 1 } }))[1]).toBe(5);
   });
 
   it("на больничном заморожены", () => {
-    const result = close({ mode: "sick", sleep: "failed" }, { ...missedHabit, ...noSlots });
+    const result = close({ mode: "sick", sleep: "failed", ...lazy }, missedHabit);
     expect(currents(result)).toEqual([4, 4, 4]);
     expect(result.day).toMatchObject({ mode: "sick", gate_status: "REST" });
   });
 
   it("щадящий день сохраняет только то, на что потрачен", () => {
-    const failed = { sleep: "failed" as const };
-    expect(currents(close({ ...failed, grace: "sleep" }, missedAll))).toEqual([4, 0, 0]);
-    expect(currents(close({ ...failed, grace: "slots" }, missedAll))).toEqual([0, 4, 0]);
-    expect(currents(close({ ...failed, grace: "habit" }, missedAll))).toEqual([0, 0, 4]);
+    const failed = { sleep: "failed" as const, ...lazy };
+    expect(currents(close({ ...failed, grace: "sleep" }, missedHabit))).toEqual([4, 0, 0]);
+    expect(currents(close({ ...failed, grace: "slots" }, missedHabit))).toEqual([0, 4, 0]);
+    expect(currents(close({ ...failed, grace: "habit" }, missedHabit))).toEqual([0, 0, 4]);
     expect(close({ ...failed, grace: "sleep" }).day.mode).toBe("grace");
   });
 
-  it("выходной без задач стрик слотов не рвёт, с задачами продлевает", () => {
+  it("выходной без дел стрик не рвёт, с делами продлевает", () => {
     const weekend = { mode: "weekend" as const };
-    expect(currents(close(weekend, noSlots))[1]).toBe(4);
+    expect(currents(close({ ...weekend, ...lazy }))[1]).toBe(4);
     expect(currents(close(weekend))[1]).toBe(5);
   });
 });
@@ -133,13 +132,13 @@ describe("банк выходного дня", () => {
     const gate = {
       mode: "weekend" as const,
       usedMinutes: 50,
-      points: { total: 40, focusMinutes: 40 },
+      points: { total: 40 },
     };
     expect(bank("2026-03-07", 30, "2026-03-09", gate).minutes).toBe(20);
   });
 
   it("получает заработанное сверх лимита, но не больше 30 минут", () => {
-    const earned = (total: number) => ({ points: { total, focusMinutes: total } });
+    const earned = (total: number) => ({ points: { total } });
     expect(bank("2026-03-04", 0, null, earned(135))).toEqual({ minutes: 15, resetDay: "2026-03-16" });
     expect(bank("2026-03-04", 10, "2026-03-16", earned(300)).minutes).toBe(40);
     expect(bank("2026-03-04", 0, null, { ...earned(300), sleep: "failed" }).minutes).toBe(0);

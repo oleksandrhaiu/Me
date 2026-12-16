@@ -50,8 +50,8 @@ describe("уведомления", () => {
     expect(kinds("04:30:00", { nextSleep, mode: "sick" })).toEqual([]);
   });
 
-  it("нехватка фокуса только в часы напоминания", () => {
-    const points = { ...QUIET.points, focusMinutes: 10 };
+  it("нехватка очков только в часы напоминания", () => {
+    const points = { ...QUIET.points, total: 10 };
     expect(kinds("14:59:00", { points })).toEqual([]);
     expect(kinds("15:00:00", { points })).toEqual(["tasks_left"]);
     expect(kinds("18:00:00", { points })).toEqual([]);

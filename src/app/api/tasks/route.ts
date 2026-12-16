@@ -1,13 +1,14 @@
-import { readJson, readNewId, readText, respondWithToday } from "@/lib/api";
+import { readJson, readLink, readNewId, readText, respondWithToday } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { isDifficulty } from "@/lib/rules/points";
-import { isPriority, readTaskDay } from "@/lib/rules/tasks";
+import { isPriority, readTags, readTaskDay } from "@/lib/rules/tasks";
 import { addTask } from "@/lib/today/tasks";
 
 export async function POST(request: Request) {
   return respondWithToday(async (context) => {
-    const { id, title: text, difficulty, priority, day } = await readJson(request);
-    const title = readText(text, 200);
+    const body = await readJson(request);
+    const { id, difficulty, priority, day, note, plan, tags } = body;
+    const title = readText(body.title, 200);
     if (!title) throw new RuleError("Напиши название задачи", 400);
     if (!isDifficulty(difficulty) || !isPriority(priority)) {
       throw new RuleError("Неверный запрос", 400);
@@ -18,6 +19,11 @@ export async function POST(request: Request) {
       difficulty,
       priority,
       day: readTaskDay(day, context.dayDate),
+      note: note == null ? undefined : readText(note, 2000) || undefined,
+      plan: plan == null ? undefined : readText(plan, 300) || undefined,
+      tags: tags === undefined ? undefined : readTags(tags),
+      listId: readLink(body.listId),
+      parentId: readLink(body.parentId),
     });
   });
 }

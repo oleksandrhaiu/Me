@@ -45,6 +45,7 @@ export type Database = {
           day_date: string
           gate_status: string | null
           mode: string
+          points: number
           sleep_status: string
           slots_done: number
           slots_total: number
@@ -56,6 +57,7 @@ export type Database = {
           day_date: string
           gate_status?: string | null
           mode?: string
+          points?: number
           sleep_status?: string
           slots_done?: number
           slots_total?: number
@@ -66,6 +68,7 @@ export type Database = {
           day_date?: string
           gate_status?: string | null
           mode?: string
+          points?: number
           sleep_status?: string
           slots_done?: number
           slots_total?: number
@@ -199,10 +202,14 @@ export type Database = {
           felt: string | null
           id: string
           keep_reason: string | null
+          list_id: string | null
           note: string | null
+          parent_id: string | null
+          pinned: boolean
           plan: string | null
           priority: number
           status: string
+          tags: string[]
           title: string
           user_id: string
         }
@@ -219,10 +226,14 @@ export type Database = {
           felt?: string | null
           id?: string
           keep_reason?: string | null
+          list_id?: string | null
           note?: string | null
+          parent_id?: string | null
+          pinned?: boolean
           plan?: string | null
           priority?: number
           status?: string
+          tags?: string[]
           title: string
           user_id: string
         }
@@ -238,14 +249,33 @@ export type Database = {
           felt?: string | null
           id?: string
           keep_reason?: string | null
+          list_id?: string | null
           note?: string | null
+          parent_id?: string | null
+          pinned?: boolean
           plan?: string | null
           priority?: number
           status?: string
+          tags?: string[]
           title?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "focus_tasks_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "task_lists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "focus_tasks_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "focus_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       game_bank: {
         Row: {
@@ -670,6 +700,28 @@ export type Database = {
             referencedColumns: ["id", "user_id"]
           },
         ]
+      }
+      task_lists: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       urges: {
         Row: {

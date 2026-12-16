@@ -2,6 +2,8 @@
 
 import { motion } from "motion/react";
 import { memo } from "react";
+import { Icon, ICONS } from "@/components/icon";
+import type { Point } from "@/components/popover";
 import { REWARD } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
 import { Check } from "./check";
@@ -15,17 +17,27 @@ import { Flag } from "./task-menus";
  */
 export const TaskRow = memo(function TaskRow({
   task,
+  nested,
+  details,
+  subtasks,
   selected,
   order,
   onToggle,
   onSelect,
+  onMenu,
   onFocus,
 }: {
   task: TodayTask;
+  /** Подзадача под своим главным делом. */
+  nested: boolean;
+  details: string;
+  /** Счёт подзадач, например «1/3». */
+  subtasks: string | null;
   selected: boolean;
   order: string;
   onToggle: (task: TodayTask) => void;
   onSelect: (id: string) => void;
+  onMenu: (id: string, at: Point) => void;
   onFocus: ((id: string) => void) | null;
 }) {
   return (
@@ -35,7 +47,11 @@ export const TaskRow = memo(function TaskRow({
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }}
-      className={`group flex items-center rounded-control transition-colors duration-150 ${
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onMenu(task.id, { x: event.clientX, y: event.clientY });
+      }}
+      className={`group flex items-center rounded-control transition-colors duration-150 ${nested ? "ml-8" : ""} ${
         selected ? "bg-primary/15" : "hover:bg-white/5"
       }`}
     >
@@ -59,11 +75,30 @@ export const TaskRow = memo(function TaskRow({
           <span data-done={task.done} className="strike break-words">
             {task.title}
           </span>
-          {task.note && (
-            <span className="mt-0.5 block truncate text-sm text-muted">{task.note}</span>
+          {(details || task.tags.length > 0) && (
+            <span className="mt-0.5 flex gap-2 text-sm text-muted">
+              {details && <span className="truncate">{details}</span>}
+              {task.tags.length > 0 && (
+                <span className="max-w-1/2 shrink-0 truncate text-primary">
+                  {task.tags.map((tag) => `#${tag}`).join(" ")}
+                </span>
+              )}
+            </span>
           )}
         </span>
         <span className="flex shrink-0 items-center gap-2.5 pr-3 text-xs font-bold">
+          {task.pinned && (
+            <span title="Закреплено" className="text-primary">
+              <Icon path={ICONS.pin} />
+              <span className="sr-only">Закреплено</span>
+            </span>
+          )}
+          {subtasks && (
+            <span title="Подзадачи" className="flex items-center gap-1 font-mono text-muted tabular-nums">
+              <Icon path={ICONS.subtask} className="size-3.5" />
+              {subtasks}
+            </span>
+          )}
           {task.needsDecision && <span className="text-danger">Что с ним?</span>}
           {task.carryCount > 0 && (
             <span title="Сколько раз перенесена" className="text-glow">
@@ -71,7 +106,7 @@ export const TaskRow = memo(function TaskRow({
             </span>
           )}
           {task.focusMinutes > 0 && (
-            <span title="Время в фокусе" className="font-mono text-muted tabular-nums">
+            <span title="Время в фокусе" className="font-mono text-muted tabular-nums max-md:hidden">
               {formatDuration(task.focusMinutes)}
             </span>
           )}
@@ -84,6 +119,18 @@ export const TaskRow = memo(function TaskRow({
             +{REWARD[task.difficulty].bonus}
           </span>
         </span>
+      </button>
+      <button
+        type="button"
+        aria-label={`Действия: ${task.title}`}
+        title="Действия"
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          onMenu(task.id, { x: box.right - 264, y: box.bottom + 4 });
+        }}
+        className="mr-1 hidden size-9 shrink-0 place-items-center rounded-lg text-muted opacity-0 transition group-hover:opacity-100 hover:bg-white/7 hover:text-foreground focus-visible:opacity-100 md:grid"
+      >
+        <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
       </button>
       {onFocus && (
         <button

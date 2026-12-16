@@ -5,11 +5,10 @@ import { useState, type ReactNode } from "react";
 import { GameIcon } from "@/components/game-icon";
 import { ProgressBar } from "@/components/progress-bar";
 import { Screen } from "@/components/shell/screen";
-import { formatCountdown, formatDuration } from "@/components/today/format";
-import { SessionReview } from "@/components/today/session-review";
+import { formatCountdown, formatDuration, formatPoints } from "@/components/today/format";
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import { isLocked } from "@/lib/rules/gate";
-import { MIN_FOCUS_MINUTES } from "@/lib/rules/points";
+import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import { EarlyDialog } from "./early-dialog";
 import { Launcher } from "./launcher";
 import { StopButton } from "./stop-button";
@@ -41,10 +40,7 @@ export function GamesScreen() {
             }
           />
         )}
-        <div className="flex flex-col gap-6">
-          <SessionReview />
-          <Balance />
-        </div>
+        <Balance />
       </div>
     </Screen>
   );
@@ -110,7 +106,7 @@ function Steps() {
   const { sleep, points, grace, emergency } = useToday().state;
   const [early, setEarly] = useState(false);
   const slept = sleep.status !== "pending";
-  const focused = grace.target === "slots" || points.focusMinutes >= MIN_FOCUS_MINUTES;
+  const earned = grace.target === "slots" || points.total >= DAY_GOAL_POINTS;
 
   return (
     <section aria-label="Как открыть игры" className="card flex flex-col gap-6 p-6">
@@ -123,26 +119,30 @@ function Steps() {
             </Link>
           )}
         </Step>
-        <Step done={focused} title={`Поработать в фокусе ${formatDuration(MIN_FOCUS_MINUTES)}`}>
-          {!focused && (
+        <Step done={earned} title={`Набрать ${formatPoints(DAY_GOAL_POINTS)}`}>
+          {!earned && (
             <>
               <ProgressBar
-                label="Фокус за день"
-                value={points.focusMinutes / MIN_FOCUS_MINUTES}
+                label="Очки за день"
+                value={points.total / DAY_GOAL_POINTS}
                 className="bg-primary"
               />
-              <Link href="/focus" className="btn btn-primary self-start">
-                {points.focusMinutes > 0
-                  ? `Продолжить, ещё ${formatDuration(MIN_FOCUS_MINUTES - points.focusMinutes)}`
-                  : "Начать фокус"}
-              </Link>
+              <p className="text-sm text-muted">
+                Есть {points.total}. Очки дают дела, фокус и привычки
+              </p>
+              <div className="flex gap-2">
+                <Link href="/" className="btn btn-primary">
+                  К делам
+                </Link>
+                <Link href="/focus" className="btn">
+                  В фокус
+                </Link>
+              </div>
             </>
           )}
         </Step>
       </ol>
-      <p className="text-sm text-muted">
-        Потом каждое очко за дела — это минута игры. Накоплено: {points.total}
-      </p>
+      <p className="text-sm text-muted">Одно очко — минута игры</p>
       {emergency.left > 0 && (
         <button
           type="button"

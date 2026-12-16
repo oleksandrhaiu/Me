@@ -36,7 +36,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   const [daysResult, banksResult, focusResult, gamesResult, tasksResult] = await Promise.all([
     db
       .from("days")
-      .select("day_date, mode, sleep_status, slots_done")
+      .select("day_date, mode, sleep_status, points")
       .eq("user_id", userId)
       .not("closed_at", "is", null)
       .gte("day_date", `${month}-01`)
@@ -54,7 +54,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
       .gte("day_date", twoWeeksAgo),
     db
       .from("game_sessions")
-      .select("started_at, ended_at, game, stopped_in_time, game_bank!inner(day_date)")
+      .select("started_at, ended_at, game, game_bank!inner(day_date)")
       .eq("user_id", userId)
       .not("ended_at", "is", null)
       .gte("game_bank.day_date", twoWeeksAgo),
@@ -76,7 +76,6 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
         day: row.game_bank.day_date,
         minutes: Math.ceil((Date.parse(row.ended_at!) - Date.parse(row.started_at)) / 60_000),
         game: row.game,
-        stoppedInTime: row.stopped_in_time,
       })),
       tasks: (unwrap(tasksResult) ?? []).map((row) => ({
         day: row.day_date!,

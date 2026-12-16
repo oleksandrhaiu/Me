@@ -28,7 +28,7 @@ export function useArchive() {
     }
     showToast({
       id: "archive",
-      title: archived ? "В архиве" : done ? "Вернулось в «Выполненные»" : "Вернулось во «Входящие»",
+      title: archived ? "В архиве" : done ? "Вернулось в «Выполненные»" : "Вернулось в дела",
       body: title,
     });
     // Экраны «Выполненные» и «Архив» приходят с сервера.

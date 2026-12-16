@@ -60,7 +60,8 @@ interface Today {
   setList: (list: ListKey) => void;
   /** Дело, открытое в деталях. Повторный выбор закрывает его. */
   selectedId: string | null;
-  select: (id: string | null) => void;
+  select: (id: string) => void;
+  openTask: (id: string | null) => void;
   /** Убирает дело сразу, а на сервере — когда пройдёт время на отмену. */
   removeTask: (id: string, title: string) => void;
   /** Примерное серверное время для обработчиков и таймеров. */
@@ -227,7 +228,7 @@ export function TodayProvider({
   );
 
   const select = useCallback(
-    (id: string | null) => setSelectedId((current) => (current === id ? null : id)),
+    (id: string) => setSelectedId((current) => (current === id ? null : id)),
     [],
   );
 
@@ -293,6 +294,7 @@ export function TodayProvider({
         setList,
         selectedId,
         select,
+        openTask: setSelectedId,
         removeTask,
         now,
         toasts,

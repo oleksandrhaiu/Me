@@ -36,12 +36,6 @@ export function WeekReview({ week }: { week: Week }) {
         </ul>
       )}
 
-      {week.stops.total > 0 && (
-        <p className="text-sm text-muted">
-          Вовремя закончено игр: {week.stops.inTime} из {week.stops.total}
-        </p>
-      )}
-
       {advice.length > 0 && (
         <div className="flex flex-col gap-2 rounded-control bg-primary/10 p-4 text-sm">
           {advice.map((text) => (

@@ -13,7 +13,7 @@ const ICON = {
   strokeLinejoin: "round",
 } as const;
 
-/** На телефоне в нижнем меню пять разделов, остальное живёт в углу экрана. */
+/** На телефоне в нижнем меню шесть разделов, остальное живёт в углу экрана. */
 export function PhoneLinks({ tasks = false }: { tasks?: boolean }) {
   return (
     <div className="absolute -top-1 right-0 flex md:hidden">

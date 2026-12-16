@@ -5,7 +5,6 @@ import Link from "next/link";
 import { StopButton } from "@/components/games/stop-button";
 import { SleepNow } from "@/components/sleep/sleep-now";
 import { formatCountdown } from "@/components/today/format";
-import { SessionReview } from "@/components/today/session-review";
 import { useServerNow, useToday } from "@/components/today/today-provider";
 
 /** Только то, что требует внимания сейчас. В остальное время здесь пусто. */
@@ -16,12 +15,7 @@ export function NowCards() {
   return (
     <>
       {state.nextSleep.isOpen && state.mode !== "sick" && path !== "/sleep" && <SleepNow />}
-      {path !== "/games" && (
-        <>
-          {state.session && <PlayingCard endsAt={state.session.endsAt} />}
-          <SessionReview />
-        </>
-      )}
+      {path !== "/games" && state.session && <PlayingCard endsAt={state.session.endsAt} />}
     </>
   );
 }

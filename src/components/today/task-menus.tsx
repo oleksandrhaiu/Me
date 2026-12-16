@@ -1,14 +1,15 @@
 "use client";
 
+import { Icon, ICONS } from "@/components/icon";
 import { Menu, MenuItem } from "@/components/menu";
 import { DIFFICULTIES, MAX_HARD_TASKS, REWARD, type Difficulty } from "@/lib/rules/points";
 import { PRIORITIES, type Priority } from "@/lib/rules/tasks";
-import { addDays, isWeekend } from "@/lib/rules/time";
 import { DIFFICULTY, DifficultyMark } from "./difficulty";
 import { formatShortDay } from "./format";
+import { DatePicker, ListOptions, TagOptions } from "./task-options";
 import { useToday } from "./today-provider";
 
-const PRIORITY: Record<Priority, { label: string; tone: string }> = {
+export const PRIORITY: Record<Priority, { label: string; tone: string }> = {
   3: { label: "Высокий", tone: "text-danger" },
   2: { label: "Средний", tone: "text-amber" },
   1: { label: "Низкий", tone: "text-primary" },
@@ -35,9 +36,11 @@ export function Flag({ priority }: { priority: Priority }) {
 
 export function PriorityMenu({
   value,
+  empty = "Приоритет",
   onChange,
 }: {
   value: Priority;
+  empty?: string;
   onChange: (priority: Priority) => void;
 }) {
   return (
@@ -46,7 +49,7 @@ export function PriorityMenu({
       trigger={
         <>
           <Flag priority={value} />
-          {value > 0 ? PRIORITY[value].label : "Приоритет"}
+          {value > 0 ? PRIORITY[value].label : empty}
         </>
       }
     >
@@ -79,64 +82,71 @@ export function DayMenu({
   disabled?: boolean;
 }) {
   const today = useToday().state.dayDate;
-  let weekend = addDays(today, 1);
-  while (!isWeekend(weekend)) weekend = addDays(weekend, 1);
-  const options: [string, string | null][] = [
-    ["Сегодня", today],
-    ["Завтра", addDays(today, 1)],
-    ["В выходные", weekend],
-    ["Без даты", null],
-  ];
-
   return (
     <Menu
+      wide
       label={`Дата: ${formatShortDay(value, today)}`}
       disabled={disabled}
       trigger={
         <>
-          <svg
-            aria-hidden
-            viewBox="0 0 16 16"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          >
-            <path d="M5 1.5v2m6-2v2M2.5 6.5h11M4 3h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 12 14H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 3Z" />
-          </svg>
+          <Icon path={ICONS.calendar} />
           {formatShortDay(value, today)}
         </>
       }
     >
       {(close) => (
-        <>
-          {options.map(([label, day]) => (
-            <MenuItem
-              key={label}
-              selected={day === value}
-              onSelect={() => {
-                onChange(day);
-                close();
-              }}
-            >
-              {label}
-            </MenuItem>
-          ))}
-          <label className="flex items-center justify-between gap-2 px-3 py-2 text-sm font-semibold">
-            Дата
-            <input
-              type="date"
-              min={today}
-              value={value ?? ""}
-              onChange={(event) => {
-                if (event.target.value >= today) onChange(event.target.value);
-              }}
-              className="rounded-lg bg-background/60 px-2 py-1 font-mono text-base"
-            />
-          </label>
-        </>
+        <DatePicker
+          value={value}
+          onPick={(day) => {
+            onChange(day);
+            close();
+          }}
+        />
       )}
+    </Menu>
+  );
+}
+
+export function ListMenu({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (listId: string | null) => void;
+}) {
+  const title = useToday().state.lists.find(({ id }) => id === value)?.title ?? "Без списка";
+  return (
+    <Menu label={`Список: ${title}`} trigger={<span className="truncate">{title}</span>}>
+      {(close) => (
+        <ListOptions
+          value={value}
+          onPick={(listId) => {
+            onChange(listId);
+            close();
+          }}
+        />
+      )}
+    </Menu>
+  );
+}
+
+export function TagMenu({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (tags: string[]) => void;
+}) {
+  return (
+    <Menu
+      label={`Метки: ${value.join(", ") || "нет"}`}
+      trigger={
+        <span className="truncate">
+          {value.length > 0 ? value.map((tag) => `#${tag}`).join(" ") : "Добавить"}
+        </span>
+      }
+    >
+      {() => <TagOptions value={value} onChange={onChange} />}
     </Menu>
   );
 }
