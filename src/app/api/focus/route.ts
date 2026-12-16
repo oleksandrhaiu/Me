@@ -22,6 +22,7 @@ export async function POST(request: Request) {
         return startFocus(context, {
           id: readNewId(body.id),
           taskId: readNewId(body.taskId ?? undefined) ?? null,
+          title: body.title == null ? null : readText(body.title, 100) || null,
           plannedMinutes,
         });
       }

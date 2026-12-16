@@ -41,7 +41,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     db.from("emergency_unlocks").select("granted_minutes").match(ofDay).maybeSingle(),
     db.from("streaks").select("kind, habit_id, current, best, last_day").match(ofUser),
     db.from("weekend_bank").select().match(ofUser).single(),
-    db.from("focus_sessions").select("*, focus_tasks(difficulty)").match(ofDay).order("started_at"),
+    db.from("focus_sessions").select("*, focus_tasks(title, difficulty)").match(ofDay).order("started_at"),
   ]);
   if (weekendBankResult.error) throw weekendBankResult.error;
 
@@ -58,7 +58,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     bonusEligible: habit.bonus_eligible,
     done: doneHabits.has(habit.id),
   }));
-  const focus = (unwrap(focusResult) ?? []).map((session) => {
+  const sessions = (unwrap(focusResult) ?? []).map((session) => {
     const timer = {
       plannedMinutes: session.planned_minutes,
       resumedAt: session.resumed_at,
@@ -68,12 +68,18 @@ export async function loadDay(context: TodayContext, at: Date) {
       ...timer,
       id: session.id,
       taskId: session.task_id,
+      title: session.title,
+      taskTitle: session.focus_tasks?.title ?? null,
+      startedAt: session.started_at,
+      manual: session.manual,
       difficulty: (session.focus_tasks?.difficulty ?? null) as Difficulty | null,
       distractions: session.distractions,
       ended: session.ended_at !== null,
       seconds: focusSeconds(timer, at.getTime()),
     };
   });
+  // Очки и минимум для игр даёт только время, которое измерил сервер.
+  const focus = sessions.filter((session) => !session.manual);
   const points = countPoints(
     tasks.map((task) => ({
       id: task.id,
@@ -100,6 +106,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     logs,
     tasks,
     focus,
+    sessions,
     points,
     habits,
     streaks: unwrap(streaksResult) ?? [],

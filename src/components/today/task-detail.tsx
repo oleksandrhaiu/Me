@@ -11,11 +11,13 @@ import { formatDuration } from "./format";
 import { useStartFocus } from "./start-focus";
 import { DayMenu, DifficultyMenu, PriorityMenu } from "./task-menus";
 import { useToday } from "./today-provider";
+import { useArchive } from "./use-archive";
 
 /** Детали дела. На широком экране — правая колонка, на узком — панель поверх списка. */
 export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => void }) {
   const { act, removeTask } = useToday();
   const startFocus = useStartFocus();
+  const { archive } = useArchive();
   const path = `/api/tasks/${task.id}`;
   const { bonus, rate } = REWARD[task.difficulty];
 
@@ -169,11 +171,21 @@ export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => 
           <button
             type="button"
             onClick={finish}
-            className={`btn flex-1 py-3 ${task.done ? "" : "btn-success"}`}
+            className={`btn min-w-0 flex-1 px-2 py-3 ${task.done ? "" : "btn-success"}`}
           >
             {task.done ? "Вернуть в работу" : `Выполнено +${bonus}`}
           </button>
-          <button type="button" onClick={remove} className="btn py-3 text-danger">
+          <button
+            type="button"
+            onClick={() => {
+              void archive(task);
+              onClose();
+            }}
+            className="btn px-3 py-3 whitespace-nowrap"
+          >
+            В архив
+          </button>
+          <button type="button" onClick={remove} className="btn px-3 py-3 text-danger">
             Удалить
           </button>
         </div>

@@ -17,7 +17,7 @@ import { addDays } from "@/lib/rules/time";
 
 export function TodayScreen() {
   const { state, list, selectedId, select } = useToday();
-  const selected = state.tasks.find((task) => task.id === selectedId);
+  const selected = state.tasks.find((task) => task.id === selectedId && !task.archived);
   const { dayDate } = state;
   const defaultDay =
     list === "today" ? dayDate : list === "upcoming" ? addDays(dayDate, 1) : null;
@@ -40,7 +40,7 @@ export function TodayScreen() {
       <div className="min-w-0 flex-1 pane p-4 md:p-8">
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
           <header className="relative px-3.5 md:px-0">
-            <PhoneLinks archive />
+            <PhoneLinks tasks />
             <h1 className="text-2xl font-bold">
               {LISTS.find(({ key }) => key === list)?.label}
             </h1>

@@ -29,7 +29,8 @@ export function focusable(tasks: TodayTask[], today: string): TodayTask[] {
   return LISTS.flatMap(({ key }) => tasksOf(key, tasks, today)).filter((task) => !task.done);
 }
 
-export function tasksOf(list: ListKey, tasks: TodayTask[], today: string): TodayTask[] {
+export function tasksOf(list: ListKey, all: TodayTask[], today: string): TodayTask[] {
+  const tasks = all.filter((task) => !task.archived);
   if (list === "today") return byPriority(tasks.filter((task) => task.day === today));
   if (list === "inbox") return byPriority(tasks.filter((task) => task.day === null));
   return byPriority(tasks.filter((task) => task.day !== null && task.day > today)).toSorted((a, b) =>

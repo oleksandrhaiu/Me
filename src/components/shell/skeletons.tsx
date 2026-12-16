@@ -1,3 +1,9 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { isTaskPath } from "./task-paths";
+
 /**
  * Заглушки повторяют размеры настоящих экранов, поэтому при появлении данных ничего
  * не сдвигается. Видны они только при заметном ожидании: см. skeleton-in.
@@ -6,7 +12,7 @@ function Bone({ className }: { className: string }) {
   return <div className={`skeleton ${className}`} />;
 }
 
-function Loading({ className, children }: { className: string; children: React.ReactNode }) {
+function Loading({ className, children }: { className: string; children: ReactNode }) {
   return (
     <>
       <p role="status" className="sr-only">
@@ -30,12 +36,22 @@ function Rows({ count, className = "h-12" }: { count: number; className?: string
 
 /** Первое открытие: колонка состояния и список дел. */
 export function AppSkeleton() {
+  if (!isTaskPath(usePathname())) {
+    return (
+      <div className="min-w-0 flex-1 p-4 md:p-8">
+        <div className="mx-auto flex max-w-5xl flex-col gap-6">
+          <Bone className="h-8 w-40" />
+          <CardsSkeleton heights={[["h-96"], ["h-44", "h-56"]]} />
+        </div>
+      </div>
+    );
+  }
   return (
     <Loading className="contents">
       <div className="hidden w-72 shrink-0 flex-col gap-4 border-r border-white/5 bg-pane p-5 md:flex">
         <Bone className="h-9.5 rounded-control" />
         <div className="flex flex-col gap-1">
-          {[0, 1, 2, 3].map((index) => (
+          {[0, 1, 2, 3, 4].map((index) => (
             <Bone key={index} className="h-11 rounded-control" />
           ))}
         </div>

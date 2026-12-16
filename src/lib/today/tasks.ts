@@ -138,3 +138,24 @@ export async function deleteTask(context: TodayContext, id: string) {
   await findTask(context, id);
   unwrap(await context.db.from("focus_tasks").delete().match({ id, user_id: context.userId }));
 }
+
+/**
+ * Архив. Сделанное дело остаётся в своём дне, поэтому убрать можно и старое.
+ * Несделанное теряет дату, иначе каждую ночь переносилось бы дальше.
+ */
+export async function archiveTask({ db, userId, now }: TodayContext, id: string, archived: boolean) {
+  const key = { id, user_id: userId };
+  const task = unwrap(
+    await db.from("focus_tasks").select("status").match(key).neq("status", "carried").maybeSingle(),
+  );
+  if (!task) throw new RuleError("Задача не найдена", 404);
+  unwrap(
+    await db
+      .from("focus_tasks")
+      .update({
+        archived_at: archived ? now.toISOString() : null,
+        ...(task.status === "open" && { day_date: null }),
+      })
+      .match(key),
+  );
+}

@@ -1,0 +1,10 @@
+import { readJson, readNewId, respondWithToday } from "@/lib/api";
+import { readEntry } from "@/lib/api-focus";
+import { addRecord } from "@/lib/today/focus-extras";
+
+export async function POST(request: Request) {
+  return respondWithToday(async (context) => {
+    const body = await readJson(request);
+    await addRecord(context, readNewId(body.id), readEntry(body), body.start);
+  });
+}

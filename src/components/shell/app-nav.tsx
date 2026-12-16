@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/account/avatar";
 import { Logo } from "@/components/logo";
+import { isTaskPath } from "./task-paths";
 
 const TABS = [
   {
@@ -48,7 +49,7 @@ export function AppNav({ letter }: { letter: string }) {
       </div>
       <ul className="mx-auto flex max-w-md md:mx-0 md:flex-col md:gap-2">
         {TABS.map(({ href, label, icon }) => {
-          const active = pathname === href || (href === "/" && pathname === "/archive");
+          const active = pathname === href || (href === "/" && isTaskPath(pathname));
           return (
             <li key={href} className="flex-1">
               <Link

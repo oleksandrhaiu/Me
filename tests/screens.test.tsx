@@ -29,6 +29,7 @@ const task = (id: string, done: boolean, extra = {}) => ({
   carryCount: 0,
   keepReason: null,
   needsDecision: false,
+  archived: false,
   ...extra,
 });
 
@@ -44,7 +45,7 @@ const BASE: TodayState = {
   habits: [{ id: "h", name: "Вода", done: true, streak: 3, best: 7 }],
   gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0, capMinutes: 120 },
   points: { total: 14, focus: 9, tasks: 0, habits: 5, focusMinutes: 12, untimedCapped: false },
-  focus: { active: null, pomodoros: 0 },
+  focus: { active: null, pomodoros: 0, presets: [], records: [] },
   recentGames: ["Dota 2"],
   review: null,
   sleep: {
@@ -193,10 +194,11 @@ describe("экран дел", () => {
     const html = render(
       {
         focus: {
-          pomodoros: 0,
+          ...BASE.focus,
           active: {
             id: "f",
             taskId: "3",
+            title: null,
             plannedMinutes: 25,
             resumedAt: null,
             activeSeconds: 300,
@@ -210,6 +212,33 @@ describe("экран дел", () => {
     expect(html).toContain("Продолжить");
     expect(html).toContain("Задача 3");
     expect(html).toContain("Проверить почту");
+  });
+
+  it("свои таймеры и записи за день", () => {
+    const html = render(
+      {
+        focus: {
+          ...BASE.focus,
+          presets: [{ id: "p", title: "Чтение", minutes: 45 }],
+          records: [
+            { id: "r", title: "Отчёт", startedAt: "2026-03-04T10:00:00Z", minutes: 20, manual: true },
+          ],
+        },
+      },
+      <FocusScreen />,
+    );
+    expect(html).toContain("Чтение");
+    expect(html).toContain("45м");
+    expect(html).toMatch(/12:00.*Отчёт.*вручную.*20м/);
+  });
+
+  it("архивное дело уходит из списка, но остаётся сделанным", () => {
+    const html = render({
+      tasks: [task("спрятанная", true, { archived: true }), task("видимая", false)],
+    });
+    expect(html).toContain("Сделано 1 из 2");
+    expect(html).not.toContain("Задача спрятанная");
+    expect(html).toContain("Задача видимая");
   });
 
   it("на фокусе можно выбрать дело на другой день и без даты", () => {

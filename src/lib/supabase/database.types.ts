@@ -107,6 +107,31 @@ export type Database = {
         }
         Relationships: []
       }
+      focus_presets: {
+        Row: {
+          created_at: string
+          id: string
+          minutes: number
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          minutes: number
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          minutes?: number
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       focus_sessions: {
         Row: {
           active_seconds: number
@@ -114,10 +139,12 @@ export type Database = {
           distractions: string[]
           ended_at: string | null
           id: string
+          manual: boolean
           planned_minutes: number | null
           resumed_at: string | null
           started_at: string
           task_id: string | null
+          title: string | null
           user_id: string
         }
         ComputedFields: never
@@ -127,10 +154,12 @@ export type Database = {
           distractions?: string[]
           ended_at?: string | null
           id?: string
+          manual?: boolean
           planned_minutes?: number | null
           resumed_at?: string | null
           started_at: string
           task_id?: string | null
+          title?: string | null
           user_id: string
         }
         Update: {
@@ -139,10 +168,12 @@ export type Database = {
           distractions?: string[]
           ended_at?: string | null
           id?: string
+          manual?: boolean
           planned_minutes?: number | null
           resumed_at?: string | null
           started_at?: string
           task_id?: string | null
+          title?: string | null
           user_id?: string
         }
         Relationships: [
@@ -157,6 +188,7 @@ export type Database = {
       }
       focus_tasks: {
         Row: {
+          archived_at: string | null
           carried_from_date: string | null
           carry_count: number
           client_done_at: string | null
@@ -176,6 +208,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           carried_from_date?: string | null
           carry_count?: number
           client_done_at?: string | null
@@ -194,6 +227,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived_at?: string | null
           carried_from_date?: string | null
           carry_count?: number
           client_done_at?: string | null

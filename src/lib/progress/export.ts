@@ -155,14 +155,15 @@ const exporters = {
     ]);
     const titles = new Map(tasks.map((task) => [task.id, task.title]));
     return toCsv(
-      ["день", "начало", "конец", "фокус, мин", "задача", "отвлечения"],
+      ["день", "начало", "конец", "фокус, мин", "задача", "отвлечения", "вручную"],
       sessions.map((session) => [
         session.day_date,
         time(session.started_at),
         time(session.ended_at),
         Math.floor(session.active_seconds / 60),
-        session.task_id && titles.get(session.task_id),
+        session.title ?? (session.task_id && titles.get(session.task_id)),
         session.distractions.join("; "),
+        session.manual,
       ]),
     );
   },

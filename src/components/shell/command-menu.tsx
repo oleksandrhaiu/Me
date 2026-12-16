@@ -19,7 +19,7 @@ interface Command {
 const MAX_TASKS = 8;
 
 /** Поиск по делам и быстрые команды: ⌘K или Ctrl+K с любого экрана. */
-export function CommandMenu() {
+export function CommandMenu({ button }: { button: boolean }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -36,25 +36,27 @@ export function CommandMenu() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-control border border-white/8 bg-white/4 px-3 py-2 text-sm text-muted transition-colors hover:bg-white/8 hover:text-foreground"
-      >
-        <svg
-          aria-hidden
-          viewBox="0 0 16 16"
-          className="size-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
+      {button && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex items-center gap-2 rounded-control border border-white/8 bg-white/4 px-3 py-2 text-sm text-muted transition-colors hover:bg-white/8 hover:text-foreground"
         >
-          <path d="m10.5 10.5 3 3M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Z" />
-        </svg>
-        Найти или добавить
-        <kbd className="ml-auto font-mono text-xs">⌘K</kbd>
-      </button>
+          <svg
+            aria-hidden
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          >
+            <path d="m10.5 10.5 3 3M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Z" />
+          </svg>
+          Найти или добавить
+          <kbd className="ml-auto font-mono text-xs">⌘K</kbd>
+        </button>
+      )}
       {/* На узком экране колонка с кнопкой скрыта, поэтому окно живёт вне её. */}
       {open && createPortal(<CommandDialog onClose={() => setOpen(false)} />, document.body)}
     </>
@@ -76,7 +78,7 @@ function CommandDialog({ onClose }: { onClose: () => void }) {
   };
   const commands: Command[] = [
     ...state.tasks
-      .filter((task) => text && matches(task.title))
+      .filter((task) => text && !task.archived && matches(task.title))
       .slice(0, MAX_TASKS)
       .map((task) => ({
         id: task.id,
@@ -118,6 +120,7 @@ function CommandDialog({ onClose }: { onClose: () => void }) {
       { id: "/sleep", label: "Сон" },
       { id: "/games", label: "Игры" },
       { id: "/progress", label: "Прогресс" },
+      { id: "/done", label: "Выполненные" },
       { id: "/archive", label: "Архив" },
       { id: "/settings", label: "Аккаунт и настройки" },
     ]

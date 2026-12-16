@@ -14,15 +14,22 @@ const ICON = {
 } as const;
 
 /** На телефоне в нижнем меню пять разделов, остальное живёт в углу экрана. */
-export function PhoneLinks({ archive = false }: { archive?: boolean }) {
+export function PhoneLinks({ tasks = false }: { tasks?: boolean }) {
   return (
     <div className="absolute -top-1 right-0 flex md:hidden">
-      {archive && (
-        <Link href="/archive" aria-label="Архив" className={LINK}>
-          <svg {...ICON}>
-            <path d="M3 5h18v4H3zM5 9v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" />
-          </svg>
-        </Link>
+      {tasks && (
+        <>
+          <Link href="/done" aria-label="Выполненные" className={LINK}>
+            <svg {...ICON}>
+              <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.5 12.3l2.5 2.5 4.5-5" />
+            </svg>
+          </Link>
+          <Link href="/archive" aria-label="Архив" className={LINK}>
+            <svg {...ICON}>
+              <path d="M3 5h18v4H3zM5 9v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" />
+            </svg>
+          </Link>
+        </>
       )}
       <Link href="/settings" aria-label="Аккаунт" className={LINK}>
         <svg {...ICON}>

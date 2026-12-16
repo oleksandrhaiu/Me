@@ -4,13 +4,13 @@ import { motion } from "motion/react";
 import { ProgressBar } from "@/components/progress-bar";
 import { GOOD_DAY_TASKS } from "@/lib/rules/gate";
 import { MAX_UNTIMED_POINTS } from "@/lib/rules/points";
-import { tasksOf } from "./lists";
 import { useToday } from "./today-provider";
 
 /** Счёт дня: главное на экране — сделанное, а не игры. */
 export function DayScore() {
   const { points, tasks, dayDate, habits } = useToday().state;
-  const today = tasksOf("today", tasks, dayDate);
+  // Убранные в архив дела всё равно сделаны сегодня.
+  const today = tasks.filter((task) => task.day === dayDate);
   const done = today.filter((task) => task.done).length;
   const goal = Math.max(GOOD_DAY_TASKS, today.length);
   const parts = [

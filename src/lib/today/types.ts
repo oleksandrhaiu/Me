@@ -20,6 +20,7 @@ export interface TodayTask {
   carryCount: number;
   keepReason: string | null;
   needsDecision: boolean;
+  archived: boolean;
 }
 
 export interface TodayHabit {
@@ -34,7 +35,23 @@ export interface TodayHabit {
 export interface ActiveFocus extends FocusTimer {
   id: string;
   taskId: string | null;
+  title: string | null;
   distractions: string[];
+}
+
+export interface FocusPreset {
+  id: string;
+  title: string;
+  minutes: number;
+}
+
+export interface FocusRecord {
+  id: string;
+  title: string | null;
+  startedAt: string;
+  minutes: number;
+  /** Внесена вручную: в истории есть, очков не даёт. */
+  manual: boolean;
 }
 
 export interface Notice {
@@ -63,7 +80,12 @@ export interface TodayState {
   habits: TodayHabit[];
   gate: Gate;
   points: Points;
-  focus: { active: ActiveFocus | null; pomodoros: number };
+  focus: {
+    active: ActiveFocus | null;
+    pomodoros: number;
+    presets: FocusPreset[];
+    records: FocusRecord[];
+  };
   /** Названия недавних игр, последняя первой. */
   recentGames: string[];
   /** Законченная сегодня сессия, о которой ещё не рассказали. */

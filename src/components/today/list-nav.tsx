@@ -6,13 +6,24 @@ import { usePathname, useRouter } from "next/navigation";
 import { LISTS, tasksOf } from "./lists";
 import { useToday } from "./today-provider";
 
-const ARCHIVE_ICON = "M2 3h12v3H2zM3 6v6.5A.5.5 0 0 0 3.5 13h9a.5.5 0 0 0 .5-.5V6M6.5 9h3";
+const PAGES = [
+  {
+    href: "/done",
+    label: "Выполненные",
+    icon: "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM5.5 8.2l1.8 1.8 3.2-3.6",
+  },
+  {
+    href: "/archive",
+    label: "Архив",
+    icon: "M2 3h12v3H2zM3 6v6.5A.5.5 0 0 0 3.5 13h9a.5.5 0 0 0 .5-.5V6M6.5 9h3",
+  },
+];
 
-export function ArchiveLink() {
-  const active = usePathname() === "/archive";
+function PageLink({ href, label, icon }: (typeof PAGES)[number]) {
+  const active = usePathname() === href;
   return (
     <Link
-      href="/archive"
+      href={href}
       aria-current={active ? "page" : undefined}
       className={`flex items-center gap-2 rounded-control px-3 py-2.5 font-semibold transition-colors ${
         active ? "bg-primary/15 text-foreground" : "text-muted hover:text-foreground"
@@ -28,9 +39,9 @@ export function ArchiveLink() {
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d={ARCHIVE_ICON} />
+        <path d={icon} />
       </svg>
-      Архив
+      {label}
     </Link>
   );
 }
@@ -86,7 +97,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
           </button>
         );
       })}
-      {!horizontal && <ArchiveLink />}
+      {!horizontal && PAGES.map((page) => <PageLink key={page.href} {...page} />)}
     </nav>
   );
 }

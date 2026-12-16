@@ -29,7 +29,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
 
   const month = dayDate.slice(0, 7);
   const monthStart = `${month}-01`;
-  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult] =
+  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult, presetsResult] =
     await Promise.all([
       loadDay(context, now),
       db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
@@ -70,8 +70,14 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         .from("focus_tasks")
         .select()
         .match({ user_id: userId, status: "open" })
+        .is("archived_at", null)
         .or(`day_date.is.null,day_date.gt.${dayDate}`)
         .order("day_date")
+        .order("created_at"),
+      db
+        .from("focus_presets")
+        .select("id, title, minutes")
+        .eq("user_id", userId)
         .order("created_at"),
     ]);
   if (graceCount.error) throw graceCount.error;
@@ -140,6 +146,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         ? {
             id: running.id,
             taskId: running.taskId,
+            title: running.title,
             plannedMinutes: running.plannedMinutes,
             resumedAt: running.resumedAt,
             activeSeconds: running.activeSeconds,
@@ -150,6 +157,17 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         ({ ended, plannedMinutes, seconds }) =>
           ended && plannedMinutes !== null && seconds >= plannedMinutes * 60,
       ).length,
+      presets: unwrap(presetsResult) ?? [],
+      records: day.sessions
+        // Случайные запуски короче минуты в записях только мешают.
+        .filter(({ ended, seconds }) => ended && seconds >= 60)
+        .map(({ id, title, taskTitle, startedAt, seconds, manual }) => ({
+          id,
+          title: title ?? taskTitle,
+          startedAt,
+          minutes: Math.floor(seconds / 60),
+          manual,
+        })),
     },
     recentGames: [...new Set(recent.flatMap(({ game }) => game ?? []))].slice(0, RECENT_GAMES),
     review:
@@ -182,6 +200,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       ),
       done: task.status === "done",
       note: task.note,
+      archived: task.archived_at !== null,
       carryCount: task.carry_count,
       keepReason: task.keep_reason,
       needsDecision: task.status === "open" && task.carry_count >= CARRY_LIMIT && !task.keep_reason,

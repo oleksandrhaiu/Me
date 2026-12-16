@@ -114,7 +114,7 @@ export function Alerts() {
               initial={{ opacity: 0, y: 16, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="pointer-events-auto flex items-center justify-between gap-4 rounded-control border border-white/10 bg-raised px-4 py-3 shadow-xl shadow-black/50"
+              className="flex items-center justify-between gap-4 rounded-control border border-white/10 bg-raised px-4 py-3 shadow-xl shadow-black/50"
             >
               <div className="min-w-0">
                 <p className={`font-bold ${toast.tone === "error" ? "text-danger" : ""}`}>
@@ -127,7 +127,7 @@ export function Alerts() {
                 )}
               </div>
               {toast.undo && (
-                <button type="button" onClick={toast.undo} className="btn shrink-0 px-3 py-2 text-sm">
+                <button type="button" onClick={toast.undo} className="btn pointer-events-auto shrink-0 px-3 py-2 text-sm">
                   Отменить
                 </button>
               )}

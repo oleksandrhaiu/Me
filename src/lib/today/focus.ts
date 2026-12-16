@@ -37,7 +37,12 @@ const secondsAt = (session: Tables<"focus_sessions">, at: Date) =>
 
 export async function startFocus(
   context: TodayContext,
-  { id, taskId, plannedMinutes }: { id?: string; taskId: string | null; plannedMinutes: number | null },
+  {
+    id,
+    taskId,
+    title,
+    plannedMinutes,
+  }: { id?: string; taskId: string | null; title: string | null; plannedMinutes: number | null },
 ) {
   const { db, userId, dayDate, now } = context;
   const [game] = await Promise.all([
@@ -52,6 +57,7 @@ export async function startFocus(
     user_id: userId,
     day_date: dayDate,
     task_id: taskId,
+    title,
     planned_minutes: plannedMinutes,
     started_at: startedAt,
     resumed_at: startedAt,

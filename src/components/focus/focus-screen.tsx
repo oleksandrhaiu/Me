@@ -18,6 +18,8 @@ import {
 } from "@/lib/rules/optimistic";
 import { MIN_FOCUS_MINUTES } from "@/lib/rules/points";
 import { BreakTimer } from "./break-timer";
+import { Presets } from "./presets";
+import { Records } from "./records";
 
 const PRESETS = [10, 25, 50];
 const RADIUS = 46;
@@ -41,17 +43,17 @@ export function FocusScreen() {
   const fraction = planned ? seconds / (planned * 60) : (seconds % 3600) / 3600;
   const valid = planned === null ? mode === "stopwatch" : planned >= 1 && planned <= MAX_FOCUS_MINUTES;
 
-  function start() {
+  const begin = (target: string | null, length: number | null, title: string | null = null) => {
     const id = crypto.randomUUID();
-    // Задачу могли закрыть после выбора.
-    const target = open.some((item) => item.id === taskId) ? taskId : null;
     act(
       "POST",
       "/api/focus",
-      { action: "start", id, taskId: target, plannedMinutes: planned },
-      withFocusStarted(id, target, planned, now),
+      { action: "start", id, taskId: target, title, plannedMinutes: length },
+      withFocusStarted(id, target, length, now, title),
     );
-  }
+  };
+  // Задачу могли закрыть после выбора.
+  const start = () => begin(open.some((item) => item.id === taskId) ? taskId : null, planned);
 
   function note(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,7 +115,7 @@ export function FocusScreen() {
 
           {active ? (
             <>
-              <p className="max-w-full truncate font-bold">{task?.title ?? "Без задачи"}</p>
+              <p className="max-w-full truncate font-bold">{task?.title ?? active.title ?? "Без задачи"}</p>
               <div className="flex w-full max-w-sm gap-2">
                 <button
                   type="button"
@@ -215,7 +217,7 @@ export function FocusScreen() {
           {!active && (
             <section aria-label="Над чем работать" className="card flex flex-col gap-1 p-3">
               <h2 className="px-2 py-1 font-bold">Над чем работать</h2>
-              <div className="pane flex max-h-96 flex-col gap-1 overflow-y-auto">
+              <div className="pane flex max-h-72 flex-col gap-1 overflow-y-auto">
               {[null, ...open].map((item) => (
                 <button
                   key={item?.id ?? "free"}
@@ -244,6 +246,14 @@ export function FocusScreen() {
               </div>
             </section>
           )}
+          <Presets
+            onStart={
+              active || state.session
+                ? null
+                : (preset) => begin(null, preset.minutes, preset.title)
+            }
+          />
+          <Records />
         </div>
       </div>
     </Screen>

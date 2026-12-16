@@ -23,6 +23,7 @@ export const withTask =
         carryCount: 0,
         keepReason: null,
         needsDecision: false,
+        archived: false,
       },
     ],
   });
@@ -40,7 +41,13 @@ export const withoutTask =
 
 /** now — примерное серверное время: точные минуты посчитает сервер. */
 export const withFocusStarted =
-  (id: string, taskId: string | null, plannedMinutes: number | null, now: number): Optimistic =>
+  (
+    id: string,
+    taskId: string | null,
+    plannedMinutes: number | null,
+    now: number,
+    title: string | null = null,
+  ): Optimistic =>
   (state) => ({
     ...state,
     focus: {
@@ -48,6 +55,7 @@ export const withFocusStarted =
       active: {
         id,
         taskId,
+        title,
         plannedMinutes,
         resumedAt: new Date(now).toISOString(),
         activeSeconds: 0,
