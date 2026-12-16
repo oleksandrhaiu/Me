@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "motion/react";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -11,28 +12,46 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import {
+  REQUEST_TIMEOUT_MS,
   enqueue,
   flushQueue,
-  readQueue,
   readSavedState,
   saveState,
   useQueue,
 } from "@/components/offline/queue";
 import { applyMarks, toMark } from "@/lib/rules/offline";
+import type { Optimistic } from "@/lib/rules/optimistic";
 import type { TodayState } from "@/lib/today/types";
-import { unlockAudio } from "./sounds";
+import { playSound, unlockAudio, type Sound } from "./sounds";
 
 const REFRESH_MS = 60_000;
+const TOAST_MS = 7000;
 
-export type Send = (method: string, path: string, body?: unknown) => Promise<boolean>;
+export interface Toast {
+  id: string;
+  title: string;
+  body?: string;
+  tone?: "error";
+}
+
+/** Отправляет действие на сервер. Возвращает текст ошибки или null. */
+type Send = (
+  method: string,
+  path: string,
+  body?: unknown,
+  optimistic?: Optimistic,
+) => Promise<string | null>;
 
 interface Today {
   state: TodayState;
-  error: string | null;
-  pending: boolean;
   send: Send;
-  refresh: () => Promise<void>;
+  /** То же, что send, но об ошибке сообщает всплывающей плашкой. */
+  act: (...args: Parameters<Send>) => void;
+  refresh: () => void;
+  toasts: Toast[];
+  showToast: (toast: Toast, sound?: Sound) => void;
 }
 
 const TodayContext = createContext<Today | null>(null);
@@ -43,7 +62,11 @@ export function useToday(): Today {
   return today;
 }
 
-/** Состояние дня с сервера: обновляется после действий, раз в минуту и при возврате на экран. */
+/**
+ * Состояние дня. Действия видны сразу: поверх последнего ответа сервера лежат
+ * неотправленные отметки и предположения. Запросы идут строго по одному, поэтому
+ * последний ответ всегда самый свежий.
+ */
 export function TodayProvider({
   initialState,
   children,
@@ -53,46 +76,133 @@ export function TodayProvider({
 }) {
   const router = useRouter();
   const [serverState, setServerState] = useState(initialState);
+  const [guesses, setGuesses] = useState<Optimistic[]>([]);
+  const [toasts, setToasts] = useState<Toast[]>([]);
   const queue = useQueue();
-  const state = useMemo(() => applyMarks(serverState, queue), [serverState, queue]);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  // Ответ фонового обновления не должен затирать результат более нового действия.
-  const latestRequest = useRef(0);
+  const state = useMemo(
+    () => guesses.reduce((current, guess) => guess(current), applyMarks(serverState, queue)),
+    [serverState, guesses, queue],
+  );
+
+  const lastRequest = useRef<Promise<unknown>>(Promise.resolve());
+  const inOrder = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
+    const result = lastRequest.current.then(job);
+    lastRequest.current = result.catch(() => {});
+    return result;
+  }, []);
+
+  const showToast = useCallback((toast: Toast, sound?: Sound) => {
+    if (sound) playSound(sound);
+    setToasts((current) => [...current.filter((item) => item.id !== toast.id), toast]);
+    setTimeout(() => setToasts((current) => current.filter((item) => item !== toast)), TOAST_MS);
+  }, []);
+  const showError = useCallback(
+    (title: string) => showToast({ id: `error-${title}`, title, tone: "error" }),
+    [showToast],
+  );
 
   const accept = useCallback((next: TodayState) => {
     saveState(next);
     setServerState(next);
   }, []);
 
-  const refresh = useCallback(async () => {
-    if (readQueue().length > 0) {
-      const rejected = await flushQueue();
-      if (rejected) setError(rejected);
-    }
-    const request = ++latestRequest.current;
-    try {
-      const response = await fetch("/api/today", { cache: "no-store" });
-      if (response.status === 401) return router.push("/login");
-      if (!response.ok) return;
-      const next: TodayState = await response.json();
-      if (request === latestRequest.current) accept(next);
-    } catch {
-      // Нет сети. Экран мог открыться из кэша, тогда сохранённое состояние свежее.
-      const saved = readSavedState();
-      if (saved) {
-        setServerState((current) => (saved.serverTime > current.serverTime ? saved : current));
+  const flushMarks = useCallback(
+    () =>
+      flushQueue((next, drop) =>
+        // Ответ и очистка очереди попадают в один кадр, иначе галочка мигнёт.
+        flushSync(() => {
+          if (next) accept(next);
+          drop();
+        }),
+      ),
+    [accept],
+  );
+
+  const refresh = useCallback(() => {
+    void inOrder(async () => {
+      const rejected = await flushMarks();
+      if (rejected) showError(rejected);
+      try {
+        const response = await fetch("/api/today", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        if (response.status === 401) return router.push("/login");
+        if (response.ok) accept(await response.json());
+      } catch {
+        // Нет сети. Экран мог открыться из кэша, тогда сохранённое состояние свежее.
+        const saved = readSavedState();
+        if (saved) {
+          setServerState((current) => (saved.serverTime > current.serverTime ? saved : current));
+        }
       }
-    }
-  }, [accept, router]);
+    });
+  }, [accept, flushMarks, inOrder, router, showError]);
+
+  const sendMarks = useCallback(() => {
+    void inOrder(async () => {
+      const rejected = await flushMarks();
+      if (rejected) {
+        showError(rejected);
+        refresh();
+      }
+    });
+  }, [flushMarks, inOrder, refresh, showError]);
+
+  const send: Send = useCallback(
+    async (method, path, body, optimistic) => {
+      const mark = toMark(method, path, body, serverState.dayDate, new Date());
+      if (mark) {
+        enqueue(mark);
+        sendMarks();
+        return null;
+      }
+
+      if (optimistic) setGuesses((current) => [...current, optimistic]);
+      const forget = () => setGuesses((current) => current.filter((item) => item !== optimistic));
+      return inOrder(async () => {
+        try {
+          const response = await fetch(path, {
+            method,
+            headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+            body: body === undefined ? undefined : JSON.stringify(body),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          });
+          const result = await response.json();
+          if (response.status === 401) router.push("/login");
+          if (!response.ok) {
+            forget();
+            refresh();
+            return result.error as string;
+          }
+          flushSync(() => {
+            accept(result);
+            forget();
+          });
+          return null;
+        } catch {
+          forget();
+          return "Нужна сеть, попробуй ещё раз";
+        }
+      });
+    },
+    [accept, inOrder, refresh, router, sendMarks, serverState.dayDate],
+  );
+
+  const act = useCallback(
+    (...args: Parameters<Send>) => {
+      void send(...args).then((error) => error && showError(error));
+    },
+    [send, showError],
+  );
 
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible") refresh();
     };
-    const firstRefresh = setTimeout(() => void refresh());
+    const firstRefresh = setTimeout(refresh);
     // В фоне тоже обновляемся: вкладка должна услышать уведомления.
-    const timer = setInterval(() => void refresh(), REFRESH_MS);
+    const timer = setInterval(refresh, REFRESH_MS);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", refresh);
     document.addEventListener("pointerdown", unlockAudio);
@@ -100,62 +210,41 @@ export function TodayProvider({
     return () => {
       clearTimeout(firstRefresh);
       clearInterval(timer);
-      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("pointerdown", unlockAudio);
       document.removeEventListener("keydown", unlockAudio);
     };
   }, [refresh]);
 
-  const send: Send = useCallback(
-    async (method, path, body) => {
-      const mark = toMark(method, path, body, serverState.dayDate, new Date());
-      // Пока очередь не пуста, новые отметки встают в её конец, чтобы не нарушить порядок.
-      if (mark && (!navigator.onLine || readQueue().length > 0)) {
-        enqueue(mark);
-        setError(null);
-        if (navigator.onLine) void refresh();
-        return true;
-      }
-
-      const request = ++latestRequest.current;
-      setPending(true);
-      setError(null);
-      try {
-        const response = await fetch(path, {
-          method,
-          headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-          body: body === undefined ? undefined : JSON.stringify(body),
-        });
-        if (response.status === 401) {
-          router.push("/login");
-          return false;
-        }
-        const result = await response.json();
-        if (!response.ok) {
-          setError(result.error);
-          void refresh();
-          return false;
-        }
-        if (request === latestRequest.current) accept(result);
-        return true;
-      } catch {
-        if (mark) {
-          enqueue(mark);
-          return true;
-        }
-        setError("Нужна сеть, попробуй ещё раз");
-        return false;
-      } finally {
-        setPending(false);
-      }
-    },
-    [accept, refresh, router, serverState.dayDate],
-  );
-
   return (
-    <TodayContext value={{ state, error, pending, send, refresh }}>{children}</TodayContext>
+    <TodayContext value={{ state, send, act, refresh, toasts, showToast }}>
+      <MotionConfig
+        reducedMotion="user"
+        transition={{ type: "spring", stiffness: 520, damping: 38, mass: 0.8 }}
+      >
+        {children}
+      </MotionConfig>
+    </TodayContext>
   );
+}
+
+/** Действие с видимым ожиданием: для форм и кнопок, исход которых решает сервер. */
+export function useAction() {
+  const { send } = useToday();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(...args: Parameters<Send>): Promise<boolean> {
+    setPending(true);
+    setError(null);
+    const failure = await send(...args);
+    setPending(false);
+    setError(failure);
+    return failure === null;
+  }
+
+  return { run, pending, error };
 }
 
 /** Текущее серверное время. Часы устройства дают только ход, а не само время. */

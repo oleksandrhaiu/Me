@@ -8,6 +8,8 @@ const QUEUE = "me:queue";
 const LAST_STATE = "me:today";
 const EMPTY: Mark[] = [];
 
+export const REQUEST_TIMEOUT_MS = 15_000;
+
 const listeners = new Set<() => void>();
 let snapshot: { raw: string | null; marks: Mark[] } = { raw: null, marks: EMPTY };
 
@@ -40,34 +42,35 @@ export function useQueue(): Mark[] {
   return useSyncExternalStore(subscribe, readQueue, () => EMPTY);
 }
 
-let flushing: Promise<string | null> | null = null;
-
 /**
- * Отправляет отметки по порядку. Отклонённые сервером выбрасывает и возвращает
- * последнюю причину; при обрыве связи останавливается и ждёт следующей попытки.
+ * Отправляет отметки по порядку. commit получает свежее состояние дня (или null,
+ * если сервер отметку отклонил) и функцию, убирающую её из очереди: так экран меняет
+ * предположение на ответ сервера за один кадр. Возвращает последнюю причину отказа.
+ * При обрыве связи останавливается, остальное уйдёт при следующей попытке.
  */
-export function flushQueue(): Promise<string | null> {
-  flushing ??= (async () => {
-    let rejected: string | null = null;
+export async function flushQueue(
+  commit: (state: TodayState | null, drop: () => void) => void,
+): Promise<string | null> {
+  let rejected: string | null = null;
+  try {
     while (readQueue().length > 0) {
       const [{ method, path, body }] = readQueue();
       const response = await fetch(path, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       // Сессия истекла или сервер упал: отметку сохраняем до лучших времён.
       if (response.status === 401 || response.status >= 500) break;
-      if (!response.ok) rejected = (await response.json()).error;
-      writeQueue(readQueue().slice(1));
+      const result = await response.json();
+      if (!response.ok) rejected = result.error;
+      commit(response.ok ? result : null, () => writeQueue(readQueue().slice(1)));
     }
-    return rejected;
-  })()
-    .catch(() => null)
-    .finally(() => {
-      flushing = null;
-    });
-  return flushing;
+  } catch {
+    // Нет сети.
+  }
+  return rejected;
 }
 
 export function saveState(state: TodayState) {
