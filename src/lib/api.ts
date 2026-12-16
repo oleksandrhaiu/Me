@@ -1,7 +1,7 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { currentUserId } from "@/lib/supabase/user";
-import type { OfflineStamp } from "@/lib/today/context";
+import { loadContext, type OfflineStamp, type TodayContext } from "@/lib/today/context";
 import { getTodayState } from "@/lib/today/state";
 
 /** Превращает ошибки правил в понятный ответ, остальные скрывает за 500. */
@@ -25,11 +25,11 @@ export async function requireUserId(): Promise<string> {
 }
 
 /** Выполняет действие вошедшего пользователя и возвращает свежее состояние дня. */
-export function respondWithToday(action?: (userId: string) => Promise<unknown>) {
+export function respondWithToday(action?: (context: TodayContext) => Promise<unknown>) {
   return respond(async () => {
-    const userId = await requireUserId();
-    await action?.(userId);
-    return getTodayState(userId);
+    const context = await loadContext(await requireUserId());
+    await action?.(context);
+    return getTodayState(context);
   });
 }
 
@@ -47,6 +47,13 @@ export function readText(value: unknown, maxLength: number): string {
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Идентификатор, выданный клиентом: с ним новая строка видна сразу и не мигает. */
+export function readNewId(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !UUID.test(value)) throw new RuleError("Неверный запрос", 400);
+  return value;
+}
 
 export async function readId(params: Promise<{ id: string }>): Promise<string> {
   const { id } = await params;

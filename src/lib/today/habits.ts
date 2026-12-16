@@ -1,27 +1,24 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
-import { assertSameDay, loadContext, unwrap, type OfflineStamp } from "./context";
+import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
 
-export async function addHabit(userId: string, name: string) {
-  const { db } = await loadContext(userId);
-  unwrap(await db.from("habits").insert({ user_id: userId, name }));
+export async function addHabit({ db, userId }: TodayContext, name: string, id?: string) {
+  unwrap(await db.from("habits").insert({ id, user_id: userId, name }));
 }
 
 /** Убирает привычку из списка. Её история и рекорд остаются в базе. */
-export async function archiveHabit(userId: string, id: string) {
-  const { db } = await loadContext(userId);
+export async function archiveHabit({ db, userId }: TodayContext, id: string) {
   unwrap(await db.from("habits").update({ active: false }).match({ id, user_id: userId }));
 }
 
 export async function checkHabit(
-  userId: string,
+  context: TodayContext,
   id: string,
   done: boolean,
   stamp: OfflineStamp,
 ) {
-  const context = await loadContext(userId);
   assertSameDay(context, stamp);
-  const { db, dayDate, now } = context;
+  const { db, userId, dayDate, now } = context;
   const key = { user_id: userId, habit_id: id, day_date: dayDate };
   if (!done) {
     unwrap(await db.from("habit_logs").delete().match(key));

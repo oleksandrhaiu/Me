@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { respond } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { unwrap } from "@/lib/today/context";
+import { loadContext, unwrap } from "@/lib/today/context";
 import { recordSleep } from "@/lib/today/sleep";
 
 // Авточекин из «Команд» на iPhone: вход по личному токену, вид отметки решает сервер.
@@ -21,6 +21,6 @@ export async function POST(request: Request) {
     );
     if (!profile) throw new RuleError("Токен не подходит", 401);
 
-    return { recorded: await recordSleep(profile.user_id, null, "shortcut") };
+    return { recorded: await recordSleep(await loadContext(profile.user_id), null, "shortcut") };
   });
 }

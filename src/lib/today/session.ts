@@ -1,12 +1,11 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { isLocked } from "@/lib/rules/gate";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { unwrap } from "./context";
+import { unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
 
-export async function startSession(userId: string) {
-  const { gate, dayDate, serverTime, closesAt } = await getTodayState(userId);
+export async function startSession(context: TodayContext) {
+  const { gate, dayDate, serverTime, closesAt } = await getTodayState(context);
   if (gate.status === "IN_SESSION") return;
   if (gate.status === "EXHAUSTED") throw new RuleError("Игровой лимит на сегодня исчерпан");
   if (isLocked(gate.status)) throw new RuleError("Шлюз закрыт");
@@ -18,8 +17,8 @@ export async function startSession(userId: string) {
   if (minutes < 1) throw new RuleError("День вот-вот закроется");
 
   unwrap(
-    await createAdminClient().rpc("start_game_session", {
-      p_user_id: userId,
+    await context.db.rpc("start_game_session", {
+      p_user_id: context.userId,
       p_day_date: dayDate,
       p_source:
         gate.status === "PENALTY"
@@ -33,11 +32,11 @@ export async function startSession(userId: string) {
   );
 }
 
-export async function stopSession(userId: string) {
+export async function stopSession({ db, userId, now }: TodayContext) {
   unwrap(
-    await createAdminClient().rpc("finish_game_session", {
+    await db.rpc("finish_game_session", {
       p_user_id: userId,
-      p_now: new Date().toISOString(),
+      p_now: now.toISOString(),
       p_manual: true,
     }),
   );

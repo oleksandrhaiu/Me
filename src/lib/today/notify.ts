@@ -2,8 +2,7 @@ import "server-only";
 import { sendPush } from "@/lib/push/send";
 import { dueNotifications } from "@/lib/rules/notifications";
 import { zonedInstant } from "@/lib/rules/time";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { unwrap } from "./context";
+import { loadContext, unwrap } from "./context";
 import { getTodayState } from "./state";
 
 const REMINDERS = {
@@ -13,7 +12,8 @@ const REMINDERS = {
 
 /** Отправляет всё, что пора отправить. Запись в журнале не даёт сделать это дважды. */
 export async function sendDueNotifications(userId: string) {
-  const state = await getTodayState(userId);
+  const context = await loadContext(userId);
+  const state = await getTodayState(context);
   const period = ([from, to]: readonly [string, string]) => ({
     from: zonedInstant(state.dayDate, from, state.timeZone),
     to: zonedInstant(state.dayDate, to, state.timeZone),
@@ -23,7 +23,7 @@ export async function sendDueNotifications(userId: string) {
     habits: period(REMINDERS.habits),
   });
 
-  const db = createAdminClient();
+  const { db } = context;
   for (const { kind, title, body, sessionId } of due) {
     const inserted = unwrap(
       await db

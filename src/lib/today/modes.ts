@@ -1,11 +1,10 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { isLocked, type GraceTarget } from "@/lib/rules/gate";
-import { loadContext, unwrap } from "./context";
+import { unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
 
-export async function setSickDay(userId: string, on: boolean) {
-  const { db, dayDate } = await loadContext(userId);
+export async function setSickDay({ db, userId, dayDate }: TodayContext, on: boolean) {
   unwrap(
     await db
       .from("days")
@@ -16,13 +15,13 @@ export async function setSickDay(userId: string, on: boolean) {
   );
 }
 
-export async function spendGraceDay(userId: string, target: GraceTarget) {
-  const { grace, mode, dayDate } = await getTodayState(userId);
+export async function spendGraceDay(context: TodayContext, target: GraceTarget) {
+  const { db, userId, dayDate } = context;
+  const { grace, mode } = await getTodayState(context);
   if (mode === "sick") throw new RuleError("На больничном щадящий день не нужен");
   if (grace.target) throw new RuleError("Сегодня щадящий день уже потрачен");
   if (grace.left === 0) throw new RuleError("Щадящие дни в этом месяце закончились");
 
-  const { db } = await loadContext(userId);
   unwrap(
     await db.from("grace_days").upsert(
       {
@@ -36,11 +35,11 @@ export async function spendGraceDay(userId: string, target: GraceTarget) {
   );
 }
 
-export async function emergencyUnlock(userId: string, reason: string) {
-  const { gate } = await getTodayState(userId);
+export async function emergencyUnlock(context: TodayContext, reason: string) {
+  const { gate } = await getTodayState(context);
   if (!isLocked(gate.status)) throw new RuleError("Шлюз и так открыт");
 
-  const { db, dayDate, settings, now } = await loadContext(userId);
+  const { db, userId, dayDate, settings, now } = context;
   const unlocked = unwrap(
     await db.rpc("emergency_unlock", {
       p_user_id: userId,

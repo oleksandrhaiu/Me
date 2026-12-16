@@ -1,7 +1,7 @@
 import "server-only";
 import { CARRY_LIMIT, evaluateGate } from "@/lib/rules/gate";
 import { isOpen, nextSleepWindow } from "@/lib/rules/sleep";
-import { loadContext, unwrap } from "./context";
+import { unwrap, type TodayContext } from "./context";
 import { loadDay } from "./day";
 import type { Notice, TodayState } from "./types";
 
@@ -17,18 +17,8 @@ const daysInMonth = (month: string) =>
   new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 
 /** get_today_state(): единственное место, где вычисляется состояние дня и шлюза. */
-export async function getTodayState(userId: string): Promise<TodayState> {
-  const context = await loadContext(userId);
-  const { db, now, timeZone, settings, dayDate, tasksLockAt, closesAt } = context;
-
-  // Сессия с вышедшим временем закрывается и здесь, не дожидаясь планировщика.
-  unwrap(
-    await db.rpc("finish_game_session", {
-      p_user_id: userId,
-      p_now: now.toISOString(),
-      p_manual: false,
-    }),
-  );
+export async function getTodayState(context: TodayContext): Promise<TodayState> {
+  const { db, userId, now, timeZone, settings, dayDate, tasksLockAt, closesAt } = context;
 
   const month = dayDate.slice(0, 7);
   const monthStart = `${month}-01`;
@@ -69,6 +59,19 @@ export async function getTodayState(userId: string): Promise<TodayState> {
 
   const { log, logs, tasks, habits, streaks, weekendBank } = day;
   const active = unwrap(activeResult);
+  const endsAt =
+    active && new Date(Date.parse(active.started_at) + active.planned_minutes * 60_000);
+  if (endsAt && endsAt <= now) {
+    // Время сессии вышло: закрываем её, не дожидаясь планировщика, и читаем день заново.
+    unwrap(
+      await db.rpc("finish_game_session", {
+        p_user_id: userId,
+        p_now: now.toISOString(),
+        p_manual: false,
+      }),
+    );
+    return getTodayState(context);
+  }
   const expired = unwrap(expiredResult);
   const sleep = day.gate.sleep;
   const next = nextSleepWindow(dayDate, logs, settings, timeZone, now);
@@ -132,12 +135,10 @@ export async function getTodayState(userId: string): Promise<TodayState> {
       locksAt: tasksLockAt.toISOString(),
       canEdit: now < tasksLockAt,
     },
-    session: active && {
+    session: active && endsAt && {
       id: active.id,
       startedAt: active.started_at,
-      endsAt: new Date(
-        Date.parse(active.started_at) + active.planned_minutes * 60_000,
-      ).toISOString(),
+      endsAt: endsAt.toISOString(),
       plannedMinutes: active.planned_minutes,
     },
     expiredSession: expired?.ended_at ? { id: expired.id, endedAt: expired.ended_at } : null,

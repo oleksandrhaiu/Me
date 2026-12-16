@@ -1,18 +1,18 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { durationMinutes, isOpen, markWindows, type SleepKind } from "@/lib/rules/sleep";
-import { loadContext, unwrap } from "./context";
+import { unwrap, type TodayContext } from "./context";
 
 /**
  * Отмечает отбой или подъём серверным временем. Без kind вид отметки определяется
  * по открытому окну. Повторный вызов не меняет уже сделанную отметку.
  */
 export async function recordSleep(
-  userId: string,
+  context: TodayContext,
   kind: SleepKind | null,
   source: "button" | "shortcut",
 ): Promise<SleepKind> {
-  const { db, now, timeZone, settings, dayDate } = await loadContext(userId);
+  const { db, userId, now, timeZone, settings, dayDate } = context;
 
   const windows = markWindows(kind, dayDate, settings, timeZone);
   const window = windows.find((item) => isOpen(item, now));

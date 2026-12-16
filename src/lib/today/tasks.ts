@@ -3,7 +3,6 @@ import { RuleError } from "@/lib/rules/error";
 import { assertCanAddSlot, assertCanEditSlots, assertNoteForImportant } from "@/lib/rules/tasks";
 import {
   assertSameDay,
-  loadContext,
   unwrap,
   type OfflineStamp,
   type TodayContext,
@@ -28,8 +27,12 @@ async function findTodayTask({ db, userId, dayDate }: TodayContext, id: string) 
   return task;
 }
 
-export async function addTask(userId: string, title: string, isImportant: boolean) {
-  const { db, now, dayDate, tasksLockAt } = await loadContext(userId);
+export async function addTask(
+  { db, userId, now, dayDate, tasksLockAt }: TodayContext,
+  title: string,
+  isImportant: boolean,
+  id?: string,
+) {
   const { count, error } = await db
     .from("focus_tasks")
     .select("*", { count: "exact", head: true })
@@ -40,12 +43,11 @@ export async function addTask(userId: string, title: string, isImportant: boolea
   unwrap(
     await db
       .from("focus_tasks")
-      .insert({ user_id: userId, day_date: dayDate, title, is_important: isImportant }),
+      .insert({ id, user_id: userId, day_date: dayDate, title, is_important: isImportant }),
   );
 }
 
-export async function updateTask(userId: string, id: string, patch: TaskPatch) {
-  const context = await loadContext(userId);
+export async function updateTask(context: TodayContext, id: string, patch: TaskPatch) {
   assertSameDay(context, patch);
   const task = await findTodayTask(context, id);
 
@@ -65,13 +67,12 @@ export async function updateTask(userId: string, id: string, patch: TaskPatch) {
         note,
         keep_reason: patch.keepReason || task.keep_reason,
       })
-      .match({ id, user_id: userId }),
+      .match({ id, user_id: context.userId }),
   );
 }
 
-export async function deleteTask(userId: string, id: string) {
-  const context = await loadContext(userId);
+export async function deleteTask(context: TodayContext, id: string) {
   assertCanEditSlots(context.now, context.tasksLockAt);
   await findTodayTask(context, id);
-  unwrap(await context.db.from("focus_tasks").delete().match({ id, user_id: userId }));
+  unwrap(await context.db.from("focus_tasks").delete().match({ id, user_id: context.userId }));
 }
