@@ -170,4 +170,23 @@ describe("экран «Сегодня» в разных состояниях", (
     expect(html).toContain("Задача 3");
     expect(html).toContain("Проверить почту");
   });
+
+  it("на фокусе можно выбрать дело на другой день и без даты", () => {
+    const html = render(
+      {
+        tasks: [
+          task("later", false, { day: "2026-03-07" }),
+          task("inbox", false, { day: null }),
+          task("now", false),
+          task("ready", true),
+        ],
+      },
+      <FocusScreen />,
+    );
+    const at = (id: string) => html.indexOf(`Задача ${id}`);
+    expect(at("now")).toBeGreaterThan(0);
+    expect(at("later")).toBeGreaterThan(at("now"));
+    expect(at("inbox")).toBeGreaterThan(at("later"));
+    expect(at("ready")).toBe(-1);
+  });
 });

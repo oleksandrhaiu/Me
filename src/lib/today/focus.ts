@@ -3,6 +3,7 @@ import { RuleError } from "@/lib/rules/error";
 import { focusSeconds } from "@/lib/rules/focus";
 import type { Tables } from "@/lib/supabase/database.types";
 import { unwrap, type TodayContext } from "./context";
+import { assertCanFocus } from "./tasks";
 
 const UNIQUE_VIOLATION = "23505";
 const MAX_DISTRACTIONS = 50;
@@ -39,18 +40,11 @@ export async function startFocus(
   { id, taskId, plannedMinutes }: { id?: string; taskId: string | null; plannedMinutes: number | null },
 ) {
   const { db, userId, dayDate, now } = context;
-  const [game, task] = await Promise.all([
+  const [game] = await Promise.all([
     db.from("game_sessions").select("id").eq("user_id", userId).is("ended_at", null).maybeSingle(),
-    taskId
-      ? db
-          .from("focus_tasks")
-          .select("id")
-          .match({ id: taskId, user_id: userId, day_date: dayDate })
-          .maybeSingle()
-      : null,
+    taskId && assertCanFocus(context, taskId),
   ]);
   if (unwrap(game)) throw new RuleError("Сначала заверши игру");
-  if (task && !unwrap(task)) throw new RuleError("Задача не найдена", 404);
 
   const startedAt = now.toISOString();
   const { error } = await db.from("focus_sessions").insert({

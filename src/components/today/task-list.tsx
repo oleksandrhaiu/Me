@@ -35,7 +35,7 @@ export function TaskList() {
       order={order}
       onToggle={toggle}
       onSelect={select}
-      onFocus={task.day === dayDate && !task.done ? startFocus : null}
+      onFocus={task.done ? null : startFocus}
     />
   );
   const heading = (key: string, text: string) => (

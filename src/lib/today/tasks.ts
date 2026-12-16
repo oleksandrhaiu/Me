@@ -25,7 +25,7 @@ export interface TaskPatch extends OfflineStamp {
 }
 
 // Прошлые дни закрыты: менять можно дела на сегодня, на будущее и без даты.
-async function findTask({ db, userId, dayDate }: TodayContext, id: string) {
+export async function findTask({ db, userId, dayDate }: TodayContext, id: string) {
   const task = unwrap(
     await db
       .from("focus_tasks")
@@ -53,6 +53,29 @@ async function assertHardFits(
         .match({ user_id: userId, day_date: day, difficulty: "hard" }),
     ) ?? [];
   assertHardTask(difficulty, hard.filter((task) => task.id !== exceptId).length);
+}
+
+/** Начать можно и дело на другой день, но сложных за сегодня всё равно не больше двух. */
+export async function assertCanFocus(context: TodayContext, id: string) {
+  const { db, userId, dayDate } = context;
+  const task = await findTask(context, id);
+  if (task.difficulty !== "hard" || task.day_date === dayDate) return;
+  const [planned, started] = await Promise.all([
+    db
+      .from("focus_tasks")
+      .select("id")
+      .match({ user_id: userId, day_date: dayDate, difficulty: "hard" }),
+    db
+      .from("focus_sessions")
+      .select("task_id, focus_tasks!inner(difficulty)")
+      .match({ user_id: userId, day_date: dayDate, "focus_tasks.difficulty": "hard" }),
+  ]);
+  const others = new Set([
+    ...(unwrap(planned) ?? []).map((item) => item.id),
+    ...(unwrap(started) ?? []).map((item) => item.task_id),
+  ]);
+  others.delete(id);
+  assertHardTask("hard", others.size);
 }
 
 export async function addTask(context: TodayContext, { day, ...task }: NewTask) {

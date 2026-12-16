@@ -14,7 +14,7 @@ import { useToday } from "./today-provider";
 
 /** Детали дела. На широком экране — правая колонка, на узком — панель поверх списка. */
 export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => void }) {
-  const { state, act, removeTask } = useToday();
+  const { act, removeTask } = useToday();
   const startFocus = useStartFocus();
   const path = `/api/tasks/${task.id}`;
   const { bonus, minFocus, rate } = REWARD[task.difficulty];
@@ -98,7 +98,7 @@ export function TaskDetail({ task, onClose }: { task: TodayTask; onClose: () => 
               +{bonus} за завершение и +{Math.round(60 * rate)} за час фокуса
             </span>
           </p>
-          {startFocus && !task.done && task.day === state.dayDate && (
+          {startFocus && !task.done && (
             <button
               type="button"
               onClick={() => startFocus(task.id)}

@@ -24,6 +24,11 @@ export const LISTS: { key: ListKey; label: string; empty: string; icon: string }
   },
 ];
 
+/** Дела, по которым можно запустить таймер: сначала сегодняшние, потом остальные. */
+export function focusable(tasks: TodayTask[], today: string): TodayTask[] {
+  return LISTS.flatMap(({ key }) => tasksOf(key, tasks, today)).filter((task) => !task.done);
+}
+
 export function tasksOf(list: ListKey, tasks: TodayTask[], today: string): TodayTask[] {
   if (list === "today") return byPriority(tasks.filter((task) => task.day === today));
   if (list === "inbox") return byPriority(tasks.filter((task) => task.day === null));

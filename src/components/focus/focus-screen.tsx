@@ -5,8 +5,8 @@ import { DurationInput } from "@/components/duration-input";
 import { ProgressBar } from "@/components/progress-bar";
 import { Screen } from "@/components/shell/screen";
 import { DIFFICULTY } from "@/components/today/difficulty";
-import { formatCountdown, formatDuration } from "@/components/today/format";
-import { tasksOf } from "@/components/today/lists";
+import { formatCountdown, formatDuration, formatShortDay } from "@/components/today/format";
+import { focusable } from "@/components/today/lists";
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import { MAX_FOCUS_MINUTES, breakMinutes, focusSeconds } from "@/lib/rules/focus";
 import {
@@ -27,7 +27,7 @@ export function FocusScreen() {
   const { state, act } = useToday();
   const now = useServerNow();
   const { active, pomodoros } = state.focus;
-  const open = tasksOf("today", state.tasks, state.dayDate).filter((task) => !task.done);
+  const open = focusable(state.tasks, state.dayDate);
   const [mode, setMode] = useState<"pomodoro" | "stopwatch">("pomodoro");
   const [minutes, setMinutes] = useState<number | null>(25);
   const [picked, setPicked] = useState(0);
@@ -215,17 +215,25 @@ export function FocusScreen() {
           {!active && (
             <section aria-label="Над чем работать" className="card flex flex-col gap-1 p-3">
               <h2 className="px-2 py-1 font-bold">Над чем работать</h2>
+              <div className="pane flex max-h-96 flex-col gap-1 overflow-y-auto">
               {[null, ...open].map((item) => (
                 <button
                   key={item?.id ?? "free"}
                   type="button"
                   aria-pressed={(task?.id ?? null) === (item?.id ?? null)}
                   onClick={() => setTaskId(item?.id ?? null)}
-                  className={`flex items-center justify-between gap-3 rounded-control px-3 py-2.5 text-left transition-colors ${
+                  className={`flex shrink-0 items-center justify-between gap-3 rounded-control px-3 py-2.5 text-left transition-colors ${
                     (task?.id ?? null) === (item?.id ?? null) ? "bg-primary/15" : "hover:bg-white/5"
                   }`}
                 >
-                  <span className="min-w-0 truncate">{item?.title ?? "Без задачи"}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate">{item?.title ?? "Без задачи"}</span>
+                    {item && item.day !== state.dayDate && (
+                      <span className="block text-xs text-muted">
+                        {formatShortDay(item.day, state.dayDate)}
+                      </span>
+                    )}
+                  </span>
                   <span
                     className={`shrink-0 text-xs font-bold ${item ? DIFFICULTY[item.difficulty].tone : "text-muted"}`}
                   >
@@ -233,6 +241,7 @@ export function FocusScreen() {
                   </span>
                 </button>
               ))}
+              </div>
             </section>
           )}
         </div>
