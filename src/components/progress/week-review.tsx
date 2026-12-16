@@ -16,7 +16,7 @@ export function WeekReview({ week }: { week: Week }) {
         {totals.map(({ name, minutes, before, tone }) => (
           <div key={name} className="rounded-control bg-white/5 p-4">
             <p className="text-sm text-muted">{name}</p>
-            <p className={`font-mono text-2xl font-bold tabular-nums ${tone}`}>
+            <p className={`text-2xl font-bold tabular-nums ${tone}`}>
               {formatDuration(minutes)}
             </p>
             <p className="text-xs text-muted">прошлая {formatDuration(before)}</p>
@@ -30,7 +30,7 @@ export function WeekReview({ week }: { week: Week }) {
             <li key={name} className="flex items-center gap-3">
               <GameIcon name={name} className="size-8" />
               <span className="min-w-0 flex-1 truncate">{name}</span>
-              <span className="font-mono font-bold tabular-nums">{formatDuration(minutes)}</span>
+              <span className="font-bold tabular-nums">{formatDuration(minutes)}</span>
             </li>
           ))}
         </ul>

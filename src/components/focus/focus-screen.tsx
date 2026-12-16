@@ -167,7 +167,7 @@ export function FocusScreen() {
                         setMinutes(preset);
                         setPicked(picked + 1);
                       }}
-                      className={`btn flex-1 px-2 ${minutes === preset ? "btn-primary" : ""}`}
+                      className={`btn flex-1 px-1 max-md:text-sm ${minutes === preset ? "btn-primary" : ""}`}
                     >
                       {formatDuration(preset)}
                     </button>
@@ -177,7 +177,7 @@ export function FocusScreen() {
                     label="Своё время фокуса"
                     defaultMinutes={minutes ?? 0}
                     onMinutes={setMinutes}
-                    className="field w-24 flex-none text-center font-mono"
+                    className="field w-24 flex-none text-center "
                   />
                 </div>
               )}
@@ -200,7 +200,7 @@ export function FocusScreen() {
           <section aria-label="Сегодня в фокусе" className="card flex flex-col gap-3 p-5">
             <p className="flex items-baseline justify-between gap-4">
               <span className="font-bold">Сегодня</span>
-              <span className="font-mono text-xl font-bold tabular-nums">
+              <span className="text-xl font-bold tabular-nums">
                 {formatDuration(state.points.focusMinutes)}
               </span>
             </p>

@@ -50,7 +50,7 @@ export function SleepPlan({ schedule, isWeekend }: { schedule: SleepSchedule; is
           return (
             <div key={key} className="flex items-baseline justify-between gap-3">
               <dt className="text-muted">{label}</dt>
-              <dd className="font-mono font-bold tabular-nums">
+              <dd className="font-bold tabular-nums">
                 {bed} → {wake}
                 <span className="ml-3 font-normal text-muted">
                   {formatDuration(minutesBetween(bed, wake))}
@@ -164,7 +164,7 @@ function EditSchedule({
             >
               −
             </button>
-            <output className="w-20 text-center font-mono font-bold tabular-nums">
+            <output className="w-20 text-center font-bold tabular-nums">
               {formatDuration(goalMinutes)}
             </output>
             <button

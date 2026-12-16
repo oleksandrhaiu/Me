@@ -28,9 +28,14 @@ export interface TodayTask {
   parentId: string | null;
 }
 
-export interface TaskList {
+export interface ListFolder {
   id: string;
   title: string;
+  emoji: string | null;
+}
+
+export interface TaskList extends ListFolder {
+  folderId: string | null;
 }
 
 export interface TodayHabit {
@@ -114,6 +119,7 @@ export interface TodayState {
   /** Дела на сегодня, открытые на будущее и без даты, а ещё недавно сделанные подзадачи. */
   tasks: TodayTask[];
   lists: TaskList[];
+  folders: ListFolder[];
   session: { id: string; startedAt: string; endsAt: string; plannedMinutes: number } | null;
   /** Сессия, время которой вышло только что: по ней звучит сигнал. */
   expiredSession: { id: string; endedAt: string } | null;

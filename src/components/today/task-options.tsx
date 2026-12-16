@@ -159,8 +159,9 @@ export function ListOptions({
   return (
     <>
       <div className={SCROLL}>
-        {[{ id: null, title: "Без списка" }, ...state.lists].map(({ id, title }) => (
+        {[{ id: null, title: "Без списка", emoji: null }, ...state.lists].map(({ id, title, emoji }) => (
           <MenuItem key={id ?? "none"} selected={id === value} onSelect={() => onPick(id)}>
+            {emoji && <span aria-hidden>{emoji}</span>}
             <span className="min-w-0 truncate">{title}</span>
           </MenuItem>
         ))}
@@ -169,7 +170,7 @@ export function ListOptions({
         label="Новый список"
         maxLength={60}
         onAdd={(title) => {
-          const list = { id: crypto.randomUUID(), title };
+          const list = { id: crypto.randomUUID(), title, emoji: null, folderId: null };
           act("POST", "/api/lists", list, withList(list));
           onPick(list.id);
         }}

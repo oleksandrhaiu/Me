@@ -55,7 +55,7 @@ export function dueNotifications(
   } else if (nextSleep.isOpen) {
     const left = Math.ceil((Date.parse(nextSleep.closesAt) - now.getTime()) / MINUTE);
     if (left > 30) add("bed_open", "Скоро спать", "Отметь отбой, когда ляжешь");
-    else add("bed_closing", "Пора спать", `Отметить отбой можно ещё ${left} мин`);
+    else add("bed_closing", "Пора спать", `Отметить отбой можно ещё ${formatDuration(left)}`);
   }
 
   if (gate.status === "LOCKED_TASKS" && mode === "normal") {

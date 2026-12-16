@@ -26,7 +26,7 @@ export async function startSession(context: TodayContext, plan: PlayPlan) {
     throw new RuleError(`Сейчас доступно ${formatDuration(Math.max(0, available))}`);
   }
   if (plan.minutes < Math.min(MIN_PLAY_MINUTES, available) || plan.minutes < 1) {
-    throw new RuleError(`Минимум ${MIN_PLAY_MINUTES} минут`, 422);
+    throw new RuleError(`Минимум ${formatDuration(MIN_PLAY_MINUTES)}`, 422);
   }
 
   // Причину и тягу больше не спрашиваем. Функция принимает null, но типы об этом не знают.

@@ -17,7 +17,7 @@ export function GameTime({
         {weeks.map(({ start, end, minutes }) => (
           <li key={start} className="flex items-baseline justify-between gap-4">
             <span className="text-muted">{formatRange(start, end)}</span>
-            <span className="font-mono font-bold tabular-nums">{formatDuration(minutes)}</span>
+            <span className="font-bold tabular-nums">{formatDuration(minutes)}</span>
           </li>
         ))}
       </ul>

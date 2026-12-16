@@ -54,7 +54,7 @@ export function EntryDialog({
         />
         <div className="flex gap-3">
           {start !== undefined && (
-            <label className="flex flex-1 flex-col gap-1 text-sm text-muted">
+            <label className="flex flex-1 flex-col gap-2 text-sm text-muted">
               Начало
               <input
                 type="time"
@@ -65,12 +65,12 @@ export function EntryDialog({
               />
             </label>
           )}
-          <label className="flex flex-1 flex-col gap-1 text-sm text-muted">
+          <label className="flex flex-1 flex-col gap-2 text-sm text-muted">
             Сколько
             <DurationInput
               defaultMinutes={entry.minutes}
               onMinutes={setMinutes}
-              className="field font-mono text-foreground"
+              className="field text-foreground"
             />
           </label>
         </div>

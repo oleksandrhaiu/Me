@@ -76,7 +76,7 @@ export const TaskRow = memo(function TaskRow({
             {task.title}
           </span>
           {(details || task.tags.length > 0) && (
-            <span className="mt-0.5 flex gap-2 text-sm text-muted">
+            <span className="mt-1 flex gap-2 text-sm text-muted">
               {details && <span className="truncate">{details}</span>}
               {task.tags.length > 0 && (
                 <span className="max-w-1/2 shrink-0 truncate text-primary">
@@ -106,7 +106,7 @@ export const TaskRow = memo(function TaskRow({
             </span>
           )}
           {task.focusMinutes > 0 && (
-            <span title="Время в фокусе" className="font-mono text-muted tabular-nums max-md:hidden">
+            <span title="Время в фокусе" className="text-muted tabular-nums max-md:hidden">
               {formatDuration(task.focusMinutes)}
             </span>
           )}

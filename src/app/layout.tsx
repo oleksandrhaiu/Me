@@ -12,7 +12,7 @@ const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: "
 
 export const metadata: Metadata = {
   title: { default: "Me", template: "%s · Me" },
-  description: "Сначала дисциплина — потом дофамин",
+  description: "Дела, привычки, сон и игры в балансе",
   appleWebApp: { capable: true, title: "Me", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };

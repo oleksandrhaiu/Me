@@ -1,9 +1,14 @@
-/** 90 → «1ч30м», 30 → «30м», 120 → «2ч». */
+const SPACE = "\u00a0";
+
+/**
+ * Единственный вид длительности во всём приложении: «30 мин», «2 ч», «1 ч 30 мин».
+ * Пробелы неразрывные, чтобы число не отрывалось от единицы.
+ */
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (hours === 0) return `${rest}м`;
-  return rest === 0 ? `${hours}ч` : `${hours}ч${rest}м`;
+  if (hours === 0) return `${rest}${SPACE}мин`;
+  return rest === 0 ? `${hours}${SPACE}ч` : `${hours}${SPACE}ч${SPACE}${rest}${SPACE}мин`;
 }
 
 const PARTS = /^(?:(\d+(?:\.\d+)?)(?:ч|час|часа|часов|h))?(?:(\d+)(?:м|мин|минут|минута|минуты|m|min)?)?$/;

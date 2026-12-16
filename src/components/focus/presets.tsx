@@ -27,7 +27,7 @@ export function Presets({ onStart }: { onStart: ((preset: FocusPreset) => void) 
         </button>
       </div>
       {presets.length === 0 && (
-        <p className="text-sm text-muted">Например, «Чтение» на 45м</p>
+        <p className="text-sm text-muted">Например, «Чтение» на 45 мин</p>
       )}
       <ul className="flex flex-col gap-1.5">
         {presets.map((preset) => (
@@ -43,7 +43,7 @@ export function Presets({ onStart }: { onStart: ((preset: FocusPreset) => void) 
                 <path d="M4.5 2.6v10.8c0 .5.5.8.9.5l8.2-5.4a.6.6 0 0 0 0-1L5.4 2.1c-.4-.3-.9 0-.9.5Z" />
               </svg>
               <span className="min-w-0 flex-1 truncate font-semibold">{preset.title}</span>
-              <span className="font-mono text-sm font-bold tabular-nums">
+              <span className="text-sm font-bold tabular-nums">
                 {formatDuration(preset.minutes)}
               </span>
             </button>

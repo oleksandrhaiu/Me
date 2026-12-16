@@ -30,7 +30,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
 
   const month = dayDate.slice(0, 7);
   const monthStart = `${month}-01`;
-  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult, presetsResult, subtasksResult, listsResult] =
+  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult, presetsResult, subtasksResult, listsResult, foldersResult] =
     await Promise.all([
       loadDay(context, now),
       db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
@@ -90,7 +90,16 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         .lt("day_date", dayDate)
         .order("day_date", { ascending: false })
         .limit(MAX_OLD_SUBTASKS),
-      db.from("task_lists").select("id, title").eq("user_id", userId).order("created_at"),
+      db
+        .from("task_lists")
+        .select("id, title, emoji, folderId:folder_id")
+        .eq("user_id", userId)
+        .order("created_at"),
+      db
+        .from("list_folders")
+        .select("id, title, emoji")
+        .eq("user_id", userId)
+        .order("created_at"),
     ]);
   if (graceCount.error) throw graceCount.error;
   if (emergencyCount.error) throw emergencyCount.error;
@@ -220,6 +229,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       needsDecision: task.status === "open" && task.carry_count >= CARRY_LIMIT && !task.keep_reason,
     })),
     lists: unwrap(listsResult) ?? [],
+    folders: unwrap(foldersResult) ?? [],
     session: active && endsAt && {
       id: active.id,
       startedAt: active.started_at,

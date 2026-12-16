@@ -53,7 +53,7 @@ export function RulesForm({ initial }: { initial: Values }) {
       <DurationInput
         name={name}
         defaultMinutes={initial[name]}
-        className="field w-24 shrink-0 py-2 text-right font-mono"
+        className="field w-24 shrink-0 py-2 text-right "
       />
     </label>
   );

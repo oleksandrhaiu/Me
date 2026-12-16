@@ -66,12 +66,13 @@ const BASE: TodayState = {
   },
   tasks: [task("1", true), task("2", true), task("3", false)],
   lists: [],
+  folders: [],
   session: null,
   expiredSession: null,
   notices: [],
 };
 
-const PLAY = "Играть 45м</button>";
+const PLAY = "Играть 45\u00a0мин</button>";
 
 const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen />) =>
   renderToStaticMarkup(
@@ -246,8 +247,8 @@ describe("экран дел", () => {
       <FocusScreen />,
     );
     expect(html).toContain("Чтение");
-    expect(html).toContain("45м");
-    expect(html).toMatch(/12:00.*Отчёт.*вручную.*20м/);
+    expect(html).toContain("45\u00a0мин");
+    expect(html).toMatch(/12:00.*Отчёт.*вручную.*20\u00a0мин/);
   });
 
   it("архивное дело уходит из списка", () => {

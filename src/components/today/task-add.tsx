@@ -86,7 +86,7 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
-      className="rounded-card border border-white/10 bg-white/4 p-2 transition-colors focus-within:border-primary"
+      className="rounded-card border border-white/10 bg-white/4 p-2.5 transition-colors focus-within:border-primary"
     >
       <input
         name="title"
@@ -97,12 +97,12 @@ export function TaskAdd({
         enterKeyHint="done"
         onFocus={() => setOpen(true)}
         onInput={() => setOpen(true)}
-        className="w-full bg-transparent px-2.5 py-2 outline-none"
+        className="w-full bg-transparent px-2.5 py-1.5 outline-none"
       />
       <AnimatePresence initial={false}>
         {open && (
           <Reveal>
-            <div className="flex flex-wrap items-center gap-x-1 pt-1">
+            <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
               <DayMenu value={day} onChange={setDay} />
               <PriorityMenu value={priority} onChange={setPriority} />
               <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />

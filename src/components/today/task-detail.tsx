@@ -60,7 +60,7 @@ export function TaskPeek({ children, onClose }: { children: ReactNode; onClose: 
 
 function Property({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-9 items-center">
+    <div className="flex min-h-10 items-center">
       <dt className="w-28 shrink-0 text-sm text-muted">{name}</dt>
       <dd className="min-w-0 flex-1">{children}</dd>
     </div>
@@ -142,7 +142,7 @@ export function TaskDetail({
         required
         maxLength={200}
         rows={1}
-        className="-mx-2 field-sizing-content resize-none rounded-lg bg-transparent px-2 py-1 text-2xl font-bold outline-none focus:bg-white/5"
+        className="field-quiet field-sizing-content resize-none text-2xl leading-tight font-bold"
       />
 
       <dl className="flex flex-col">
@@ -173,7 +173,7 @@ export function TaskDetail({
         <Property name="Фокус">
           <div className="flex items-center justify-between gap-3 pl-2.5 text-sm">
             <p>
-              <span className="font-mono font-bold tabular-nums">
+              <span className="font-bold tabular-nums">
                 {formatDuration(task.focusMinutes)}
               </span>
               <span className="text-muted"> · +{Math.round(60 * rate)} в час</span>
@@ -278,7 +278,7 @@ function Subtasks({ task }: { task: TodayTask }) {
 
   if (task.done && subtasks.length === 0) return null;
   return (
-    <section aria-label="Подзадачи" className="flex flex-col">
+    <section aria-label="Подзадачи" className="flex flex-col gap-2">
       <h3 className="flex justify-between text-sm font-bold text-muted">
         Подзадачи
         {subtasks.length > 0 && (
@@ -308,7 +308,7 @@ function Subtasks({ task }: { task: TodayTask }) {
                 type="button"
                 disabled={past}
                 onClick={() => openTask(item.id)}
-                className="min-w-0 flex-1 py-2 pr-2 text-left"
+                className="min-w-0 flex-1 py-2.5 pr-3 pl-1 text-left"
               >
                 <span data-done={item.done} className="strike break-words">
                   {item.title}
@@ -327,7 +327,7 @@ function Subtasks({ task }: { task: TodayTask }) {
             maxLength={200}
             autoComplete="off"
             enterKeyHint="done"
-            className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2.5 py-2 outline-none focus:bg-white/5"
+            className="field-quiet"
           />
         </form>
       )}

@@ -2,6 +2,7 @@
 
 import { AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
+import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
 import { NowCards } from "@/components/shell/now-cards";
 import { PhoneLinks } from "@/components/shell/phone-links";
@@ -71,19 +72,21 @@ export function TodayScreen() {
         }`}
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
-          <header className="relative px-3.5 md:px-0">
+          <header className="relative flex flex-col gap-2 px-3.5 pb-1 md:px-0">
             <PhoneLinks tasks />
-            <div className="flex items-center gap-3 max-md:pr-32">
-              <h1 className="min-w-0 truncate text-2xl font-bold">
+            <div className="flex items-center gap-1.5 max-md:pr-32">
+              <h1 className="min-w-0 truncate text-2xl leading-tight font-bold">
                 {listInfo(list, state.lists).label}
               </h1>
               {own && (
                 <button
                   type="button"
+                  aria-label="Изменить список"
+                  title="Изменить список"
                   onClick={() => setEditing(true)}
-                  className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
                 >
-                  Изменить
+                  <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
                 </button>
               )}
             </div>
@@ -116,7 +119,7 @@ export function TodayScreen() {
       {menu && menuTask && (
         <TaskMenu key={menu.id} task={menuTask} at={menu.at} onClose={closeMenu} />
       )}
-      {editing && own && <ListDialog list={own} onClose={() => setEditing(false)} />}
+      {editing && own && <ListDialog target={{ kind: "list", item: own }} onClose={() => setEditing(false)} />}
     </>
   );
 }

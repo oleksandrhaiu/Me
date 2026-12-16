@@ -1,12 +1,12 @@
 import { readId, readJson, respondWithToday } from "@/lib/api";
-import { deleteList, readListTitle, renameList } from "@/lib/today/lists";
+import { deleteList, readList, updateList } from "@/lib/today/lists";
 
 type Context = RouteContext<"/api/lists/[id]">;
 
 export async function PATCH(request: Request, { params }: Context) {
   return respondWithToday(async (context) => {
     const body = await readJson(request);
-    await renameList(context, await readId(params), readListTitle(body.title));
+    await updateList(context, await readId(params), readList(body));
   });
 }
 

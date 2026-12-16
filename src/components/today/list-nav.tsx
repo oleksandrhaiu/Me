@@ -3,8 +3,10 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState, type ComponentProps, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { useStoredSet } from "@/components/use-stored-set";
+import type { TaskList } from "@/lib/today/types";
 import { ListDialog } from "./list-dialog";
 import { LISTS, tagsOf, tasksOf, type ListKey } from "./lists";
 import { useToday } from "./today-provider";
@@ -39,16 +41,22 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
   const { state, list, setList } = useToday();
   const router = useRouter();
   const onTasks = usePathname() === "/";
-  const [creating, setCreating] = useState(false);
+  const [dialog, setDialog] = useState<ComponentProps<typeof ListDialog>["target"] | null>(null);
+  const [closed, toggleFolder] = useStoredSet("me:closed-folders");
 
-  const button = (key: ListKey, label: string, icon: string, chip = false) => {
+  const button = (
+    key: ListKey,
+    label: string,
+    icon: string,
+    { chip = false, emoji = null as string | null, nested = false } = {},
+  ) => {
     const active = onTasks && key === list;
     const open = tasksOf(key, state.tasks, state.dayDate).filter((task) => !task.done).length;
     const shape = chip
       ? "shrink-0 bg-white/5 px-3 py-1.5 text-sm"
       : horizontal
         ? "flex-1 justify-center px-1 py-2 text-sm"
-        : "px-3 py-2.5";
+        : `py-2.5 pr-3 ${nested ? "pl-8" : "pl-3"}`;
     return (
       <button
         key={key}
@@ -68,7 +76,11 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             className="absolute inset-0 rounded-control bg-primary/15"
           />
         )}
-        {!horizontal && (
+        {emoji ? (
+          <span aria-hidden className="relative w-4.5 text-center leading-none">
+            {emoji}
+          </span>
+        ) : horizontal ? null : (
           <Icon path={icon} className={`relative size-4.5 ${active ? "text-primary" : ""}`} />
         )}
         <span className={`relative min-w-0 truncate text-left ${horizontal ? "" : "flex-1"}`}>
@@ -81,18 +93,64 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
     );
   };
   const main = LISTS.map(({ key, label, icon }) => button(key, label, icon));
-  const own = state.lists.map(({ id, title }) =>
-    button(`list:${id}`, title, ICONS.list, horizontal),
+  const lists = (items: TaskList[], nested = false): ReactNode =>
+    items.map(({ id, title, emoji }) =>
+      button(`list:${id}`, title, ICONS.list, { chip: horizontal, emoji, nested }),
+    );
+  const own = (
+    <>
+      {lists(state.lists.filter(({ folderId }) => folderId === null))}
+      {state.folders.map((folder) => {
+        const open = !closed.has(folder.id);
+        const inside = state.lists.filter(({ folderId }) => folderId === folder.id);
+        return (
+          <Fragment key={folder.id}>
+            <div
+              className={`group/folder flex shrink-0 items-center rounded-control text-muted transition-colors hover:text-foreground ${
+                horizontal ? "bg-white/5 text-sm" : ""
+              }`}
+            >
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => toggleFolder(folder.id)}
+                className={`flex min-w-0 flex-1 items-center gap-2 text-left font-semibold ${
+                  horizontal ? "py-1.5 pl-3" : "py-2.5 pl-3"
+                }`}
+              >
+                <span aria-hidden className="w-4.5 text-center leading-none">
+                  {folder.emoji ?? "📁"}
+                </span>
+                <span className="min-w-0 truncate">{folder.title}</span>
+                <Icon
+                  path={ICONS.next}
+                  className={`size-3.5 transition-transform duration-150 ${open ? "rotate-90" : ""}`}
+                />
+              </button>
+              <button
+                type="button"
+                aria-label={`Изменить папку: ${folder.title}`}
+                onClick={() => setDialog({ kind: "folder", item: folder })}
+                className="grid size-8 shrink-0 place-items-center rounded-lg transition group-hover/folder:opacity-100 hover:bg-white/7 focus-visible:opacity-100 md:opacity-0"
+              >
+                <Icon path={ICONS.more} className="size-4.5 [stroke-width:2.2]" />
+              </button>
+            </div>
+            {open && lists(inside, true)}
+          </Fragment>
+        );
+      })}
+    </>
   );
   const tags = tagsOf(state.tasks).map((tag) =>
-    button(`tag:${tag}`, horizontal ? `#${tag}` : tag, ICONS.tag, horizontal),
+    button(`tag:${tag}`, horizontal ? `#${tag}` : tag, ICONS.tag, { chip: horizontal }),
   );
   const add = (className: string) => (
     <button
       type="button"
-      aria-label="Новый список"
-      title="Новый список"
-      onClick={() => setCreating(true)}
+      aria-label="Добавить список или папку"
+      title="Добавить список или папку"
+      onClick={() => setDialog({ kind: "list" })}
       className={`grid shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground ${className}`}
     >
       <Icon path={ICONS.plus} />
@@ -125,7 +183,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
           {tags}
         </>
       )}
-      {creating && <ListDialog onClose={() => setCreating(false)} />}
+      {dialog && <ListDialog target={dialog} onClose={() => setDialog(null)} />}
     </nav>
   );
 }

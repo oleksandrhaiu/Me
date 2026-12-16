@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Modal } from "@/components/modal";
 import { focusSeconds } from "@/lib/rules/focus";
 import type { NotificationKind } from "@/lib/rules/notifications";
+import { formatDuration } from "./format";
 import { playSound, type Sound } from "./sounds";
 import { useServerNow, useToday } from "./today-provider";
 
@@ -54,7 +55,7 @@ export function Alerts() {
       const mark = minutes * 60_000;
       if (before.remaining > mark && remaining <= mark && remaining > 0) {
         show(
-          { id: `${session.id}-${minutes}`, title: `Осталось минут: ${minutes}`, body: "Пора закругляться" },
+          { id: `${session.id}-${minutes}`, title: `Осталось ${formatDuration(minutes)}`, body: "Пора закругляться" },
           "short",
         );
       }

@@ -51,7 +51,7 @@ export function Records() {
               </span>
               <span className="relative min-w-0 flex-1 truncate">{item.title ?? "Без задачи"}</span>
               {item.manual && <span className="relative text-xs text-muted">вручную</span>}
-              <span className="relative font-mono text-sm font-bold tabular-nums">
+              <span className="relative text-sm font-bold tabular-nums">
                 {formatDuration(item.minutes)}
               </span>
             </button>

@@ -451,6 +451,31 @@ export type Database = {
         }
         Relationships: []
       }
+      list_folders: {
+        Row: {
+          created_at: string
+          emoji: string | null
+          id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notification_log: {
         Row: {
           body: string
@@ -704,6 +729,8 @@ export type Database = {
       task_lists: {
         Row: {
           created_at: string
+          emoji: string | null
+          folder_id: string | null
           id: string
           title: string
           user_id: string
@@ -711,17 +738,29 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          emoji?: string | null
+          folder_id?: string | null
           id?: string
           title: string
           user_id: string
         }
         Update: {
           created_at?: string
+          emoji?: string | null
+          folder_id?: string | null
           id?: string
           title?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "task_lists_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "list_folders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       urges: {
         Row: {

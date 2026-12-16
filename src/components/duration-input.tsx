@@ -2,7 +2,7 @@
 
 import { formatDuration, parseDuration } from "@/lib/rules/duration";
 
-/** Поле времени: принимает «90мин», «1,5ч», «1:30» и при уходе показывает «1ч30м». */
+/** Поле времени: принимает «90мин», «1,5ч», «1:30» и при уходе показывает «1 ч 30 мин». */
 export function DurationInput({
   name,
   defaultMinutes,
@@ -25,7 +25,7 @@ export function DurationInput({
       required
       onChange={(event) => {
         const minutes = parseDuration(event.target.value);
-        event.target.setCustomValidity(minutes === null ? "Например: 90м, 1,5ч или 1ч30м" : "");
+        event.target.setCustomValidity(minutes === null ? "Например: 90 мин, 1,5 ч или 1 ч 30 мин" : "");
         onMinutes?.(minutes);
       }}
       onBlur={(event) => {

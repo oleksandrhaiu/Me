@@ -6,6 +6,7 @@ import { DIFFICULTIES, MAX_HARD_TASKS, REWARD, type Difficulty } from "@/lib/rul
 import { PRIORITIES, type Priority } from "@/lib/rules/tasks";
 import { DIFFICULTY, DifficultyMark } from "./difficulty";
 import { formatShortDay } from "./format";
+import { withEmoji } from "./lists";
 import { DatePicker, ListOptions, TagOptions } from "./task-options";
 import { useToday } from "./today-provider";
 
@@ -114,7 +115,8 @@ export function ListMenu({
   value: string | null;
   onChange: (listId: string | null) => void;
 }) {
-  const title = useToday().state.lists.find(({ id }) => id === value)?.title ?? "Без списка";
+  const list = useToday().state.lists.find(({ id }) => id === value);
+  const title = list ? withEmoji(list) : "Без списка";
   return (
     <Menu label={`Список: ${title}`} trigger={<span className="truncate">{title}</span>}>
       {(close) => (

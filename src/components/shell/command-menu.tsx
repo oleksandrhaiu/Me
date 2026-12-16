@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Modal } from "@/components/modal";
 import { formatShortDay } from "@/components/today/format";
-import { LISTS, homeOf, type ListKey } from "@/components/today/lists";
+import { LISTS, homeOf, withEmoji, type ListKey } from "@/components/today/lists";
 import { useToday } from "@/components/today/today-provider";
 import { withTask } from "@/lib/rules/optimistic";
 
@@ -111,7 +111,7 @@ function CommandDialog({ onClose }: { onClose: () => void }) {
       : []),
     ...[
       ...LISTS,
-      ...state.lists.map(({ id, title }) => ({ key: `list:${id}` as const, label: title })),
+      ...state.lists.map((item) => ({ key: `list:${item.id}` as const, label: withEmoji(item) })),
     ].map(({ key, label }) => ({
       id: key,
       label,

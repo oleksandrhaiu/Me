@@ -37,7 +37,7 @@ export function Launcher() {
 
   const note =
     minutes === null
-      ? "Например: 90м, 1,5ч или 1ч30м"
+      ? "Например: 90 мин, 1,5 ч или 1 ч 30 мин"
       : minutes > remainingMinutes
         ? `Доступно ${formatDuration(remainingMinutes)}`
         : !fits
@@ -103,7 +103,7 @@ export function Launcher() {
             label="Своё время игры"
             defaultMinutes={minutes ?? 0}
             onMinutes={setMinutes}
-            className="field w-24 flex-none text-center font-mono"
+            className="field w-24 flex-none text-center "
           />
         </div>
         {note && (

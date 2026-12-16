@@ -170,7 +170,7 @@ function Balance() {
     <section aria-label="Время игр" className="card flex flex-col gap-4 p-5">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="font-bold">Доступно</h2>
-        <p className="font-mono text-2xl font-bold text-success tabular-nums">
+        <p className="text-2xl font-bold text-success tabular-nums">
           {formatDuration(gate.remainingMinutes)}
         </p>
       </div>
@@ -193,13 +193,13 @@ function Balance() {
         )}
         <div className="flex justify-between border-t border-white/5 pt-1.5">
           <dt className="text-muted">Сыграно</dt>
-          <dd className="font-mono tabular-nums">
+          <dd className="tabular-nums">
             {formatDuration(Math.max(0, gate.limitMinutes - gate.remainingMinutes))}
           </dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-muted">Максимум на сегодня</dt>
-          <dd className="font-mono tabular-nums">{formatDuration(gate.capMinutes)}</dd>
+          <dd className="tabular-nums">{formatDuration(gate.capMinutes)}</dd>
         </div>
       </dl>
     </section>

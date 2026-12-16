@@ -1,4 +1,4 @@
-import type { TaskList, TodayState, TodayTask } from "@/lib/today/types";
+import type { ListFolder, TaskList, TodayState, TodayTask } from "@/lib/today/types";
 import { focusSeconds } from "./focus";
 
 /**
@@ -50,13 +50,25 @@ export const withoutTask =
       .map((task) => (task.parentId === id ? { ...task, parentId: null } : task)),
   });
 
+const put = <T extends { id: string }>(items: T[], item: T): T[] =>
+  items.some(({ id }) => id === item.id)
+    ? items.map((current) => (current.id === item.id ? item : current))
+    : [...items, item];
+
 export const withList =
   (list: TaskList): Optimistic =>
+  (state) => ({ ...state, lists: put(state.lists, list) });
+
+export const withFolder =
+  (folder: ListFolder): Optimistic =>
+  (state) => ({ ...state, folders: put(state.folders, folder) });
+
+export const withoutFolder =
+  (id: string): Optimistic =>
   (state) => ({
     ...state,
-    lists: state.lists.some(({ id }) => id === list.id)
-      ? state.lists.map((item) => (item.id === list.id ? list : item))
-      : [...state.lists, list],
+    folders: state.folders.filter((folder) => folder.id !== id),
+    lists: state.lists.map((list) => (list.folderId === id ? { ...list, folderId: null } : list)),
   });
 
 export const withoutList =

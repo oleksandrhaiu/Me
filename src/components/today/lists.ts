@@ -25,12 +25,18 @@ export const LISTS: { key: ListKey; label: string; empty: string; icon: string }
   },
 ];
 
-export function listInfo(key: ListKey, lists: TaskList[]): { label: string; empty: string } {
+export const withEmoji = ({ title, emoji }: { title: string; emoji: string | null }) =>
+  emoji ? `${emoji} ${title}` : title;
+
+export function listInfo(key: ListKey, lists: TaskList[]): {
+  label: string;
+  empty: string;
+} {
   const builtIn = LISTS.find((list) => list.key === key);
   if (builtIn) return builtIn;
   if (key.startsWith("tag:")) return { label: `#${key.slice(4)}`, empty: "С этой меткой дел нет" };
   const own = lists.find(({ id }) => key === `list:${id}`);
-  return { label: own?.title ?? "Список", empty: "В списке пусто" };
+  return { label: own ? withEmoji(own) : "Список", empty: "В списке пусто" };
 }
 
 /** Список, в котором дело точно видно. */

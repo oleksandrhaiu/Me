@@ -39,7 +39,7 @@ export function Nights({
           {average !== null && (
             <>
               в среднем{" "}
-              <span className="font-mono font-bold text-foreground">{formatDuration(average)}</span>
+              <span className="font-bold text-foreground">{formatDuration(average)}</span>
               {" · "}
             </>
           )}
@@ -70,7 +70,7 @@ export function Nights({
                   />
                 )}
               </span>
-              <span className="w-14 shrink-0 text-right font-mono font-bold tabular-nums">
+              <span className="w-24 shrink-0 text-right font-bold tabular-nums">
                 {night?.minutes != null ? (
                   formatDuration(night.minutes)
                 ) : (

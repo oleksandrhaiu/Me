@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     const { game: name, minutes } = await readJson(request);
     const game = readText(name, 60);
     if (!game) throw new RuleError("Выбери игру", 422);
-    if (!isScore(minutes, 1, 1440)) throw new RuleError("Укажи время, например 1ч30м", 422);
+    if (!isScore(minutes, 1, 1440)) throw new RuleError("Укажи время, например 1 ч 30 мин", 422);
     await startSession(context, { game, minutes });
   });
 }

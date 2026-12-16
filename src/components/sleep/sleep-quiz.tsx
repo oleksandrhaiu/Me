@@ -55,7 +55,7 @@ export function SleepQuiz({
   );
   const hours = (key: "usual" | "free") =>
     chips(
-      HOURS.map((hour) => ({ key: hour * 60, label: hour === 10 ? "10ч+" : `${hour}ч` })),
+      HOURS.map((hour) => ({ key: hour * 60, label: hour === 10 ? "10+ ч" : `${hour} ч` })),
       answers[key],
       (minutes) => answer({ [key]: minutes }),
     );
