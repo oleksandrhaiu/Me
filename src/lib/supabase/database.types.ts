@@ -161,14 +161,14 @@ export type Database = {
           carry_count: number
           client_done_at: string | null
           created_at: string
-          day_date: string
+          day_date: string | null
           difficulty: string
           done_at: string | null
           felt: string | null
           id: string
-          is_important: boolean
           keep_reason: string | null
           note: string | null
+          priority: number
           plan: string | null
           status: string
           title: string
@@ -180,14 +180,14 @@ export type Database = {
           carry_count?: number
           client_done_at?: string | null
           created_at?: string
-          day_date: string
+          day_date?: string | null
           difficulty?: string
           done_at?: string | null
           felt?: string | null
           id?: string
-          is_important?: boolean
           keep_reason?: string | null
           note?: string | null
+          priority?: number
           plan?: string | null
           status?: string
           title: string
@@ -198,14 +198,14 @@ export type Database = {
           carry_count?: number
           client_done_at?: string | null
           created_at?: string
-          day_date?: string
+          day_date?: string | null
           difficulty?: string
           done_at?: string | null
           felt?: string | null
           id?: string
-          is_important?: boolean
           keep_reason?: string | null
           note?: string | null
+          priority?: number
           plan?: string | null
           status?: string
           title?: string

@@ -21,7 +21,7 @@ const QUIET: Input = {
     closesAt: "2026-03-04T22:30:00Z",
     isOpen: false,
   },
-  points: { total: 50, focus: 50, tasks: 0, habits: 0, focusMinutes: 50 },
+  points: { total: 50, focus: 50, tasks: 0, habits: 0, focusMinutes: 50, untimedCapped: false },
   habits: [],
   session: null,
   expiredSession: null,

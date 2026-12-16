@@ -1,7 +1,7 @@
 import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { RuleError } from "@/lib/rules/error";
-import { addDays, currentDay, dayClosesAt, dayDateAt, zonedInstant } from "@/lib/rules/time";
+import { addDays, currentDay, dayClosesAt, dayDateAt } from "@/lib/rules/time";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Tables } from "@/lib/supabase/database.types";
 import { closePastDay } from "./close";
@@ -18,7 +18,6 @@ export interface TodayContext {
   timeZone: string;
   settings: Tables<"settings">;
   dayDate: string;
-  tasksLockAt: Date;
   closesAt: Date;
 }
 
@@ -61,7 +60,6 @@ export async function loadContext(userId: string): Promise<TodayContext> {
     timeZone,
     settings,
     dayDate,
-    tasksLockAt: zonedInstant(dayDate, settings.tasks_lock_time, timeZone),
     closesAt: dayClosesAt(dayDate, timeZone, closeTime),
   });
 

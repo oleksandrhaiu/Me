@@ -15,7 +15,8 @@ vi.mock("next/navigation", () => ({
 const task = (id: string, done: boolean, extra = {}) => ({
   id,
   title: `Задача ${id}`,
-  isImportant: false,
+  day: "2026-03-04" as string | null,
+  priority: 0 as const,
   difficulty: "medium" as const,
   plan: null,
   felt: null,
@@ -39,7 +40,7 @@ const BASE: TodayState = {
   weekendBankMinutes: 15,
   habits: [{ id: "h", name: "Вода", done: true, streak: 3, best: 7 }],
   gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0, capMinutes: 120 },
-  points: { total: 14, focus: 9, tasks: 0, habits: 5, focusMinutes: 12 },
+  points: { total: 14, focus: 9, tasks: 0, habits: 5, focusMinutes: 12, untimedCapped: false },
   focus: { active: null, pomodoros: 0 },
   recentGames: ["Dota 2"],
   review: null,
@@ -57,11 +58,7 @@ const BASE: TodayState = {
     closesAt: "2026-03-04T22:30:00Z",
     isOpen: false,
   },
-  tasks: {
-    items: [task("1", true), task("2", true), task("3", false)],
-    locksAt: "2026-03-04T10:00:00Z",
-    canEdit: false,
-  },
+  tasks: [task("1", true), task("2", true), task("3", false)],
   session: null,
   expiredSession: null,
   notices: [],
@@ -81,9 +78,10 @@ const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen /
 describe("экран «Сегодня» в разных состояниях", () => {
   it("время ещё не заработано", () => {
     const html = render({});
-    expect(html).toContain("Зарабатываем время");
-    expect(html).toContain("Ещё 18м фокуса");
-    expect(html).toContain(PLAY);
+    expect(html).toContain("Сделано 2 из 3");
+    expect(html).toContain("Новая задача");
+    expect(html).toContain("Появятся после 18м фокуса");
+    expect(html).not.toContain(PLAY);
     expect(html).toContain("07:00</span> · 8ч");
     expect(html).toContain("откроется в 22:30");
   });
@@ -105,7 +103,7 @@ describe("экран «Сегодня» в разных состояниях", (
 
   it("исчерпанный банк", () => {
     const html = render({ gate: { status: "EXHAUSTED", limitMinutes: 120, remainingMinutes: 0, capMinutes: 120 } });
-    expect(html).toContain("На сегодня сыграно");
+    expect(html).toContain("На сегодня хватит");
     expect(html).not.toContain(PLAY);
   });
 
@@ -114,7 +112,7 @@ describe("экран «Сегодня» в разных состояниях", (
       gate: { status: "PENALTY", limitMinutes: 45, remainingMinutes: 45, capMinutes: 120 },
       sleep: { ...BASE.sleep, status: "failed", wakeAt: null, durationMinutes: null },
     });
-    expect(html).toContain("Штрафной режим");
+    expect(html).toContain("45м</p>");
     expect(html).toContain("Сон провален");
     expect(html).toContain(PLAY);
   });
@@ -130,15 +128,18 @@ describe("экран «Сегодня» в разных состояниях", (
     expect(html).not.toContain("Щадящий день ·");
   });
 
-  it("утро: список ещё можно менять, задача просит решения", () => {
+  it("в «Сегодня» только сегодняшние дела, важные сверху", () => {
     const html = render({
-      tasks: {
-        ...BASE.tasks,
-        canEdit: true,
-        items: [task("1", false, { carryCount: 3, needsDecision: true })],
-      },
+      tasks: [
+        task("обычная", false),
+        task("важная", false, { priority: 3, carryCount: 3, needsDecision: true }),
+        task("завтрашняя", false, { day: "2026-03-05" }),
+        task("без даты", false, { day: null }),
+      ],
     });
-    expect(html).toContain("Новая задача");
+    expect(html.indexOf("Задача важная")).toBeLessThan(html.indexOf("Задача обычная"));
+    expect(html).not.toContain("Задача завтрашняя");
+    expect(html).not.toContain("Задача без даты");
     expect(html).toContain("↻ 3");
     expect(html).toContain("Реши судьбу");
   });

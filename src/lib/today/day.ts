@@ -41,7 +41,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     db.from("emergency_unlocks").select("granted_minutes").match(ofDay).maybeSingle(),
     db.from("streaks").select("kind, habit_id, current, best, last_day").match(ofUser),
     db.from("weekend_bank").select().match(ofUser).single(),
-    db.from("focus_sessions").select().match(ofDay).order("started_at"),
+    db.from("focus_sessions").select("*, focus_tasks(difficulty)").match(ofDay).order("started_at"),
   ]);
   if (weekendBankResult.error) throw weekendBankResult.error;
 
@@ -68,6 +68,7 @@ export async function loadDay(context: TodayContext, at: Date) {
       ...timer,
       id: session.id,
       taskId: session.task_id,
+      difficulty: (session.focus_tasks?.difficulty ?? null) as Difficulty | null,
       distractions: session.distractions,
       ended: session.ended_at !== null,
       seconds: focusSeconds(timer, at.getTime()),

@@ -1,4 +1,4 @@
-import { MIN_SLOTS, evaluateGate, type GateInput } from "./gate";
+import { GOOD_DAY_TASKS, earnedMinutes, evaluateGate, type GateInput } from "./gate";
 import { addDays } from "./time";
 
 export interface Streak {
@@ -64,7 +64,7 @@ function closeBank({ dayDate, gate, habits, bank, habitBonusMinutes }: DayCloseI
   // Банк тратится последним, после основного лимита выходного дня.
   const bankWasOpen =
     gate.mode === "weekend" && (gate.sleep === "ok" || gate.grace === "sleep");
-  const earned = Math.min(gate.points.total, gate.settings.weekend_limit_minutes);
+  const earned = earnedMinutes(gate.points, gate.grace, gate.settings.weekend_limit_minutes);
   const spent = bankWasOpen ? Math.min(minutes, Math.max(0, gate.usedMinutes - earned)) : 0;
   if (spent > 0) {
     minutes -= spent;
@@ -99,7 +99,7 @@ export function closeDay(input: DayCloseInput) {
     return forgiven ? "frozen" : "missed";
   };
 
-  const allSlotsDone = slots.total >= MIN_SLOTS && slots.done === slots.total;
+  const enoughDone = slots.done >= GOOD_DAY_TASKS;
   return {
     day: {
       mode: mode !== "sick" && grace ? "grace" : mode,
@@ -116,7 +116,7 @@ export function closeDay(input: DayCloseInput) {
         streaks,
         "slots",
         null,
-        judge(allSlotsDone, mode === "weekend" || grace === "slots"),
+        judge(enoughDone, mode === "weekend" || grace === "slots"),
         dayDate,
       ),
       ...habits.map((habit) =>

@@ -1,25 +1,37 @@
 import { readId, readJson, readOfflineStamp, readText, respondWithToday } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { isDifficulty } from "@/lib/rules/points";
+import { isPriority, readTaskDay } from "@/lib/rules/tasks";
 import { deleteTask, updateTask } from "@/lib/today/tasks";
+
+/** Пропущенное поле остаётся прежним, неверное отклоняет запрос. */
+function optional<T>(value: unknown, isValid: (value: unknown) => value is T): T | undefined {
+  if (value === undefined || isValid(value)) return value;
+  throw new RuleError("Неверный запрос", 400);
+}
+
+const isBoolean = (value: unknown) => typeof value === "boolean";
 
 export async function PATCH(request: Request, { params }: RouteContext<"/api/tasks/[id]">) {
   return respondWithToday(async (context) => {
     const id = await readId(params);
     const body = await readJson(request);
-    const { done, note, keepReason, felt } = body;
-    if (
-      (done !== undefined && typeof done !== "boolean") ||
-      (felt !== undefined && !isDifficulty(felt))
-    ) {
-      throw new RuleError("Неверный запрос", 400);
-    }
+    const text = (value: unknown, maxLength: number) =>
+      value === undefined ? undefined : readText(value, maxLength);
+    const title = text(body.title, 200);
+    if (title === "") throw new RuleError("Напиши название задачи", 422);
+
     await updateTask(context, id, {
       ...readOfflineStamp(body),
-      done,
-      felt,
-      note: note === undefined ? undefined : readText(note, 2000),
-      keepReason: keepReason === undefined ? undefined : readText(keepReason, 500),
+      title,
+      done: optional(body.done, isBoolean),
+      note: text(body.note, 2000),
+      plan: text(body.plan, 300),
+      keepReason: text(body.keepReason, 500),
+      felt: optional(body.felt, isDifficulty),
+      difficulty: optional(body.difficulty, isDifficulty),
+      priority: optional(body.priority, isPriority),
+      day: body.day === undefined ? undefined : readTaskDay(body.day, context.dayDate),
     });
   });
 }

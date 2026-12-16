@@ -1,88 +1,117 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
-import { assertCanAddSlot, assertCanEditSlots, assertHardTask, assertNoteForImportant } from "@/lib/rules/tasks";
 import type { Difficulty } from "@/lib/rules/points";
-import {
-  assertSameDay,
-  unwrap,
-  type OfflineStamp,
-  type TodayContext,
-} from "./context";
+import { assertCanRate, assertHardTask, type Priority } from "@/lib/rules/tasks";
+import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
+
+export interface NewTask {
+  id?: string;
+  title: string;
+  difficulty: Difficulty;
+  priority: Priority;
+  day: string | null;
+}
 
 export interface TaskPatch extends OfflineStamp {
   done?: boolean;
+  title?: string;
   note?: string;
+  plan?: string;
   keepReason?: string;
   felt?: Difficulty;
+  difficulty?: Difficulty;
+  priority?: Priority;
+  day?: string | null;
 }
 
-// Менять можно только задачи текущего дня: прошлые дни закрыты.
-async function findTodayTask({ db, userId, dayDate }: TodayContext, id: string) {
+// Прошлые дни закрыты: менять можно дела на сегодня, на будущее и без даты.
+async function findTask({ db, userId, dayDate }: TodayContext, id: string) {
   const task = unwrap(
     await db
       .from("focus_tasks")
       .select()
-      .match({ id, user_id: userId, day_date: dayDate })
+      .match({ id, user_id: userId })
+      .or(`day_date.is.null,day_date.gte.${dayDate}`)
       .maybeSingle(),
   );
   if (!task) throw new RuleError("Задача не найдена", 404);
   return task;
 }
 
-export async function addTask(
-  { db, userId, now, dayDate, tasksLockAt }: TodayContext,
-  task: { id?: string; title: string; difficulty: Difficulty; plan: string | null },
+async function assertHardFits(
+  { db, userId }: TodayContext,
+  difficulty: Difficulty,
+  day: string | null,
+  exceptId?: string,
 ) {
-  const today =
+  if (difficulty !== "hard" || day === null) return;
+  const hard =
     unwrap(
       await db
         .from("focus_tasks")
-        .select("difficulty")
-        .match({ user_id: userId, day_date: dayDate }),
+        .select("id")
+        .match({ user_id: userId, day_date: day, difficulty: "hard" }),
     ) ?? [];
-  assertCanAddSlot(now, tasksLockAt, today.length);
-  const isHard = task.difficulty === "hard";
-  assertHardTask(
-    task.difficulty,
-    task.plan,
-    today.filter(({ difficulty }) => difficulty === "hard").length,
-  );
+  assertHardTask(difficulty, hard.filter((task) => task.id !== exceptId).length);
+}
 
+export async function addTask(context: TodayContext, { day, ...task }: NewTask) {
+  await assertHardFits(context, task.difficulty, day);
   unwrap(
-    await db
+    await context.db
       .from("focus_tasks")
-      // Сложное дело закрывается только с заметкой о результате.
-      .insert({ ...task, user_id: userId, day_date: dayDate, is_important: isHard }),
+      .insert({ ...task, user_id: context.userId, day_date: day }),
   );
 }
 
 export async function updateTask(context: TodayContext, id: string, patch: TaskPatch) {
   assertSameDay(context, patch);
-  const task = await findTodayTask(context, id);
+  const { db, userId, dayDate, now } = context;
+  const task = await findTask(context, id);
 
   const wasDone = task.status === "done";
   const done = patch.done ?? wasDone;
-  const note = patch.note === undefined ? task.note : patch.note || null;
-  assertNoteForImportant(task.is_important, done, note);
-
   const justDone = done && !wasDone;
+  const difficulty = patch.difficulty ?? (task.difficulty as Difficulty);
+  if (patch.day !== undefined && done) throw new RuleError("Дело уже сделано");
+  // Сделанное раньше срока засчитывается сегодня.
+  const day = done ? dayDate : patch.day === undefined ? task.day_date : patch.day;
+
+  if (difficulty !== task.difficulty) {
+    const sessions =
+      unwrap(await db.from("focus_sessions").select("active_seconds, ended_at").eq("task_id", id)) ??
+      [];
+    // У идущего таймера секунды ещё не записаны, поэтому он тоже считается началом работы.
+    assertCanRate(
+      done,
+      sessions.reduce((sum, item) => sum + item.active_seconds + (item.ended_at ? 0 : 1), 0),
+    );
+  }
+  if (!done && (difficulty !== task.difficulty || day !== task.day_date)) {
+    await assertHardFits(context, difficulty, day, id);
+  }
+
   unwrap(
-    await context.db
+    await db
       .from("focus_tasks")
       .update({
         status: done ? "done" : "open",
-        done_at: justDone ? context.now.toISOString() : done ? task.done_at : null,
+        done_at: justDone ? now.toISOString() : done ? task.done_at : null,
         client_done_at: justDone ? (patch.clientAt ?? null) : done ? task.client_done_at : null,
-        note,
+        title: patch.title ?? task.title,
+        note: patch.note === undefined ? task.note : patch.note || null,
+        plan: patch.plan === undefined ? task.plan : patch.plan || null,
         felt: done ? (patch.felt ?? task.felt) : null,
         keep_reason: patch.keepReason || task.keep_reason,
+        priority: patch.priority ?? task.priority,
+        difficulty,
+        day_date: day,
       })
-      .match({ id, user_id: context.userId }),
+      .match({ id, user_id: userId }),
   );
 }
 
 export async function deleteTask(context: TodayContext, id: string) {
-  assertCanEditSlots(context.now, context.tasksLockAt);
-  await findTodayTask(context, id);
+  await findTask(context, id);
   unwrap(await context.db.from("focus_tasks").delete().match({ id, user_id: context.userId }));
 }

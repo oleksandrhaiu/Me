@@ -10,7 +10,7 @@ const mark = (method: string, path: string, body: unknown, day = DAY) =>
 const STATE = {
   dayDate: DAY,
   gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0 },
-  tasks: { items: [{ id: "t", title: "Задача", done: false, note: null }] },
+  tasks: [{ id: "t", title: "Задача", done: false, note: null, day: null }],
   habits: [{ id: "h", name: "Вода", done: false, streak: 4, best: 6 }],
 } as unknown as TodayState;
 
@@ -35,7 +35,7 @@ describe("офлайн-отметки", () => {
       mark("POST", "/api/habits/h/check", { done: true })!,
     ];
     const next = applyMarks(STATE, marks);
-    expect(next.tasks.items[0]).toMatchObject({ done: true, note: "Готово" });
+    expect(next.tasks[0]).toMatchObject({ done: true, day: DAY, note: "Готово" });
     expect(next.habits[0]).toMatchObject({ done: true, streak: 5 });
     expect(next.gate).toEqual(STATE.gate);
   });

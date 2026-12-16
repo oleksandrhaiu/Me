@@ -2,12 +2,15 @@ import type { DayMode, Gate, GraceTarget } from "@/lib/rules/gate";
 import type { FocusTimer } from "@/lib/rules/focus";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import type { Difficulty, Points } from "@/lib/rules/points";
+import type { Priority } from "@/lib/rules/tasks";
 import type { SleepKind, SleepStatus } from "@/lib/rules/sleep";
 
 export interface TodayTask {
   id: string;
   title: string;
-  isImportant: boolean;
+  /** Логический день или null, если дата не назначена. */
+  day: string | null;
+  priority: Priority;
   difficulty: Difficulty;
   plan: string | null;
   felt: Difficulty | null;
@@ -79,11 +82,8 @@ export interface TodayState {
     closesAt: string;
     isOpen: boolean;
   };
-  tasks: {
-    items: TodayTask[];
-    locksAt: string;
-    canEdit: boolean;
-  };
+  /** Дела на сегодня, а также открытые на будущее и без даты. */
+  tasks: TodayTask[];
   session: { id: string; startedAt: string; endsAt: string; plannedMinutes: number } | null;
   /** Сессия, время которой вышло только что: по ней звучит сигнал. */
   expiredSession: { id: string; endedAt: string } | null;

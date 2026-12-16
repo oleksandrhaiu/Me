@@ -102,15 +102,18 @@ describe("RLS", () => {
 });
 
 describe("ограничения", () => {
-  it("требуют заметку при закрытии важной задачи", async () => {
-    const close = (note: string) =>
+  it("дело без даты можно хранить, но не закрыть", async () => {
+    const add = (status: string) =>
       db.query(
-        `insert into focus_tasks (user_id, day_date, title, is_important, status, done_at, note)
-         values ($1, '2026-01-01', 'Важная', true, 'done', now(), $2)`,
-        [BOB, note],
+        `insert into focus_tasks (user_id, title, status, done_at)
+         values ($1, 'Когда-нибудь', $2, case when $2 = 'done' then now() end)`,
+        [BOB, status],
       );
-    await expect(close(" ")).rejects.toThrow(/check constraint/);
-    await expect(close("Готово")).resolves.toBeDefined();
+    await expect(add("open")).resolves.toBeDefined();
+    await expect(add("done")).rejects.toThrow(/check constraint/);
+    await db.query("select carry_over_tasks($1, '2026-04-01')", [BOB]);
+    const { rows } = await db.query("select day_date, status from focus_tasks where user_id = $1", [BOB]);
+    expect(rows).toEqual([{ day_date: null, status: "open" }]);
   });
 });
 
@@ -217,8 +220,8 @@ describe("игровые сессии", () => {
 describe("фокус", () => {
   it("одновременно идёт только один, удаление задачи его не стирает", async () => {
     const { rows } = await db.query<{ id: string }>(
-      `insert into focus_tasks (user_id, day_date, title, difficulty, plan)
-       values ($1, '2026-04-02', 'Сложная', 'hard', 'Разобью') returning id`,
+      `insert into focus_tasks (user_id, day_date, title, difficulty, plan, priority)
+       values ($1, '2026-04-02', 'Сложная', 'hard', 'Разобью', 3) returning id`,
       [BOB],
     );
     const start = () =>
@@ -232,10 +235,10 @@ describe("фокус", () => {
 
     await db.query("select carry_over_tasks($1, '2026-04-03')", [BOB]);
     const carried = await db.query(
-      "select difficulty, plan from focus_tasks where user_id = $1 and day_date = '2026-04-03'",
+      "select difficulty, plan, priority from focus_tasks where user_id = $1 and day_date = '2026-04-03'",
       [BOB],
     );
-    expect(carried.rows).toEqual([{ difficulty: "hard", plan: "Разобью" }]);
+    expect(carried.rows).toEqual([{ difficulty: "hard", plan: "Разобью", priority: 3 }]);
 
     await db.query("delete from focus_tasks where id = $1", [rows[0].id]);
     const left = await db.query("select task_id from focus_sessions where user_id = $1", [BOB]);
@@ -305,7 +308,7 @@ describe("закрытие дня", () => {
       db.query("select close_day($1, '2026-06-01', $2, $3, 15, '2026-06-15', now())", [
         ALICE,
         JSON.stringify({
-          mode: "normal", sleep_status: "ok", slots_total: 1, slots_done: 0, gate_status: "LOCKED_TASKS",
+          mode: "normal", sleep_status: "ok", slots_total: 9, slots_done: 0, gate_status: "LOCKED_TASKS",
         }),
         JSON.stringify([{ kind: "sleep", habit_id: null, current, best: 7, last_day: "2026-06-01" }]),
       ]);

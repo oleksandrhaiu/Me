@@ -35,7 +35,7 @@ describe("игровое время", () => {
     expect(gate(points(500, 300)).limitMinutes).toBe(120);
   });
 
-  it("в будни не открывается без 30 минут фокуса, сколько бы ни было очков", () => {
+  it("не открывается без 30 минут фокуса, сколько бы ни было очков", () => {
     expect(gate(points(50, 29)).status).toBe("LOCKED_TASKS");
     expect(gate(points(50, 30)).status).toBe("UNLOCKED");
     expect(gate({ ...points(15, 0), grace: "slots" }).limitMinutes).toBe(15);
@@ -54,6 +54,8 @@ describe("игровое время", () => {
     const idle = { mode: "weekend" as const, ...points(0, 0) };
     expect(gate({ ...idle, weekendBankMinutes: 0 }).status).toBe("LOCKED_TASKS");
     expect(gate(idle).limitMinutes).toBe(30);
+    // Галочки без фокуса не открывают игры и в выходной.
+    expect(gate({ ...idle, ...points(45, 0) }).limitMinutes).toBe(30);
     expect(gate({ mode: "weekend" }).limitMinutes).toBe(90);
     expect(gate({ mode: "weekend", sleep: "failed" }).limitMinutes).toBe(45);
   });

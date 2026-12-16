@@ -47,14 +47,17 @@ export function applyMarks(state: TodayState, marks: Mark[]): TodayState {
     const habitId = path.match(HABIT)?.[1];
     return {
       ...current,
-      tasks: {
-        ...current.tasks,
-        items: current.tasks.items.map((task) =>
-          task.id === taskId
-            ? { ...task, done: body.done ?? task.done, note: body.note ?? task.note }
-            : task,
-        ),
-      },
+      tasks: current.tasks.map((task) =>
+        task.id === taskId
+          ? {
+              ...task,
+              done: body.done ?? task.done,
+              note: body.note ?? task.note,
+              // Сделанное раньше срока засчитывается сегодня.
+              day: body.done ? current.dayDate : task.day,
+            }
+          : task,
+      ),
       habits: current.habits.map((habit) =>
         habit.id === habitId && body.done !== undefined && body.done !== habit.done
           ? { ...habit, done: body.done, streak: habit.streak + (body.done ? 1 : -1) }

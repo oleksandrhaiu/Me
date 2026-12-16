@@ -1,3 +1,4 @@
+import { GOOD_DAY_TASKS } from "./gate";
 import { addDays } from "./time";
 
 export type DayColor = "green" | "yellow" | "red" | "gray";
@@ -5,21 +6,20 @@ export type DayColor = "green" | "yellow" | "red" | "gray";
 export interface ClosedDay {
   mode: string;
   sleep_status: string;
-  slots_total: number;
   slots_done: number;
 }
 
 /**
- * Цвет дня в календаре: серый — больничный или щадящий день, красный — провал сна
- * или ни одной закрытой задачи, жёлтый — задачи закрыты частично, зелёный — всё
- * сделано. В выходной задачи необязательны, поэтому решает только сон.
+ * Цвет дня в календаре: серый — больничный или щадящий день, красный — провал сна или
+ * ни одного сделанного дела, жёлтый — сделано меньше трёх, зелёный — три и больше.
+ * В выходной дела необязательны, поэтому решает только сон.
  */
-export function dayColor({ mode, sleep_status, slots_total, slots_done }: ClosedDay): DayColor {
+export function dayColor({ mode, sleep_status, slots_done }: ClosedDay): DayColor {
   if (mode === "sick" || mode === "grace") return "gray";
   if (sleep_status !== "ok") return "red";
   if (mode === "weekend") return "green";
   if (slots_done === 0) return "red";
-  return slots_total >= 3 && slots_done === slots_total ? "green" : "yellow";
+  return slots_done >= GOOD_DAY_TASKS ? "green" : "yellow";
 }
 
 /** Понедельник недели, в которую входит день. */

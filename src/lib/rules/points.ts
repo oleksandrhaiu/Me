@@ -3,11 +3,11 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 
 /**
  * Одно очко — минута игры. Основа — измеренное сервером время: одинаковые усилия дают
- * одинаковый результат, а галочка без работы не даёт ничего. Числа общие для всех
+ * одинаковый результат. Игры открывает только измеренный фокус. Числа общие для всех
  * пользователей и не настраиваются.
  */
 export const REWARD: Record<Difficulty, { rate: number; bonus: number; minFocus: number }> = {
-  // minFocus — сколько минут таймера нужно, чтобы получить бонус за завершение.
+  // minFocus — сколько минут таймера нужно, чтобы бонус за завершение не попал под предел.
   easy: { rate: 0.5, bonus: 5, minFocus: 5 },
   medium: { rate: 0.75, bonus: 10, minFocus: 15 },
   hard: { rate: 1, bonus: 20, minFocus: 30 },
@@ -15,11 +15,14 @@ export const REWARD: Record<Difficulty, { rate: number; bonus: number; minFocus:
 /** Фокус без задачи оценивается как лёгкий. */
 const FREE_RATE = REWARD.easy.rate;
 
-/** Меньше этого фокуса в будни игры не открываются. */
+/** Меньше этого фокуса за день игры не открываются, сколько бы ни было очков. */
 export const MIN_FOCUS_MINUTES = 30;
 export const MAX_HARD_TASKS = 2;
 export const HABIT_POINTS = 5;
 export const MAX_HABIT_POINTS = 15;
+
+/** Без таймера усилия не проверить, поэтому за простые галочки в день больше не дают. */
+export const MAX_UNTIMED_POINTS = 30;
 
 export interface Points {
   total: number;
@@ -27,6 +30,8 @@ export interface Points {
   tasks: number;
   habits: number;
   focusMinutes: number;
+  /** Предел за дела без таймера достигнут. */
+  untimedCapped: boolean;
 }
 
 export function isDifficulty(value: unknown): value is Difficulty {
@@ -35,24 +40,27 @@ export function isDifficulty(value: unknown): value is Difficulty {
 
 export function countPoints(
   tasks: { id: string; difficulty: Difficulty; done: boolean }[],
-  sessions: { taskId: string | null; seconds: number }[],
+  /** difficulty — сложность дела, над которым работали. null — фокус без дела. */
+  sessions: { taskId: string | null; difficulty: Difficulty | null; seconds: number }[],
   habitsDone: number,
 ): Points {
-  const secondsFor = (taskId: string) =>
-    sessions.reduce((sum, item) => sum + (item.taskId === taskId ? item.seconds : 0), 0);
-  const allSeconds = sessions.reduce((sum, item) => sum + item.seconds, 0);
+  const seconds = sessions.reduce((sum, item) => sum + item.seconds, 0);
+  const focus = Math.floor(
+    sessions.reduce(
+      (sum, item) => sum + item.seconds * (item.difficulty ? REWARD[item.difficulty].rate : FREE_RATE),
+      0,
+    ) / 60,
+  );
 
-  let freeSeconds = allSeconds;
-  let focus = 0;
-  let bonuses = 0;
-  for (const { id, difficulty, done } of tasks) {
-    const { rate, bonus, minFocus } = REWARD[difficulty];
-    const seconds = secondsFor(id);
-    freeSeconds -= seconds;
-    focus += (seconds / 60) * rate;
-    if (done && seconds >= minFocus * 60) bonuses += bonus;
+  let timed = 0;
+  let untimed = 0;
+  for (const { id, difficulty } of tasks.filter((task) => task.done)) {
+    const { bonus, minFocus } = REWARD[difficulty];
+    const spent = sessions.reduce((sum, item) => sum + (item.taskId === id ? item.seconds : 0), 0);
+    if (spent >= minFocus * 60) timed += bonus;
+    else untimed += bonus;
   }
-  focus = Math.floor(focus + (freeSeconds / 60) * FREE_RATE);
+  const bonuses = timed + Math.min(MAX_UNTIMED_POINTS, untimed);
   const habits = Math.min(MAX_HABIT_POINTS, habitsDone * HABIT_POINTS);
 
   return {
@@ -60,6 +68,7 @@ export function countPoints(
     focus,
     tasks: bonuses,
     habits,
-    focusMinutes: Math.floor(allSeconds / 60),
+    focusMinutes: Math.floor(seconds / 60),
+    untimedCapped: untimed >= MAX_UNTIMED_POINTS,
   };
 }

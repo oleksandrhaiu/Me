@@ -3,22 +3,21 @@ import { toCsv } from "@/lib/rules/csv";
 import { dayColor, monthGrid, shiftMonth, weeklyMinutes, weekStart } from "@/lib/rules/progress";
 
 describe("цвет дня", () => {
-  const color = (mode: string, sleep_status: string, slots_done: number, slots_total = 3) =>
-    dayColor({ mode, sleep_status, slots_done, slots_total });
+  const color = (mode: string, sleep_status: string, slots_done: number) =>
+    dayColor({ mode, sleep_status, slots_done });
 
   it("будни", () => {
     expect(color("normal", "ok", 3)).toBe("green");
     expect(color("normal", "ok", 2)).toBe("yellow");
-    expect(color("normal", "ok", 2, 2)).toBe("yellow");
     expect(color("normal", "ok", 0)).toBe("red");
     expect(color("normal", "failed", 3)).toBe("red");
   });
 
   it("режимы отдыха", () => {
-    expect(color("sick", "failed", 0, 0)).toBe("gray");
+    expect(color("sick", "failed", 0)).toBe("gray");
     expect(color("grace", "failed", 3)).toBe("gray");
-    expect(color("weekend", "ok", 0, 0)).toBe("green");
-    expect(color("weekend", "failed", 0, 0)).toBe("red");
+    expect(color("weekend", "ok", 0)).toBe("green");
+    expect(color("weekend", "failed", 0)).toBe("red");
   });
 });
 

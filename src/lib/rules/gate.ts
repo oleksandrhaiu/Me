@@ -1,8 +1,8 @@
 import { MIN_FOCUS_MINUTES, type Points } from "./points";
 import type { SleepStatus } from "./sleep";
 
-export const MIN_SLOTS = 3;
-export const MAX_SLOTS = 4;
+/** Столько сделанных дел нужно для удачного дня и стрика. */
+export const GOOD_DAY_TASKS = 3;
 /** После стольких переносов задача требует решения. */
 export const CARRY_LIMIT = 3;
 
@@ -53,6 +53,16 @@ export interface GateInput {
 
 type Allowed = Omit<Gate, "remainingMinutes">;
 
+/** Сколько минут игры дали сегодняшние очки. */
+export function earnedMinutes(
+  points: GateInput["points"],
+  grace: GraceTarget | null,
+  cap: number,
+): number {
+  const enoughFocus = grace === "slots" || points.focusMinutes >= MIN_FOCUS_MINUTES;
+  return enoughFocus ? Math.min(points.total, cap) : 0;
+}
+
 /** Что разрешено по режиму, сну и очкам, без учёта уже сыгранного. */
 function baseGate(input: GateInput): Allowed {
   const { mode, grace, points, settings } = input;
@@ -79,10 +89,8 @@ function baseGate(input: GateInput): Allowed {
   if (sleep === "failed" && !settings.penalty_enabled) return closed("LOCKED_SLEEP", 0);
   if (sleep === "pending") return closed("LOCKED_SLEEP", cap);
 
-  const enoughFocus =
-    mode === "weekend" || grace === "slots" || points.focusMinutes >= MIN_FOCUS_MINUTES;
-  const limitMinutes = Math.min(points.total, cap) + bank;
-  if (!enoughFocus || limitMinutes === 0) return closed("LOCKED_TASKS", cap + bank);
+  const limitMinutes = earnedMinutes(points, grace, cap) + bank;
+  if (limitMinutes === 0) return closed("LOCKED_TASKS", cap + bank);
   return {
     status: sleep === "failed" ? "PENALTY" : "UNLOCKED",
     limitMinutes,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOpen, markWindows, nextSleepWindow, sleepStatus, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
-import { assertCanAddSlot, assertCanEditSlots, assertNoteForImportant } from "@/lib/rules/tasks";
+import { assertCanRate, assertHardTask, byPriority, readTaskDay } from "@/lib/rules/tasks";
 import { currentDay, dayClosesAt, dayDateAt, zonedInstant } from "@/lib/rules/time";
 
 const TZ = "Europe/Kyiv";
@@ -163,24 +163,37 @@ describe("следующая отметка", () => {
   });
 });
 
-describe("слоты фокуса", () => {
-  const locksAt = at("2026-03-04", "12:00");
-
-  it("список правится до 12:00", () => {
-    expect(() => assertCanEditSlots(at("2026-03-04", "11:59"), locksAt)).not.toThrow();
-    expect(() => assertCanEditSlots(at("2026-03-04", "12:00"), locksAt)).toThrow(/зафиксирован/);
+describe("дела", () => {
+  it("планируются на сегодня, вперёд или без даты", () => {
+    expect(readTaskDay(null, "2026-03-04")).toBeNull();
+    expect(readTaskDay("2026-03-04", "2026-03-04")).toBe("2026-03-04");
+    expect(readTaskDay("2026-12-31", "2026-03-04")).toBe("2026-12-31");
+    expect(() => readTaskDay("2026-03-03", "2026-03-04")).toThrow(/прошла/);
+    expect(() => readTaskDay("2036-03-03", "2026-03-04")).toThrow(/далёкая/);
+    for (const value of ["2026-02-30", "завтра", 5, undefined]) {
+      expect(() => readTaskDay(value, "2026-02-01")).toThrow(/Неверная дата/);
+    }
   });
 
-  it("пятую задачу добавить нельзя", () => {
-    const now = at("2026-03-04", "10:00");
-    expect(() => assertCanAddSlot(now, locksAt, 3)).not.toThrow();
-    expect(() => assertCanAddSlot(now, locksAt, 4)).toThrow(/Больше 4/);
+  it("сложных не больше двух в день", () => {
+    expect(() => assertHardTask("hard", 1)).not.toThrow();
+    expect(() => assertHardTask("hard", 2)).toThrow(/не больше 2/);
+    expect(() => assertHardTask("easy", 2)).not.toThrow();
   });
 
-  it("важная задача закрывается только с заметкой", () => {
-    expect(() => assertNoteForImportant(true, true, null)).toThrow(/что сделано/);
-    expect(() => assertNoteForImportant(true, true, "Готово")).not.toThrow();
-    expect(() => assertNoteForImportant(false, true, null)).not.toThrow();
+  it("сложность не меняется после начала работы", () => {
+    expect(() => assertCanRate(false, 0)).not.toThrow();
+    expect(() => assertCanRate(false, 60)).toThrow(/до начала/);
+    expect(() => assertCanRate(true, 0)).toThrow(/до начала/);
+  });
+
+  it("сортируются по приоритету, внутри него по порядку", () => {
+    const tasks = [
+      { id: "a", priority: 0 },
+      { id: "b", priority: 3 },
+      { id: "c", priority: 3 },
+      { id: "d", priority: 1 },
+    ];
+    expect(byPriority(tasks).map((task) => task.id)).toEqual(["b", "c", "d", "a"]);
   });
 });
-

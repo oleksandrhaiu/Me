@@ -1,6 +1,5 @@
-import type { TodayState } from "@/lib/today/types";
+import type { TodayState, TodayTask } from "@/lib/today/types";
 import { focusSeconds } from "./focus";
-import type { Difficulty } from "./points";
 
 /**
  * Как экран выглядит сразу после действия, пока сервер не ответил. Шлюз, сон и
@@ -9,59 +8,35 @@ import type { Difficulty } from "./points";
 export type Optimistic = (state: TodayState) => TodayState;
 
 export const withTask =
-  (id: string, title: string, difficulty: Difficulty, plan: string | null): Optimistic =>
+  (task: Pick<TodayTask, "id" | "title" | "difficulty" | "priority" | "day">): Optimistic =>
   (state) => ({
     ...state,
-    tasks: {
+    tasks: [
       ...state.tasks,
-      items: [
-        ...state.tasks.items,
-        {
-          id,
-          title,
-          isImportant: difficulty === "hard",
-          difficulty,
-          plan,
-          felt: null,
-          focusMinutes: 0,
-          done: false,
-          note: null,
-          carryCount: 0,
-          keepReason: null,
-          needsDecision: false,
-        },
-      ],
-    },
+      {
+        ...task,
+        done: false,
+        note: null,
+        plan: null,
+        felt: null,
+        focusMinutes: 0,
+        carryCount: 0,
+        keepReason: null,
+        needsDecision: false,
+      },
+    ],
+  });
+
+export const withTaskPatch =
+  (id: string, patch: Partial<TodayTask>): Optimistic =>
+  (state) => ({
+    ...state,
+    tasks: state.tasks.map((task) => (task.id === id ? { ...task, ...patch } : task)),
   });
 
 export const withoutTask =
   (id: string): Optimistic =>
-  (state) => ({
-    ...state,
-    tasks: { ...state.tasks, items: state.tasks.items.filter((task) => task.id !== id) },
-  });
-
-export const withKeptTask =
-  (id: string, keepReason: string): Optimistic =>
-  (state) => ({
-    ...state,
-    tasks: {
-      ...state.tasks,
-      items: state.tasks.items.map((task) =>
-        task.id === id ? { ...task, keepReason, needsDecision: false } : task,
-      ),
-    },
-  });
-
-export const withFelt =
-  (id: string, felt: Difficulty): Optimistic =>
-  (state) => ({
-    ...state,
-    tasks: {
-      ...state.tasks,
-      items: state.tasks.items.map((task) => (task.id === id ? { ...task, felt } : task)),
-    },
-  });
+  (state) => ({ ...state, tasks: state.tasks.filter((task) => task.id !== id) });
 
 /** now — примерное серверное время: точные минуты посчитает сервер. */
 export const withFocusStarted =

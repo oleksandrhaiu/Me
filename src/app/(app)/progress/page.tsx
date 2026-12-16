@@ -33,7 +33,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   const [daysResult, banksResult, focusResult, gamesResult, urgesResult, tasksResult] = await Promise.all([
     db
       .from("days")
-      .select("day_date, mode, sleep_status, slots_total, slots_done")
+      .select("day_date, mode, sleep_status, slots_done")
       .eq("user_id", userId)
       .not("closed_at", "is", null)
       .gte("day_date", `${month}-01`)
@@ -82,7 +82,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
         resisted: row.resisted,
       })),
       tasks: (unwrap(tasksResult) ?? []).map((row) => ({
-        day: row.day_date,
+        day: row.day_date!,
         difficulty: row.difficulty as Difficulty,
         felt: row.felt as Difficulty | null,
       })),

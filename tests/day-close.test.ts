@@ -66,8 +66,9 @@ describe("стрики", () => {
     expect(currents(close({}, { streaks: [] }))).toEqual([1, 1, 1]);
   });
 
-  it("меньше трёх задач в будни — срыв", () => {
+  it("для стрика нужно три сделанных дела, остальные не мешают", () => {
     expect(currents(close({}, { slots: { total: 2, done: 2 } }))[1]).toBe(0);
+    expect(currents(close({}, { slots: { total: 9, done: 3 } }))[1]).toBe(5);
   });
 
   it("на больничном заморожены", () => {

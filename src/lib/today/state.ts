@@ -2,6 +2,7 @@ import "server-only";
 import { CARRY_LIMIT, evaluateGate } from "@/lib/rules/gate";
 import { isFocusOver } from "@/lib/rules/focus";
 import type { Difficulty } from "@/lib/rules/points";
+import type { Priority } from "@/lib/rules/tasks";
 import { isOpen, nextSleepWindow } from "@/lib/rules/sleep";
 import { unwrap, type TodayContext } from "./context";
 import { loadDay } from "./day";
@@ -24,11 +25,11 @@ const daysInMonth = (month: string) =>
 
 /** get_today_state(): единственное место, где вычисляется состояние дня и шлюза. */
 export async function getTodayState(context: TodayContext): Promise<TodayState> {
-  const { db, userId, now, timeZone, settings, dayDate, tasksLockAt, closesAt } = context;
+  const { db, userId, now, timeZone, settings, dayDate, closesAt } = context;
 
   const month = dayDate.slice(0, 7);
   const monthStart = `${month}-01`;
-  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult] =
+  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult] =
     await Promise.all([
       loadDay(context, now),
       db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
@@ -65,6 +66,13 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         .eq("user_id", userId)
         .order("started_at", { ascending: false })
         .limit(RECENT_SESSIONS),
+      db
+        .from("focus_tasks")
+        .select()
+        .match({ user_id: userId, status: "open" })
+        .or(`day_date.is.null,day_date.gt.${dayDate}`)
+        .order("day_date")
+        .order("created_at"),
     ]);
   if (graceCount.error) throw graceCount.error;
   if (emergencyCount.error) throw emergencyCount.error;
@@ -162,27 +170,23 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       closesAt: next.closesAt.toISOString(),
       isOpen: isOpen(next, now),
     },
-    tasks: {
-      items: tasks.map((task) => ({
-        id: task.id,
-        title: task.title,
-        isImportant: task.is_important,
-        difficulty: task.difficulty as Difficulty,
-        plan: task.plan,
-        felt: task.felt as Difficulty | null,
-        focusMinutes: Math.floor(
-          focus.reduce((sum, item) => sum + (item.taskId === task.id ? item.seconds : 0), 0) / 60,
-        ),
-        done: task.status === "done",
-        note: task.note,
-        carryCount: task.carry_count,
-        keepReason: task.keep_reason,
-        needsDecision:
-          task.status === "open" && task.carry_count >= CARRY_LIMIT && !task.keep_reason,
-      })),
-      locksAt: tasksLockAt.toISOString(),
-      canEdit: now < tasksLockAt,
-    },
+    tasks: [...tasks, ...(unwrap(plannedResult) ?? [])].map((task) => ({
+      id: task.id,
+      title: task.title,
+      day: task.day_date,
+      priority: task.priority as Priority,
+      difficulty: task.difficulty as Difficulty,
+      plan: task.plan,
+      felt: task.felt as Difficulty | null,
+      focusMinutes: Math.floor(
+        focus.reduce((sum, item) => sum + (item.taskId === task.id ? item.seconds : 0), 0) / 60,
+      ),
+      done: task.status === "done",
+      note: task.note,
+      carryCount: task.carry_count,
+      keepReason: task.keep_reason,
+      needsDecision: task.status === "open" && task.carry_count >= CARRY_LIMIT && !task.keep_reason,
+    })),
     session: active && endsAt && {
       id: active.id,
       startedAt: active.started_at,

@@ -1,19 +1,23 @@
 import { readJson, readNewId, readText, respondWithToday } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { isDifficulty } from "@/lib/rules/points";
+import { isPriority, readTaskDay } from "@/lib/rules/tasks";
 import { addTask } from "@/lib/today/tasks";
 
 export async function POST(request: Request) {
   return respondWithToday(async (context) => {
-    const body = await readJson(request);
-    const title = readText(body.title, 200);
+    const { id, title: text, difficulty, priority, day } = await readJson(request);
+    const title = readText(text, 200);
     if (!title) throw new RuleError("Напиши название задачи", 400);
-    if (!isDifficulty(body.difficulty)) throw new RuleError("Выбери сложность", 400);
+    if (!isDifficulty(difficulty) || !isPriority(priority)) {
+      throw new RuleError("Неверный запрос", 400);
+    }
     await addTask(context, {
-      id: readNewId(body.id),
+      id: readNewId(id),
       title,
-      difficulty: body.difficulty,
-      plan: body.plan === undefined ? null : readText(body.plan, 300) || null,
+      difficulty,
+      priority,
+      day: readTaskDay(day, context.dayDate),
     });
   });
 }

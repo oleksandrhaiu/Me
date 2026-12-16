@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { formatDuration, parseDuration } from "@/lib/rules/duration";
 import { breakMinutes, focusSeconds, isFocusOver } from "@/lib/rules/focus";
 import { countPoints, type Difficulty } from "@/lib/rules/points";
-import { assertHardTask } from "@/lib/rules/tasks";
 import { reviewWeek, weekAdvice } from "@/lib/rules/week";
 
 describe("длительность", () => {
@@ -30,43 +29,45 @@ describe("длительность", () => {
 
 describe("очки", () => {
   const task = (id: string, difficulty: Difficulty, done = true) => ({ id, difficulty, done });
-  const focus = (taskId: string | null, minutes: number) => ({ taskId, seconds: minutes * 60 });
-
-  it("галочки без работы не дают ничего", () => {
-    const tasks = [task("a", "hard"), task("b", "hard"), task("c", "medium")];
-    expect(countPoints(tasks, [], 0).total).toBe(0);
+  const focus = (taskId: string | null, difficulty: Difficulty | null, minutes: number) => ({
+    taskId,
+    difficulty,
+    seconds: minutes * 60,
   });
 
-  it("время умножается на сложность, завершение добавляет бонус", () => {
-    expect(countPoints([task("a", "hard")], [focus("a", 60)], 0)).toMatchObject({
-      focus: 60,
-      tasks: 20,
-      total: 80,
+  it("сделанное дело даёт очки, но без таймера не больше 30 в день", () => {
+    expect(countPoints([task("a", "medium")], [], 0)).toMatchObject({
+      total: 10,
+      untimedCapped: false,
     });
-    expect(countPoints([task("a", "medium", false)], [focus("a", 60)], 0).total).toBe(45);
-    expect(countPoints([task("a", "hard")], [focus("a", 29)], 0).tasks).toBe(0);
+    const many = ["a", "b", "c", "d", "e"].map((id) => task(id, "medium"));
+    expect(countPoints(many, [], 0)).toMatchObject({ total: 30, untimedCapped: true });
+    expect(countPoints([task("a", "hard", false)], [], 0).total).toBe(0);
   });
 
-  it("фокус без задачи идёт как лёгкий, привычки ограничены", () => {
-    expect(countPoints([], [focus(null, 40)], 9)).toEqual({
+  it("дела с таймером под предел не попадают", () => {
+    const tasks = [task("a", "hard"), ...["b", "c", "d", "e"].map((id) => task(id, "medium"))];
+    expect(countPoints(tasks, [focus("a", "hard", 30)], 0)).toMatchObject({ focus: 30, tasks: 50 });
+    expect(countPoints(tasks, [focus("a", "hard", 29)], 0)).toMatchObject({ focus: 29, tasks: 30 });
+  });
+
+  it("время умножается на сложность, даже если дело перенесли на другой день", () => {
+    expect(countPoints([], [focus("a", "hard", 60)], 0).focus).toBe(60);
+    expect(countPoints([], [focus("a", "medium", 60)], 0).focus).toBe(45);
+  });
+
+  it("фокус без дела идёт как лёгкий, привычки ограничены", () => {
+    expect(countPoints([], [focus(null, null, 40)], 9)).toMatchObject({
       total: 35,
       focus: 20,
-      tasks: 0,
       habits: 15,
       focusMinutes: 40,
     });
   });
 
   it("секунды разных подходов складываются без потерь", () => {
-    const half = { taskId: null, seconds: 90 };
+    const half = { taskId: null, difficulty: null, seconds: 90 };
     expect(countPoints([], [half, half], 0).focusMinutes).toBe(3);
-  });
-
-  it("сложных дел не больше двух, и каждому нужен план", () => {
-    expect(() => assertHardTask("hard", "Разобью", 1)).not.toThrow();
-    expect(() => assertHardTask("hard", "Разобью", 2)).toThrow(/не больше 2/);
-    expect(() => assertHardTask("hard", null, 0)).toThrow(/застрянешь/);
-    expect(() => assertHardTask("easy", null, 2)).not.toThrow();
   });
 });
 
