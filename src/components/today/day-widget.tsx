@@ -7,6 +7,7 @@ import { Icon, ICONS } from "@/components/icon";
 import { DAY_GOAL_POINTS, MAX_UNTIMED_POINTS } from "@/lib/rules/points";
 import { dayGoal } from "./day-goal";
 import { formatDuration } from "./format";
+import { Lava } from "./lava";
 import { useToday } from "./today-provider";
 
 /** День, за который уже поздравили. */
@@ -56,14 +57,15 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
-            className={`pointer-events-auto w-full rounded-card bg-raised p-5 ${
-              ready ? "shadow-[0_0_3rem] shadow-success/25" : "shadow-2xl shadow-black/60"
+            className={`pointer-events-auto relative isolate w-full rounded-card p-5 ${
+              cheer ? "lava-text" : "bg-raised shadow-2xl shadow-black/60"
             }`}
           >
+            {cheer && <Lava />}
             {cheer ? (
               <div role="status">
                 <p className="text-lg leading-tight font-bold">Поздравляю, база на сегодня есть</p>
-                <p className="mt-2 text-sm text-muted">
+                <p className="mt-2 text-sm text-foreground/90">
                   Можно играть {formatDuration(gate.remainingMinutes)}.
                   {gate.limitMinutes < gate.capMinutes &&
                     " Сделаешь ещё дело — времени станет больше."}
@@ -72,11 +74,15 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                   <Link
                     href="/games"
                     onClick={carryOn}
-                    className="btn btn-success flex-1 text-center"
+                    className="btn flex-1 bg-foreground text-center text-background text-shadow-none hover:bg-white"
                   >
                     Играть
                   </Link>
-                  <button type="button" onClick={carryOn} className="btn flex-1">
+                  <button
+                    type="button"
+                    onClick={carryOn}
+                    className="btn flex-1 bg-black/30 hover:bg-black/45"
+                  >
                     Продолжить
                   </button>
                 </div>
@@ -140,12 +146,9 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className={`pointer-events-auto flex items-center gap-3 rounded-full bg-raised py-2 pr-5 pl-2 text-left transition hover:brightness-110 active:scale-97 ${
-            ready
-              ? "shadow-[0_0_2.25rem] shadow-success/40"
-              : "shadow-[0_0_2.25rem] shadow-primary/35"
-          }`}
+          className="lava-text pointer-events-auto relative isolate flex items-center gap-3 rounded-full py-2 pr-5 pl-2 text-left transition-transform hover:scale-103 active:scale-97"
         >
+          <Lava />
           <span className="relative grid size-12 place-items-center">
             <svg
               aria-hidden
@@ -154,7 +157,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
               fill="none"
               strokeWidth="4"
             >
-              <circle cx="24" cy="24" r={RADIUS} className="stroke-white/10" />
+              <circle cx="24" cy="24" r={RADIUS} className="fill-black/25 stroke-white/20" />
               <circle
                 cx="24"
                 cy="24"
@@ -163,17 +166,17 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                 strokeLinecap="round"
                 strokeDasharray={`${part} 1`}
                 opacity={part > 0 ? 1 : 0}
-                className={`transition-[stroke-dasharray] duration-500 ease-out ${left === 0 ? "stroke-success" : "stroke-primary"}`}
+                className="stroke-[#ffe2a8] transition-[stroke-dasharray] duration-500 ease-out"
               />
             </svg>
             {left === 0 ? (
-              <Icon path={ICONS.check} className="size-5 text-success [stroke-width:2.4]" />
+              <Icon path={ICONS.check} className="relative size-5 [stroke-width:2.4]" />
             ) : (
               <motion.span
                 key={points.total}
                 initial={{ scale: 1.35 }}
                 animate={{ scale: 1 }}
-                className="text-sm font-bold tabular-nums"
+                className="relative text-sm font-bold tabular-nums"
               >
                 {points.total}
               </motion.span>
@@ -181,7 +184,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
           </span>
           <span className="leading-tight">
             <span className="block font-bold">{title}</span>
-            <span className="block text-sm text-muted">{note}</span>
+            <span className="block text-sm text-foreground/90">{note}</span>
           </span>
         </button>
       )}

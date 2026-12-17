@@ -39,6 +39,7 @@ export async function deletePreset({ db, userId }: TodayContext, id: string) {
 export const toRecords = (
   sessions: {
     id: string;
+    taskId: string | null;
     title: string | null;
     taskTitle: string | null;
     startedAt: string;
@@ -49,8 +50,9 @@ export const toRecords = (
 ): FocusRecord[] =>
   sessions
     .filter(({ ended, seconds }) => ended && seconds >= 60)
-    .map(({ id, title, taskTitle, startedAt, seconds, manual }) => ({
+    .map(({ id, taskId, title, taskTitle, startedAt, seconds, manual }) => ({
       id,
+      taskId,
       title: title ?? taskTitle,
       startedAt,
       minutes: Math.floor(seconds / 60),
@@ -72,6 +74,14 @@ const recordTimes = (
   };
 };
 
+/** Дело для записи: своё, не обязательно открытое. На очки запись не влияет. */
+async function assertOwnTask({ db, userId }: TodayContext, taskId: string) {
+  const task = unwrap(
+    await db.from("focus_tasks").select("id").match({ id: taskId, user_id: userId }).maybeSingle(),
+  );
+  if (!task) throw new RuleError("Задача не найдена", 404);
+}
+
 /** Запись вручную остаётся в истории, но очков и доступа к играм не даёт. */
 export async function addRecord(
   context: TodayContext,
@@ -79,11 +89,13 @@ export async function addRecord(
   { title, minutes }: Entry,
   start: unknown,
   dayDate: string,
+  taskId: string | null,
 ) {
   const { db, userId } = context;
   if (dayDate < addDays(context.dayDate, -RECORD_DAYS)) {
     throw new RuleError("Записать можно только за последнюю неделю", 422);
   }
+  if (taskId) await assertOwnTask(context, taskId);
   const { count, error } = await db
     .from("focus_sessions")
     .select("*", { count: "exact", head: true })
@@ -95,6 +107,7 @@ export async function addRecord(
       id,
       user_id: userId,
       day_date: dayDate,
+      task_id: taskId,
       title,
       manual: true,
       ...recordTimes(context, dayDate, start, minutes),
@@ -126,10 +139,13 @@ export async function updateRecord(
   id: string,
   { title, minutes }: Entry,
   start: unknown,
+  /** Пропуск оставляет прежнее дело. У записи таймера дело не меняется: по нему посчитаны очки. */
+  taskId: string | null | undefined,
 ) {
   const record = await findRecord(context, id);
+  if (record.manual && taskId) await assertOwnTask(context, taskId);
   const times = record.manual
-    ? recordTimes(context, record.day_date, start, minutes)
+    ? { ...recordTimes(context, record.day_date, start, minutes), task_id: taskId }
     : { active_seconds: trimSeconds(record.active_seconds, minutes) };
   unwrap(
     await context.db

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { DurationInput } from "@/components/duration-input";
 import { Modal } from "@/components/modal";
 import { useAction } from "@/components/today/today-provider";
+import { TaskField } from "./task-field";
 
 /** Окно для своего таймера и для записи фокуса: название, время и, если нужно, начало. */
 export function EntryDialog({
@@ -14,6 +15,8 @@ export function EntryDialog({
   start,
   hint,
   days,
+  day = days?.[0].day,
+  taskId,
   onSaved,
   onClose,
 }: {
@@ -26,11 +29,17 @@ export function EntryDialog({
   hint?: string;
   /** Из каких дней выбрать день новой записи. */
   days?: { day: string; label: string }[];
+  /** День записи: из него берутся сделанные дела. */
+  day?: string;
+  /** Связанное дело. undefined — у этой записи дело не выбирают. */
+  taskId?: string | null;
   onSaved?: () => void;
   onClose: () => void;
 }) {
   const { run, pending, error } = useAction();
   const [minutes, setMinutes] = useState<number | null>(entry.minutes);
+  const [task, setTask] = useState(taskId);
+  const [pickedDay, setPickedDay] = useState(day);
 
   const done = () => {
     onSaved?.();
@@ -44,7 +53,8 @@ export function EntryDialog({
       title: data.get("title"),
       minutes,
       ...(start !== undefined && { start: data.get("start") }),
-      ...(days && { day: data.get("day") }),
+      ...(days && { day: pickedDay }),
+      ...(task !== undefined && { taskId: task }),
     };
     if (await run(id ? "PATCH" : "POST", id ? `${path}/${id}` : path, body)) done();
   }
@@ -52,19 +62,30 @@ export function EntryDialog({
   return (
     <Modal title={title} onClose={onClose}>
       <form onSubmit={save} className="mt-4 flex flex-col gap-4">
-        <input
-          name="title"
-          aria-label="Название"
-          placeholder="Название"
-          defaultValue={entry.title}
-          maxLength={100}
-          autoComplete="off"
-          autoFocus
-          required
-          className="field"
-        />
+        {task === undefined || !pickedDay ? (
+          <input
+            name="title"
+            aria-label="Название"
+            placeholder="Название"
+            defaultValue={entry.title}
+            maxLength={100}
+            autoComplete="off"
+            autoFocus
+            required
+            className="field"
+          />
+        ) : (
+          <TaskField title={entry.title} taskId={task} day={pickedDay} onTask={setTask} />
+        )}
         {days && (
-          <select name="day" aria-label="День" className="field first-letter:uppercase">
+          <select
+            aria-label="День"
+            value={pickedDay}
+            onChange={(event) => {
+              setPickedDay(event.target.value);
+            }}
+            className="field"
+          >
             {days.map(({ day, label }) => (
               <option key={day} value={day}>
                 {label}

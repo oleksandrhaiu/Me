@@ -71,6 +71,8 @@ export interface SleepMarkState {
 
 export interface FocusRecord {
   id: string;
+  /** Дело, над которым работал, если оно есть в списках. */
+  taskId: string | null;
   title: string | null;
   startedAt: string;
   minutes: number;

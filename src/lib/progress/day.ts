@@ -55,6 +55,7 @@ export async function getDay(context: TodayContext, day: string): Promise<DayDet
   const records = toRecords(
     (unwrap(focusResult) ?? []).map((row) => ({
       id: row.id,
+      taskId: row.task_id,
       title: row.title,
       taskTitle: row.focus_tasks?.title ?? null,
       startedAt: row.started_at,

@@ -121,24 +121,19 @@ async function assertPlace(
   }
 }
 
-export async function addTask(
-  context: TodayContext,
-  { day, listId, parentId, ...task }: NewTask,
-) {
+export async function addTask(context: TodayContext, { day, listId, parentId, ...task }: NewTask) {
   await Promise.all([
     assertHardFits(context, task.difficulty, day),
     assertPlace(context, { id: task.id, listId, parentId }),
   ]);
   unwrap(
-    await context.db
-      .from("focus_tasks")
-      .insert({
-        ...task,
-        user_id: context.userId,
-        day_date: day,
-        list_id: listId,
-        parent_id: parentId,
-      }),
+    await context.db.from("focus_tasks").insert({
+      ...task,
+      user_id: context.userId,
+      day_date: day,
+      list_id: listId,
+      parent_id: parentId,
+    }),
   );
 }
 
@@ -158,8 +153,12 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
 
   if (difficulty !== task.difficulty) {
     const sessions =
-      unwrap(await db.from("focus_sessions").select("active_seconds, ended_at").eq("task_id", id)) ??
-      [];
+      unwrap(
+        await db
+          .from("focus_sessions")
+          .select("active_seconds, ended_at")
+          .match({ task_id: id, manual: false }),
+      ) ?? [];
     // У идущего таймера секунды ещё не записаны, поэтому он тоже считается началом работы.
     assertCanRate(
       done,
@@ -203,7 +202,11 @@ export async function deleteTask(context: TodayContext, id: string) {
  * Архив. Сделанное дело остаётся в своём дне, поэтому убрать можно и старое.
  * Несделанное теряет дату, иначе каждую ночь переносилось бы дальше.
  */
-export async function archiveTask({ db, userId, now }: TodayContext, id: string, archived: boolean) {
+export async function archiveTask(
+  { db, userId, now }: TodayContext,
+  id: string,
+  archived: boolean,
+) {
   const key = { id, user_id: userId };
   const task = unwrap(
     await db.from("focus_tasks").select("status").match(key).neq("status", "carried").maybeSingle(),

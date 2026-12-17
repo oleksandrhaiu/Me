@@ -61,6 +61,7 @@ export async function getFocusHistory({
       const records = toRecords(
         rows.map((row) => ({
           id: row.id,
+          taskId: row.task_id,
           title: row.title,
           taskTitle: row.focus_tasks?.title ?? null,
           startedAt: row.started_at,

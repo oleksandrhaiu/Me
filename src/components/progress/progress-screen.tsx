@@ -39,7 +39,7 @@ const shortDate = new Intl.DateTimeFormat("ru", {
 
 type Day = ClosedDay & { day_date: string };
 
-/** Неделя числами, календарь, выбранный день и фокус с играми за полтора месяца. */
+/** Эта неделя, календарь, выбранный день и фокус с играми за полтора месяца. */
 export function ProgressScreen({
   month,
   days,
@@ -59,30 +59,11 @@ export function ProgressScreen({
   const [picked, setPicked] = useState<string | null>(null);
   // В другом месяце прежний выбор не виден, поэтому показываем последний день этого.
   const selected = picked?.startsWith(month) ? picked : dayDate.startsWith(month) ? dayDate : last;
-  const good = days.filter((day) => dayColor(day) === "green").length;
-  const advice = weekAdvice(week);
 
   return (
-    <div className="flex flex-col gap-7">
-      <dl className="grid grid-cols-3 gap-x-3 sm:gap-x-6">
-        <Stat name="Фокус за неделю" note={`было ${formatDuration(week.focusBefore)}`}>
-          {formatDuration(week.focusMinutes)}
-        </Stat>
-        <Stat name="Игры за неделю" note={`было ${formatDuration(week.playedBefore)}`}>
-          {formatDuration(week.playedMinutes)}
-        </Stat>
-        <Stat name="Хороших дней" note="в этом месяце">
-          {days.length ? `${good} из ${days.length}` : "0"}
-        </Stat>
-      </dl>
-      {advice.length > 0 && (
-        <div className="-mt-2 flex flex-col gap-1 text-sm text-muted">
-          {advice.map((text) => (
-            <p key={text}>{text}</p>
-          ))}
-        </div>
-      )}
-      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-9 lg:grid-cols-2">
+    <div className="flex flex-col gap-12">
+      <ThisWeek week={week} />
+      <div className="grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-2">
         <Calendar
           month={month}
           today={dayDate}
@@ -100,29 +81,84 @@ export function ProgressScreen({
           <p className="py-12 text-center text-muted">В этом месяце записей нет</p>
         )}
       </div>
-      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-9 border-t border-white/8 pt-5 lg:grid-cols-2">
-        <Weeks weeks={weeks} />
-        {week.games.length > 0 && (
-          <section aria-label="Игры за неделю" className="flex flex-col gap-3">
-            <PlotTitle title="Во что на этой неделе" />
-            <Games games={week.games} />
-          </section>
-        )}
-      </div>
+      <Weeks weeks={weeks} />
     </div>
   );
 }
 
-function Stat({ name, note, children }: { name: string; note: string; children: ReactNode }) {
+/** Итоги недели отдельной плашкой: фокус, игры и во что играл. */
+function ThisWeek({ week }: { week: WeekReview }) {
+  const advice = weekAdvice(week);
   return (
-    <div className="flex flex-col">
-      <dt className="text-xs text-muted sm:text-sm">{name}</dt>
-      <dd className="mt-1">
-        <span className="block text-lg leading-tight font-extrabold tabular-nums sm:text-3xl">
-          {children}
-        </span>
-        <span className="block text-xs text-muted tabular-nums sm:text-sm">{note}</span>
-      </dd>
+    <section aria-label="Эта неделя" className="rounded-card bg-white/5 p-5 md:p-7">
+      <h2 className="text-lg font-bold">Эта неделя</h2>
+      <div
+        className={`mt-5 grid grid-cols-1 gap-x-12 gap-y-7 sm:grid-cols-2 ${
+          week.games.length > 0 ? "lg:grid-cols-3" : ""
+        }`}
+      >
+        <Compare
+          name="Фокус"
+          now={week.focusMinutes}
+          before={week.focusBefore}
+          color={CAPS.primary}
+        />
+        <Compare
+          name="Игры"
+          now={week.playedMinutes}
+          before={week.playedBefore}
+          color={CAPS.glow}
+        />
+        {week.games.length > 0 && (
+          <div className="sm:max-lg:col-span-2">
+            <h3 className="mb-3 text-sm text-muted">Во что играл</h3>
+            <Games games={week.games} />
+          </div>
+        )}
+      </div>
+      {advice.map((text) => (
+        <p key={text} className="mt-5 text-sm text-muted">
+          {text}
+        </p>
+      ))}
+    </section>
+  );
+}
+
+/** Число и две полосы: эта неделя и вся прошлая в одном масштабе. */
+function Compare({
+  name,
+  now,
+  before,
+  color,
+}: {
+  name: string;
+  now: number;
+  before: number;
+  color: string;
+}) {
+  const longest = Math.max(now, before, 1);
+  return (
+    <div>
+      <h3 className="text-sm text-muted">{name}</h3>
+      <p className="mt-1 text-3xl leading-tight font-extrabold tabular-nums">
+        {formatDuration(now)}
+      </p>
+      <div aria-hidden className="mt-4 flex flex-col gap-1.5">
+        {[
+          { key: "now", minutes: now, tone: `h-2.5 ${color}` },
+          { key: "before", minutes: before, tone: "h-1.5 bg-white/20" },
+        ].map(({ key, minutes, tone }) => (
+          <span
+            key={key}
+            style={{ width: `${(minutes / longest) * 100}%` }}
+            className={`rounded-full ${tone}`}
+          />
+        ))}
+      </div>
+      <p className="mt-2 text-sm text-muted tabular-nums">
+        {before > 0 ? `${formatDuration(before)} за всю прошлую` : "На прошлой не было"}
+      </p>
     </div>
   );
 }
@@ -207,7 +243,12 @@ function Calendar({
           );
         })}
       </ol>
-      <Legend items={Object.values(COLORS).map(({ label, dot }) => [dot, label])} />
+      <Legend
+        items={Object.entries(COLORS).map(([color, { label, dot }]) => {
+          const count = days.filter((day) => dayColor(day) === color).length;
+          return [dot, count > 0 ? `${label}: ${count}` : label];
+        })}
+      />
     </section>
   );
 }
@@ -224,7 +265,10 @@ function DayPanel({ day, closed }: { day: string; closed: Day | undefined }) {
     data && !data.sleep && !focus && !played && !data.tasks.length && !data.habits.length;
 
   return (
-    <section aria-label="Выбранный день" className="flex min-w-0 flex-col gap-4 lg:min-h-80">
+    <section
+      aria-label="Выбранный день"
+      className="flex min-w-0 flex-col gap-4 rounded-card bg-white/5 p-5 md:p-6 lg:min-h-92"
+    >
       <div className="flex min-h-9 items-center justify-between gap-4">
         <h2 className="text-lg font-bold first-letter:uppercase">
           {isToday ? "Сегодня" : formatDay(day)}
@@ -302,7 +346,7 @@ function Weeks({ weeks }: { weeks: Week[] }) {
 
   return (
     <section aria-label="По неделям" className="flex min-w-0 flex-col gap-4">
-      <PlotTitle title="По неделям">
+      <PlotTitle title="Последние полтора месяца">
         {week && (
           <span className="tabular-nums">
             {range(week)}: {formatDuration(week.focus)} и {formatDuration(week.games)}

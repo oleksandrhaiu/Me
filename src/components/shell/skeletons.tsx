@@ -74,15 +74,11 @@ export function AppSkeleton() {
 
 export function ProgressSkeleton() {
   return (
-    <Loading className="flex flex-col gap-9">
-      <div className="grid grid-cols-3 gap-3 sm:gap-6">
-        {[0, 1, 2].map((index) => (
-          <Bone key={index} className="h-18 rounded-control" />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-x-14 gap-y-9 lg:grid-cols-2">
+    <Loading className="flex flex-col gap-12">
+      <Bone className="h-60 rounded-card" />
+      <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-2">
         <Bone className="h-92 rounded-card" />
-        <Bone className="h-60 rounded-card" />
+        <Bone className="h-92 rounded-card" />
       </div>
     </Loading>
   );

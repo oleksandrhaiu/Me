@@ -259,6 +259,7 @@ describe("экран дел", () => {
           records: [
             {
               id: "r",
+              taskId: null,
               title: "Отчёт",
               startedAt: "2026-03-04T10:00:00Z",
               minutes: 20,

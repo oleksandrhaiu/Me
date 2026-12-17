@@ -1,0 +1,100 @@
+"use client";
+
+import { useState } from "react";
+import { Icon, ICONS } from "@/components/icon";
+import { useRemote } from "@/components/people/remote";
+import { focusable } from "@/components/today/lists";
+import { useToday } from "@/components/today/today-provider";
+import type { DayDetails } from "@/lib/progress/types";
+
+/** Столько помещается в названии записи. */
+const MAX_TITLE = 100;
+
+/** Над чем работал: дело из списка или своё название. Сделанные в тот день стоят первыми. */
+export function TaskField({
+  title,
+  taskId,
+  day,
+  onTask,
+}: {
+  title: string;
+  taskId: string | null;
+  day: string;
+  onTask: (id: string | null) => void;
+}) {
+  const { state } = useToday();
+  const { data } = useRemote<DayDetails>(`/api/day/${day}`);
+  const [text, setText] = useState(title);
+  const [open, setOpen] = useState(!title);
+
+  const tasks = new Map(
+    [...(data?.tasks ?? []), ...focusable(state.tasks, state.dayDate)].map((task) => [
+      task.id,
+      task.title,
+    ]),
+  );
+  const done = new Set(data?.tasks.map(({ id }) => id));
+  const query = taskId ? "" : text.trim().toLowerCase();
+  const found = [...tasks].filter(([, name]) => name.toLowerCase().includes(query));
+
+  return (
+    <div
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      className="flex flex-col gap-1.5"
+    >
+      <div className="relative">
+        <input
+          name="title"
+          aria-label="Над чем работал"
+          placeholder="Над чем работал"
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            onTask(null);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          maxLength={MAX_TITLE}
+          autoComplete="off"
+          autoFocus={!title}
+          required
+          className="field pr-10"
+        />
+        {taskId && (
+          <span title="Дело из списка" className="absolute top-3.5 right-3.5 text-success">
+            <Icon path={ICONS.check} className="size-4 [stroke-width:2.2]" />
+            <span className="sr-only">Дело из списка</span>
+          </span>
+        )}
+      </div>
+      {open && found.length > 0 && (
+        <ul
+          aria-label="Дела"
+          className="flex max-h-44 flex-col overflow-y-auto overscroll-contain rounded-control bg-white/4 p-1 [scrollbar-width:thin]"
+        >
+          {found.map(([id, name]) => (
+            <li key={id}>
+              <button
+                type="button"
+                aria-pressed={id === taskId}
+                // Иначе Safari уводит фокус раньше нажатия, и список закрывается.
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  setText(name.slice(0, MAX_TITLE));
+                  onTask(id);
+                  setOpen(false);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold transition-colors hover:bg-white/8 aria-pressed:bg-primary/20 pointer-coarse:py-3"
+              >
+                <span className="min-w-0 flex-1 truncate">{name}</span>
+                {done.has(id) && <span className="text-xs font-normal text-muted">сделано</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
