@@ -7,7 +7,7 @@ import { Icon, ICONS } from "@/components/icon";
 import { DAY_GOAL_POINTS, MAX_UNTIMED_POINTS } from "@/lib/rules/points";
 import { dayGoal } from "./day-goal";
 import { formatDuration } from "./format";
-import { Lava } from "./lava";
+import { Magma } from "./magma";
 import { useToday } from "./today-provider";
 
 /** День, за который уже поздравили. */
@@ -58,10 +58,10 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
             className={`pointer-events-auto relative isolate w-full rounded-card p-5 ${
-              cheer ? "lava-text" : "bg-raised shadow-2xl shadow-black/60"
+              cheer ? "magma-text" : "bg-raised shadow-2xl shadow-black/60"
             }`}
           >
-            {cheer && <Lava />}
+            {cheer && <Magma heat={1} />}
             {cheer ? (
               <div role="status">
                 <p className="text-lg leading-tight font-bold">Поздравляю, база на сегодня есть</p>
@@ -81,7 +81,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                   <button
                     type="button"
                     onClick={carryOn}
-                    className="btn flex-1 bg-black/30 hover:bg-black/45"
+                    className="btn flex-1 bg-black/45 hover:bg-black/60"
                   >
                     Продолжить
                   </button>
@@ -146,9 +146,9 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="lava-text pointer-events-auto relative isolate flex items-center gap-3 rounded-full py-2 pr-5 pl-2 text-left transition-transform hover:scale-103 active:scale-97"
+          className="magma-text pointer-events-auto relative isolate flex items-center gap-3 rounded-full py-2 pr-5 pl-2 text-left transition-transform hover:scale-103 active:scale-97"
         >
-          <Lava />
+          <Magma heat={part} />
           <span className="relative grid size-12 place-items-center">
             <svg
               aria-hidden
@@ -157,7 +157,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
               fill="none"
               strokeWidth="4"
             >
-              <circle cx="24" cy="24" r={RADIUS} className="fill-black/25 stroke-white/20" />
+              <circle cx="24" cy="24" r={RADIUS} className="fill-black/45 stroke-white/20" />
               <circle
                 cx="24"
                 cy="24"

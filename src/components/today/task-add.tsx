@@ -86,33 +86,37 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
-      className="rounded-card bg-white/6 p-2.5 transition-[background-color,box-shadow] focus-within:ring-2 focus-within:ring-primary/70 hover:bg-white/8"
+      className="aura rounded-card"
     >
-      <input
-        name="title"
-        aria-label="Новая задача"
-        placeholder="+ Добавить задачу"
-        maxLength={200}
-        autoComplete="off"
-        enterKeyHint="done"
-        onFocus={() => setOpen(true)}
-        onInput={() => setOpen(true)}
-        className="w-full bg-transparent px-2.5 py-1.5 outline-none"
-      />
-      <AnimatePresence initial={false}>
-        {open && (
-          <Reveal>
-            <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
-              <DayMenu value={day} onChange={setDay} />
-              <PriorityMenu value={priority} onChange={setPriority} />
-              <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />
-              <button type="submit" className="btn btn-primary ml-auto px-3 py-2 text-sm">
-                Добавить
-              </button>
-            </div>
-          </Reveal>
-        )}
-      </AnimatePresence>
+      <span aria-hidden className="aura-glow" />
+      <span aria-hidden className="aura-ring" />
+      <div className="rounded-card bg-surface p-2.5">
+        <input
+          name="title"
+          aria-label="Новая задача"
+          placeholder="+ Добавить задачу"
+          maxLength={200}
+          autoComplete="off"
+          enterKeyHint="done"
+          onFocus={() => setOpen(true)}
+          onInput={() => setOpen(true)}
+          className="w-full bg-transparent px-2.5 py-1.5 outline-none"
+        />
+        <AnimatePresence initial={false}>
+          {open && (
+            <Reveal>
+              <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
+                <DayMenu value={day} onChange={setDay} />
+                <PriorityMenu value={priority} onChange={setPriority} />
+                <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />
+                <button type="submit" className="btn btn-primary ml-auto px-3 py-2 text-sm">
+                  Добавить
+                </button>
+              </div>
+            </Reveal>
+          )}
+        </AnimatePresence>
+      </div>
     </form>
   );
 }

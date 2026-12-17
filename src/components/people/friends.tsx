@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useDeferredValue, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { Segments } from "@/components/segments";
+import { MeTabs } from "@/components/shell/me-tabs";
 import { Screen } from "@/components/shell/screen";
 import type { Friend, Person, Profile, Standing } from "@/lib/people/types";
 import { FriendButton } from "./friend-button";
@@ -34,7 +35,7 @@ export function Friends() {
   };
 
   return (
-    <Screen title="Друзья">
+    <Screen title="Друзья" head={<MeTabs />}>
       <div className="flex max-w-2xl flex-col gap-8">
         <div className="flex flex-col gap-2">
           <input

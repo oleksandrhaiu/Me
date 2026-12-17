@@ -93,9 +93,14 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
               {emoji}
             </span>
           ) : horizontal ? null : (
-            <Icon path={icon} className={`size-4.5 transition-colors ${current ? "text-primary" : ""}`} />
+            <Icon
+              path={icon}
+              className={`size-4.5 transition-colors ${current ? "text-primary" : ""}`}
+            />
           )}
-          <span className={`min-w-0 truncate text-left ${horizontal ? "" : "flex-1"}`}>{label}</span>
+          <span className={`min-w-0 truncate text-left ${horizontal ? "" : "flex-1"}`}>
+            {label}
+          </span>
           {count > 0 && <span className="font-mono text-xs text-muted tabular-nums">{count}</span>}
         </>
       ),
@@ -117,10 +122,13 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
   };
 
   const { builtIn, own, tags } = tabsOf(state);
+  const isPast = (key: TabKey) => key === "done" || key === "archive";
+  // Сделанное и архив нужны редко: они стоят внизу, под списками.
+  const past = builtIn.map(
+    ({ key, label, icon }) => isPast(key) && isShown(key) && row(key, label, icon),
+  );
   const main = builtIn.map(({ key, label, icon }) => {
-    if (key === "done" || key === "archive") {
-      return !horizontal && isShown(key) && row(key, label, icon);
-    }
+    if (isPast(key)) return null;
     const count = openCount(key as ListKey, state);
     return isShown(key, count) && row(key, label, icon, { count });
   });
@@ -249,6 +257,9 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             <h2 className="mt-3 px-3 pb-1 text-sm font-bold text-muted">Метки</h2>
           )}
           {tagRows}
+          {past.some(Boolean) && (
+            <div className="mt-3 flex flex-col gap-1 border-t border-white/5 pt-3">{past}</div>
+          )}
         </div>
       )}
       <TabMenu

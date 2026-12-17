@@ -1,5 +1,6 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { PhoneLinks } from "./phone-links";
+import { Icon, ICONS } from "@/components/icon";
 
 /**
  * Прокручиваемая область экрана. Заголовок стоит на месте и в заглушке, и в готовом
@@ -7,26 +8,52 @@ import { PhoneLinks } from "./phone-links";
  */
 export function Screen({
   title,
-  action,
+  head,
+  backdrop,
   animated = true,
   children,
 }: {
   title: string;
-  /** Редкое действие в углу, например настройка раздела. */
-  action?: ReactNode;
+  /** Вместо видимого заголовка: вкладки раздела или null, если экран понятен без него. */
+  head?: ReactNode;
+  /** Фон во всю ширину экрана, под содержимым. */
+  backdrop?: ReactNode;
   animated?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="pane p-4 md:h-full md:p-8">
+    <div className="pane relative p-4 md:h-full md:p-8">
+      {backdrop}
       <div className="relative mx-auto flex max-w-5xl flex-col gap-6">
-        <PhoneLinks />
-        <div className="flex min-h-8 items-center gap-1 md:justify-between">
+        {head === undefined ? (
           <h1 className="text-2xl font-bold text-balance">{title}</h1>
-          {action}
-        </div>
+        ) : (
+          <>
+            <h1 className="sr-only">{title}</h1>
+            {head}
+          </>
+        )}
         <div className={`flex flex-col gap-6 ${animated ? "screen-in" : ""}`}>{children}</div>
       </div>
+    </div>
+  );
+}
+
+/** Заголовок экрана, которого нет в меню: рядом стрелка туда, откуда он открыт. */
+export function BackHead({ href, to, title }: { href: string; to: string; title: string }) {
+  return (
+    <div className="flex items-center gap-1">
+      <Link
+        href={href}
+        aria-label={to}
+        title={to}
+        className="-ml-3 grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+      >
+        <Icon path={ICONS.back} className="size-5" />
+      </Link>
+      <p aria-hidden className="min-w-0 truncate text-2xl font-bold">
+        {title}
+      </p>
     </div>
   );
 }
@@ -45,7 +72,6 @@ export function SplitScreen({
     <div className="pane flex flex-col md:h-full lg:flex-row lg:overflow-hidden">
       <div className="flex min-w-0 flex-col p-4 [scrollbar-width:thin] md:p-8 lg:h-full lg:flex-1 lg:overflow-y-auto">
         <div className="relative">
-          <PhoneLinks />
           <h1 className="text-2xl font-bold">{title}</h1>
         </div>
         <div className="screen-in flex flex-1 flex-col items-center justify-center gap-7 py-8">

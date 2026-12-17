@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { Modal } from "@/components/modal";
-import { Screen } from "@/components/shell/screen";
+import { BackHead, Screen } from "@/components/shell/screen";
 import { useToday } from "@/components/today/today-provider";
 import type { Profile } from "@/lib/people/types";
 import { FriendButton } from "./friend-button";
@@ -14,6 +14,7 @@ import { request, useRemote } from "./remote";
 export function PersonScreen({ id, me }: { id: string; me: string }) {
   const { showToast } = useToday();
   const { data: person, error, reload } = useRemote<Profile>(`/api/people/${id}`);
+  const title = person?.name ?? "Профиль";
   const [asking, setAsking] = useState(false);
 
   async function setBlocked(blocked: boolean) {
@@ -24,7 +25,7 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
   }
 
   return (
-    <Screen title={person?.name ?? "Профиль"}>
+    <Screen title={title} head={<BackHead href="/people" to="К друзьям" title={title} />}>
       <div className="flex max-w-2xl flex-col gap-4">
         {!person && <Loading error={error} />}
         {person && (

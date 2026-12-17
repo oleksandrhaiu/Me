@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Screen } from "@/components/shell/screen";
+import { BackHead, Screen } from "@/components/shell/screen";
 import { CHOICES, EFFECTS, currentChoice, type Choice } from "@/components/state-choices";
 import { useAction, useToday } from "@/components/today/today-provider";
 import type { GraceTarget } from "@/lib/rules/gate";
@@ -46,7 +46,10 @@ export function StateScreen() {
     });
 
   return (
-    <Screen title="Состояние">
+    <Screen
+      title="Состояние"
+      head={<BackHead href="/" to="К делам" title="Состояние" />}
+    >
       <div className="flex max-w-2xl flex-col gap-8">
         <p className="text-muted">
           Если день не обычный, отметь это: стрики не сгорят, а требования станут мягче
@@ -94,7 +97,7 @@ export function StateScreen() {
                 <div
                   id={`hint-${choice}`}
                   role="tooltip"
-                  className={`pointer-events-none invisible absolute top-full z-10 mt-2 w-60 rounded-control bg-raised p-4 text-left text-sm opacity-0 shadow-xl shadow-black/50 transition-opacity pointer-fine:group-hover:visible pointer-fine:group-hover:opacity-100 pointer-fine:group-hover:delay-150 ${
+                  className={`pointer-events-none invisible absolute top-full z-10 mt-2 w-60 rounded-control bg-raised p-4 text-left text-sm opacity-0 shadow-xl shadow-black/50 transition-opacity pointer-coarse:hidden pointer-fine:group-hover:visible pointer-fine:group-hover:opacity-100 pointer-fine:group-hover:delay-150 ${
                     index < choices.length / 2 ? "left-0" : "right-0"
                   } ${selected ? "hidden" : ""}`}
                 >

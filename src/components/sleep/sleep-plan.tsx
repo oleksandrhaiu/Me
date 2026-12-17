@@ -13,8 +13,20 @@ const ROWS = [
   { key: "weekday", label: "Будни" },
   { key: "weekend", label: "Выходные" },
 ] as const;
-/** Шестерёнка в углу: график и подбор. Когда режим подошёл, нужны они редко. */
-export function SleepSettings({ schedule }: { schedule: SleepSchedule }) {
+/**
+ * График прямо под временем: нажал и поменял. Пока его не подбирали, здесь приглашение
+ * ответить на вопросы.
+ */
+export function SleepSettings({
+  schedule,
+  tonight,
+  tuned,
+}: {
+  schedule: SleepSchedule;
+  /** График ближайшей ночи. */
+  tonight: { bed: string; wake: string };
+  tuned: boolean;
+}) {
   const router = useRouter();
   const [dialog, setDialog] = useState<"quiz" | "edit" | null>(null);
   const close = () => setDialog(null);
@@ -25,15 +37,26 @@ export function SleepSettings({ schedule }: { schedule: SleepSchedule }) {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="График сна"
-        title="График сна"
-        onClick={() => setDialog("edit")}
-        className="grid size-11 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
-      >
-        <Icon path={ICONS.gear} className="size-5" />
-      </button>
+      {tuned ? (
+        <button
+          type="button"
+          title="График сна"
+          onClick={() => setDialog("edit")}
+          className="flex min-h-11 items-center gap-2 rounded-full bg-white/8 px-5 font-semibold tabular-nums transition hover:bg-white/14 active:scale-97"
+        >
+          <span className="sr-only">График сна: </span>
+          {tonight.bed} – {tonight.wake}
+          <Icon path={ICONS.edit} className="size-4 text-muted" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setDialog("quiz")}
+          className="btn btn-primary min-h-11 rounded-full px-6"
+        >
+          Подобрать график под себя
+        </button>
+      )}
       {dialog === "quiz" && (
         <SleepQuiz wake={schedule.weekday.wake} onClose={close} onSaved={saved} />
       )}
@@ -46,44 +69,6 @@ export function SleepSettings({ schedule }: { schedule: SleepSchedule }) {
         />
       )}
     </>
-  );
-}
-
-/** Первый подбор графика. Когда график есть, приглашение исчезает насовсем. */
-export function SleepInvite({ wake }: { wake: string }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-
-  return (
-    <section
-      aria-label="Подбор графика"
-      className="relative z-10 flex flex-wrap items-center gap-x-5 gap-y-4 rounded-card bg-primary/18 p-5 md:p-6"
-    >
-      <span aria-hidden className="text-4xl">
-        🌙
-      </span>
-      <div className="min-w-52 flex-1">
-        <h2 className="text-xl font-extrabold">Подберём график под тебя</h2>
-        <p className="mt-1 text-muted">Пять вопросов, меньше минуты</p>
-      </div>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="btn btn-primary rounded-full px-8 py-3"
-      >
-        Подобрать
-      </button>
-      {open && (
-        <SleepQuiz
-          wake={wake}
-          onClose={() => setOpen(false)}
-          onSaved={() => {
-            setOpen(false);
-            router.refresh();
-          }}
-        />
-      )}
-    </section>
   );
 }
 

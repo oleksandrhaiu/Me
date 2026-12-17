@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Screen } from "@/components/shell/screen";
 import { Nights } from "@/components/sleep/nights";
-import { SleepHero } from "@/components/sleep/sleep-hero";
-import { SleepGap, SleepInvite, SleepSettings } from "@/components/sleep/sleep-plan";
+import { SleepHero, SleepSky } from "@/components/sleep/sleep-hero";
+import { SleepGap, SleepSettings } from "@/components/sleep/sleep-plan";
 import { readSchedule, toNight } from "@/lib/rules/schedule";
 import { addDays, isWeekend } from "@/lib/rules/time";
 import { currentUserId } from "@/lib/supabase/user";
@@ -32,9 +32,14 @@ export default async function SleepPage() {
   const tonight = isWeekend(addDays(dayDate, 1)) ? schedule.weekend : schedule.weekday;
 
   return (
-    <Screen title="Сон" action={<SleepSettings schedule={schedule} />}>
-      {!settings.sleep_tuned && <SleepInvite wake={schedule.weekday.wake} />}
-      <SleepHero bed={tonight.bed} />
+    <Screen title="Сон" head={null} backdrop={<SleepSky />}>
+      <SleepHero bed={tonight.bed}>
+        <SleepSettings
+          schedule={schedule}
+          tonight={tonight}
+          tuned={Boolean(settings.sleep_tuned)}
+        />
+      </SleepHero>
       <Nights
         nights={(logs ?? []).map((log) => toNight(log, timeZone))}
         goalMinutes={schedule.goalMinutes}

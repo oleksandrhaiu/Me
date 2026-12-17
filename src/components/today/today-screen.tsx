@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
 import { NowCards } from "@/components/shell/now-cards";
-import { PhoneLinks } from "@/components/shell/phone-links";
 import { CHOICES, currentChoice } from "@/components/state-choices";
 import { addDays } from "@/lib/rules/time";
 import { DayWidget } from "./day-widget";
@@ -14,7 +13,7 @@ import { formatDay } from "./format";
 import { HabitList } from "./habit-list";
 import { ListDialog } from "./list-dialog";
 import { ListNav } from "./list-nav";
-import { homeOf, listInfo, tabNote } from "./lists";
+import { BUILT_IN, homeOf, listInfo, tabNote } from "./lists";
 import { TaskAdd } from "./task-add";
 import { TaskDetail, TaskPeek } from "./task-detail";
 import { TaskList } from "./task-list";
@@ -76,8 +75,21 @@ export function TodayScreen() {
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
           <header className="relative flex flex-col gap-2 px-3.5 pb-1 md:px-0">
-            <PhoneLinks tasks />
-            <div className="flex items-center gap-1.5 max-md:pr-32">
+            <div className="absolute -top-1 right-0 flex md:hidden">
+              {BUILT_IN.filter(({ key }) => key === "done" || key === "archive").map(
+                ({ key, label, icon }) => (
+                  <Link
+                    key={key}
+                    href={`/${key}`}
+                    aria-label={label}
+                    className="grid size-11 place-items-center text-muted"
+                  >
+                    <Icon path={icon} className="size-5" />
+                  </Link>
+                ),
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 max-md:pr-24">
               <h1 className="min-w-0 truncate text-2xl leading-tight font-bold">
                 {listInfo(list, state.lists).label}
               </h1>

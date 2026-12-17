@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { formatTime } from "@/components/today/format";
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import { minutesBetween, shiftTime } from "@/lib/rules/schedule";
@@ -12,10 +13,10 @@ const STARS = [
   [8, 22, 2],
   [17, 62, 1],
   [24, 14, 1],
-  [33, 40, 2],
-  [41, 10, 1],
-  [52, 30, 1],
-  [61, 12, 2],
+  [28, 44, 2],
+  [36, 5, 1],
+  [96, 36, 1],
+  [66, 6, 2],
   [68, 52, 1],
   [76, 24, 1],
   [84, 44, 2],
@@ -30,8 +31,29 @@ const ACTIONS: { kind: SleepKind; label: string }[] = [
   { kind: "wake", label: "Встаю" },
 ];
 
+/**
+ * Ночное небо во всю ширину. Свечение гаснет к краям со всех сторон, иначе видна
+ * граница слоя.
+ */
+export function SleepSky() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 h-160 bg-[radial-gradient(closest-side,rgb(94_92_230/0.3),transparent)]"
+    >
+      {STARS.map(([left, top, size]) => (
+        <span
+          key={left}
+          style={{ left: `${left}%`, top: `${top}%`, width: size * 1.5, height: size * 1.5 }}
+          className="absolute rounded-full bg-white/60"
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Верх экрана сна: что дальше, две отметки и план на вечер. Всё главное видно без прокрутки. */
-export function SleepHero({ bed }: { bed: string }) {
+export function SleepHero({ bed, children }: { bed: string; children: ReactNode }) {
   const { state } = useToday();
   const { isBed, isOpen, target, title, left, missed, mark, pending, error } = useNextMark();
 
@@ -46,21 +68,8 @@ export function SleepHero({ bed }: { bed: string }) {
   return (
     <section
       aria-label="Сон сейчас"
-      className="relative flex flex-col items-center gap-8 pt-4 pb-8 text-center"
+      className="relative flex flex-col items-center gap-8 pt-4 pb-8 text-center md:pt-8"
     >
-      {/* Ночное небо уходит за края и растворяется в фоне. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-x-4 -top-24 bottom-0 bg-[radial-gradient(50%_85%_at_50%_0%,rgb(94_92_230/0.34),transparent)] md:-inset-x-8"
-      >
-        {STARS.map(([left, top, size]) => (
-          <span
-            key={left}
-            style={{ left: `${left}%`, top: `${top}%`, width: size * 1.5, height: size * 1.5 }}
-            className="absolute rounded-full bg-white/60"
-          />
-        ))}
-      </div>
       <div className="relative">
         <p className="text-5xl leading-tight font-extrabold tracking-tight tabular-nums md:text-6xl">
           {target}
@@ -68,6 +77,7 @@ export function SleepHero({ bed }: { bed: string }) {
         <p className="mt-1 text-lg font-bold">{title ?? (isBed ? "Отбой" : "Подъём")}</p>
         <p className="mt-1 text-muted">{isOpen ? "Отметь внизу" : `через ${left}`}</p>
         {missed && <p className="mt-2 text-sm text-glow">{missed}</p>}
+        <div className="mt-5 flex justify-center">{children}</div>
       </div>
       <div className="relative grid w-full max-w-lg grid-cols-2 gap-3">
         {ACTIONS.map(({ kind, label }) => {

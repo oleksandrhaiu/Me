@@ -88,8 +88,8 @@ export function ProgressSkeleton() {
 export function SleepSkeleton() {
   return (
     <Loading className="flex flex-col gap-6">
-      <div className="flex flex-col items-center gap-8 py-8">
-        <Bone className="h-32 w-48 rounded-card" />
+      <div className="flex flex-col items-center gap-8 pt-4 pb-8 md:pt-8">
+        <Bone className="h-48 w-56 rounded-card" />
         <div className="grid w-full max-w-lg grid-cols-2 gap-3">
           <Bone className="h-30 rounded-card" />
           <Bone className="h-30 rounded-card" />

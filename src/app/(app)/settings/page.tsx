@@ -7,11 +7,12 @@ import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
 import { TabSettings } from "@/components/settings/tab-settings";
 import { ShortcutSettings } from "@/components/settings/shortcut-settings";
+import { MeTabs } from "@/components/shell/me-tabs";
 import { Screen } from "@/components/shell/screen";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/user";
 
-export const metadata: Metadata = { title: "Аккаунт" };
+export const metadata: Metadata = { title: "Настройки" };
 
 export default async function SettingsPage() {
   const user = await currentUser();
@@ -43,7 +44,7 @@ export default async function SettingsPage() {
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
 
   return (
-    <Screen title="Аккаунт">
+    <Screen title="Настройки" head={<MeTabs />}>
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-12 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-12">
           <Profile name={name} emoji={emoji} photo={photo} bio={bio} email={user.email} hasPassword={user.hasPassword} />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ProgressScreen } from "@/components/progress/progress-screen";
+import { MeTabs } from "@/components/shell/me-tabs";
 import { Screen } from "@/components/shell/screen";
 import type { Difficulty } from "@/lib/rules/points";
 import { byWeeks, shiftMonth, weekStart } from "@/lib/rules/progress";
@@ -88,7 +89,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   }));
 
   return (
-    <Screen title="Прогресс">
+    <Screen title="Прогресс" head={<MeTabs />}>
       <ProgressScreen
         month={month}
         days={unwrap(daysResult) ?? []}
