@@ -25,7 +25,9 @@ export function DurationInput({
       required
       onChange={(event) => {
         const minutes = parseDuration(event.target.value);
-        event.target.setCustomValidity(minutes === null ? "Например: 90 мин, 1,5 ч или 1 ч 30 мин" : "");
+        event.target.setCustomValidity(
+          minutes === null ? "Например: 90 мин, 1,5 ч или 1 ч 30 мин" : "",
+        );
         onMinutes?.(minutes);
       }}
       onBlur={(event) => {

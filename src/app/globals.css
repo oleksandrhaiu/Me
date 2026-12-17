@@ -89,6 +89,12 @@ summary {
     background: rgb(250 248 245 / 0.07);
     pointer-events: none;
   }
+  /* Подзадачи держит вместе черта сбоку, а выбранную строку — её фон: линии между ними лишние. */
+  &:has(+ [data-nested])::after,
+  &:has(+ [data-selected])::after,
+  &[data-selected]::after {
+    display: none;
+  }
 }
 
 /* Ползунок: пройденная часть залита, ручка крупная. */
@@ -99,8 +105,7 @@ summary {
   border-radius: 999px;
   appearance: none;
   cursor: grab;
-  background: linear-gradient(90deg, var(--color-primary), var(--color-glow)) no-repeat
-    rgb(250 248 245 / 0.1);
+  background: linear-gradient(90deg, #a3200f, #ef5a1c 60%, #ffb347) no-repeat rgb(250 248 245 / 0.1);
 
   &::-webkit-slider-thumb {
     appearance: none;
@@ -131,41 +136,64 @@ summary {
     border-color 150ms,
     box-shadow 150ms;
 
+  /* В поле вставить нечего, поэтому здесь свет — сама рамка. Рисуется только в фокусе. */
   &:focus {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgb(157 107 255 / 0.2);
+    border-color: transparent;
+    outline: none;
+    background:
+      linear-gradient(#2a2433, #2a2433) padding-box,
+      conic-gradient(from var(--light-angle), var(--light-colors)) border-box;
+    box-shadow: 0 0 1.25rem -0.5rem var(--color-primary);
+    animation: light-angle 7s linear infinite;
   }
 }
 
-/* Плашка цели: фиолетовая, пока копишь, и тёплая, когда можно играть. */
-@utility goal-locked {
-  background: linear-gradient(115deg, #3d2a78, #5a3bb0 60%, #7049c9);
-  color: #fff;
+/* Полосы очков и игр — цвета магмы с плашки цели. */
+@utility magma-bar {
+  background: linear-gradient(90deg, #a3200f, #ef5a1c 60%, #ffb347);
 }
 
-@utility goal-ready {
-  background: linear-gradient(115deg, #6a3fe0, #9442b8 55%, #c2541f);
-  color: #fff;
+/* Толщина бегущей рамки: одна точка экрана, на ретине это полпикселя. */
+:root {
+  --light-width: 1px;
+  --light-colors:
+    #9d6bff, #d06bff 12%, #ff8f5c 22%, #9d6bff 34%, #4a3a80 50%, #9d6bff 62%, #ff8f5c 72%,
+    #d06bff 84%, #9d6bff;
 }
 
-/* Медленный блик проходит по плашке. */
-@utility sheen {
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    width: 45%;
-    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.2), transparent);
-    transform: translateX(-130%);
-    animation: sheen 5.5s ease-in-out infinite;
-    pointer-events: none;
+@media (min-resolution: 2dppx) {
+  :root {
+    --light-width: 0.5px;
   }
 }
 
-@keyframes sheen {
-  45%,
+/* Свет, который бежит по рамке (light-border.tsx). Крутится готовый слой, без перерисовки. */
+@utility border-light {
+  background: conic-gradient(var(--light-colors));
+  transform: translate(-50%, -50%);
+  animation: border-light 7s linear infinite;
+}
+
+/* Пока поле новой задачи не в фокусе, света не видно, и крутить его незачем. */
+form:not(:focus-within) > span > .border-light {
+  animation-play-state: paused;
+}
+
+@keyframes border-light {
   to {
-    transform: translateX(330%);
+    transform: translate(-50%, -50%) rotate(1turn);
+  }
+}
+
+@property --light-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes light-angle {
+  to {
+    --light-angle: 1turn;
   }
 }
 
@@ -176,45 +204,82 @@ body.dragging * {
   user-select: none !important;
 }
 
+/* Кнопка чуть выпуклая: свет сверху, тень снизу. Под мышью приподнимается, при нажатии
+   проваливается. Наведение в :where, чтобы цвет из классов был главнее. */
 @utility btn {
   border-radius: var(--radius-control);
-  background: rgb(250 248 245 / 0.07);
+  background-color: rgb(250 248 245 / 0.07);
+  background-image: linear-gradient(rgb(255 255 255 / 0.06), transparent 70%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 1px 2px rgb(0 0 0 / 0.3);
   padding: 0.625rem 1rem;
   font-weight: 700;
   transition:
-    transform 120ms ease-out,
+    transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.4),
     background-color 150ms,
-    filter 150ms,
+    background-position 600ms ease-out,
+    box-shadow 200ms,
     opacity 150ms;
 
-  &:hover:not(:disabled) {
-    background: rgb(250 248 245 / 0.12);
+  &:where(:hover:not(:disabled)) {
+    background-color: rgb(250 248 245 / 0.12);
+    transform: translateY(-1px);
   }
   &:active:not(:disabled) {
     transform: scale(0.96);
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.35);
   }
   &:disabled {
     opacity: 0.5;
   }
 }
 
-@utility btn-primary {
-  background: var(--color-primary);
+/* Главная кнопка светится своим цветом, а под мышью по ней один раз пробегает блик. */
+@utility btn-lit {
+  background-image:
+    linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.5) 50%, transparent 58%),
+    linear-gradient(rgb(255 255 255 / 0.2), transparent 55%, rgb(0 0 0 / 0.08));
+  background-size:
+    250% 100%,
+    100% 100%;
+  background-position:
+    130% 0,
+    0 0;
+  background-repeat: no-repeat;
   color: var(--color-background);
 
   &:hover:not(:disabled) {
-    background: var(--color-primary);
-    filter: brightness(1.12);
+    background-position:
+      -60% 0,
+      0 0;
+  }
+}
+
+@utility btn-primary {
+  @apply btn-lit;
+  background-color: var(--color-primary);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 6px 18px -8px var(--color-primary);
+
+  &:hover:not(:disabled) {
+    background-color: #ab80ff;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      0 8px 26px -8px var(--color-primary);
   }
 }
 
 @utility btn-success {
-  background: var(--color-success);
-  color: var(--color-background);
+  @apply btn-lit;
+  background-color: var(--color-success);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    0 6px 18px -8px var(--color-success);
 
   &:hover:not(:disabled) {
-    background: var(--color-success);
-    filter: brightness(1.08);
+    background-color: #63e693;
   }
 }
 

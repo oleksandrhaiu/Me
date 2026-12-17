@@ -6,12 +6,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { Menu, MenuItem } from "@/components/menu";
 import { Modal } from "@/components/modal";
 import { Loading } from "@/components/people/people-page";
 import { request } from "@/components/people/remote";
 import { TaskPeek } from "@/components/today/task-detail";
 import { useToday } from "@/components/today/today-provider";
 import { withTaskPatch } from "@/lib/rules/optimistic";
+import { sourceSlug } from "@/lib/rules/roadmap-import";
 import type { Place } from "@/lib/rules/roadmap-layout";
 import {
   canMoveNode,
@@ -27,6 +29,7 @@ import {
 import { NodePanel } from "./node-panel";
 import { Outline } from "./outline";
 import { RoadmapDialog, type RoadmapName } from "./roadmap-dialog";
+import { NewTopics, UpdatesDialog } from "./updates";
 import { useRoadmap } from "./use-roadmap";
 
 // Холст тяжёлый, поэтому грузится только на этом экране и только в браузере.
@@ -50,8 +53,10 @@ export function RoadmapScreen({ id }: { id: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Только что созданный блок: в его названии сразу стоит курсор. */
   const [freshId, setFreshId] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [resetting, setResetting] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const [editChoice, setEditing] = useState<boolean | null>(null);
+  const [resetting, setResetting] = useState<{ then?: () => void } | null>(null);
   const [filling, setFilling] = useState(false);
   // На телефоне удобнее список, на компьютере — холст. Дальше как выбрал человек.
   const wide = useSyncExternalStore(
@@ -66,6 +71,9 @@ export function RoadmapScreen({ id }: { id: string }) {
   const nodes = useMemo(() => map?.nodes ?? [], [map]);
   const selected = nodes.find((node) => node.id === selectedId);
   const { done, total } = roadmapProgress(nodes);
+  // Пустую карту смотреть незачем, её сразу собирают.
+  const editing = editChoice ?? map?.nodes.length === 0;
+  const fromSource = useMemo(() => sourceSlug(nodes) !== null, [nodes]);
   const openTasks = state.tasks.filter((task) => task.nodeId && !task.done && !task.archived);
   const taskKey = openTasks.map(({ nodeId }) => nodeId).join();
   const taskNodes = useMemo(() => new Set(taskKey ? taskKey.split(",") : []), [taskKey]);
@@ -92,6 +100,7 @@ export function RoadmapScreen({ id }: { id: string }) {
     const left =
       depth === 1 ? topics.filter((node) => node.onLeft).length * 2 < topics.length : onLeft;
     const node = add(parentId, NEW_TITLES[depth], left, place);
+    setEditing(true);
     setFreshId(node);
     setSelectedId(node);
   }
@@ -119,14 +128,14 @@ export function RoadmapScreen({ id }: { id: string }) {
     if (task) act("PATCH", `/api/tasks/${task.id}`, fields, withTaskPatch(task.id, fields));
   }
 
-  async function take(node: RoadmapItem, day: string | null) {
+  async function take(node: RoadmapItem, day: string) {
     const failure = await send("POST", `/api/roadmaps/${id}/tasks`, { nodeId: node.id, day });
     showToast(
       failure
         ? { id: "roadmap", title: failure, tone: "error" }
         : {
             id: "roadmap",
-            title: day ? "Добавлено на сегодня" : "Добавлено в дела",
+            title: "Добавлено на сегодня",
             body: node.title,
           },
     );
@@ -166,62 +175,71 @@ export function RoadmapScreen({ id }: { id: string }) {
             {map ? `${map.emoji ?? ""} ${map.title}`.trim() : "Карта"}
           </h1>
           {map && (
-            <button
-              type="button"
-              aria-label="Изменить карту"
-              title="Изменить карту"
-              onClick={() => setEditing(true)}
-              className={ROUND}
+            <Menu
+              label="Ещё"
+              trigger={<Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />}
             >
-              <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
-            </button>
+              {(close) => {
+                const item = (name: string, action: () => void) => (
+                  <MenuItem
+                    key={name}
+                    selected={false}
+                    onSelect={() => {
+                      close();
+                      action();
+                    }}
+                  >
+                    {name}
+                  </MenuItem>
+                );
+                return [
+                  item(onCanvas ? "Показать списком" : "Показать картой", () =>
+                    setView(onCanvas ? "list" : "canvas"),
+                  ),
+                  list &&
+                    item("Открыть вкладку в делах", () => {
+                      setList(`list:${list.id}`);
+                      router.push("/");
+                    }),
+                  total > 0 &&
+                    item(list ? "Дополнить вкладку в делах" : "Сделать вкладкой в делах", () => {
+                      if (!filling) void fill();
+                    }),
+                  fromSource && item("Сверить с roadmap.sh", () => setComparing(true)),
+                  item("Название и удаление", () => setNaming(true)),
+                ];
+              }}
+            </Menu>
           )}
-          {map && total > 0 && (
-            <div className="flex w-full items-center gap-3 px-3 md:ml-auto md:w-auto">
-              <div
-                role="progressbar"
-                aria-label="Изучено"
-                aria-valuenow={done}
-                aria-valuemin={0}
-                aria-valuemax={total}
-                className="h-2 w-28 overflow-hidden rounded-full bg-white/10 max-md:flex-1"
-              >
-                <div
-                  style={{ transform: `scaleX(${done / total})` }}
-                  className="h-full origin-left rounded-full bg-success transition-transform duration-500"
-                />
-              </div>
-              <span className="text-sm text-muted tabular-nums">
-                {done} из {total}
-              </span>
-              <button
-                type="button"
-                onClick={() => setView(onCanvas ? "list" : "canvas")}
-                className="btn px-3 text-sm"
-              >
-                {onCanvas ? "Списком" : "Холстом"}
-              </button>
-              {list && (
-                <Link
-                  href="/"
-                  onClick={() => setList(`list:${list.id}`)}
-                  className="btn px-3 text-sm max-md:hidden"
-                >
-                  Открыть в делах
-                </Link>
+          {map && (
+            <div className="ml-auto flex items-center gap-3 max-md:w-full max-md:px-3">
+              {fromSource && <NewTopics id={id} onOpen={() => setComparing(true)} />}
+              {total > 0 && (
+                <>
+                  <div
+                    role="progressbar"
+                    aria-label="Изучено"
+                    aria-valuenow={done}
+                    aria-valuemin={0}
+                    aria-valuemax={total}
+                    className="h-2 w-28 overflow-hidden rounded-full bg-white/10 max-md:flex-1"
+                  >
+                    <div
+                      style={{ transform: `scaleX(${done / total})` }}
+                      className="h-full origin-left rounded-full bg-success transition-transform duration-500"
+                    />
+                  </div>
+                  <span className="text-sm text-muted tabular-nums">
+                    {done} из {total}
+                  </span>
+                </>
               )}
               <button
                 type="button"
-                disabled={filling}
-                onClick={() => void fill()}
-                title={
-                  list
-                    ? "Добавить во вкладку то, чего в ней ещё нет"
-                    : "Вкладка в делах: этапы — дела, темы — подзадачи"
-                }
-                className="btn px-3 text-sm"
+                onClick={() => setEditing(!editing)}
+                className={`btn ml-auto px-4 text-sm ${editing ? "btn-primary" : ""}`}
               >
-                {list ? "Обновить" : "В дела"}
+                {editing ? "Готово" : "Изменить"}
               </button>
             </div>
           )}
@@ -233,6 +251,7 @@ export function RoadmapScreen({ id }: { id: string }) {
         ) : onCanvas ? (
           <div className="relative min-h-0 flex-1">
             <Canvas
+              id={id}
               nodes={nodes}
               selectedId={selected?.id ?? null}
               taskNodes={taskNodes}
@@ -242,7 +261,9 @@ export function RoadmapScreen({ id }: { id: string }) {
                 change(withNodePatch(node, place), "PATCH", `/nodes/${node}`, place)
               }
               onConnect={connect}
-              onReset={() => setResetting(true)}
+              onReset={(then) => setResetting({ then })}
+              editing={editing}
+              onMark={mark}
             />
             {nodes.length === 0 && (
               <p className="pointer-events-none absolute inset-0 grid place-items-center p-8 text-center text-muted">
@@ -259,6 +280,7 @@ export function RoadmapScreen({ id }: { id: string }) {
               onSelect={setSelectedId}
               onMark={mark}
               onAdd={(title) => void add(null, title, false, null)}
+              editing={editing}
             />
           </div>
         )}
@@ -271,6 +293,8 @@ export function RoadmapScreen({ id }: { id: string }) {
               key={selected.id}
               node={selected}
               nodes={nodes}
+              editing={editing}
+              onEdit={() => setEditing(true)}
               fresh={selected.id === freshId}
               inTasks={taskNodes.has(selected.id)}
               change={change}
@@ -281,32 +305,27 @@ export function RoadmapScreen({ id }: { id: string }) {
           </TaskPeek>
         )}
       </AnimatePresence>
-      {editing && map && (
-        <RoadmapDialog
-          map={map}
-          onSave={save}
-          onDelete={remove}
-          onClose={() => setEditing(false)}
-        />
+      {comparing && <UpdatesDialog id={id} onAdded={refresh} onClose={() => setComparing(false)} />}
+      {naming && map && (
+        <RoadmapDialog map={map} onSave={save} onDelete={remove} onClose={() => setNaming(false)} />
       )}
       {resetting && (
-        <Modal title="Разложить заново?" onClose={() => setResetting(false)}>
-          <p className="mt-2 text-muted">
-            Блоки вернутся на свои места, сдвинутое руками забудется.
-          </p>
+        <Modal title="Вернуть блоки на места?" onClose={() => setResetting(null)}>
+          <p className="mt-2 text-muted">Всё, что ты сдвинул руками, забудется.</p>
           <div className="mt-6 flex gap-3">
-            <button type="button" onClick={() => setResetting(false)} className="btn flex-1 py-3">
+            <button type="button" onClick={() => setResetting(null)} className="btn flex-1 py-3">
               Оставить
             </button>
             <button
               type="button"
               onClick={() => {
-                setResetting(false);
+                setResetting(null);
                 change(withoutPlaces, "DELETE", "/layout");
+                resetting.then?.();
               }}
               className="btn btn-primary flex-1 py-3"
             >
-              Разложить
+              Вернуть
             </button>
           </div>
         </Modal>

@@ -4,6 +4,7 @@ import { AnimatePresence, motion, type Variants } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { Magma } from "@/components/magma";
 import { DAY_GOAL_POINTS, MAX_UNTIMED_POINTS } from "@/lib/rules/points";
 import { dayGoal } from "./day-goal";
 import { formatDuration } from "./format";
@@ -86,11 +87,12 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
             animate="shown"
             exit="gone"
             className={`pointer-events-auto w-full origin-bottom-right rounded-card p-5 shadow-2xl shadow-black/60 ${
-              cheer ? "sheen goal-ready relative overflow-hidden" : "bg-raised"
+              cheer ? "relative isolate text-white text-shadow-sm/40" : "bg-raised"
             }`}
           >
+            {cheer && <Magma heat={1} />}
             {cheer ? (
-              <div role="status" className="relative">
+              <div role="status">
                 <p className="text-lg leading-tight font-bold">Поздравляю, база на сегодня есть</p>
                 <p className="mt-2 text-sm text-white/85">
                   Можно играть {formatDuration(gate.remainingMinutes)}.
@@ -101,14 +103,14 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                   <Link
                     href="/games"
                     onClick={carryOn}
-                    className="btn flex-1 bg-white text-center text-background hover:bg-white/90"
+                    className="btn flex-1 bg-white text-center text-background text-shadow-none hover:bg-white/90"
                   >
                     Играть
                   </Link>
                   <button
                     type="button"
                     onClick={carryOn}
-                    className="btn flex-1 bg-black/25 hover:bg-black/35"
+                    className="btn flex-1 bg-black/35 hover:bg-black/45"
                   >
                     Продолжить
                   </button>
@@ -132,7 +134,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: part }}
                     transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1], delay: 0.1 }}
-                    className={`h-full origin-left rounded-full ${left === 0 ? "bg-success" : "bg-primary"}`}
+                    className="magma-bar h-full origin-left rounded-full"
                   />
                 </motion.div>
                 <dl className="mt-4 flex flex-col gap-2.5 text-sm">
@@ -191,10 +193,9 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
             const byMouse = (event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse";
             setOpen(byMouse || !open);
           }}
-          className={`pointer-events-auto relative flex items-center gap-3 overflow-hidden rounded-full py-2 pr-6 pl-2 text-left shadow-xl shadow-black/45 transition-transform hover:scale-102 active:scale-98 ${
-            canPlay ? "sheen goal-ready" : "goal-locked"
-          }`}
+          className="pointer-events-auto relative isolate flex items-center gap-3 rounded-full py-2 pr-6 pl-2 text-left text-white shadow-xl shadow-black/45 transition-transform text-shadow-sm/50 hover:scale-102 active:scale-98"
         >
+          <Magma heat={canPlay ? 1 : part * 0.8} />
           <span className="relative grid size-12 place-items-center">
             <svg
               aria-hidden
@@ -203,7 +204,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
               fill="none"
               strokeWidth="4"
             >
-              <circle cx="24" cy="24" r={RADIUS} className="stroke-white/20" />
+              <circle cx="24" cy="24" r={RADIUS} className="stroke-black/35" />
               <circle
                 cx="24"
                 cy="24"
@@ -212,7 +213,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                 strokeLinecap="round"
                 strokeDasharray={`${part} 1`}
                 opacity={part > 0 ? 1 : 0}
-                className="stroke-white transition-[stroke-dasharray] duration-500 ease-out"
+                className="stroke-[#ffe3b0] transition-[stroke-dasharray] duration-500 ease-out"
               />
             </svg>
             {left === 0 ? (

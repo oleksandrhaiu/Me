@@ -87,3 +87,90 @@ export function layoutRoadmap(nodes: RoadmapItem[]): Map<string, Place> {
   }
   return places;
 }
+
+const INDENT = 24;
+const COLUMN = INDENT * 2 + ITEM.width + 96;
+const COMPACT_GAP = 72;
+/** Карта подбирается под форму экрана: в ширину чуть больше, чем в высоту. */
+const SCREEN_RATIO = 1.6;
+
+/**
+ * Компактно: этапы идут змейкой по рядам, темы и пункты стоят под своим этапом. Длинная карта
+ * помещается на экран, а не тянется вниз.
+ */
+export function layoutCompact(nodes: RoadmapItem[]): Map<string, Place> {
+  const childrenOf = (id: string | null) => nodes.filter(({ parentId }) => parentId === id);
+  const auto = new Map<string, Place>();
+  const blocks = childrenOf(null).map((stage) => {
+    let y = STAGE.height + GAP;
+    for (const topic of childrenOf(stage.id)) {
+      auto.set(topic.id, { x: INDENT, y });
+      let inner = TOPIC.height + GAP;
+      for (const item of childrenOf(topic.id)) {
+        auto.set(item.id, { x: INDENT, y: inner });
+        inner += ITEM.height + GAP;
+      }
+      y += inner;
+    }
+    return { id: stage.id, height: y - GAP };
+  });
+
+  const rowsOf = (count: number) =>
+    Array.from({ length: Math.ceil(blocks.length / count) }, (_, row) =>
+      blocks.slice(row * count, (row + 1) * count),
+    );
+  const tall = (row: typeof blocks) => Math.max(...row.map(({ height }) => height));
+  const misfit = (count: number) => {
+    const height = rowsOf(count).reduce((sum, row) => sum + tall(row) + COMPACT_GAP, 0);
+    return Math.abs(Math.log((count * COLUMN) / height / SCREEN_RATIO));
+  };
+  let columns = 1;
+  for (let count = 2; count <= blocks.length; count++) {
+    if (misfit(count) < misfit(columns)) columns = count;
+  }
+
+  let top = 0;
+  rowsOf(columns).forEach((row, index) => {
+    row.forEach(({ id }, place) =>
+      auto.set(id, { x: (index % 2 ? columns - 1 - place : place) * COLUMN, y: top }),
+    );
+    top += tall(row) + COMPACT_GAP;
+  });
+  return new Map(
+    nodes.map(({ id, x, y }) => [id, x !== null && y !== null ? { x, y } : auto.get(id)!]),
+  );
+}
+
+export interface Box extends Place {
+  width: number;
+  height: number;
+}
+
+export const GRID = 14;
+const MAGNET = 9;
+
+/**
+ * Магнит: блок встаёт вровень с серединой или краем соседа, а если рядом никого — на сетку.
+ * guides — линии, по которым выровнялись.
+ */
+export function snapToNeighbours(box: Box, others: Box[]) {
+  const along = (start: "x" | "y", size: "width" | "height") => {
+    let best: { shift: number; line: number } | null = null;
+    for (const part of [0.5, 0, 1]) {
+      const own = box[start] + box[size] * part;
+      for (const other of others) {
+        const line = other[start] + other[size] * part;
+        const shift = line - own;
+        if (Math.abs(shift) <= MAGNET && Math.abs(shift) < Math.abs(best?.shift ?? Infinity)) {
+          best = { shift, line };
+        }
+      }
+    }
+    return {
+      value: best ? box[start] + best.shift : Math.round(box[start] / GRID) * GRID,
+      line: best?.line ?? null,
+    };
+  };
+  const [x, y] = [along("x", "width"), along("y", "height")];
+  return { x: x.value, y: y.value, guides: { x: x.line, y: y.line } };
+}

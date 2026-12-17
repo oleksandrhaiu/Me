@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { fromRoadmapSh, parseOutline, readRoadmapSlug } from "@/lib/rules/roadmap-import";
-import { layoutRoadmap, NODE_SIZE } from "@/lib/rules/roadmap-layout";
+import { READY_CARDS } from "@/components/roadmaps/roadmaps-screen";
+import { READY } from "@/lib/ready";
+import {
+  findUpdates,
+  fromRoadmapSh,
+  parseOutline,
+  parseReady,
+  readRoadmapSlug,
+  sourceSlug,
+} from "@/lib/rules/roadmap-import";
+import {
+  layoutCompact,
+  layoutRoadmap,
+  NODE_SIZE,
+  snapToNeighbours,
+} from "@/lib/rules/roadmap-layout";
 import { EMPTY_NODE, readPlace, type RoadmapItem } from "@/lib/rules/roadmaps";
 
 const tree = (text: string) =>
@@ -95,6 +109,21 @@ describe("карта с roadmap.sh", () => {
     expect(nodes[5].onLeft).toBe(false);
   });
 
+  it("стопка подтем целиком идёт к одной теме, той, что напротив", () => {
+    const nodes = fromRoadmapSh("frontend", {
+      nodes: [
+        block("Hosting", "topic", 0, 0),
+        block("Framework", "topic", 0, 200),
+        ...["React", "Vue", "Solid"].map((name, n) => block(name, "subtopic", -300, 70 + n * 44)),
+      ],
+    });
+    expect(nodes.slice(2).map(({ parent }) => nodes[parent!].title)).toEqual([
+      "Framework",
+      "Framework",
+      "Framework",
+    ]);
+  });
+
   it("мусор вместо карты — понятная ошибка", () => {
     for (const bad of [null, {}, { nodes: "x" }, { nodes: [null] }]) {
       expect(() => fromRoadmapSh("x", bad)).toThrow("нет этапов");
@@ -120,7 +149,10 @@ describe("раскладка карты", () => {
     ...rest,
   });
 
-  it("блоки не накрывают друг друга", () => {
+  it.each([
+    ["просторная", layoutRoadmap],
+    ["компактная", layoutCompact],
+  ])("%s: блоки не накрывают друг друга", (_name, layout) => {
     const nodes = [
       item("a", null, { pairId: "p" }),
       item("b", null, { pairId: "p" }),
@@ -132,7 +164,7 @@ describe("раскладка карты", () => {
         ]),
       ),
     ];
-    const places = layoutRoadmap(nodes);
+    const places = layout(nodes);
     const byId = new Map(nodes.map((node) => [node.id, node]));
     const boxes = nodes.map((node) => {
       let { x, y } = places.get(node.id)!;
@@ -166,6 +198,23 @@ describe("раскладка карты", () => {
     expect(places.get("point")!.x).toBeLessThan(0);
   });
 
+  it("компактная идёт змейкой: следующий этап всегда рядом или прямо под прошлым", () => {
+    const nodes = Array.from({ length: 11 }, (_, n) => item(String(n), null));
+    const places = nodes.map(({ id }) => layoutCompact(nodes).get(id)!);
+    expect(new Set(places.map(({ y }) => y)).size).toBeGreaterThan(1);
+    places.slice(1).forEach((place, index) => {
+      const before = places[index];
+      expect((place.x === before.x) !== (place.y === before.y)).toBe(true);
+    });
+    expect(layoutCompact([])).toEqual(new Map());
+  });
+
+  it("магнит равняет по соседу, а без соседей — по сетке", () => {
+    const box = { width: 100, height: 40 };
+    const near = snapToNeighbours({ x: 204, y: 93, ...box }, [{ x: 200, y: 400, ...box }]);
+    expect(near).toEqual({ x: 200, y: 98, guides: { x: 250, y: null } });
+  });
+
   it("место — два числа в пределах холста или ничего", () => {
     expect(readPlace(undefined, undefined)).toBeNull();
     expect(readPlace(1.4, -2.6)).toEqual({ x: 1, y: -3 });
@@ -177,5 +226,59 @@ describe("раскладка карты", () => {
     ]) {
       expect(() => readPlace(bad[0], bad[1])).toThrow("Неверный запрос");
     }
+  });
+});
+
+describe("наши готовые карты", () => {
+  it.each(Object.entries(READY))(
+    "%s: у каждой темы есть заметка, ссылки и этапы целы",
+    (key, map) => {
+      const nodes = parseReady(map.slug, map.text);
+      const stages = nodes.filter(({ parent }) => parent === null);
+      expect(READY_CARDS.find(({ id }) => id === key)).toMatchObject({
+        title: map.title,
+        emoji: map.emoji,
+        stages: stages.length,
+      });
+      expect(sourceSlug(nodes)).toBe(map.slug);
+      for (const node of nodes) {
+        expect(node.title.length).toBeLessThanOrEqual(80);
+        expect(node.title).not.toMatch(/[|@!+?]/);
+        expect(node.note, node.title).toMatch(/^[А-ЯЁA-Za-zа-яё]/);
+        expect(node.note).not.toMatch(/\||(^|\s)@/);
+        const depth = (at: number | null): number =>
+          at === null ? 0 : 1 + depth(nodes[at].parent);
+        expect(depth(node.parent)).toBeLessThan(3);
+      }
+    },
+  );
+
+  it("находит новое на roadmap.sh, а переименованное узнаёт по ссылке", () => {
+    const link = (key: string) => `https://roadmap.sh/x/t@${key}`;
+    const known = [
+      { id: "1", parentId: null, title: "Вёрстка", note: `Моё\n\n${link("html")}` },
+      { id: "2", parentId: "1", title: "Forms", note: null },
+    ];
+    const item = (key: string, parent: number | null) => ({
+      title: key,
+      parent,
+      note: link(key),
+      level: null,
+      onLeft: false,
+      done: false,
+    });
+    const source = [
+      item("html", null),
+      item("ai", null),
+      item("forms", 0),
+      item("seo", 0),
+      item("mcp", 1),
+    ];
+    const found = findUpdates(known, source);
+    expect(found.map(({ key, parentId, parentKey }) => [key, parentId, parentKey])).toEqual([
+      ["ai", null, null],
+      ["seo", "1", null],
+      ["mcp", null, "ai"],
+    ]);
   });
 });

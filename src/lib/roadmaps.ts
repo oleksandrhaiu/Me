@@ -8,6 +8,7 @@ import {
   assertCanPair,
   assertNodeOrder,
   canMoveNode,
+  MAX_ROADMAP_NODES,
   MAX_ROADMAPS,
   readLevel,
   readPlace,
@@ -16,7 +17,7 @@ import {
   type RoadmapCard,
   type RoadmapLevel,
 } from "@/lib/rules/roadmaps";
-import type { ImportedNode } from "@/lib/rules/roadmap-import";
+import type { ImportedNode, SourceUpdate } from "@/lib/rules/roadmap-import";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "@/lib/today/context";
 import { growList } from "./roadmap-tasks";
@@ -76,20 +77,29 @@ export async function listRoadmaps({ db, userId }: Owner): Promise<RoadmapCard[]
     unwrap(
       await db
         .from("roadmaps")
-        .select("id, title, emoji, roadmap_nodes(id, parent_id, done_at)")
+        .select("id, title, emoji, roadmap_nodes(id, parent_id, done_at, title)")
         .eq("user_id", userId)
-        .order("created_at"),
+        .order("created_at")
+        .order("position", { referencedTable: "roadmap_nodes" }),
     ) ?? [];
-  return maps.map(({ roadmap_nodes, ...map }) => ({
-    ...map,
-    ...roadmapProgress(
-      roadmap_nodes.map((node) => ({
-        id: node.id,
-        parentId: node.parent_id,
-        done: node.done_at !== null,
-      })),
-    ),
-  }));
+  return maps.map(({ roadmap_nodes, ...map }) => {
+    const nodes = roadmap_nodes.map((node) => ({
+      id: node.id,
+      parentId: node.parent_id,
+      done: node.done_at !== null,
+      title: node.title,
+    }));
+    return {
+      ...map,
+      ...roadmapProgress(nodes),
+      stages: nodes
+        .filter(({ parentId }) => parentId === null)
+        .map(({ id, title }) => {
+          const { done, total } = roadmapProgress(nodes, id);
+          return { title, part: done / total };
+        }),
+    };
+  });
 }
 
 export async function getRoadmap({ db, userId }: Owner, id: string): Promise<Roadmap> {
@@ -320,5 +330,47 @@ export async function clearPlaces({ db, userId }: Owner, roadmapId: string) {
       .from("roadmap_nodes")
       .update({ x: null, y: null })
       .match({ roadmap_id: roadmapId, user_id: userId }),
+  );
+}
+
+/** Добавляет выбранное с roadmap.sh. Новый этап темы создаётся вместе с ней. */
+export async function addUpdates(
+  owner: Owner,
+  roadmapId: string,
+  updates: SourceUpdate[],
+  keys: string[],
+) {
+  const { nodes } = await getRoadmap(owner, roadmapId);
+  const chosen = new Set(keys);
+  for (const { key, parentKey } of updates) if (chosen.has(key) && parentKey) chosen.add(parentKey);
+  const rows = updates.filter(({ key }) => chosen.has(key));
+  if (rows.length === 0) throw new RuleError("Выбери, что добавить");
+  if (nodes.length + rows.length > MAX_ROADMAP_NODES) {
+    throw new RuleError(`В карте не больше ${MAX_ROADMAP_NODES} блоков`);
+  }
+  const last = unwrap(
+    await owner.db
+      .from("roadmap_nodes")
+      .select("position")
+      .match({ roadmap_id: roadmapId, user_id: owner.userId })
+      .order("position", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
+  const ids = new Map(rows.map(({ key }) => [key, crypto.randomUUID()]));
+  unwrap(
+    await owner.db.from("roadmap_nodes").insert(
+      rows.map((row, index) => ({
+        id: ids.get(row.key),
+        user_id: owner.userId,
+        roadmap_id: roadmapId,
+        parent_id: row.parentId ?? (row.parentKey ? ids.get(row.parentKey) : null),
+        title: row.title,
+        note: row.note,
+        level: row.level,
+        on_left: row.onLeft,
+        position: (last?.position ?? 0) + 1 + index,
+      })),
+    ),
   );
 }

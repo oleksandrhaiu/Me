@@ -92,6 +92,8 @@ interface SourceNode {
   height: number;
 }
 
+type Area = Pick<SourceNode, "x" | "y" | "width" | "height">;
+
 type Raw = Record<string, unknown> | null | undefined;
 const list = (value: unknown): Raw[] => (Array.isArray(value) ? value : []);
 const text = (value: unknown) =>
@@ -121,8 +123,16 @@ const LEVELS: [RegExp, RoadmapLevel][] = [
 ];
 
 const centre = ({ x, y, width, height }: SourceNode) => ({ x: x + width / 2, y: y + height / 2 });
-const distance = (a: SourceNode, b: SourceNode) =>
-  Math.hypot(centre(a).x - centre(b).x, centre(a).y - centre(b).y);
+/** Зазор между прямоугольниками. Касаются или пересекаются — ноль. */
+const gap = (a: Area, b: Area) =>
+  Math.hypot(
+    Math.max(0, a.x - b.x - b.width, b.x - a.x - a.width),
+    Math.max(0, a.y - b.y - b.height, b.y - a.y - a.height),
+  );
+/** Подтемы одной стопки стоят почти вплотную друг под другом. */
+const STACK_GAP = 14;
+const stacked = (a: Area, b: Area) => Math.abs(a.x - b.x) < STACK_GAP && gap(a, b) < STACK_GAP;
+
 const holds = (box: SourceNode, node: SourceNode) => {
   const { x, y } = centre(node);
   return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
@@ -130,7 +140,7 @@ const holds = (box: SourceNode, node: SourceNode) => {
 
 /**
  * Карта с roadmap.sh: их темы становятся этапами, а подтемы — темами. Линии у них есть не везде,
- * тогда подтема идёт к теме своей рамки, а без рамки — к ближайшей.
+ * тогда подтема идёт к теме своей рамки, а без рамки — к ближайшей от своей стопки.
  */
 export function fromRoadmapSh(slug: string, source: unknown): ImportedNode[] {
   const all = list((source as Raw)?.nodes).map(readSource);
@@ -157,8 +167,25 @@ export function fromRoadmapSh(slug: string, source: unknown): ImportedNode[] {
   const linkedTopic = (id: string) => {
     for (const other of links.get(id) ?? []) if (topicById.has(other)) return topicById.get(other);
   };
-  const nearest = (node: SourceNode) =>
-    topics.reduce((best, topic) => (distance(topic, node) < distance(best, node) ? topic : best));
+  /** Вся стопка, в которой стоит подтема: у неё одна общая тема. */
+  const stackOf = (node: SourceNode) => {
+    const stack = [node];
+    for (const member of stack) {
+      for (const other of subtopics) {
+        if (!stack.includes(other) && stacked(member, other)) stack.push(other);
+      }
+    }
+    return stack;
+  };
+  const nearest = (node: SourceNode) => {
+    const stack = stackOf(node);
+    for (const member of stack) {
+      const topic = linkedTopic(member.id);
+      if (topic) return topic;
+    }
+    const far = (topic: SourceNode) => Math.min(...stack.map((member) => gap(topic, member)));
+    return topics.reduce((best, topic) => (far(topic) < far(best) ? topic : best));
+  };
   const homeOf = (node: SourceNode) => {
     const own = linkedTopic(node.id);
     if (own) return own;
@@ -207,4 +234,109 @@ export function readRoadmapSlug(value: string): string | null {
     .replace(/^(www\.)?roadmap\.sh\//, "")
     .replace(/[/?#].*$/, "");
   return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length <= 60 ? slug : null;
+}
+
+const MARKS: Record<string, RoadmapLevel> = { "+": "later", "?": "optional" };
+
+/**
+ * Наша готовая карта. Строка: «# этап», «- тема» или с отступом «- пункт», дальше через черту
+ * заметка и ссылки. Перед названием «!» — нужно всем, «+» — можно позже, «?» — по желанию.
+ * «@имя@номер» — та же тема на roadmap.sh: по ней карта сверяется с их обновлениями.
+ */
+export function parseReady(slug: string, text: string): ImportedNode[] {
+  const nodes: ImportedNode[] = [];
+  const last: number[] = [];
+  for (const line of text.split("\n")) {
+    const depth = line.startsWith("#") ? 0 : line.startsWith(" ") ? 2 : 1;
+    const [head, about = "", links = ""] = line.split(" | ");
+    const [, mark, title] = /^\s*[#-]\s*([!+?]?)(.+)$/.exec(head)!;
+    // У этапа ссылок нет, метка roadmap.sh стоит сразу после заметки или вместо неё.
+    const parts = [about, links].flatMap((part) =>
+      /^(https?:|@)/.test(part) ? part.split(" ") : [],
+    );
+    const urls = parts.map((part) =>
+      part.startsWith("@") ? `https://roadmap.sh/${slug}/${part.slice(1)}` : part,
+    );
+    const note = /^(https?:|@)/.test(about) ? "" : about;
+    const parent = depth === 0 ? null : last[depth - 1];
+    const place = nodes.filter((node) => node.parent === parent).length;
+    last[depth] = nodes.length;
+    nodes.push({
+      title: title.trim(),
+      parent,
+      note: [note, urls.join("\n")].filter(Boolean).join("\n\n") || null,
+      level: title.startsWith("Практика") ? "core" : (MARKS[mark] ?? null),
+      onLeft: depth === 1 && place % 2 === 1,
+      done: false,
+    });
+  }
+  return checked(nodes);
+}
+
+const SOURCE_LINK = /https:\/\/roadmap\.sh\/([a-z0-9-]+)\/[a-z0-9-]+@([\w-]+)/;
+const sourceOf = (note: string | null) => SOURCE_LINK.exec(note ?? "");
+
+/** С какой картой roadmap.sh сверять эту. null — она не оттуда. */
+export function sourceSlug(nodes: { note: string | null }[]): string | null {
+  const counts = new Map<string, number>();
+  for (const { note } of nodes) {
+    const slug = sourceOf(note)?.[1];
+    if (slug) counts.set(slug, (counts.get(slug) ?? 0) + 1);
+  }
+  return [...counts].toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+export interface SourceUpdate {
+  /** Номер темы на roadmap.sh. */
+  key: string;
+  title: string;
+  note: string | null;
+  level: RoadmapLevel | null;
+  onLeft: boolean;
+  /** Куда встанет: блок этой карты или такой же новый этап. Оба null — сама этап. */
+  parentId: string | null;
+  parentKey: string | null;
+  /** Название этого места. */
+  place: string | null;
+}
+
+type Known = { id: string; parentId: string | null; title: string; note: string | null };
+
+/** Что есть на roadmap.sh, а в этой карте нет. Переименованное узнаём по номеру в ссылке. */
+export function findUpdates(nodes: Known[], source: ImportedNode[]): SourceUpdate[] {
+  const byKey = new Map<string, Known>();
+  const byTitle = new Map<string, Known>();
+  for (const node of nodes) {
+    const key = sourceOf(node.note)?.[2];
+    if (key) byKey.set(key, node);
+    byTitle.set(node.title.toLowerCase(), node);
+  }
+  const keyOf = (node: ImportedNode) => sourceOf(node.note)?.[2] ?? node.title;
+  const same = (node: ImportedNode) =>
+    byKey.get(keyOf(node)) ?? byTitle.get(node.title.toLowerCase());
+  const depthOf = (node: Known): number => {
+    const parent = nodes.find(({ id }) => id === node.parentId);
+    return parent ? depthOf(parent) + 1 : 1;
+  };
+
+  return source
+    .filter((node) => !same(node))
+    .map((node) => {
+      const above = node.parent === null ? null : source[node.parent];
+      let home = above && same(above);
+      // Пункт внутрь пункта не положить, встаёт рядом.
+      if (home && depthOf(home) >= MAX_ROADMAP_DEPTH) {
+        home = nodes.find(({ id }) => id === home!.parentId);
+      }
+      return {
+        key: keyOf(node),
+        title: node.title,
+        note: node.note,
+        level: node.level,
+        onLeft: node.onLeft,
+        parentId: home?.id ?? null,
+        parentKey: above && !home ? keyOf(above) : null,
+        place: home?.title ?? above?.title ?? null,
+      };
+    });
 }

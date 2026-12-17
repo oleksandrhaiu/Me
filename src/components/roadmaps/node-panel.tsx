@@ -32,6 +32,8 @@ const KINDS = ["Этап", "Тема", "Пункт"];
 export function NodePanel({
   node,
   nodes,
+  editing,
+  onEdit,
   fresh,
   inTasks,
   change,
@@ -41,12 +43,14 @@ export function NodePanel({
 }: {
   node: RoadmapItem;
   nodes: RoadmapItem[];
+  editing: boolean;
+  onEdit: () => void;
   fresh: boolean;
   inTasks: boolean;
   change: (guess: RoadmapChange, method: string, place: string, body?: unknown) => void;
   onMark: () => void;
-  /** Взять блок в дела: на день или без даты. */
-  onTake: (day: string | null) => Promise<void>;
+  /** Взять блок в дела на этот день. */
+  onTake: (day: string) => Promise<void>;
   onClose: () => void;
 }) {
   const { state } = useToday();
@@ -113,7 +117,7 @@ export function NodePanel({
   const paired = rows[row]?.length === 2;
   const above = !paired && rows[row - 1]?.length === 1 ? rows[row - 1][0] : null;
 
-  async function take(day: string | null) {
+  async function take(day: string) {
     setTaking(true);
     await onTake(day);
     setTaking(false);
@@ -126,20 +130,101 @@ export function NodePanel({
     change(withoutNode(node.id), "DELETE", place);
   }
 
-  return (
-    <div className="screen-in flex flex-col gap-5 p-5 md:px-8">
-      <div className="-mx-2 flex items-center gap-1">
+  const top = (
+    <div className="-mx-2 flex items-center gap-1">
+      <button
+        type="button"
+        aria-label="Закрыть"
+        title="Закрыть"
+        onClick={onClose}
+        className="grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+      >
+        <Icon path={ICONS.close} className="size-4.5 max-md:rotate-90" />
+      </button>
+      <span className="text-sm text-muted">{KINDS[depth - 1]}</span>
+    </div>
+  );
+
+  if (!editing) {
+    const text = node.note?.replace(/https?:\/\/[^\s<>"]+/g, "").trim();
+    return (
+      <div className="screen-in flex flex-col gap-5 p-5 md:px-8">
+        {top}
+        <h2 className="text-2xl leading-tight font-bold break-words">{node.title}</h2>
+        {node.level && (
+          <p className="-mt-2 flex items-center gap-2 text-sm text-muted">
+            <LevelBadge level={node.level} />
+            {levelLabel(node.level)}
+          </p>
+        )}
+        {text && <p className="leading-relaxed break-words whitespace-pre-line">{text}</p>}
+        {links.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {links.map((link) => (
+              <li key={link}>
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-11 items-center gap-2 text-primary hover:underline"
+                >
+                  <Icon path={ICONS.link} className="size-4 shrink-0" />
+                  <span className="truncate">
+                    {link.startsWith("https://roadmap.sh/")
+                      ? "Материалы на roadmap.sh"
+                      : link.replace(/^https?:\/\/(www\.)?/, "")}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {hasChildren ? (
+          <p className="text-sm text-muted">
+            Изучено {done} из {total}
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={onMark}
+            className={`btn py-3 ${node.done ? "" : "btn-success"}`}
+          >
+            {node.done ? "Снять отметку" : "Изучено"}
+          </button>
+        )}
+
+        {done < total &&
+          (inTasks ? (
+            <p className="flex items-center gap-2 text-sm text-muted">
+              <Icon path={ICONS.list} className="size-4" />
+              Уже в делах
+            </p>
+          ) : (
+            <button
+              type="button"
+              disabled={taking}
+              onClick={() => void take(state.dayDate)}
+              className="btn py-3"
+            >
+              В дела на сегодня
+            </button>
+          ))}
+
         <button
           type="button"
-          aria-label="Закрыть"
-          title="Закрыть"
-          onClick={onClose}
-          className="grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+          onClick={onEdit}
+          className="min-h-11 self-center px-4 text-sm font-semibold text-muted transition-colors hover:text-foreground"
         >
-          <Icon path={ICONS.close} className="size-4.5 max-md:rotate-90" />
+          Изменить
         </button>
-        <span className="text-sm text-muted">{KINDS[depth - 1]}</span>
       </div>
+    );
+  }
+
+  return (
+    <div className="screen-in flex flex-col gap-5 p-5 md:px-8">
+      {top}
 
       <AutosaveField
         label="Название"
@@ -151,47 +236,6 @@ export function NodePanel({
         fresh={fresh}
         className="field-quiet field-sizing-content resize-none text-2xl leading-tight font-bold"
       />
-
-      {hasChildren ? (
-        <p className="text-sm text-muted">
-          Изучено {done} из {total}
-        </p>
-      ) : (
-        <button
-          type="button"
-          onClick={onMark}
-          className={`btn py-3 ${node.done ? "" : "btn-success"}`}
-        >
-          {node.done ? "Снять отметку" : "Изучено"}
-        </button>
-      )}
-
-      {done < total &&
-        (inTasks ? (
-          <p className="flex items-center gap-2 text-sm text-muted">
-            <Icon path={ICONS.list} className="size-4" />
-            Уже в делах
-          </p>
-        ) : (
-          <div className="flex gap-3">
-            <button
-              type="button"
-              disabled={taking}
-              onClick={() => void take(state.dayDate)}
-              className="btn flex-1"
-            >
-              На сегодня
-            </button>
-            <button
-              type="button"
-              disabled={taking}
-              onClick={() => void take(null)}
-              className="btn flex-1"
-            >
-              В дела без даты
-            </button>
-          </div>
-        ))}
 
       <div role="group" aria-label="Важность" className="flex flex-wrap gap-2">
         {ROADMAP_LEVELS.map((level) => (
@@ -219,28 +263,6 @@ export function NodePanel({
         rows={4}
         className="field-quiet field-sizing-content min-h-28 resize-none"
       />
-
-      {links.length > 0 && (
-        <ul className="flex flex-col gap-1">
-          {links.map((link) => (
-            <li key={link}>
-              <a
-                href={link}
-                target="_blank"
-                rel="noreferrer"
-                className="flex min-h-11 items-center gap-2 text-primary hover:underline"
-              >
-                <Icon path={ICONS.link} className="size-4 shrink-0" />
-                <span className="truncate">
-                  {link.startsWith("https://roadmap.sh/")
-                    ? "Материалы на roadmap.sh"
-                    : link.replace(/^https?:\/\/(www\.)?/, "")}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
 
       <details className="group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground [&::-webkit-details-marker]:hidden">

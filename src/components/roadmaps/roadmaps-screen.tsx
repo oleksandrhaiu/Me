@@ -3,19 +3,32 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Icon, ICONS } from "@/components/icon";
 import { Loading } from "@/components/people/people-page";
 import { request, useRemote } from "@/components/people/remote";
-import { ProgressBar } from "@/components/progress-bar";
 import { Screen } from "@/components/shell/screen";
+import { useToday } from "@/components/today/today-provider";
 import type { RoadmapCard } from "@/lib/rules/roadmaps";
+import { MapCard } from "./map-card";
 import { ReadyDialog } from "./ready-dialog";
 import { RoadmapDialog, type RoadmapName } from "./roadmap-dialog";
+
+/** Наши готовые карты. Число этапов сверяет тест. */
+export const READY_CARDS = [
+  { id: "frontend", title: "Фронтенд", emoji: "🎨", stages: 12 },
+  { id: "backend", title: "Бэкенд", emoji: "⚙️", stages: 12 },
+];
+
+const TILE =
+  "flex min-h-20 items-center gap-4 rounded-card bg-white/4 p-5 text-left transition-colors hover:bg-white/8";
 
 /** Все карты. Новая сразу открывается, чтобы её наполнять. */
 export function RoadmapsScreen() {
   const router = useRouter();
+  const { showToast } = useToday();
   const { data: maps, error } = useRemote<RoadmapCard[]>("/api/roadmaps");
   const [adding, setAdding] = useState<"own" | "ready" | null>(null);
+  const [taking, setTaking] = useState<string | null>(null);
 
   async function create(path: string, body: object) {
     const id = crypto.randomUUID();
@@ -24,50 +37,90 @@ export function RoadmapsScreen() {
     return result.error;
   }
 
+  async function take(ready: string) {
+    setTaking(ready);
+    const failure = await create("/api/roadmaps/import", { ready });
+    setTaking(null);
+    if (failure) showToast({ id: "roadmap", title: failure, tone: "error" });
+  }
+
+  const offered = READY_CARDS.filter(({ title }) => !maps?.some((map) => map.title === title));
+
   return (
     <Screen title="Карты">
       {!maps && <Loading error={error} />}
       {maps && (
-        <>
-          <ul className="grid gap-4 empty:hidden sm:grid-cols-2 lg:grid-cols-3">
-            {maps.map((map) => (
-              <li key={map.id}>
-                <Link
-                  href={`/roadmaps/${map.id}`}
-                  className="card flex h-full flex-col gap-4 p-5 transition-colors hover:bg-raised"
-                >
-                  <span className="flex items-center gap-3">
-                    <span aria-hidden className="text-2xl">
-                      {map.emoji ?? "🗺️"}
-                    </span>
-                    <span className="min-w-0 flex-1 font-bold break-words">{map.title}</span>
-                    <span className="shrink-0 text-sm text-muted">
-                      {map.done} из {map.total}
-                    </span>
-                  </span>
-                  <span className="mt-auto">
-                    <ProgressBar
-                      label={`Изучено: ${map.title}`}
-                      value={map.total ? map.done / map.total : 0}
-                    />
-                  </span>
-                </Link>
-              </li>
-            ))}
+        <div className="flex flex-col gap-10">
+          <ul className="grid gap-4 empty:hidden sm:grid-cols-2">
+            {maps.map((map) => {
+              const next = map.stages.find(({ part }) => part < 1);
+              return (
+                <li key={map.id}>
+                  <Link href={`/roadmaps/${map.id}`} className="group block h-full rounded-card">
+                    <MapCard
+                      title={map.title}
+                      emoji={map.emoji}
+                      note={next ? `Дальше: ${next.title}` : map.total ? "Пройдена" : "Пока пусто"}
+                      stages={map.stages.map(({ part }) => part)}
+                    >
+                      {map.total > 0 && (
+                        <span className="shrink-0 tabular-nums">
+                          {map.done} из {map.total}
+                        </span>
+                      )}
+                    </MapCard>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => setAdding("own")}
-              className={`btn ${maps.length ? "" : "btn-primary"}`}
-            >
-              + Карта
+          {offered.length > 0 && (
+            <section aria-labelledby="ready">
+              <h2 id="ready" className="mb-4 text-lg font-bold">
+                Готовые
+              </h2>
+              <ul className="grid gap-4 sm:grid-cols-2">
+                {offered.map(({ id, title, emoji, stages }) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      disabled={taking !== null}
+                      onClick={() => void take(id)}
+                      className="group block h-full w-full rounded-card text-left disabled:opacity-60"
+                    >
+                      <MapCard
+                        title={title}
+                        emoji={emoji}
+                        note={`${stages} этапов с практикой`}
+                        stages={Array.from({ length: stages }, () => 0)}
+                      >
+                        <span className="shrink-0 font-bold text-foreground">
+                          {taking === id ? "Беру…" : "Взять"}
+                        </span>
+                      </MapCard>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <button type="button" onClick={() => setAdding("own")} className={TILE}>
+              <Icon path={ICONS.plus} className="size-6 shrink-0 text-primary" />
+              <span>
+                <span className="block font-bold">Своя карта</span>
+                <span className="text-sm text-muted">С чистого листа</span>
+              </span>
             </button>
-            <button type="button" onClick={() => setAdding("ready")} className="btn">
-              Взять готовую
+            <button type="button" onClick={() => setAdding("ready")} className={TILE}>
+              <Icon path={ICONS.share} className="size-6 shrink-0 rotate-180 text-primary" />
+              <span>
+                <span className="block font-bold">Загрузить</span>
+                <span className="text-sm text-muted">С roadmap.sh или из текста</span>
+              </span>
             </button>
           </div>
-        </>
+        </div>
       )}
       {adding === "own" && (
         <RoadmapDialog

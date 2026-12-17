@@ -145,6 +145,8 @@ export interface Roadmap {
 export interface RoadmapCard extends Omit<Roadmap, "nodes" | "listId"> {
   done: number;
   total: number;
+  /** Этапы по порядку: название и изученная доля. */
+  stages: { title: string; part: number }[];
 }
 
 /** Правка, которую видно сразу, до ответа сервера. Повторное применение ничего не меняет. */

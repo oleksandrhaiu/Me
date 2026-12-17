@@ -13,6 +13,7 @@ export function Outline({
   onSelect,
   onMark,
   onAdd,
+  editing,
 }: {
   nodes: RoadmapItem[];
   selectedId: string | null;
@@ -20,6 +21,7 @@ export function Outline({
   onSelect: (id: string) => void;
   onMark: (node: RoadmapItem) => void;
   onAdd: (title: string) => void;
+  editing: boolean;
 }) {
   const rows = (parentId: string | null, depth: number) =>
     nodes
@@ -93,7 +95,7 @@ export function Outline({
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 pb-8">
       <ul>{rows(null, 0)}</ul>
-      <AddNode label="Этап" onAdd={onAdd} />
+      {editing && <AddNode label="Этап" onAdd={onAdd} />}
     </div>
   );
 }

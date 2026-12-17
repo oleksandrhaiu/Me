@@ -46,10 +46,7 @@ export function StateScreen() {
     });
 
   return (
-    <Screen
-      title="Состояние"
-      head={<BackHead href="/" to="К делам" title="Состояние" />}
-    >
+    <Screen title="Состояние" head={<BackHead href="/" to="К делам" title="Состояние" />}>
       <div className="flex max-w-2xl flex-col gap-8">
         <p className="text-muted">
           Если день не обычный, отметь это: стрики не сгорят, а требования станут мягче

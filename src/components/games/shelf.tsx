@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { GameCover } from "@/components/game-icon";
 import { Icon, ICONS } from "@/components/icon";
+import { LightBorder } from "@/components/light-border";
 
 /** Полка с обложками: выбранная крупнее и по центру, остальные по бокам. */
 export function Shelf({
@@ -60,12 +61,13 @@ export function Shelf({
             title={name}
             tabIndex={current || (!names.includes(selected) && index === 0) ? 0 : -1}
             onClick={() => onPick(name)}
-            className={`shrink-0 rounded-2xl transition-[width,opacity,filter] duration-300 ease-out ${
+            className={`relative isolate shrink-0 rounded-2xl transition-[width,opacity,filter] duration-300 ease-out ${
               current
                 ? "w-44 shadow-2xl shadow-black/60"
                 : "mx-1.5 w-28 opacity-55 saturate-75 hover:opacity-100 hover:saturate-100"
             }`}
           >
+            {current && <LightBorder />}
             <GameCover name={name} className="w-full" />
           </button>
         );

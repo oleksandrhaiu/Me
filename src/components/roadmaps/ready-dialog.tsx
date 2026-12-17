@@ -50,7 +50,7 @@ export function ReadyDialog({
       );
 
   return (
-    <Modal title="Готовая карта" onClose={onClose}>
+    <Modal title="Загрузить карту" onClose={onClose}>
       <div role="group" aria-label="Откуда" className="mt-4 flex gap-2">
         <button
           type="button"

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { LightBorder } from "@/components/light-border";
 import { withTask } from "@/lib/rules/optimistic";
 import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
@@ -86,8 +87,11 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
-      className="relative z-10 rounded-card border border-white/8 bg-surface p-2.5 transition-[border-color,box-shadow] duration-250 focus-within:border-primary/55 focus-within:shadow-[0_0_2.25rem_-0.25rem] focus-within:shadow-primary/40"
+      className="group/add relative isolate z-10 rounded-card p-2.5 transition-shadow duration-300 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45"
     >
+      {/* В покое рамка едва видна, при фокусе по ней бежит свет. */}
+      <LightBorder className="bg-white/10" light="opacity-0 group-focus-within/add:opacity-100" />
+      <span aria-hidden className="absolute inset-0 -z-10 rounded-card bg-surface" />
       <input
         name="title"
         aria-label="Новая задача"

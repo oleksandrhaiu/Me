@@ -57,9 +57,11 @@ export const TaskRow = memo(function TaskRow({
         event.preventDefault();
         onMenu(task.id, { x: event.clientX, y: event.clientY });
       }}
+      data-nested={nested || undefined}
+      data-selected={selected || undefined}
       className={`row-line group flex items-center rounded-control transition-colors duration-150 ${
         nested
-          ? "ml-6 before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-white/12"
+          ? "ml-8 before:absolute before:inset-y-1 before:-left-2.5 before:w-0.5 before:rounded-full before:bg-white/12"
           : ""
       } ${selected ? "bg-primary/15" : "hover:bg-white/5"}`}
     >
