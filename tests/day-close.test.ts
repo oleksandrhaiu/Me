@@ -3,6 +3,7 @@ import { closeDay, type DayCloseInput, type Streak } from "@/lib/rules/day-close
 
 // 2026-03-04 — среда, 2026-03-07 — суббота, 2026-03-08 — воскресенье.
 const SETTINGS = {
+  minutes_per_point: 1,
   weekday_limit_minutes: 120,
   weekend_limit_minutes: 120,
   penalty_enabled: true,

@@ -13,6 +13,7 @@ const SETTINGS = {
   weekend_bed_end: "01:30:00",
   weekend_wake_start: "06:30:00",
   weekend_wake_end: "10:30:00",
+  minutes_per_point: 1,
   weekday_limit_minutes: 120,
   weekend_limit_minutes: 150,
   penalty_enabled: true,

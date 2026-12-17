@@ -1,4 +1,6 @@
+import { formatDuration } from "./duration";
 import { RuleError } from "./error";
+import { PLAY_RATES } from "./points";
 import type { SleepSettings } from "./sleep";
 
 const NUMBER_FIELDS = [
@@ -8,6 +10,15 @@ const NUMBER_FIELDS = [
   "emergency_limit_minutes",
   "habit_bonus_minutes",
 ] as const;
+
+/** Выше игра перестаёт быть дополнением к делам. */
+const MAX_MINUTES: Record<(typeof NUMBER_FIELDS)[number], number> = {
+  weekday_limit_minutes: 240,
+  weekend_limit_minutes: 360,
+  penalty_limit_minutes: 120,
+  emergency_limit_minutes: 120,
+  habit_bonus_minutes: 60,
+};
 
 const FLAG_FIELDS = ["penalty_enabled", "sick_day_grants_bank"] as const;
 
@@ -19,7 +30,7 @@ export const RESET_SECONDS = 15 * 60;
 export const RESET_COOKIE = "me-reset";
 
 export type RuleSettings = Record<(typeof NUMBER_FIELDS)[number], number> &
-  Record<(typeof FLAG_FIELDS)[number], boolean>;
+  Record<(typeof FLAG_FIELDS)[number], boolean> & { minutes_per_point: number };
 
 export interface ProfileSettings {
   timezone: string;
@@ -35,10 +46,11 @@ function readTime(value: unknown): string {
   return value;
 }
 
-function readMinutes(value: unknown): number {
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 1440) {
-    throw invalid("Минуты — целое число от 0 до 1440");
+function readMinutes(value: unknown, max: number): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    throw invalid("Минуты — целое число от 0");
   }
+  if (value > max) throw invalid(`${formatDuration(value)} — много. Здесь можно до ${formatDuration(max)}`);
   return value;
 }
 
@@ -90,13 +102,19 @@ export function parseSettings(
   profile: ProfileSettings;
   settings: RuleSettings;
 } {
+  const rate = body.minutes_per_point;
+  if (!PLAY_RATES.some((item) => item === rate)) throw invalid("Такого курса нет");
   const settings = Object.fromEntries([
-    ...NUMBER_FIELDS.map((field) => [field, readMinutes(body[field])]),
+    ["minutes_per_point", rate],
+    ...NUMBER_FIELDS.map((field) => [field, readMinutes(body[field], MAX_MINUTES[field])]),
     ...FLAG_FIELDS.map((field) => {
       if (typeof body[field] !== "boolean") throw invalid("Неверное значение переключателя");
       return [field, body[field]];
     }),
   ]) as RuleSettings;
+  if (settings.penalty_limit_minutes > settings.weekday_limit_minutes) {
+    throw invalid("Без отметки сна нельзя играть дольше, чем в обычный день");
+  }
   const profile = {
     timezone: readTimeZone(body.timezone),
     day_close_time: readTime(body.day_close_time),

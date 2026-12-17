@@ -107,6 +107,8 @@ export interface TodayState {
   weekendBankMinutes: number;
   habits: TodayHabit[];
   gate: Gate;
+  /** Сколько минут игры даёт одно очко. */
+  minutesPerPoint: number;
   points: Points;
   focus: {
     active: ActiveFocus | null;

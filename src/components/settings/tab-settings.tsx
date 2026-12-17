@@ -3,10 +3,17 @@
 import { Reorder, useDragControls } from "motion/react";
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { Menu, MenuItem } from "@/components/menu";
 import { useToday } from "@/components/today/today-provider";
 import { BUILT_IN, tabKeys, tabNote, tabsOf, type TabKey } from "@/components/today/lists";
 import { useSidebar } from "@/components/today/use-sidebar";
-import { MAX_TAB_NOTE, inOrder, type Show } from "@/lib/rules/sidebar";
+import { MAX_TAB_NOTE, SHOWS, inOrder, type Show } from "@/lib/rules/sidebar";
+
+const SHOW_LABELS: Record<Show, string> = {
+  always: "Видна",
+  filled: "Если не пусто",
+  never: "Скрыта",
+};
 
 interface Tab {
   key: TabKey;
@@ -27,7 +34,12 @@ export function TabSettings() {
       title: "Списки и папки",
       tabs: own.map((item) =>
         "lists" in item
-          ? { key: item.key, label: item.folder.title, emoji: item.folder.emoji, icon: ICONS.folder }
+          ? {
+              key: item.key,
+              label: item.folder.title,
+              emoji: item.folder.emoji,
+              icon: ICONS.folder,
+            }
           : { key: item.key, label: item.list.title, emoji: item.list.emoji, icon: ICONS.list },
       ),
     },
@@ -53,11 +65,8 @@ export function TabSettings() {
   ];
 
   return (
-    <section id="tabs" aria-label="Вкладки" className="flex scroll-mt-6 flex-col gap-5">
-      <div>
-        <h2 className="text-lg font-bold">Вкладки в делах</h2>
-        <p className="text-sm text-muted">Перетащи, скрой лишнее, впиши описание</p>
-      </div>
+    <section id="tabs" aria-label="Вкладки" className="flex scroll-mt-6 flex-col gap-3">
+      <h2 className="text-lg font-bold">Вкладки в делах</h2>
       {groups
         .filter(({ tabs }) => tabs.length > 0)
         .map(({ title, tabs }) => (
@@ -136,7 +145,7 @@ function TabRow({
       dragControls={controls}
       onDragEnd={onDrop}
       whileDrag={{ backgroundColor: "#282134" }}
-      className={`flex items-center gap-2 rounded-control px-1 py-1 ${show === "never" ? "opacity-55" : ""}`}
+      className="flex h-9 items-center gap-2 rounded-control px-1 pointer-coarse:h-11"
     >
       <button
         type="button"
@@ -148,15 +157,17 @@ function TabRow({
           event.preventDefault();
           onStep(by);
         }}
-        className="grid h-10 w-7 shrink-0 cursor-grab touch-none place-items-center text-muted"
+        className="grid h-full w-6 shrink-0 cursor-grab touch-none place-items-center text-muted/60 hover:text-foreground"
       >
         <Icon path={ICONS.grip} className="size-4.5 [stroke-width:2.2]" />
       </button>
-      <span aria-hidden className="grid w-5 shrink-0 place-items-center text-muted">
-        {emoji ?? <Icon path={icon} className="size-4.5" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{label}</p>
+      <div
+        className={`flex h-full min-w-0 flex-1 items-center gap-2 text-sm ${show === "never" ? "opacity-45" : ""}`}
+      >
+        <span aria-hidden className="grid w-5 shrink-0 place-items-center leading-none text-muted">
+          {emoji ?? <Icon path={icon} />}
+        </span>
+        <span className="max-w-[60%] shrink-0 truncate font-semibold">{label}</span>
         <input
           key={note}
           aria-label={`Описание: ${label}`}
@@ -169,22 +180,34 @@ function TabRow({
             setNote(key, text === usual ? "" : text);
           }}
           onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-          className="w-full truncate bg-transparent text-sm text-muted outline-none placeholder:text-muted/50 focus:text-foreground"
+          className="h-full min-w-0 flex-1 truncate bg-transparent text-muted outline-none placeholder:text-muted/40 focus:text-foreground"
         />
       </div>
-      {key === "today" ? (
-        <span className="px-2 text-sm text-muted">Всегда</span>
-      ) : (
-        <select
-          aria-label={`Видимость: ${label}`}
-          value={show}
-          onChange={(event) => setShow(key, event.target.value as Show)}
-          className="shrink-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm font-semibold"
+      {key !== "today" && (
+        <Menu
+          label={`Видимость: ${label}. ${SHOW_LABELS[show]}`}
+          trigger={
+            <>
+              {show === "filled" && <span className="text-xs font-normal">если не пусто</span>}
+              <Icon path={show === "never" ? ICONS.hide : ICONS.show} />
+            </>
+          }
         >
-          <option value="always">Видна</option>
-          {canBeEmpty && <option value="filled">Если не пусто</option>}
-          <option value="never">Скрыта</option>
-        </select>
+          {(close) =>
+            SHOWS.filter((item) => item !== "filled" || canBeEmpty).map((item) => (
+              <MenuItem
+                key={item}
+                selected={item === show}
+                onSelect={() => {
+                  setShow(key, item);
+                  close();
+                }}
+              >
+                {SHOW_LABELS[item]}
+              </MenuItem>
+            ))
+          }
+        </Menu>
       )}
     </Reorder.Item>
   );

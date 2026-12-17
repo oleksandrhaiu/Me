@@ -13,7 +13,7 @@ export function LogoutButton() {
 
   return (
     <form action={leave}>
-      <button type="submit" className="btn w-full py-3 text-danger">
+      <button type="submit" className="btn px-6 text-danger">
         Выйти
       </button>
     </form>

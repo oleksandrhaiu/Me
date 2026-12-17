@@ -6,7 +6,7 @@ import { request } from "./request";
 
 type Status = "loading" | "app" | "unsupported" | "denied" | "off" | "on";
 
-const BUTTON = "btn py-3";
+const BUTTON = "btn px-6";
 
 async function currentSubscription() {
   const registration = await navigator.serviceWorker.ready;
@@ -77,7 +77,7 @@ export function PushSettings() {
   }
 
   return (
-    <section aria-label="Уведомления" className="flex flex-col gap-4">
+    <section aria-label="Уведомления" className="flex flex-col items-start gap-3">
       <h2 className="text-lg font-bold">Уведомления</h2>
       {status === "app" && (
         <p className="text-muted">Приходят, пока Kunzite запущен, даже если окно закрыто.</p>
@@ -107,7 +107,7 @@ export function PushSettings() {
             type="button"
             disabled={pending}
             onClick={() => run(test)}
-            className={`${BUTTON} flex-1`}
+            className={`${BUTTON}`}
           >
             Проверить
           </button>
@@ -115,7 +115,7 @@ export function PushSettings() {
             type="button"
             disabled={pending}
             onClick={() => run(disable)}
-            className={`${BUTTON} flex-1 text-muted`}
+            className={`${BUTTON} text-muted`}
           >
             Выключить
           </button>

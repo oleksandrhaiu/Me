@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { DurationInput } from "@/components/duration-input";
 import { useAction } from "@/components/today/today-provider";
-import { parseDuration } from "@/lib/rules/duration";
+import { Segments } from "@/components/segments";
+import { formatDuration, parseDuration } from "@/lib/rules/duration";
+import { DAY_GOAL_POINTS, PLAY_RATES, REWARD } from "@/lib/rules/points";
 import type { ProfileSettings, RuleSettings } from "@/lib/rules/settings";
 
 type Values = RuleSettings & ProfileSettings;
@@ -12,8 +14,8 @@ type NumberField = { [K in keyof Values]: Values[K] extends number ? K : never }
 type FlagField = { [K in keyof Values]: Values[K] extends boolean ? K : never }[keyof Values];
 
 const LIMITS: { name: NumberField; label: string }[] = [
-  { name: "weekday_limit_minutes", label: "В будни" },
-  { name: "weekend_limit_minutes", label: "В выходные" },
+  { name: "weekday_limit_minutes", label: "Не больше в будни" },
+  { name: "weekend_limit_minutes", label: "Не больше в выходные" },
 ];
 const DETAILS: { name: NumberField; label: string }[] = [
   { name: "penalty_limit_minutes", label: "Если сон не отмечен или болеешь" },
@@ -24,12 +26,15 @@ const FLAGS: { name: FlagField; label: string }[] = [
   { name: "penalty_enabled", label: "Играть, даже если сон не отмечен" },
   { name: "sick_day_grants_bank", label: "Играть, когда болеешь" },
 ];
+const HARD = REWARD.hard.bonus;
+const RATES = PLAY_RATES.map((rate) => ({ key: `${rate}`, label: formatDuration(rate * HARD) }));
 const ROW = "flex items-center justify-between gap-4 text-sm";
 
 export function RulesForm({ initial }: { initial: Values }) {
   const { run, pending, error } = useAction();
   const router = useRouter();
   const [status, setStatus] = useState<"same" | "changed" | "saved">("same");
+  const [rate, setRate] = useState(initial.minutes_per_point);
   const [timeZone, setTimeZone] = useState(initial.timezone);
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -40,6 +45,7 @@ export function RulesForm({ initial }: { initial: Values }) {
       ...FLAGS.map(({ name }) => [name, data.has(name)]),
       ["day_close_time", data.get("day_close_time")],
       ["timezone", timeZone.trim()],
+      ["minutes_per_point", rate],
     ]);
     if (!(await run("PUT", "/api/settings", body))) return;
     setStatus("saved");
@@ -53,7 +59,7 @@ export function RulesForm({ initial }: { initial: Values }) {
       <DurationInput
         name={name}
         defaultMinutes={initial[name]}
-        className="field w-24 shrink-0 py-2 text-right "
+        className="field w-24 shrink-0 py-1.5 text-right"
       />
     </label>
   );
@@ -62,14 +68,29 @@ export function RulesForm({ initial }: { initial: Values }) {
     <form
       onSubmit={save}
       onChange={() => setStatus("changed")}
-      aria-label="Лимиты игр"
-      className="flex flex-col gap-4"
+      aria-label="Время игр"
+      className="flex flex-col gap-3"
     >
-      <h2 className="text-lg font-bold">Лимит игр в день</h2>
+      <h2 className="text-lg font-bold">Время игр</h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+        Дело на {HARD} очков даёт
+        <Segments
+          label={`Сколько игры даёт дело на ${HARD} очков`}
+          options={RATES}
+          value={`${rate}`}
+          onChange={(key) => {
+            setRate(Number(key));
+            setStatus("changed");
+          }}
+        />
+      </div>
+      <p className="text-sm text-muted">
+        Цель дня, {DAY_GOAL_POINTS} очков, — это {formatDuration(rate * DAY_GOAL_POINTS)} игры
+      </p>
       {LIMITS.map(duration)}
       <details>
         <summary className="text-sm font-bold text-muted">Ещё настройки</summary>
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="mt-3 flex flex-col gap-3">
           {FLAGS.map(({ name, label }) => (
             <label key={name} className={ROW}>
               {label}
@@ -119,13 +140,15 @@ export function RulesForm({ initial }: { initial: Values }) {
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending || status !== "changed"}
-        className={`btn py-3 ${status === "changed" ? "btn-primary" : ""}`}
-      >
-        {pending ? "Сохраняем…" : status === "saved" ? "Сохранено" : "Сохранить"}
-      </button>
+      {status !== "same" && (
+        <button
+          type="submit"
+          disabled={pending || status === "saved"}
+          className={`btn self-start px-6 ${status === "changed" ? "btn-primary" : ""}`}
+        >
+          {pending ? "Сохраняем…" : status === "saved" ? "Сохранено" : "Сохранить"}
+        </button>
+      )}
     </form>
   );
 }

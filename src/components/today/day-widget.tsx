@@ -37,7 +37,7 @@ const subscribe = (onChange: () => void) => {
 /** Цель дня в углу. Под мышью, с клавиатуры или по нажатию раскрывается: откуда очки. */
 export function DayWidget({ shifted }: { shifted: boolean }) {
   const { state } = useToday();
-  const { dayDate, points, gate, sleep, mode, session } = state;
+  const { dayDate, points, minutesPerPoint, gate, sleep, mode, session } = state;
   const { left, canPlay, title, note, part } = dayGoal(state);
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState<string | null>(null);
@@ -169,7 +169,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                   {points.untimedCapped
                     ? `За дела без таймера больше ${MAX_UNTIMED_POINTS} не дают. Дальше очки даёт фокус.`
                     : gate.capMinutes > 0
-                      ? `Одно очко — минута игры, сегодня до ${formatDuration(gate.capMinutes)}.`
+                      ? `Одно очко — ${formatDuration(minutesPerPoint)} игры, сегодня до ${formatDuration(gate.capMinutes)}.`
                       : "Сегодня без игр, но стрик продлится."}
                 </motion.p>
                 {canPlay && (

@@ -12,9 +12,11 @@ const SIDE = 384;
 /** Аватар, который можно заменить фотографией. Обрезается до квадрата по центру. */
 export function Photo({
   person,
+  email,
   onChange,
 }: {
   person: Pick<Person, "name" | "emoji" | "photo">;
+  email: string;
   onChange: (photo: string | null) => void;
 }) {
   const router = useRouter();
@@ -52,23 +54,17 @@ export function Photo({
         onClick={() => input.current?.click()}
         className="group relative rounded-full"
       >
-        <Avatar person={person} className={`size-20 text-4xl transition ${pending ? "opacity-40" : ""}`} />
-        <span className="absolute right-0 bottom-0 grid size-7 place-items-center rounded-full bg-primary text-background ring-4 ring-background transition group-hover:scale-110">
-          <Icon path={ICONS.image} />
+        <Avatar person={person} className={`size-16 text-3xl transition ${pending ? "opacity-40" : ""}`} />
+        <span className="absolute right-0 bottom-0 grid size-6 place-items-center rounded-full bg-primary text-background ring-4 ring-background transition group-hover:scale-110">
+          <Icon path={ICONS.image} className="size-3.5" />
         </span>
       </button>
-      <div className="flex flex-col items-start gap-1 text-sm">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => input.current?.click()}
-          className="font-bold text-primary"
-        >
-          {pending ? "Загружаем…" : person.photo ? "Другое фото" : "Загрузить фото"}
-        </button>
+      <div className="flex min-w-0 flex-1 flex-col items-start text-sm">
+        <p className="w-full truncate text-lg font-bold">{person.name}</p>
+        <p className="w-full truncate text-muted">{pending ? "Загружаем…" : email}</p>
         {person.photo && !pending && (
           <button type="button" onClick={() => void remove()} className="font-bold text-muted hover:text-foreground">
-            Убрать
+            Убрать фото
           </button>
         )}
         {error && (

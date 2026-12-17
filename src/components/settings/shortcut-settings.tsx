@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { request } from "./request";
 
-const BUTTON = "btn py-3";
-const CODE = "block rounded-control bg-background/60 px-4 py-3 font-mono text-sm break-all select-all";
+const BUTTON = "btn px-6";
+const CODE =
+  "block rounded-control bg-background/60 px-4 py-3 font-mono text-sm break-all select-all";
 
 export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boolean }) {
   const [active, setActive] = useState(hasToken);
@@ -39,79 +40,82 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
     });
 
   return (
-    <section aria-label="Автоотметка сна" className="flex flex-col gap-4">
-      <h2 className="text-lg font-bold">Автоотметка сна на iPhone</h2>
-      <p className="text-muted">
-        Телефон сам отметит отбой, когда вечером встанет на зарядку. Вне окон сна ничего не
-        произойдёт.
-      </p>
+    <details>
+      <summary className="text-lg font-bold">Автоотметка сна на iPhone</summary>
+      <div className="mt-3 flex flex-col gap-3">
+        <p className="text-sm text-muted">
+          Телефон сам отметит отбой, когда вечером встанет на зарядку. Вне окон сна ничего не
+          произойдёт.
+        </p>
 
-      {token && (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-glow">
-            Скопируй сейчас: второй раз токен не покажем
-          </p>
-          <code className={CODE}>Bearer {token}</code>
-        </div>
-      )}
+        {token && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-semibold text-glow">
+              Скопируй сейчас: второй раз токен не покажем
+            </p>
+            <code className={CODE}>Bearer {token}</code>
+          </div>
+        )}
 
-      <div className="flex gap-3">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={create}
-          className={`${BUTTON} flex-1 ${active ? "" : "btn-primary"}`}
-        >
-          {active ? "Новый токен" : "Создать токен"}
-        </button>
-        {active && (
+        <div className="flex gap-3">
           <button
             type="button"
             disabled={pending}
-            onClick={revoke}
-            className={`${BUTTON} flex-1 text-danger`}
+            onClick={create}
+            className={`${BUTTON} ${active ? "" : "btn-primary"}`}
           >
-            Отозвать
+            {active ? "Новый токен" : "Создать токен"}
           </button>
+          {active && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={revoke}
+              className={`${BUTTON} text-danger`}
+            >
+              Отозвать
+            </button>
+          )}
+        </div>
+        {active && !token && (
+          <p className="text-sm text-muted">Токен создан. Новый сразу отключит старый.</p>
         )}
-      </div>
-      {active && !token && (
-        <p className="text-sm text-muted">Токен создан. Новый сразу отключит старый.</p>
-      )}
-      {message && (
-        <p role="alert" className="text-sm text-danger">
-          {message}
-        </p>
-      )}
+        {message && (
+          <p role="alert" className="text-sm text-danger">
+            {message}
+          </p>
+        )}
 
-      <details>
-        <summary className="cursor-pointer font-bold">Как настроить</summary>
-        <ol className="mt-3 flex list-decimal flex-col gap-3 pl-5 text-muted">
-          <li>
-            В приложении «Команды» создай команду «Kunzite: чекин сна» с действием «Получить содержимое
-            URL».
-          </li>
-          <li>
-            Адрес:
-            <code className={`${CODE} mt-2 text-foreground`}>{url}</code>
-          </li>
-          <li>
-            Метод — POST. Добавь заголовок <b>Authorization</b>, значение — строка с токеном целиком,
-            вместе со словом Bearer.
-          </li>
-          <li>
-            Во вкладке «Автоматизация» добавь «Зарядка» → «Подключено» и выбери «Запускать сразу».
-            Действие — запустить эту команду.
-          </li>
-          <li>
-            Вечером в окно отбоя поставь телефон на зарядку и проверь, что здесь появилась отметка.
-          </li>
-        </ol>
-        <p className="mt-3 text-sm text-muted">
-          Если заряжаешь телефон и утром, команда в окно подъёма отметит подъём. Чтобы этого не
-          было, запускай её от фокуса «Сон», а не от зарядки.
-        </p>
-      </details>
-    </section>
+        <details>
+          <summary className="cursor-pointer text-sm font-bold">Как настроить</summary>
+          <ol className="mt-3 flex list-decimal flex-col gap-3 pl-5 text-sm text-muted">
+            <li>
+              В приложении «Команды» создай команду «Kunzite: чекин сна» с действием «Получить
+              содержимое URL».
+            </li>
+            <li>
+              Адрес:
+              <code className={`${CODE} mt-2 text-foreground`}>{url}</code>
+            </li>
+            <li>
+              Метод — POST. Добавь заголовок <b>Authorization</b>, значение — строка с токеном
+              целиком, вместе со словом Bearer.
+            </li>
+            <li>
+              Во вкладке «Автоматизация» добавь «Зарядка» → «Подключено» и выбери «Запускать сразу».
+              Действие — запустить эту команду.
+            </li>
+            <li>
+              Вечером в окно отбоя поставь телефон на зарядку и проверь, что здесь появилась
+              отметка.
+            </li>
+          </ol>
+          <p className="mt-3 text-sm text-muted">
+            Если заряжаешь телефон и утром, команда в окно подъёма отметит подъём. Чтобы этого не
+            было, запускай её от фокуса «Сон», а не от зарядки.
+          </p>
+        </details>
+      </div>
+    </details>
   );
 }

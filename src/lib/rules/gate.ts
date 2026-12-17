@@ -19,6 +19,8 @@ export type GateStatus =
   | "REST";
 
 export interface GateSettings {
+  /** Сколько минут игры даёт одно очко. */
+  minutes_per_point: number;
   weekday_limit_minutes: number;
   weekend_limit_minutes: number;
   penalty_enabled: boolean;
@@ -55,10 +57,11 @@ type Allowed = Omit<Gate, "remainingMinutes">;
 export function earnedMinutes(
   points: GateInput["points"],
   grace: GraceTarget | null,
+  rate: number,
   cap: number,
 ): number {
   const enough = grace === "slots" || points.total >= DAY_GOAL_POINTS;
-  return enough ? Math.min(points.total, cap) : 0;
+  return enough ? Math.min(points.total * rate, cap) : 0;
 }
 
 /** Что разрешено по режиму, сну и очкам, без учёта уже сыгранного. */
@@ -87,7 +90,7 @@ function baseGate(input: GateInput): Allowed {
   if (sleep === "failed" && !settings.penalty_enabled) return closed("LOCKED_SLEEP", 0);
   if (sleep === "pending") return closed("LOCKED_SLEEP", cap);
 
-  const limitMinutes = earnedMinutes(points, grace, cap) + bank;
+  const limitMinutes = earnedMinutes(points, grace, settings.minutes_per_point, cap) + bank;
   if (limitMinutes === 0) return closed("LOCKED_TASKS", cap + bank);
   return {
     status: sleep === "failed" ? "PENALTY" : "UNLOCKED",

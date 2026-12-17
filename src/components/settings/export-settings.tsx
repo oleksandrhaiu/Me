@@ -9,7 +9,7 @@ const DATASETS = [
 
 export function ExportSettings() {
   return (
-    <section aria-label="Выгрузка данных" className="flex flex-col gap-4">
+    <section aria-label="Выгрузка данных" className="flex flex-col gap-3">
       <h2 className="text-lg font-bold">Скачать данные</h2>
       <ul className="flex flex-wrap gap-2">
         {DATASETS.map(({ name, label }) => (
@@ -17,7 +17,7 @@ export function ExportSettings() {
             <a
               href={`/api/export/${name}`}
               download
-              className="btn block"
+              className="btn block px-3 text-sm"
             >
               {label}
             </a>

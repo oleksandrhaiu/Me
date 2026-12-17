@@ -12,6 +12,7 @@ const WINDOWS = {
   weekend_wake_end: "10:30",
 };
 const VALID = {
+  minutes_per_point: 3,
   weekday_limit_minutes: 120,
   weekend_limit_minutes: 120,
   penalty_limit_minutes: 45,
@@ -50,6 +51,13 @@ describe("настройки", () => {
 
   it("не дают перенести закрытие дня внутрь окна сна", () => {
     expect(parse({ day_close_time: "07:00" })).toThrow(/подъём слишком/);
+  });
+
+  it("не дают поставить абсурдное время", () => {
+    expect(parse({ minutes_per_point: 10 })).toThrow(/курса/);
+    expect(parse({ weekday_limit_minutes: 240 })).not.toThrow();
+    expect(parse({ weekday_limit_minutes: 600 })).toThrow(/много/);
+    expect(parse({ weekday_limit_minutes: 30 })).toThrow(/дольше, чем в обычный день/);
   });
 
   it("проверяют формат", () => {

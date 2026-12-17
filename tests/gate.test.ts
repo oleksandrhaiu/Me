@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateGate, type GateInput } from "@/lib/rules/gate";
 
 const SETTINGS = {
+  minutes_per_point: 1,
   weekday_limit_minutes: 120,
   weekend_limit_minutes: 120,
   penalty_enabled: true,
@@ -33,6 +34,13 @@ describe("игровое время", () => {
       capMinutes: 120,
     });
     expect(gate(points(500)).limitMinutes).toBe(120);
+  });
+
+  it("курс умножает минуты, но не цель дня и не лимит", () => {
+    const settings = { ...SETTINGS, minutes_per_point: 3 };
+    expect(gate({ settings, ...points(30) }).limitMinutes).toBe(90);
+    expect(gate({ settings, ...points(60) }).limitMinutes).toBe(120);
+    expect(gate({ settings, ...points(20) }).status).toBe("LOCKED_TASKS");
   });
 
   it("открывается с 30 очков", () => {

@@ -24,7 +24,7 @@ export default async function SettingsPage() {
       .from("settings")
       .select(
         `weekday_limit_minutes, weekend_limit_minutes, penalty_limit_minutes,
-         emergency_limit_minutes, habit_bonus_minutes, penalty_enabled, sick_day_grants_bank`,
+         emergency_limit_minutes, habit_bonus_minutes, minutes_per_point, penalty_enabled, sick_day_grants_bank`,
       )
       .eq("user_id", user.id)
       .single(),
@@ -45,12 +45,12 @@ export default async function SettingsPage() {
 
   return (
     <Screen title="Настройки" head={<MeTabs />}>
-      <div className="grid grid-cols-1 items-start gap-x-16 gap-y-12 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-12">
+      <div className="grid grid-cols-1 items-start gap-x-16 gap-y-9 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-9">
           <Profile name={name} emoji={emoji} photo={photo} bio={bio} email={user.email} hasPassword={user.hasPassword} />
           <PushSettings />
         </div>
-        <div className="flex min-w-0 flex-col gap-12">
+        <div className="flex min-w-0 flex-col gap-9">
           <TabSettings />
           <RulesForm initial={{ ...settingsResult.data, ...profile }} />
           <ShortcutSettings

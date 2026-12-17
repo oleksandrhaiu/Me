@@ -65,7 +65,8 @@ function closeBank({ dayDate, gate, habits, bank, habitBonusMinutes }: DayCloseI
   // Банк тратится последним, после основного лимита выходного дня.
   const bankWasOpen =
     gate.mode === "weekend" && (gate.sleep === "ok" || gate.grace === "sleep");
-  const earned = earnedMinutes(gate.points, gate.grace, gate.settings.weekend_limit_minutes);
+  const { minutes_per_point: rate, weekday_limit_minutes, weekend_limit_minutes } = gate.settings;
+  const earned = earnedMinutes(gate.points, gate.grace, rate, weekend_limit_minutes);
   const spent = bankWasOpen ? Math.min(minutes, Math.max(0, gate.usedMinutes - earned)) : 0;
   if (spent > 0) {
     minutes -= spent;
@@ -79,7 +80,7 @@ function closeBank({ dayDate, gate, habits, bank, habitBonusMinutes }: DayCloseI
     minutes += bonus;
   };
   if (gate.mode === "normal" && gate.sleep === "ok") {
-    add(Math.min(MAX_SURPLUS_MINUTES, gate.points.total - gate.settings.weekday_limit_minutes));
+    add(Math.min(MAX_SURPLUS_MINUTES, gate.points.total * rate - weekday_limit_minutes));
   }
   const eligible = habits.filter((habit) => habit.bonusEligible);
   if (eligible.length > 0 && eligible.every((habit) => habit.done)) {

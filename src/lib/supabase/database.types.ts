@@ -925,6 +925,7 @@ export type Database = {
           grace_monthly_limit: number
           habit_bonus_minutes: number
           min_sleep_minutes: number
+          minutes_per_point: number
           penalty_enabled: boolean
           penalty_limit_minutes: number
           sick_day_grants_bank: boolean
@@ -954,6 +955,7 @@ export type Database = {
           grace_monthly_limit?: number
           habit_bonus_minutes?: number
           min_sleep_minutes?: number
+          minutes_per_point?: number
           penalty_enabled?: boolean
           penalty_limit_minutes?: number
           sick_day_grants_bank?: boolean
@@ -982,6 +984,7 @@ export type Database = {
           grace_monthly_limit?: number
           habit_bonus_minutes?: number
           min_sleep_minutes?: number
+          minutes_per_point?: number
           penalty_enabled?: boolean
           penalty_limit_minutes?: number
           sick_day_grants_bank?: boolean

@@ -52,7 +52,7 @@ export const EFFECTS = [
   ["tasks", "Дела", "30 очков — цель дня"],
   ["habits", "Привычки", "По 5 очков"],
   ["streaks", "Стрики", "Растут, если день удался"],
-  ["games", "Игры", "Очко — минута"],
+  ["games", "Игры", "Открывают очки"],
 ] as const;
 
 export const currentChoice = ({ mode, grace }: TodayState): Choice =>

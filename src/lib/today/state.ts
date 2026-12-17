@@ -174,6 +174,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       inSession: active !== null,
       weekendBankMinutes: weekendBank.balance_minutes,
     }),
+    minutesPerPoint: settings.minutes_per_point,
     points,
     focus: {
       active: running

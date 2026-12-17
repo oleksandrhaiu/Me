@@ -2,9 +2,8 @@ export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
 /**
- * Одно очко — минута игры. Основа — измеренное сервером время: одинаковые усилия дают
- * одинаковый результат. Числа общие для всех
- * пользователей и не настраиваются.
+ * Основа — измеренное сервером время: одинаковые усилия дают одинаковый результат. Числа общие
+ * для всех пользователей и не настраиваются. Свой только курс: сколько минут игры даёт очко.
  */
 export const REWARD: Record<Difficulty, { rate: number; bonus: number; minFocus: number }> = {
   // minFocus — сколько минут таймера нужно, чтобы бонус за завершение не попал под предел.
@@ -12,6 +11,9 @@ export const REWARD: Record<Difficulty, { rate: number; bonus: number; minFocus:
   medium: { rate: 0.75, bonus: 10, minFocus: 15 },
   hard: { rate: 1, bonus: 20, minFocus: 30 },
 };
+/** Курсы на выбор. Больше трёх минут за очко нельзя: цель дня тогда открывала бы весь лимит. */
+export const PLAY_RATES = [1, 2, 3] as const;
+
 /** Фокус без задачи оценивается как лёгкий. */
 const FREE_RATE = REWARD.easy.rate;
 

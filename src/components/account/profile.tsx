@@ -37,14 +37,10 @@ export function Profile({
   const [photo, setPhoto] = useState(savedPhoto);
 
   return (
-    <section aria-label="Профиль" className="flex flex-col gap-5">
-      <div>
-        <p className="truncate text-lg font-bold">{name || "Без имени"}</p>
-        <p className="truncate text-sm text-muted">{email}</p>
-      </div>
-      <Photo person={{ name: name || email, emoji, photo }} onChange={setPhoto} />
-      <form action={submitProfile} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-2 text-sm text-muted">
+    <section aria-label="Профиль" className="flex flex-col gap-4">
+      <Photo person={{ name: name || "Без имени", emoji, photo }} email={email} onChange={setPhoto} />
+      <form action={submitProfile} className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1.5 text-sm text-muted">
           Имя
           <input
             // После сохранения поле берёт новое имя.
@@ -57,19 +53,19 @@ export function Profile({
             className="field text-base"
           />
         </label>
-        <label className="flex flex-col gap-2 text-sm text-muted">
+        <label className="flex flex-col gap-1.5 text-sm text-muted">
           О себе
           <textarea
             key={bio}
             name="bio"
             defaultValue={bio ?? ""}
-            rows={2}
+            rows={1}
             maxLength={200}
             className="field field-sizing-content resize-none text-base"
           />
         </label>
         <details>
-          <summary className="font-bold">Эмодзи вместо фото</summary>
+          <summary className="text-sm font-bold text-muted">Эмодзи вместо фото</summary>
           <div className="mt-3">
             <EmojiPicker value={emoji} onChange={setEmoji} />
           </div>
@@ -79,13 +75,13 @@ export function Profile({
           Имя, аватар и «О себе» видят все, очки и стрик — только друзья, почту — никто
         </p>
         <Result state={profileState} saved="Сохранено" />
-        <button type="submit" disabled={saving} className="btn">
+        <button type="submit" disabled={saving} className="btn self-start px-6">
           Сохранить
         </button>
       </form>
       {hasPassword && (
         <details>
-          <summary className="font-bold">Сменить пароль</summary>
+          <summary className="text-sm font-bold text-muted">Сменить пароль</summary>
           <form action={submitPassword} className="mt-3 flex flex-col gap-3">
             <input
               type="password"
@@ -113,8 +109,10 @@ export function Profile({
           </form>
         </details>
       )}
-      <LogoutButton />
-      <DeleteAccount hasPassword={hasPassword} />
+      <div className="flex items-center gap-5">
+        <LogoutButton />
+        <DeleteAccount hasPassword={hasPassword} />
+      </div>
     </section>
   );
 }

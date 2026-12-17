@@ -116,7 +116,7 @@ function Locked() {
         </h2>
         {!onlyWake && (
           <p className="mt-2 text-muted">
-            Очки дают дела, фокус и привычки. Одно очко — минута игры
+            Очки дают дела, фокус и привычки. Одно очко — {formatDuration(state.minutesPerPoint)} игры
           </p>
         )}
       </div>
