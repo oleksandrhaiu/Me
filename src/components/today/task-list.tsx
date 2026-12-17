@@ -6,7 +6,7 @@ import type { Point } from "@/components/popover";
 import type { TodayTask } from "@/lib/today/types";
 import { useGrab } from "./drag";
 import { formatShortDay } from "./format";
-import { listInfo, nest, tasksOf } from "./lists";
+import { doneLast, listInfo, nest, tasksOf } from "./lists";
 import { SectionHead, useSection } from "./section-head";
 import { useStartFocus } from "./start-focus";
 import { TaskRow } from "./task-row";
@@ -30,11 +30,13 @@ export function TaskList({
   const [openClosed, toggleOpen] = useSection("tasks");
   const [doneClosed, toggleDone] = useSection("done");
   const tasks = tasksOf(list, state.tasks, dayDate);
+  // Сегодня сделанное остаётся внизу списка, перечёркнутое. Завтра его здесь уже нет, оно в «Выполненных».
+  const keepDone = list === "today";
   const open = nest(
-    tasks.filter((task) => !task.done),
+    keepDone ? doneLast(tasks) : tasks.filter((task) => !task.done),
     list === "upcoming",
   );
-  const done = tasks.filter((task) => task.done);
+  const done = keepDone ? [] : tasks.filter((task) => task.done);
   // В своём списке и по метке дела на разные дни лежат вместе.
   const mixed = list.startsWith("list:") || list.startsWith("tag:");
   const byId = new Map(state.tasks.map((task) => [task.id, task]));
@@ -102,7 +104,7 @@ export function TaskList({
           <p className="px-3.5 py-6 text-center text-muted">{listInfo(list, state.lists).empty}</p>
         )}
         {titled && (
-          <SectionHead title="Дела" count={open.length} closed={openClosed} onToggle={toggleOpen}>
+          <SectionHead title="Дела" count={open.filter(({ task }) => !task.done).length} closed={openClosed} onToggle={toggleOpen}>
             {!openClosed && <span className="text-xs text-muted">очки</span>}
           </SectionHead>
         )}

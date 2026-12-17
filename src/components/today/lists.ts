@@ -88,7 +88,14 @@ export function tasksOf(list: ListKey, all: TodayTask[], today: string): TodayTa
   return tasks.filter((task) => `list:${task.listId}` === list);
 }
 
-/** Ставит подзадачи сразу под главным делом, если оба видны рядом. */
+/** Сделанное уходит вниз, порядок внутри половин прежний. */
+export const doneLast = (tasks: TodayTask[]) =>
+  tasks.toSorted((a, b) => Number(a.done) - Number(b.done));
+
+/**
+ * Ставит подзадачи сразу под главным делом, если оба видны рядом. Открытая подзадача за сделанным
+ * главным делом вниз не уходит, а встаёт сама по себе.
+ */
 export function nest(
   tasks: TodayTask[],
   sameDay: boolean,
@@ -96,7 +103,8 @@ export function nest(
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const parentOf = (task: TodayTask) => {
     const parent = task.parentId ? byId.get(task.parentId) : undefined;
-    return parent && (!sameDay || parent.day === task.day) ? parent.id : null;
+    if (!parent || (sameDay && parent.day !== task.day)) return null;
+    return parent.done && !task.done ? null : parent.id;
   };
   const children = Map.groupBy(tasks, parentOf);
   return (children.get(null) ?? []).flatMap((task) => [
