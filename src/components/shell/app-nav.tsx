@@ -27,7 +27,7 @@ const TABS = [
   {
     href: "/state",
     label: "Состояние",
-    // На телефоне семь разделов не помещаются: этот открывается из угла экрана.
+    // На телефоне все разделы не помещаются: такие открываются из угла экрана.
     desktop: true,
     icon: "M12 20s-8-4.7-8-10.3A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.7C20 15.3 12 20 12 20Z",
   },
@@ -45,6 +45,12 @@ const TABS = [
     href: "/progress",
     label: "Прогресс",
     icon: "M8 3v3m8-3v3M4 10h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z",
+  },
+  {
+    href: "/roadmaps",
+    label: "Карты",
+    desktop: true,
+    icon: "M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5V4L15 6.5 9 4Zm0 0v13m6-10.5v13",
   },
 ];
 
@@ -72,7 +78,7 @@ export function AppNav({
           const active =
             pathname === href ||
             (href === "/" && isTaskPath(pathname)) ||
-            (href === "/people" && pathname.startsWith("/people/"));
+            (href !== "/" && pathname.startsWith(`${href}/`));
           return (
             <li key={href} className={`flex-1 ${desktop ? "max-md:hidden" : ""}`}>
               <Link

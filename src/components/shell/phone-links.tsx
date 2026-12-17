@@ -32,11 +32,18 @@ export function PhoneLinks({ tasks = false }: { tasks?: boolean }) {
         </>
       )}
       {!tasks && (
-        <Link href="/state" aria-label="Состояние" className={LINK}>
-          <svg {...ICON}>
-            <path d="M12 20s-8-4.7-8-10.3A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.7C20 15.3 12 20 12 20Z" />
-          </svg>
-        </Link>
+        <>
+          <Link href="/roadmaps" aria-label="Карты" className={LINK}>
+            <svg {...ICON}>
+              <path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5V4L15 6.5 9 4Zm0 0v13m6-10.5v13" />
+            </svg>
+          </Link>
+          <Link href="/state" aria-label="Состояние" className={LINK}>
+            <svg {...ICON}>
+              <path d="M12 20s-8-4.7-8-10.3A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.7C20 15.3 12 20 12 20Z" />
+            </svg>
+          </Link>
+        </>
       )}
       <Link href="/settings" aria-label="Аккаунт" className={LINK}>
         <svg {...ICON}>

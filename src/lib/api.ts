@@ -46,6 +46,12 @@ export function readText(value: unknown, maxLength: number): string {
   return text;
 }
 
+/** Пропуск означает «нет». */
+export function readFlag(value: unknown): boolean {
+  if (value !== undefined && typeof value !== "boolean") throw new RuleError("Неверный запрос", 400);
+  return value ?? false;
+}
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Идентификатор, выданный клиентом: с ним новая строка видна сразу и не мигает. */

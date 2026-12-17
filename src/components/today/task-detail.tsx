@@ -21,7 +21,15 @@ import { useTaskActions } from "./use-task-actions";
  * Дело сбоку от списка: на компьютере выезжает справа, на телефоне снизу. Список
  * остаётся рабочим, нажатие на другое дело меняет содержимое без повторного выезда.
  */
-export function TaskPeek({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+export function TaskPeek({
+  label = "Дело",
+  children,
+  onClose,
+}: {
+  label?: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
   const still = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
 
@@ -46,7 +54,7 @@ export function TaskPeek({ children, onClose }: { children: ReactNode; onClose: 
       />
       <motion.aside
         ref={ref}
-        aria-label="Дело"
+        aria-label={label}
         initial={{ "--peek": "100%" }}
         animate={{ "--peek": "0%" }}
         exit={{ "--peek": "100%" }}
