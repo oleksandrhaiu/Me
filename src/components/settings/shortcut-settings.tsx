@@ -88,7 +88,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
         <summary className="cursor-pointer font-bold">Как настроить</summary>
         <ol className="mt-3 flex list-decimal flex-col gap-3 pl-5 text-muted">
           <li>
-            В приложении «Команды» создай команду «Me: чекин сна» с действием «Получить содержимое
+            В приложении «Команды» создай команду «Kunzite: чекин сна» с действием «Получить содержимое
             URL».
           </li>
           <li>

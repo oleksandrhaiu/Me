@@ -126,7 +126,7 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
     let links = app.clone();
     let popups = app.clone();
     WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(app_url()))
-        .title("Me")
+        .title("Kunzite")
         .inner_size(1280.0, 840.0)
         .min_inner_size(390.0, 600.0)
         .title_bar_style(TitleBarStyle::Transparent)
@@ -154,12 +154,11 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn create_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Открыть Me", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Открыть Kunzite", true, None::<&str>)?;
     let reload = MenuItem::with_id(app, "reload", "Обновить", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Выйти", true, None::<&str>)?;
     TrayIconBuilder::with_id(TRAY)
-        .icon(tauri::include_image!("icons/tray.png"))
-        .icon_as_template(true)
+        .icon_templated(tauri::include_image!("icons/tray.png"))
         .menu(&Menu::with_items(app, &[&open, &reload, &quit])?)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_window(app),

@@ -2,7 +2,7 @@
 
 <img src="docs/icon.png" width="96" alt="">
 
-# Me
+# Kunzite
 
 **Игры за сделанные дела.** Дела, фокус и привычки дают очки, одно очко — минута игры.
 
@@ -56,8 +56,8 @@ curl -fsSL https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.sh | 
 <details>
 <summary>Или скачать файлом</summary>
 
-1. Скачай `Me.dmg` со страницы [выпусков](https://github.com/oleksandrhaiu/Me/releases/latest)
-   и перетащи Me в «Программы».
+1. Скачай `Kunzite.dmg` со страницы [выпусков](https://github.com/oleksandrhaiu/Me/releases/latest)
+   и перетащи Kunzite в «Программы».
 2. Приложение не подписано платным ключом Apple, поэтому в первый раз macOS его не откроет. Зайди в
    «Системные настройки → Конфиденциальность и безопасность» и нажми «Всё равно открыть».
 
@@ -114,7 +114,7 @@ ME_APP_URL=https://адрес-приложения npx @tauri-apps/cli@2 build
 ```
 
 На GitHub то же делает [mac.yml](.github/workflows/mac.yml): адрес возьмёт из переменной
-репозитория `ME_APP_URL`, а тег `mac-v0.1.0` выпустит версию.
+репозитория `ME_APP_URL`, а тег `mac-v0.2.0` выпустит версию.
 
 </details>
 

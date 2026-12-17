@@ -1,4 +1,4 @@
-# Собирает приложение для Mac. Тег mac-v0.1.0 выпускает версию, ручной запуск — только проверяет сборку.
+# Собирает приложение для Mac. Тег mac-v0.2.0 выпускает версию, ручной запуск — только проверяет сборку.
 name: Mac
 
 on:
@@ -29,18 +29,18 @@ jobs:
         run: |
           mkdir out
           cd src-tauri/target/universal-apple-darwin/release/bundle
-          codesign --verify --deep --strict macos/Me.app
-          lipo -archs macos/Me.app/Contents/MacOS/*
-          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" macos/Me.app/Contents/Info.plist
-          tar -czf "$GITHUB_WORKSPACE/out/Me.app.tar.gz" -C macos Me.app
-          cp dmg/*.dmg "$GITHUB_WORKSPACE/out/Me.dmg"
-          du -sh macos/Me.app
+          codesign --verify --deep --strict macos/Kunzite.app
+          lipo -archs macos/Kunzite.app/Contents/MacOS/*
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" macos/Kunzite.app/Contents/Info.plist
+          tar -czf "$GITHUB_WORKSPACE/out/Kunzite.app.tar.gz" -C macos Kunzite.app
+          cp dmg/*.dmg "$GITHUB_WORKSPACE/out/Kunzite.dmg"
+          du -sh macos/Kunzite.app
       - uses: actions/upload-artifact@v4
         with:
-          name: Me
+          name: Kunzite
           path: out
       - name: Выпуск
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/Me.dmg out/Me.app.tar.gz --title "Me для Mac ${GITHUB_REF_NAME#mac-v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" out/Kunzite.dmg out/Kunzite.app.tar.gz --title "Kunzite для Mac ${GITHUB_REF_NAME#mac-v}" --generate-notes

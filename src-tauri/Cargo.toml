@@ -1,6 +1,6 @@
 [package]
-name = "me"
-version = "0.1.0"
+name = "kunzite"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 
@@ -8,6 +8,8 @@ license = "MIT"
 tauri-build = "2.8"
 
 [dependencies]
+# Нужен макросу generate_context.
+serde_json = "1"
 tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
 tauri-plugin-deep-link = "2.6"
 tauri-plugin-notification = "2.8"

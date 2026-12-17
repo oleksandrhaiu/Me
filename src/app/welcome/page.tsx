@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { Logo } from "@/components/brand/logo";
 import { currentUser } from "@/lib/supabase/user";
 import { WelcomeForm } from "./welcome-form";
 
@@ -13,7 +13,7 @@ export default async function WelcomePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-4 py-12">
       <header className="flex justify-center">
-        <Logo className="text-7xl" />
+        <Logo className="text-6xl" />
       </header>
       <WelcomeForm name={user.name.split(" ")[0].slice(0, 40)} />
     </main>

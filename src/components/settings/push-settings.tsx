@@ -80,7 +80,7 @@ export function PushSettings() {
     <section aria-label="Уведомления" className="flex flex-col gap-4">
       <h2 className="text-lg font-bold">Уведомления</h2>
       {status === "app" && (
-        <p className="text-muted">Приходят, пока Me запущено, даже если окно закрыто.</p>
+        <p className="text-muted">Приходят, пока Kunzite запущен, даже если окно закрыто.</p>
       )}
       {status === "unsupported" && (
         <p className="text-muted">

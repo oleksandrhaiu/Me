@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, JetBrains_Mono, Nunito } from "next/font/google";
+import { JetBrains_Mono, Nunito, Outfit } from "next/font/google";
+import { APP_NAME } from "@/components/brand/logo";
+import { Splash } from "@/components/brand/splash";
 import { Orbs } from "@/components/orbs";
 import { ServiceWorker } from "@/components/service-worker";
 import "./globals.css";
@@ -9,12 +11,12 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin", "cyrillic"],
 });
-const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: "700" });
+const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], weight: "600" });
 
 export const metadata: Metadata = {
-  title: { default: "Me", template: "%s · Me" },
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Дела, привычки, сон и игры в балансе",
-  appleWebApp: { capable: true, title: "Me", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 
@@ -27,9 +29,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ru"
-      className={`${nunito.variable} ${jetbrainsMono.variable} ${caveat.variable} h-full antialiased`}
+      // Метку «заставку уже видели» ставит скрипт до React.
+      suppressHydrationWarning
+      className={`${nunito.variable} ${jetbrainsMono.variable} ${outfit.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
+        <Splash />
         <Orbs />
         {children}
         <ServiceWorker />

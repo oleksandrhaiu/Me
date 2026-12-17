@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { Logo } from "@/components/brand/logo";
 import { OpenApp } from "./open-app";
 
 export const metadata: Metadata = { title: "Вход в приложение", referrer: "no-referrer" };
@@ -12,7 +12,7 @@ export default async function AppLoginPage({ searchParams }: PageProps<"/auth/ap
   if (typeof code !== "string" || !/^[\w-]+$/.test(code)) redirect("/login?mail=failed");
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-8 px-4 py-12 text-center">
-      <Logo className="text-7xl" />
+      <Logo className="text-6xl" />
       <OpenApp link={`me-balance://auth?code=${code}`} />
       <p className="text-sm text-muted">
         Нет приложения?{" "}

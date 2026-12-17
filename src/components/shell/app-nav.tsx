@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/account/avatar";
 import { Highlight } from "@/components/highlight";
-import { Logo } from "@/components/logo";
+import { Logo } from "@/components/brand/logo";
 import type { Person } from "@/lib/people/types";
 import { isMePath } from "./me-tabs";
 import { isTaskPath } from "./task-paths";
@@ -59,7 +59,7 @@ export function AppNav({ person }: { person: Pick<Person, "name" | "emoji" | "ph
       className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0"
     >
       <div className="hidden md:block">
-        <Logo className="text-3xl" />
+        <Logo id="nav" simple className="text-2xl" />
       </div>
       <ul className="relative mx-auto flex max-w-md md:max-w-none md:gap-0.5 md:rounded-full md:bg-white/5 md:p-1">
         <li aria-hidden className="contents">

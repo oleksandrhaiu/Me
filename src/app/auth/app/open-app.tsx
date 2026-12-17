@@ -9,7 +9,7 @@ export function OpenApp({ link }: { link: string }) {
   }, [link]);
   return (
     <a href={link} className="btn btn-primary w-full py-3">
-      Открыть Me
+      Открыть Kunzite
     </a>
   );
 }

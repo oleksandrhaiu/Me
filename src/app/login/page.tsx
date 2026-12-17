@@ -1,4 +1,4 @@
-import { Logo } from "@/components/logo";
+import { Logo } from "@/components/brand/logo";
 import { LoginForm } from "./login-form";
 
 const NOTES: Record<string, string> = {
@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-4 py-12">
       <header className="flex justify-center">
-        <Logo className="text-7xl" />
+        <Logo className="text-6xl" />
       </header>
       <LoginForm note={typeof mail === "string" ? NOTES[mail] : undefined} forget={mail === "deleted"} />
     </main>
