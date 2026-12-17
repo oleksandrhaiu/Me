@@ -416,46 +416,23 @@ dialog[open] {
   transform: translateY(0.1em);
 }
 
-/* Под мышью буквы по очереди наливаются цветом камня: от огня у стыка к сиреневому. */
-.wordmark > span {
-  transition: color 320ms calc(var(--letter) * 45ms);
-}
-
+/* Под мышью верхний и нижний кристаллы чуть раздвигаются. */
 .wordmark [data-crystal] {
   transition: transform 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
 
 @media (hover: hover) {
-  .wordmark:hover {
-    & > :nth-child(2) {
-      color: #ff9f68;
-    }
-    & > :nth-child(3) {
-      color: #ff8b92;
-    }
-    & > :nth-child(4) {
-      color: #f680c6;
-    }
-    & > :nth-child(5) {
-      color: #dc8cff;
-    }
-    & > :nth-child(6) {
-      color: #bd82ff;
-    }
-    & > :nth-child(7) {
-      color: #a273ff;
-    }
-    & [data-crystal="arm"] {
-      transform: translate(7px, -7px);
-    }
-    & [data-crystal="leg"] {
-      transform: translate(7px, 7px);
-    }
+  .wordmark:hover [data-crystal="arm"] {
+    transform: translate(7px, -7px);
+  }
+  .wordmark:hover [data-crystal="leg"] {
+    transform: translate(7px, 7px);
   }
 }
 
-/* Заставка (brand/splash.tsx): кристаллы прилетают по дуге, замирают рядом и смыкаются в K.
-   Вспышка, K отходит влево, за ней по одной выходят буквы. */
+/* Заставка (brand/splash.tsx): кристаллы одним движением слетаются в K, вспышка, K отходит влево,
+   за ней по одной выходят буквы. Каждый кристалл — свой слой: его двигает видеокарта, поэтому
+   загрузка страницы движение не дёргает. */
 .splash {
   position: fixed;
   inset: 0;
@@ -465,39 +442,41 @@ dialog[open] {
   overflow: hidden;
   pointer-events: none;
   background: var(--color-background);
-  animation: splash-out 450ms 2900ms ease-in both;
+  animation: splash-out 450ms 2650ms ease-in both;
 
   & .splash-mark {
     position: relative;
-    animation: splash-shift 800ms 1600ms cubic-bezier(0.3, 0.9, 0.2, 1) both;
+    will-change: transform;
+    animation: splash-shift 900ms 1250ms cubic-bezier(0.45, 0, 0.15, 1) both;
   }
-  & [data-crystal] {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: splash-crystal 1500ms both;
+  & .wordmark-k {
+    position: relative;
   }
-  & svg {
+  & .splash-crystal {
+    position: absolute;
+    inset: 0;
     overflow: visible;
+    will-change: transform, opacity;
+    animation:
+      splash-crystal 1450ms cubic-bezier(0.25, 0.7, 0.15, 1) both,
+      splash-appear 260ms ease-out both;
   }
-  & [data-crystal="stem"] {
-    --from: translate(-620px, -760px) rotate(-150deg) scale(0.35);
-    --near: translate(-64px, -18px) rotate(-9deg) scale(1.04);
+  & .splash-crystal-stem {
+    --from: translate(-2.4em, -1.7em) rotate(-110deg) scale(0.6);
+    transform-origin: 17% 50%;
   }
-  & [data-crystal="arm"] {
-    --from: translate(1150px, -520px) rotate(190deg) scale(0.35);
-    --near: translate(62px, -58px) rotate(14deg) scale(1.04);
-    animation-delay: 110ms;
-    animation-duration: 1390ms;
+  & .splash-crystal-arm {
+    --from: translate(2.7em, -1.5em) rotate(130deg) scale(0.6);
+    transform-origin: 67% 27%;
   }
-  & [data-crystal="leg"] {
-    --from: translate(520px, 980px) rotate(-210deg) scale(0.35);
-    --near: translate(58px, 64px) rotate(-13deg) scale(1.04);
-    animation-delay: 220ms;
-    animation-duration: 1280ms;
+  & .splash-crystal-leg {
+    --from: translate(1.7em, 2.3em) rotate(-140deg) scale(0.6);
+    transform-origin: 67% 73%;
   }
   & [style] {
-    animation: splash-letter 560ms calc(1740ms + var(--letter) * 75ms)
-      cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    will-change: transform, opacity;
+    animation: splash-letter 620ms calc(1400ms + var(--letter) * 70ms)
+      cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 }
 
@@ -510,7 +489,7 @@ dialog[open] {
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(rgb(255 190 110 / 0.75), rgb(255 106 74 / 0.28) 34%, transparent 68%);
-  animation: splash-flash 1100ms 1400ms ease-out both;
+  animation: splash-flash 1200ms 950ms ease-out both;
 }
 
 [data-splash="off"] .splash {
@@ -519,16 +498,13 @@ dialog[open] {
 
 @keyframes splash-crystal {
   from {
-    opacity: 0;
     transform: var(--from);
-    animation-timing-function: cubic-bezier(0.16, 0.9, 0.3, 1);
   }
-  30% {
-    opacity: 1;
-  }
-  72% {
-    transform: var(--near);
-    animation-timing-function: cubic-bezier(0.7, 0, 0.3, 1);
+}
+
+@keyframes splash-appear {
+  from {
+    opacity: 0;
   }
 }
 

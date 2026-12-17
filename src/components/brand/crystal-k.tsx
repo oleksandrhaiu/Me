@@ -158,27 +158,32 @@ function Crystal({ id, shape, simple }: { id: string; shape: Shape; simple: bool
   );
 }
 
-const PARTS: [name: string, shape: Shape, place: string][] = [
+export type CrystalName = "stem" | "arm" | "leg";
+
+const PARTS: [name: CrystalName, shape: Shape, place: string][] = [
   ["leg", LEG, "translate(222 257) rotate(137)"],
   ["arm", ARM, "translate(222 255) rotate(43)"],
   ["stem", STEM, "translate(160 440)"],
 ];
 
-/** Знак: буква K из трёх кристаллов кунцита. Кристаллы по отдельности двигает заставка. */
+/** Знак: буква K из трёх кристаллов кунцита. */
 export function CrystalK({
   id,
   simple = false,
+  only,
   className,
 }: {
   /** У каждого знака на странице свой: по нему грани находят свои цвета. */
   id: string;
   /** Для размеров меньше 40 px. */
   simple?: boolean;
+  /** Один кристалл на своём месте: заставка двигает каждый отдельно. */
+  only?: CrystalName;
   className?: string;
 }) {
   return (
     <svg aria-hidden viewBox="106 62 312 390" fill="none" className={className}>
-      {PARTS.map(([name, shape, place]) => (
+      {PARTS.filter(([name]) => !only || name === only).map(([name, shape, place]) => (
         <g key={name} data-crystal={name}>
           <g transform={place}>
             <Crystal id={`${id}-${name}`} shape={shape} simple={simple} />

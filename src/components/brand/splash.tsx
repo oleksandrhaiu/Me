@@ -1,3 +1,4 @@
+import { CrystalK } from "./crystal-k";
 import { Logo } from "./logo";
 
 /** Срабатывает до первой отрисовки: второй раз за вкладку заставку не показываем. */
@@ -15,7 +16,21 @@ export function Splash() {
       <div aria-hidden className="splash">
         <span className="splash-mark">
           <span className="splash-flash" />
-          <Logo id="splash" className="text-[clamp(4rem,14vw,8rem)]" />
+          <Logo
+            className="text-[clamp(4rem,14vw,8rem)]"
+            mark={
+              <span className="wordmark-k">
+                {(["leg", "arm", "stem"] as const).map((name) => (
+                  <CrystalK
+                    key={name}
+                    id={`splash-${name}`}
+                    only={name}
+                    className={`splash-crystal splash-crystal-${name}`}
+                  />
+                ))}
+              </span>
+            }
+          />
         </span>
       </div>
     </>
