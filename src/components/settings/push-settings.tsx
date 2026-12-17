@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { inDesktopApp } from "@/lib/desktop";
 import { request } from "./request";
 
-type Status = "loading" | "unsupported" | "denied" | "off" | "on";
+type Status = "loading" | "app" | "unsupported" | "denied" | "off" | "on";
 
 const BUTTON = "btn py-3";
 
@@ -13,6 +14,7 @@ async function currentSubscription() {
 }
 
 async function readStatus(): Promise<Status> {
+  if (inDesktopApp()) return "app";
   if (!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window)) {
     return "unsupported";
   }
@@ -77,6 +79,9 @@ export function PushSettings() {
   return (
     <section aria-label="Уведомления" className="flex flex-col gap-4">
       <h2 className="text-lg font-bold">Уведомления</h2>
+      {status === "app" && (
+        <p className="text-muted">Приходят, пока Me запущено, даже если окно закрыто.</p>
+      )}
       {status === "unsupported" && (
         <p className="text-muted">
           Этот браузер их не поддерживает. На iPhone нажми «Поделиться» → «На экран „Домой“» и открой

@@ -26,14 +26,21 @@ const TILE =
 export function RoadmapsScreen() {
   const router = useRouter();
   const { showToast } = useToday();
-  const { data: maps, error } = useRemote<RoadmapCard[]>("/api/roadmaps");
+  const { data: maps, error, reload } = useRemote<RoadmapCard[]>("/api/roadmaps");
   const [adding, setAdding] = useState<"own" | "ready" | null>(null);
+  const [changing, setChanging] = useState<RoadmapCard | null>(null);
   const [taking, setTaking] = useState<string | null>(null);
 
   async function create(path: string, body: object) {
     const id = crypto.randomUUID();
     const result = await request("POST", path, { id, ...body });
     if (result.error === null) router.push(`/roadmaps/${id}`);
+    return result.error;
+  }
+
+  async function change(method: "PATCH" | "DELETE", name?: RoadmapName) {
+    const result = await request(method, `/api/roadmaps/${changing!.id}`, name);
+    if (result.error === null) await reload();
     return result.error;
   }
 
@@ -55,7 +62,7 @@ export function RoadmapsScreen() {
             {maps.map((map) => {
               const next = map.stages.find(({ part }) => part < 1);
               return (
-                <li key={map.id}>
+                <li key={map.id} className="relative">
                   <Link href={`/roadmaps/${map.id}`} className="group block h-full rounded-card">
                     <MapCard
                       title={map.title}
@@ -70,6 +77,15 @@ export function RoadmapsScreen() {
                       )}
                     </MapCard>
                   </Link>
+                  <button
+                    type="button"
+                    aria-label={`Изменить или удалить: ${map.title}`}
+                    title="Изменить или удалить"
+                    onClick={() => setChanging(map)}
+                    className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-background/50 transition-colors hover:bg-background/80"
+                  >
+                    <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
+                  </button>
                 </li>
               );
             })}
@@ -116,11 +132,19 @@ export function RoadmapsScreen() {
               <Icon path={ICONS.share} className="size-6 shrink-0 rotate-180 text-primary" />
               <span>
                 <span className="block font-bold">Загрузить</span>
-                <span className="text-sm text-muted">С roadmap.sh или из текста</span>
+                <span className="text-sm text-muted">Из текста или по ссылке</span>
               </span>
             </button>
           </div>
         </div>
+      )}
+      {changing && (
+        <RoadmapDialog
+          map={changing}
+          onSave={(name) => change("PATCH", name)}
+          onDelete={() => change("DELETE")}
+          onClose={() => setChanging(null)}
+        />
       )}
       {adding === "own" && (
         <RoadmapDialog

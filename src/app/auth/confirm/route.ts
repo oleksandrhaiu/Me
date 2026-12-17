@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { RESET_COOKIE, RESET_SECONDS } from "@/lib/rules/settings";
+import { APP_LOGIN_COOKIE, RESET_COOKIE, RESET_SECONDS } from "@/lib/rules/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,6 +10,13 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
+  // Вход начали в приложении для Mac: пара к коду лежит в его окне, отдаём код туда.
+  const forApp = searchParams.get("code");
+  if (forApp && request.cookies.has(APP_LOGIN_COOKIE)) {
+    const response = to(`/auth/app?code=${encodeURIComponent(forApp)}`);
+    response.cookies.delete({ name: APP_LOGIN_COOKIE, path: "/auth" });
+    return response;
+  }
   if (searchParams.get("error_code") === "otp_expired") return to("/login?mail=expired");
 
   const { auth } = await createClient();

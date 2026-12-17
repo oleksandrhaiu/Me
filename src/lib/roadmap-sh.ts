@@ -6,11 +6,6 @@ const SITE = "https://roadmap.sh";
 const WAIT_MS = 8000;
 const DAY = 24 * 60 * 60;
 
-export interface ReadyRoadmap {
-  id: string;
-  title: string;
-}
-
 /** Их содержимое разрешено брать только для себя, поэтому у нас оно не хранится и не показывается другим. */
 async function load(path: string): Promise<unknown> {
   const answer = await fetch(`${SITE}${path}`, {
@@ -22,14 +17,6 @@ async function load(path: string): Promise<unknown> {
   return answer.json().catch(() => {
     throw new RuleError("Эту карту взять не получится", 422);
   });
-}
-
-export async function listReady(): Promise<ReadyRoadmap[]> {
-  const pages = (await load("/pages.json")) as Record<string, string>[];
-  return pages
-    .filter(({ group, renderer }) => group === "Roadmaps" && renderer === "editor")
-    .map(({ id, title }) => ({ id, title }))
-    .toSorted((a, b) => a.title.localeCompare(b.title));
 }
 
 export async function loadReady(slug: string): Promise<{ title: string; nodes: ImportedNode[] }> {

@@ -1,0 +1,45 @@
+# Собирает приложение для Mac. Тег mac-v0.1.0 выпускает версию, ручной запуск — только проверяет сборку.
+name: Mac
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["mac-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      # Одно приложение и для Apple Silicon, и для Intel.
+      - name: Сборка
+        env:
+          ME_APP_URL: ${{ vars.ME_APP_URL || 'https://me-ivory-rho.vercel.app' }}
+        run: npx -y @tauri-apps/cli@2.13.1 build --target universal-apple-darwin
+      - name: Файлы для скачивания
+        run: |
+          mkdir out
+          cd src-tauri/target/universal-apple-darwin/release/bundle
+          codesign --verify --deep --strict macos/Me.app
+          lipo -archs macos/Me.app/Contents/MacOS/*
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" macos/Me.app/Contents/Info.plist
+          tar -czf "$GITHUB_WORKSPACE/out/Me.app.tar.gz" -C macos Me.app
+          cp dmg/*.dmg "$GITHUB_WORKSPACE/out/Me.dmg"
+          du -sh macos/Me.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Me
+          path: out
+      - name: Выпуск
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/Me.dmg out/Me.app.tar.gz --title "Me для Mac ${GITHUB_REF_NAME#mac-v}" --generate-notes

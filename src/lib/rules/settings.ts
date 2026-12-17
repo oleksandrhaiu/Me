@@ -105,3 +105,7 @@ export function parseSettings(
   assertWindows(windows, profile.day_close_time);
   return { profile, settings };
 }
+
+/** Вход начат в приложении для Mac, а Google открыт в обычном браузере. */
+export const APP_LOGIN_COOKIE = "me-app-login";
+export const APP_LOGIN_SECONDS = 600;

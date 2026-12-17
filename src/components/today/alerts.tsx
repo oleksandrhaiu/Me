@@ -1,13 +1,14 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Modal } from "@/components/modal";
+import { notifyDesktop, setDesktopTimer } from "@/lib/desktop";
 import { focusSeconds } from "@/lib/rules/focus";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import { formatDuration } from "./format";
 import { playSound, type Sound } from "./sounds";
-import { useServerNow, useToday } from "./today-provider";
+import { useServerNow, useToday, type Toast } from "./today-provider";
 
 const ACKNOWLEDGED = "me:acknowledged-session";
 const LAST_NOTICE = "me:last-notice";
@@ -24,8 +25,15 @@ function subscribeToStorage(onChange: () => void) {
 
 /** Баннеры, звуки и сигнал конца сессии. Живёт в общем layout, поэтому слышен на любом экране. */
 export function Alerts() {
-  const { state, refresh, toasts, showToast: show } = useToday();
+  const { state, refresh, toasts, showToast, now: serverNow } = useToday();
   const now = useServerNow();
+  const show = useCallback(
+    (toast: Toast, sound: Sound) => {
+      showToast(toast, sound);
+      notifyDesktop(toast.title, toast.body);
+    },
+    [showToast],
+  );
 
   // Уведомления по расписанию приходят с сервера вместе с состоянием дня.
   useEffect(() => {
@@ -55,7 +63,11 @@ export function Alerts() {
       const mark = minutes * 60_000;
       if (before.remaining > mark && remaining <= mark && remaining > 0) {
         show(
-          { id: `${session.id}-${minutes}`, title: `Осталось ${formatDuration(minutes)}`, body: "Пора закругляться" },
+          {
+            id: `${session.id}-${minutes}`,
+            title: `Осталось ${formatDuration(minutes)}`,
+            body: "Пора закругляться",
+          },
           "short",
         );
       }
@@ -71,13 +83,31 @@ export function Alerts() {
   const previousFocus = useRef<{ id: string; left: number } | null>(null);
   useEffect(() => {
     const before = previousFocus.current;
-    previousFocus.current = active && focusLeft !== null ? { id: active.id, left: focusLeft } : null;
+    previousFocus.current =
+      active && focusLeft !== null ? { id: active.id, left: focusLeft } : null;
     if (!active || focusLeft === null || before?.id !== active.id) return;
     if (before.left > 0 && focusLeft <= 0) {
       show({ id: active.id, title: "Фокус завершён", body: "Сделай перерыв" }, "victory");
       refresh();
     }
   }, [active, focusLeft, refresh, show]);
+
+  // Таймер в строке меню Mac. Дальше он идёт сам, новое время шлём, только когда что-то поменялось.
+  const endsAt = session?.endsAt;
+  useEffect(() => {
+    if (endsAt) {
+      setDesktopTimer({ seconds: (Date.parse(endsAt) - serverNow()) / 1000, down: true });
+    } else if (active?.resumedAt) {
+      const passed = focusSeconds(active, serverNow());
+      const planned = active.plannedMinutes;
+      setDesktopTimer({
+        seconds: planned ? planned * 60 - passed : passed,
+        down: planned !== null,
+      });
+    } else {
+      setDesktopTimer(null);
+    }
+  }, [endsAt, active, serverNow]);
 
   // На сервере "": до загрузки страницы сигнал не показываем.
   const [justAcknowledged, setJustAcknowledged] = useState<string | null>(null);
@@ -93,7 +123,9 @@ export function Alerts() {
       : null;
 
   useEffect(() => {
-    if (ringing) return playSound("alarm", true);
+    if (!ringing) return;
+    notifyDesktop("Время вышло", "Если идёт матч, доиграй и закрывай");
+    return playSound("alarm", true);
   }, [ringing]);
 
   function acknowledge(id: string) {
@@ -128,7 +160,11 @@ export function Alerts() {
                 )}
               </div>
               {toast.undo && (
-                <button type="button" onClick={toast.undo} className="btn pointer-events-auto shrink-0 px-3 py-2 text-sm">
+                <button
+                  type="button"
+                  onClick={toast.undo}
+                  className="btn pointer-events-auto shrink-0 px-3 py-2 text-sm"
+                >
                   Отменить
                 </button>
               )}
