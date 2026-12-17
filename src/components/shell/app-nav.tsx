@@ -46,66 +46,72 @@ function isActive(href: string, path: string) {
 }
 
 /**
- * На телефоне нижнее меню. На компьютере плавающая панель из значков: под мышью и с
- * клавиатуры она раскрывается поверх экрана и показывает названия.
+ * На телефоне нижнее меню, на компьютере полоса сверху: разделы по центру, человек справа.
+ * Названия видны всегда, слева остаются только списки дел.
  */
 export function AppNav({ person }: { person: Pick<Person, "name" | "emoji" | "photo"> }) {
   const pathname = usePathname();
+  const onMe = isActive("/progress", pathname);
 
   return (
     <nav
       aria-label="Основная навигация"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:flex md:w-22 md:shrink-0 md:items-center md:border-0 md:bg-transparent md:p-0"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0"
     >
-      <div className="absolute top-6 left-0 hidden w-full justify-center md:flex">
+      <div className="hidden md:block">
         <Logo className="text-3xl" />
       </div>
-      <ul className="nav-dock relative mx-auto flex max-w-md md:absolute md:left-4 md:mx-0 md:flex-col md:gap-1 md:p-1.5">
+      <ul className="relative mx-auto flex max-w-md md:max-w-none md:gap-0.5 md:rounded-full md:bg-white/5 md:p-1">
         <li aria-hidden className="contents">
           <Highlight className="rounded-full bg-primary/20" />
         </li>
         {TABS.map(({ href, label, icon }) => {
           const active = isActive(href, pathname);
           return (
-            <li
-              key={href}
-              className={`flex-1 ${icon ? "" : "md:mt-1 md:border-t md:border-white/8 md:pt-2"}`}
-            >
+            <li key={href} className={`flex-1 ${icon ? "" : "md:hidden"}`}>
               <Link
                 href={href}
                 prefetch
+                data-active={active}
                 aria-current={active ? "page" : undefined}
-                className={`group flex flex-col items-center gap-0.5 rounded-full py-1 text-[0.6875rem] font-semibold transition-colors duration-150 active:scale-97 md:py-0 ${
+                className={`relative flex flex-col items-center gap-0.5 rounded-full py-1 text-[0.6875rem] font-semibold transition-colors duration-150 active:scale-97 md:h-9 md:flex-row md:gap-2 md:px-4 md:py-0 md:text-sm pointer-coarse:md:h-11 ${
                   active ? "text-foreground" : "text-muted hover:text-foreground"
                 }`}
               >
-                <span
-                  data-active={active}
-                  className={`relative grid h-8 w-14 shrink-0 place-items-center md:size-11 ${active ? "text-primary" : ""}`}
-                >
-                  {icon ? (
-                    <svg
-                      aria-hidden
-                      viewBox="0 0 24 24"
-                      className="size-6 transition-transform duration-150 group-hover:scale-110"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d={icon} />
-                    </svg>
-                  ) : (
-                    <Avatar person={person} className="size-7 text-sm" />
-                  )}
-                </span>
-                <span className="nav-label">{label}</span>
+                {icon ? (
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 24 24"
+                    className={`size-6 md:size-4.5 ${active ? "text-primary" : ""}`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d={icon} />
+                  </svg>
+                ) : (
+                  <Avatar person={person} className="size-6 text-sm" />
+                )}
+                {label}
               </Link>
             </li>
           );
         })}
       </ul>
+      <Link
+        href="/progress"
+        prefetch
+        aria-label="Я: прогресс, друзья и настройки"
+        title="Прогресс, друзья и настройки"
+        aria-current={onMe ? "page" : undefined}
+        className={`hidden justify-self-end rounded-full p-1 transition md:block ${
+          onMe ? "bg-primary/20 ring-2 ring-primary" : "hover:bg-white/8"
+        }`}
+      >
+        <Avatar person={person} className="size-8 text-base" />
+      </Link>
     </nav>
   );
 }

@@ -27,6 +27,8 @@ export interface TodayTask {
   listId: string | null;
   /** Главное дело, если это подзадача. */
   parentId: string | null;
+  /** Блок карты, из которого взято дело. */
+  nodeId: string | null;
 }
 
 export interface ListFolder {

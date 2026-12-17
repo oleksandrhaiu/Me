@@ -356,6 +356,37 @@ describe("карты", () => {
     expect(rows).toEqual([{ title: "Б" }]);
   });
 
+  it("место на холсте — обе координаты или ни одной", async () => {
+    const stage = await addNode(ALICE, await addMap(ALICE), "Этап");
+    const put = (x: number | null, y: number | null) =>
+      db.query("update roadmap_nodes set x = $2, y = $3 where id = $1", [stage, x, y]);
+    await expect(put(10, -20)).resolves.toBeDefined();
+    await expect(put(null, null)).resolves.toBeDefined();
+    await expect(put(10, null)).rejects.toThrow(/check constraint/);
+    await expect(put(10, 999_999)).rejects.toThrow(/check constraint/);
+  });
+
+  it("дело помнит свой блок после переноса и остаётся, когда карту удалили", async () => {
+    const map = await addMap(ALICE);
+    const stage = await addNode(ALICE, map, "Этап");
+    await db.query(
+      `insert into focus_tasks (user_id, day_date, title, difficulty, node_id)
+       values ($1, '2025-03-01', 'Дело с карты', 'easy', $2)`,
+      [ALICE, stage],
+    );
+    await db.query("select carry_over_tasks($1, '2025-03-02')", [ALICE]);
+    const open = async () =>
+      (
+        await db.query<{ node_id: string | null }>(
+          "select node_id from focus_tasks where title = 'Дело с карты' and status = 'open'",
+        )
+      ).rows;
+    expect(await open()).toEqual([{ node_id: stage }]);
+    await db.query("delete from roadmaps where id = $1", [map]);
+    expect(await open()).toEqual([{ node_id: null }]);
+    await db.query("delete from focus_tasks where title = 'Дело с карты'");
+  });
+
   it("меняют порядок только своих блоков", async () => {
     const map = await addMap(ALICE);
     const ids = [await addNode(ALICE, map, "А"), await addNode(ALICE, map, "Б")];

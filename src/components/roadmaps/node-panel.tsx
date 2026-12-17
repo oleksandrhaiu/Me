@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AutosaveField } from "@/components/autosave-field";
 import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
+import { useToday } from "@/components/today/today-provider";
 import {
   canMoveNode,
   EMPTY_NODE,
@@ -31,21 +32,33 @@ const KINDS = ["Этап", "Тема", "Пункт"];
 export function NodePanel({
   node,
   nodes,
+  fresh,
+  inTasks,
   change,
+  onMark,
+  onTake,
   onClose,
 }: {
   node: RoadmapItem;
   nodes: RoadmapItem[];
+  fresh: boolean;
+  inTasks: boolean;
   change: (guess: RoadmapChange, method: string, place: string, body?: unknown) => void;
+  onMark: () => void;
+  /** Взять блок в дела: на день или без даты. */
+  onTake: (day: string | null) => Promise<void>;
   onClose: () => void;
 }) {
+  const { state } = useToday();
   const [asking, setAsking] = useState(false);
+  const [taking, setTaking] = useState(false);
   const place = `/nodes/${node.id}`;
   const depth = nodeDepth(nodes, node.id);
   const hasChildren = nodes.some(({ parentId }) => parentId === node.id);
   const { done, total } = roadmapProgress(nodes, node.id);
   const rows = stageRows(nodes.filter(({ parentId }) => parentId === null));
-  const rowOf = (id: string | null) => rows.findIndex((row) => row.some((stage) => stage.id === id));
+  const rowOf = (id: string | null) =>
+    rows.findIndex((row) => row.some((stage) => stage.id === id));
   const siblings = nodes.filter(({ parentId }) => parentId === node.parentId);
   // «Выше» и «ниже» — среди тех, кто стоит в том же столбце.
   const hasSides = depth === 2 && rows[rowOf(node.parentId)]?.length === 1;
@@ -60,7 +73,7 @@ export function NodePanel({
     return left < topics.length - left;
   }
 
-  const patch = (fields: Partial<Pick<RoadmapItem, "title" | "note" | "done" | "level" | "onLeft">>) =>
+  const patch = (fields: Partial<Pick<RoadmapItem, "title" | "note" | "level" | "onLeft">>) =>
     change(withNodePatch(node.id, fields), "PATCH", place, fields);
 
   function move(step: 1 | -1) {
@@ -70,7 +83,12 @@ export function NodePanel({
   }
 
   function add(title: string) {
-    const child = { id: crypto.randomUUID(), title, parentId: node.id, onLeft: lighterSide(node.id) };
+    const child = {
+      id: crypto.randomUUID(),
+      title,
+      parentId: node.id,
+      onLeft: lighterSide(node.id),
+    };
     change(withNode({ ...EMPTY_NODE, ...child }), "POST", "/nodes", child);
   }
 
@@ -83,13 +101,25 @@ export function NodePanel({
     const ids = nodes.filter((item) => item.parentId === parentId).map(({ id }) => id);
     ids.splice(after ? ids.indexOf(after) + 1 : ids.length, 0, node.id);
     const onLeft = lighterSide(parentId);
-    change(withMove(node.id, parentId, onLeft, ids), "POST", `${place}/move`, { parentId, onLeft, ids });
+    change(withMove(node.id, parentId, onLeft, ids), "POST", `${place}/move`, {
+      parentId,
+      onLeft,
+      ids,
+    });
   }
 
   // Поставить рядом можно с этапом выше, если тот ещё без пары.
   const row = rowOf(node.id);
   const paired = rows[row]?.length === 2;
   const above = !paired && rows[row - 1]?.length === 1 ? rows[row - 1][0] : null;
+
+  async function take(day: string | null) {
+    setTaking(true);
+    await onTake(day);
+    setTaking(false);
+  }
+
+  const links = [...new Set(node.note?.match(/https?:\/\/[^\s<>"]+/g) ?? [])];
 
   function remove() {
     onClose();
@@ -118,6 +148,7 @@ export function NodePanel({
         required
         maxLength={80}
         rows={1}
+        fresh={fresh}
         className="field-quiet field-sizing-content resize-none text-2xl leading-tight font-bold"
       />
 
@@ -128,12 +159,39 @@ export function NodePanel({
       ) : (
         <button
           type="button"
-          onClick={() => patch({ done: !node.done })}
+          onClick={onMark}
           className={`btn py-3 ${node.done ? "" : "btn-success"}`}
         >
           {node.done ? "Снять отметку" : "Изучено"}
         </button>
       )}
+
+      {done < total &&
+        (inTasks ? (
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <Icon path={ICONS.list} className="size-4" />
+            Уже в делах
+          </p>
+        ) : (
+          <div className="flex gap-3">
+            <button
+              type="button"
+              disabled={taking}
+              onClick={() => void take(state.dayDate)}
+              className="btn flex-1"
+            >
+              На сегодня
+            </button>
+            <button
+              type="button"
+              disabled={taking}
+              onClick={() => void take(null)}
+              className="btn flex-1"
+            >
+              В дела без даты
+            </button>
+          </div>
+        ))}
 
       <div role="group" aria-label="Важность" className="flex flex-wrap gap-2">
         {ROADMAP_LEVELS.map((level) => (
@@ -162,58 +220,93 @@ export function NodePanel({
         className="field-quiet field-sizing-content min-h-28 resize-none"
       />
 
-      <div className="flex gap-3">
-        <button type="button" disabled={index === 0} onClick={() => move(-1)} className="btn flex-1">
-          ↑ Выше
-        </button>
-        <button
-          type="button"
-          disabled={index === column.length - 1}
-          onClick={() => move(1)}
-          className="btn flex-1"
-        >
-          ↓ Ниже
-        </button>
-      </div>
-      {hasSides && (
-        <button type="button" onClick={() => patch({ onLeft: !node.onLeft })} className="btn">
-          {node.onLeft ? "Перенести вправо" : "Перенести влево"}
-        </button>
+      {links.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {links.map((link) => (
+            <li key={link}>
+              <a
+                href={link}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-11 items-center gap-2 text-primary hover:underline"
+              >
+                <Icon path={ICONS.link} className="size-4 shrink-0" />
+                <span className="truncate">
+                  {link.startsWith("https://roadmap.sh/")
+                    ? "Материалы на roadmap.sh"
+                    : link.replace(/^https?:\/\/(www\.)?/, "")}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
-      {inside && (
-        <button type="button" onClick={() => moveUnder(inside.id)} className="btn">
-          Перенести внутрь «{inside.title}»
-        </button>
-      )}
-      {parent && (
-        <button
-          type="button"
-          onClick={() => moveUnder(parent.parentId, parent.id)}
-          className="btn"
-        >
-          {depth === 2 ? "Сделать этапом" : "Сделать темой"}
-        </button>
-      )}
-      {above && (
-        <button
-          type="button"
-          onClick={() =>
-            change(withPair([above.id, node.id]), "POST", `${place}/pair`, { with: above.id })
-          }
-          className="btn"
-        >
-          Поставить рядом с «{above.title}»
-        </button>
-      )}
-      {paired && node.pairId && (
-        <button
-          type="button"
-          onClick={() => change(withoutPair(node.pairId!), "DELETE", `${place}/pair`)}
-          className="btn"
-        >
-          Поставить отдельно
-        </button>
-      )}
+
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <Icon path={ICONS.next} className="size-4 transition-transform group-open:rotate-90" />
+          Переставить
+        </summary>
+        <div className="flex flex-col gap-3 pt-2">
+          <div className="flex gap-3">
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => move(-1)}
+              className="btn flex-1"
+            >
+              ↑ Выше
+            </button>
+            <button
+              type="button"
+              disabled={index === column.length - 1}
+              onClick={() => move(1)}
+              className="btn flex-1"
+            >
+              ↓ Ниже
+            </button>
+          </div>
+          {hasSides && (
+            <button type="button" onClick={() => patch({ onLeft: !node.onLeft })} className="btn">
+              {node.onLeft ? "Перенести вправо" : "Перенести влево"}
+            </button>
+          )}
+          {inside && (
+            <button type="button" onClick={() => moveUnder(inside.id)} className="btn">
+              Перенести внутрь «{inside.title}»
+            </button>
+          )}
+          {parent && (
+            <button
+              type="button"
+              onClick={() => moveUnder(parent.parentId, parent.id)}
+              className="btn"
+            >
+              {depth === 2 ? "Сделать этапом" : "Сделать темой"}
+            </button>
+          )}
+          {above && (
+            <button
+              type="button"
+              onClick={() =>
+                change(withPair([above.id, node.id]), "POST", `${place}/pair`, { with: above.id })
+              }
+              className="btn"
+            >
+              Поставить рядом с «{above.title}»
+            </button>
+          )}
+          {paired && node.pairId && (
+            <button
+              type="button"
+              onClick={() => change(withoutPair(node.pairId!), "DELETE", `${place}/pair`)}
+              className="btn"
+            >
+              Поставить отдельно
+            </button>
+          )}
+        </div>
+      </details>
       <button
         type="button"
         onClick={() => (hasChildren ? setAsking(true) : remove())}

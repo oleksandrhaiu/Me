@@ -8,17 +8,18 @@ import { request, useRemote } from "@/components/people/remote";
 import { ProgressBar } from "@/components/progress-bar";
 import { Screen } from "@/components/shell/screen";
 import type { RoadmapCard } from "@/lib/rules/roadmaps";
+import { ReadyDialog } from "./ready-dialog";
 import { RoadmapDialog, type RoadmapName } from "./roadmap-dialog";
 
 /** Все карты. Новая сразу открывается, чтобы её наполнять. */
 export function RoadmapsScreen() {
   const router = useRouter();
   const { data: maps, error } = useRemote<RoadmapCard[]>("/api/roadmaps");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"own" | "ready" | null>(null);
 
-  async function add(map: RoadmapName) {
+  async function create(path: string, body: object) {
     const id = crypto.randomUUID();
-    const result = await request("POST", "/api/roadmaps", { id, ...map });
+    const result = await request("POST", path, { id, ...body });
     if (result.error === null) router.push(`/roadmaps/${id}`);
     return result.error;
   }
@@ -54,16 +55,32 @@ export function RoadmapsScreen() {
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className={`btn self-start ${maps.length ? "" : "btn-primary"}`}
-          >
-            + Карта
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setAdding("own")}
+              className={`btn ${maps.length ? "" : "btn-primary"}`}
+            >
+              + Карта
+            </button>
+            <button type="button" onClick={() => setAdding("ready")} className="btn">
+              Взять готовую
+            </button>
+          </div>
         </>
       )}
-      {adding && <RoadmapDialog onSave={add} onClose={() => setAdding(false)} />}
+      {adding === "own" && (
+        <RoadmapDialog
+          onSave={(map: RoadmapName) => create("/api/roadmaps", map)}
+          onClose={() => setAdding(null)}
+        />
+      )}
+      {adding === "ready" && (
+        <ReadyDialog
+          onImport={(body) => create("/api/roadmaps/import", body)}
+          onClose={() => setAdding(null)}
+        />
+      )}
     </Screen>
   );
 }

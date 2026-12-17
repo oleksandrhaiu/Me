@@ -37,11 +37,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Меню и каркас уходят в браузер сразу, данные дня догоняют их в том же ответе.
   return (
     <MotionProvider>
-      <div className="flex flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:flex-row md:overflow-hidden md:p-0">
+      <div className="flex flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:overflow-hidden md:p-0">
         <AppNav person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }} />
-        <Suspense fallback={<AppSkeleton />}>
-          <Today userId={user.id}>{children}</Today>
-        </Suspense>
+        <div className="flex min-h-0 flex-1 max-md:flex-col">
+          <Suspense fallback={<AppSkeleton />}>
+            <Today userId={user.id}>{children}</Today>
+          </Suspense>
+        </div>
       </div>
     </MotionProvider>
   );

@@ -36,6 +36,7 @@ const task = (id: string, done: boolean, extra = {}) => ({
   tags: [] as string[],
   listId: null,
   parentId: null,
+  nodeId: null,
   ...extra,
 });
 

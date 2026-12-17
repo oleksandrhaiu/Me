@@ -50,7 +50,7 @@ describe("карты", () => {
   it("ограничивает число блоков", () => {
     const full = Array.from({ length: MAX_ROADMAP_NODES }, (_, index) => node(String(index)));
     expect(() => assertCanAddNode(full.slice(1), null)).not.toThrow();
-    expect(() => assertCanAddNode(full, null)).toThrow(/не больше 300/);
+    expect(() => assertCanAddNode(full, null)).toThrow(/не больше 400/);
   });
 
   it("отмечает только блоки без вложенных", () => {
@@ -80,13 +80,14 @@ describe("карты", () => {
   });
 });
 
-const EMPTY = { note: null, level: null, pairId: null, onLeft: false };
+const EMPTY = { note: null, level: null, pairId: null, onLeft: false, x: null, y: null };
 
 describe("правки карты до ответа сервера", () => {
   const map: Roadmap = {
     id: "m",
     title: "FastAPI",
     emoji: null,
+    listId: null,
     nodes: MAP.map((item) => ({ ...item, ...EMPTY, title: item.id })),
   };
   const ids = ({ nodes }: Roadmap) => nodes.map(({ id }) => id);
@@ -164,7 +165,7 @@ describe("перенос блока", () => {
 
   it("встаёт на выбранное место и выходит из пары", () => {
     const nodes = MAP.map((item) => ({ ...item, ...EMPTY, title: item.id, pairId: "p" }));
-    const moved = withMove("tests", "basics", true, ["tests", "routers"])({ id: "m", title: "", emoji: null, nodes });
+    const moved = withMove("tests", "basics", true, ["tests", "routers"])({ id: "m", title: "", emoji: null, listId: null, nodes });
     expect(moved.nodes.filter(({ parentId }) => parentId === "basics").map(({ id }) => id)).toEqual(["tests", "routers"]);
     expect(moved.nodes.find(({ id }) => id === "tests")).toMatchObject({ pairId: null, onLeft: true });
   });

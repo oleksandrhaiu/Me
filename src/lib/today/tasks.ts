@@ -2,6 +2,7 @@ import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import type { Difficulty } from "@/lib/rules/points";
 import { assertCanRate, assertHardTask, assertParent, type Priority } from "@/lib/rules/tasks";
+import { markNode } from "@/lib/roadmap-tasks";
 import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
 
 export interface NewTask {
@@ -191,6 +192,7 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
       })
       .match({ id, user_id: userId }),
   );
+  if (task.node_id && done !== wasDone) await markNode(context, task.node_id, done);
 }
 
 export async function deleteTask(context: TodayContext, id: string) {

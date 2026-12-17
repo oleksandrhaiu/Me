@@ -30,6 +30,7 @@ export const withTask =
         tags: [],
         listId: null,
         parentId: null,
+        nodeId: null,
         ...task,
       },
     ],

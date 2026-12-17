@@ -225,6 +225,7 @@ export type Database = {
       }
       focus_tasks: {
         Row: {
+          node_id: string | null
           archived_at: string | null
           carried_from_date: string | null
           carry_count: number
@@ -249,6 +250,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          node_id?: string | null
           archived_at?: string | null
           carried_from_date?: string | null
           carry_count?: number
@@ -272,6 +274,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          node_id?: string | null
           archived_at?: string | null
           carried_from_date?: string | null
           carry_count?: number
@@ -818,6 +821,8 @@ export type Database = {
       }
       roadmap_nodes: {
         Row: {
+          x: number | null
+          y: number | null
           created_at: string
           done_at: string | null
           id: string
@@ -833,6 +838,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          x?: number | null
+          y?: number | null
           created_at?: string
           done_at?: string | null
           id?: string
@@ -847,6 +854,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          x?: number | null
+          y?: number | null
           created_at?: string
           done_at?: string | null
           id?: string
@@ -879,6 +888,7 @@ export type Database = {
       }
       roadmaps: {
         Row: {
+          list_id: string | null
           created_at: string
           emoji: string | null
           id: string
@@ -887,6 +897,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          list_id?: string | null
           created_at?: string
           emoji?: string | null
           id?: string
@@ -894,6 +905,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          list_id?: string | null
           created_at?: string
           emoji?: string | null
           id?: string

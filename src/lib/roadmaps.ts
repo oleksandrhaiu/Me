@@ -10,15 +10,18 @@ import {
   canMoveNode,
   MAX_ROADMAPS,
   readLevel,
+  readPlace,
   roadmapProgress,
   type Roadmap,
   type RoadmapCard,
   type RoadmapLevel,
 } from "@/lib/rules/roadmaps";
+import type { ImportedNode } from "@/lib/rules/roadmap-import";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "@/lib/today/context";
+import { growList } from "./roadmap-tasks";
 
-interface Owner {
+export interface Owner {
   db: ReturnType<typeof createAdminClient>;
   userId: string;
 }
@@ -29,6 +32,7 @@ export interface NodePatch {
   done?: boolean;
   level?: RoadmapLevel | null;
   onLeft?: boolean;
+  place?: { x: number; y: number };
 }
 
 /** Картам не нужен день, поэтому контекст дня здесь не загружается. */
@@ -54,6 +58,8 @@ export function readNodePatch({
   done,
   level,
   onLeft,
+  x,
+  y,
 }: Record<string, unknown>): NodePatch {
   return {
     title: title === undefined ? undefined : readNodeTitle(title),
@@ -61,6 +67,7 @@ export function readNodePatch({
     done: done === undefined ? undefined : readFlag(done),
     onLeft: onLeft === undefined ? undefined : readFlag(onLeft),
     level: level === undefined ? undefined : readLevel(level),
+    place: readPlace(x, y) ?? undefined,
   };
 }
 
@@ -87,7 +94,7 @@ export async function listRoadmaps({ db, userId }: Owner): Promise<RoadmapCard[]
 
 export async function getRoadmap({ db, userId }: Owner, id: string): Promise<Roadmap> {
   const [map, nodes] = await Promise.all([
-    db.from("roadmaps").select("id, title, emoji").match({ id, user_id: userId }).maybeSingle(),
+    db.from("roadmaps").select().match({ id, user_id: userId }).maybeSingle(),
     db
       .from("roadmap_nodes")
       .select()
@@ -98,7 +105,10 @@ export async function getRoadmap({ db, userId }: Owner, id: string): Promise<Roa
   const found = unwrap(map);
   if (!found) throw new RuleError("Карта не найдена", 404);
   return {
-    ...found,
+    id: found.id,
+    title: found.title,
+    emoji: found.emoji,
+    listId: found.list_id ?? null,
     nodes: (unwrap(nodes) ?? []).map((node) => ({
       id: node.id,
       parentId: node.parent_id,
@@ -107,6 +117,8 @@ export async function getRoadmap({ db, userId }: Owner, id: string): Promise<Roa
       level: (node.level ?? null) as RoadmapLevel | null,
       pairId: node.pair_id ?? null,
       onLeft: node.on_left ?? false,
+      x: node.x ?? null,
+      y: node.y ?? null,
       done: node.done_at !== null,
     })),
   };
@@ -142,10 +154,16 @@ export async function deleteRoadmap({ db, userId }: Owner, id: string) {
 export async function addNode(
   owner: Owner,
   roadmapId: string,
-  node: { id?: string; title: string; parentId: string | null; onLeft: boolean },
+  node: {
+    id: string;
+    title: string;
+    parentId: string | null;
+    onLeft: boolean;
+    place: { x: number; y: number } | null;
+  },
 ) {
-  const { nodes } = await getRoadmap(owner, roadmapId);
-  assertCanAddNode(nodes, node.parentId);
+  const map = await getRoadmap(owner, roadmapId);
+  assertCanAddNode(map.nodes, node.parentId);
   const last = unwrap(
     await owner.db
       .from("roadmap_nodes")
@@ -165,15 +183,17 @@ export async function addNode(
       // Справа — по умолчанию.
       on_left: node.onLeft || undefined,
       position: (last?.position ?? 0) + 1,
+      ...node.place,
     }),
   );
+  if (map.listId) await growList(owner, map.listId, node);
 }
 
 export async function updateNode(
   owner: Owner,
   roadmapId: string,
   id: string,
-  { title, note, done, level, onLeft }: NodePatch,
+  { title, note, done, level, onLeft, place }: NodePatch,
 ) {
   if (done !== undefined) assertCanMarkNode((await getRoadmap(owner, roadmapId)).nodes, id);
   unwrap(
@@ -184,10 +204,18 @@ export async function updateNode(
         note,
         level,
         on_left: onLeft,
+        ...place,
         done_at: done === undefined ? undefined : done ? new Date().toISOString() : null,
       })
       .match({ id, roadmap_id: roadmapId, user_id: owner.userId }),
   );
+  if (title !== undefined) {
+    // Дело из карты переименуется следом. Сбой здесь карту не портит, поэтому его не ждём.
+    await owner.db
+      .from("focus_tasks")
+      .update({ title })
+      .match({ node_id: id, user_id: owner.userId, status: "open" });
+  }
 }
 
 /** Вложенные блоки база удаляет сама. */
@@ -204,9 +232,7 @@ export async function orderNodes(
   ids: string[],
 ) {
   assertNodeOrder((await getRoadmap(owner, roadmapId)).nodes, parentId, ids);
-  unwrap(
-    await owner.db.rpc("order_roadmap_nodes", { p_user_id: owner.userId, p_ids: ids }),
-  );
+  unwrap(await owner.db.rpc("order_roadmap_nodes", { p_user_id: owner.userId, p_ids: ids }));
 }
 
 export async function pairStages(owner: Owner, roadmapId: string, id: string, otherId: string) {
@@ -247,8 +273,52 @@ export async function moveNode(
   unwrap(
     await owner.db
       .from("roadmap_nodes")
-      .update({ parent_id: parentId, on_left: onLeft, pair_id: null })
+      .update({
+        parent_id: parentId,
+        on_left: onLeft,
+        pair_id: null,
+        // Место считалось от прежнего родителя. Пусто и так — не трогаем.
+        ...(nodes.find((node) => node.id === id)?.x != null && { x: null, y: null }),
+      })
       .match({ id, roadmap_id: roadmapId, user_id: owner.userId }),
   );
   unwrap(await owner.db.rpc("order_roadmap_nodes", { p_user_id: owner.userId, p_ids: ids }));
+}
+
+/** Готовая карта целиком. Если блоки не записались, пустая карта не остаётся. */
+export async function importRoadmap(
+  owner: Owner,
+  id: string,
+  map: ReturnType<typeof readRoadmap>,
+  nodes: ImportedNode[],
+) {
+  await addRoadmap(owner, id, map);
+  const ids = nodes.map(() => crypto.randomUUID());
+  const { error } = await owner.db.from("roadmap_nodes").insert(
+    nodes.map((node, index) => ({
+      id: ids[index],
+      user_id: owner.userId,
+      roadmap_id: id,
+      parent_id: node.parent === null ? null : ids[node.parent],
+      title: node.title,
+      note: node.note,
+      level: node.level,
+      on_left: node.onLeft,
+      done_at: node.done ? new Date().toISOString() : null,
+      position: index + 1,
+    })),
+  );
+  if (!error) return;
+  await deleteRoadmap(owner, id);
+  throw error;
+}
+
+/** Блоки снова стоят там, где их ставит раскладка. */
+export async function clearPlaces({ db, userId }: Owner, roadmapId: string) {
+  unwrap(
+    await db
+      .from("roadmap_nodes")
+      .update({ x: null, y: null })
+      .match({ roadmap_id: roadmapId, user_id: userId }),
+  );
 }

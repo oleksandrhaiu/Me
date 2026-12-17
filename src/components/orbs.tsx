@@ -1,8 +1,8 @@
 /** Сферы света, которые медленно плывут за всеми экранами. */
 const ORBS = [
-  "-top-40 -right-32 animate-[orb-warm_38s_ease-in-out_infinite] bg-[radial-gradient(closest-side,rgb(251_146_60/0.26),rgb(251_146_60/0.1)_55%,transparent)]",
-  "-bottom-48 -left-40 animate-[orb-violet_44s_ease-in-out_infinite] bg-[radial-gradient(closest-side,rgb(157_107_255/0.3),rgb(157_107_255/0.11)_55%,transparent)]",
-  "top-0 left-1/3 animate-[orb-blue_32s_ease-in-out_infinite] bg-[radial-gradient(closest-side,rgb(79_110_247/0.2),rgb(79_110_247/0.07)_55%,transparent)]",
+  "-top-40 -right-32 animate-[orb-warm_38s_ease-in-out_infinite] bg-[radial-gradient(closest-side,rgb(251_146_60/0.15),rgb(251_146_60/0.055)_55%,transparent)]",
+  "-bottom-48 -left-40 animate-[orb-violet_44s_ease-in-out_infinite] bg-[radial-gradient(closest-side,rgb(157_107_255/0.26),rgb(157_107_255/0.095)_55%,transparent)]",
+  "top-0 left-1/3 animate-[orb-blue_32s_ease-in-out_infinite] bg-[radial-gradient(closest-side,rgb(99_91_240/0.2),rgb(99_91_240/0.07)_55%,transparent)]",
 ];
 
 export function Orbs() {

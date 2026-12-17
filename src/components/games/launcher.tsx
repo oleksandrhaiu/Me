@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { GameIcon } from "@/components/game-icon";
-import { Icon, ICONS } from "@/components/icon";
+import { GameCover, GameGlow } from "@/components/game-icon";
 import { Modal } from "@/components/modal";
 import { formatDuration } from "@/components/today/format";
 import { useAction, useToday } from "@/components/today/today-provider";
 import { GAMES, findGame } from "@/lib/games";
 import { MIN_PLAY_MINUTES } from "@/lib/rules/play";
+import { Shelf } from "./shelf";
 
 const STEP = 5;
 
@@ -17,6 +17,9 @@ export function Launcher() {
   const { run, pending, error } = useAction();
   const { remainingMinutes } = state.gate;
   const [game, setGame] = useState(state.recentGames[0] ?? "");
+  // Сначала то, во что играл. Вписанная сейчас игра встаёт первой.
+  const shelf = [...new Set([...state.recentGames, ...GAMES.map(({ name }) => name)])];
+  if (game && !shelf.includes(game)) shelf.unshift(game);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState(60);
   // Остаток мог уменьшиться, пока экран открыт.
@@ -37,31 +40,17 @@ export function Launcher() {
     <form
       onSubmit={play}
       aria-label="Запуск игры"
-      className="flex w-full max-w-sm flex-col items-center gap-7 text-center"
+      className="flex w-full flex-col items-center gap-7 text-center"
     >
-      <button
-        type="button"
-        aria-label={game ? `Игра: ${game}. Выбрать другую` : "Выбрать игру"}
-        onClick={() => setPicking(true)}
-        className="group flex max-w-full flex-col items-center gap-4 rounded-card p-2"
-      >
-        <span className="relative transition-transform group-hover:scale-105 group-active:scale-97">
-          <span aria-hidden className="absolute -inset-10 rounded-full bg-primary/20 blur-3xl" />
-          {game ? (
-            <GameIcon name={game} className="relative size-28 rounded-3xl text-5xl" />
-          ) : (
-            <span className="relative grid size-28 place-items-center rounded-3xl bg-white/8 text-muted">
-              <Icon path={ICONS.plus} className="size-10" />
-            </span>
-          )}
-        </span>
-        <span className="relative flex max-w-full items-center gap-1.5 text-lg font-bold">
-          <span className="truncate">{game || "Выбери игру"}</span>
-          <Icon path={ICONS.next} className="size-3.5 rotate-90 text-muted" />
-        </span>
-      </button>
-      <p className="text-6xl leading-none font-extrabold tabular-nums">{formatDuration(minutes)}</p>
-      <div className="w-full">
+      {game && <GameGlow name={game} />}
+      <div className="relative flex w-full flex-col items-center">
+        <Shelf names={shelf} selected={game} onPick={setGame} onMore={() => setPicking(true)} />
+        <p className="max-w-full truncate px-4 text-xl font-bold">{game || "Выбери игру"}</p>
+      </div>
+      <p className="relative text-6xl leading-none font-extrabold tabular-nums">
+        {formatDuration(minutes)}
+      </p>
+      <div className="relative w-full max-w-sm">
         <input
           type="range"
           aria-label="Время игры"
@@ -111,7 +100,7 @@ export function Launcher() {
       <button
         type="submit"
         disabled={!game || pending || state.focus.active !== null}
-        className="btn btn-primary rounded-full px-14 py-3.5 text-lg shadow-lg shadow-primary/25"
+        className="btn btn-primary relative rounded-full px-14 py-3.5 text-lg shadow-lg shadow-primary/25"
       >
         {state.focus.active ? "Сначала заверши фокус" : pending ? "Запускаем…" : "Играть"}
       </button>
@@ -163,19 +152,18 @@ function GamePicker({
         maxLength={60}
         className="field mt-4"
       />
-      <ul className="-mx-2 mt-3 grid h-80 auto-rows-min grid-cols-3 gap-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+      <ul className="-mx-1 mt-3 grid h-96 auto-rows-min grid-cols-3 gap-2.5 p-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
         {options.map((name) => (
           <li key={name}>
             <button
               type="button"
               aria-pressed={selected === name}
               onClick={() => onPick(name)}
-              className={`flex size-full flex-col items-center gap-2 rounded-card px-2 py-3 text-center text-sm font-semibold transition active:scale-95 ${
-                selected === name ? "bg-primary/22" : "hover:bg-white/5"
-              }`}
+              title={name}
+              className="block w-full rounded-2xl transition active:scale-95 aria-pressed:ring-3 aria-pressed:ring-primary pointer-fine:hover:brightness-115"
             >
-              <GameIcon name={name} className="size-12 text-2xl" />
-              <span className="line-clamp-2 break-words">{name}</span>
+              <span className="sr-only">{name}</span>
+              <GameCover name={name} className="w-full" />
             </button>
           </li>
         ))}

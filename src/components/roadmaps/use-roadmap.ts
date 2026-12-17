@@ -31,5 +31,5 @@ export function useRoadmap(id: string) {
     [path, reload, showToast],
   );
 
-  return { map, error, change };
+  return { map, error, change, refresh: reload };
 }

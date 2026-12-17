@@ -7,7 +7,6 @@ import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import { DayMenu, DifficultyMenu, PriorityMenu } from "./task-menus";
 import { useToday } from "./today-provider";
-import { Water } from "./water";
 
 /** Плавно раздвигает место. Пока едет, лишнее обрезано, потом видны выпадающие списки. */
 function Reveal({ children }: { children: ReactNode }) {
@@ -87,36 +86,33 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
-      className="relative"
+      className="relative z-10 rounded-card border border-white/8 bg-surface p-2.5 transition-[border-color,box-shadow] duration-250 focus-within:border-primary/55 focus-within:shadow-[0_0_2.25rem_-0.25rem] focus-within:shadow-primary/40"
     >
-      <Water />
-      <div className="relative z-10 rounded-card bg-surface p-2.5">
-        <input
-          name="title"
-          aria-label="Новая задача"
-          placeholder="+ Добавить задачу"
-          maxLength={200}
-          autoComplete="off"
-          enterKeyHint="done"
-          onFocus={() => setOpen(true)}
-          onInput={() => setOpen(true)}
-          className="w-full bg-transparent px-2.5 py-1.5 outline-none"
-        />
-        <AnimatePresence initial={false}>
-          {open && (
-            <Reveal>
-              <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
-                <DayMenu value={day} onChange={setDay} />
-                <PriorityMenu value={priority} onChange={setPriority} />
-                <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />
-                <button type="submit" className="btn btn-primary ml-auto px-3 py-2 text-sm">
-                  Добавить
-                </button>
-              </div>
-            </Reveal>
-          )}
-        </AnimatePresence>
-      </div>
+      <input
+        name="title"
+        aria-label="Новая задача"
+        placeholder="+ Добавить задачу"
+        maxLength={200}
+        autoComplete="off"
+        enterKeyHint="done"
+        onFocus={() => setOpen(true)}
+        onInput={() => setOpen(true)}
+        className="w-full bg-transparent px-2.5 py-1.5 outline-none"
+      />
+      <AnimatePresence initial={false}>
+        {open && (
+          <Reveal>
+            <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
+              <DayMenu value={day} onChange={setDay} />
+              <PriorityMenu value={priority} onChange={setPriority} />
+              <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />
+              <button type="submit" className="btn btn-primary ml-auto px-3 py-2 text-sm">
+                Добавить
+              </button>
+            </div>
+          </Reveal>
+        )}
+      </AnimatePresence>
     </form>
   );
 }

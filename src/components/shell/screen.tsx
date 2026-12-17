@@ -70,7 +70,7 @@ export function SplitScreen({
 }) {
   return (
     <div className="pane flex flex-col md:h-full lg:flex-row lg:overflow-hidden">
-      <div className="flex min-w-0 flex-col p-4 [scrollbar-width:thin] md:p-8 lg:h-full lg:flex-1 lg:overflow-y-auto">
+      <div className="relative flex min-w-0 flex-col p-4 [scrollbar-width:thin] md:p-8 lg:h-full lg:flex-1 lg:overflow-y-auto">
         <div className="relative">
           <h1 className="text-2xl font-bold">{title}</h1>
         </div>

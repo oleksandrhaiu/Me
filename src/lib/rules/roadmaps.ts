@@ -1,7 +1,7 @@
 import { RuleError } from "./error";
 
 export const MAX_ROADMAPS = 50;
-export const MAX_ROADMAP_NODES = 300;
+export const MAX_ROADMAP_NODES = 400;
 /** Этап, тема, пункт. */
 export const MAX_ROADMAP_DEPTH = 3;
 
@@ -101,10 +101,13 @@ export interface RoadmapItem extends RoadmapNode {
   pairId: string | null;
   /** Тема стоит слева от этапа. На развилке сторону задаёт сам этап. */
   onLeft: boolean;
+  /** Куда блок поставили на холсте: этап — на карте, остальное — от родителя. null — сам. */
+  x: number | null;
+  y: number | null;
 }
 
 /** Новый блок, в котором пока только название. */
-export const EMPTY_NODE = { note: null, done: false, level: null, pairId: null };
+export const EMPTY_NODE = { note: null, done: false, level: null, pairId: null, x: null, y: null };
 
 /**
  * Ряды карты. Рядом стоят только соседние этапы одной пары: если их развели или один
@@ -114,7 +117,8 @@ export function stageRows<T extends { pairId: string | null }>(stages: T[]): T[]
   const rows: T[][] = [];
   for (const stage of stages) {
     const row = rows.at(-1);
-    if (stage.pairId !== null && row?.length === 1 && row[0].pairId === stage.pairId) row.push(stage);
+    if (stage.pairId !== null && row?.length === 1 && row[0].pairId === stage.pairId)
+      row.push(stage);
     else rows.push([stage]);
   }
   return rows;
@@ -131,12 +135,14 @@ export interface Roadmap {
   id: string;
   title: string;
   emoji: string | null;
+  /** Вкладка в делах, собранная из карты. */
+  listId: string | null;
   /** Соседние блоки идут в том порядке, который выбрал человек. */
   nodes: RoadmapItem[];
 }
 
 /** Карта в общем списке. */
-export interface RoadmapCard extends Omit<Roadmap, "nodes"> {
+export interface RoadmapCard extends Omit<Roadmap, "nodes" | "listId"> {
   done: number;
   total: number;
 }
@@ -195,4 +201,31 @@ export const withoutPair =
 export const withMove =
   (id: string, parentId: string | null, onLeft: boolean, ids: string[]): RoadmapChange =>
   (map) =>
-    withNodeOrder(ids)(withNodePatch(id, { parentId, onLeft, pairId: null })(map));
+    withNodeOrder(ids)(
+      withNodePatch(id, { parentId, onLeft, pairId: null, x: null, y: null })(map),
+    );
+
+/** Все блоки возвращаются туда, где их ставит раскладка. */
+export const withoutPlaces: RoadmapChange = (map) => ({
+  ...map,
+  nodes: map.nodes.map((node) => ({ ...node, x: null, y: null })),
+});
+
+/** Блок и всё, что внутри него. */
+export function branchOf<T extends RoadmapNode>(nodes: T[], id: string): T[] {
+  return [
+    findNode(nodes, id),
+    ...childrenOf(nodes, id).flatMap((child) => branchOf(nodes, child.id)),
+  ];
+}
+
+const MAX_PLACE = 100_000;
+
+/** Место на холсте: два числа или ничего. */
+export function readPlace(x: unknown, y: unknown): { x: number; y: number } | null {
+  if (x == null && y == null) return null;
+  if (![x, y].every((value) => typeof value === "number" && Math.abs(value) <= MAX_PLACE)) {
+    throw new RuleError("Неверный запрос", 400);
+  }
+  return { x: Math.round(x as number), y: Math.round(y as number) };
+}

@@ -22,7 +22,7 @@ export function AppBody({ children }: { children: ReactNode }) {
         {onTasks && (
           <aside
             aria-label="Списки и что сейчас"
-            className="pane hidden w-72 shrink-0 flex-col gap-4 border-r border-white/5 bg-pane p-5 md:flex"
+            className="pane hidden w-72 shrink-0 flex-col gap-4 rounded-tr-card bg-pane p-5 md:flex"
           >
             <ListNav />
             <NowCards />

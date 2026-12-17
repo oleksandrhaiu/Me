@@ -227,6 +227,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       tags: task.tags,
       listId: task.list_id,
       parentId: task.parent_id,
+      nodeId: task.node_id ?? null,
       carryCount: task.carry_count,
       keepReason: task.keep_reason,
       needsDecision: task.status === "open" && task.carry_count >= CARRY_LIMIT && !task.keep_reason,

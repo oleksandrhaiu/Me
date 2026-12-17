@@ -15,7 +15,8 @@ export function Highlight({ className = "rounded-control bg-primary/15" }: { cla
     const box = mark?.offsetParent;
     if (!mark || !box) return;
     const target = box.querySelector<HTMLElement>("[data-active=true]");
-    if (!target) {
+    // Скрытый на этой ширине пункт места не занимает: иначе подсветка уехала бы в угол.
+    if (!target?.offsetWidth) {
       mark.style.opacity = "0";
       return;
     }

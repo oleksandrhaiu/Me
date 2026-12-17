@@ -10,12 +10,15 @@ export function AutosaveField({
   value,
   onSave,
   required = false,
+  fresh = false,
   ...props
 }: {
   label: string;
   value: string;
   onSave: (text: string) => void;
   required?: boolean;
+  /** Поле только что созданного: курсор сразу в нём, черновое название выделено. */
+  fresh?: boolean;
   placeholder?: string;
   maxLength: number;
   rows: number;
@@ -41,6 +44,8 @@ export function AutosaveField({
       {...props}
       aria-label={label}
       defaultValue={value}
+      autoFocus={fresh}
+      onFocus={fresh ? (event) => event.target.select() : undefined}
       onChange={(event) => {
         draft.current = event.target.value;
         clearTimeout(timer.current);

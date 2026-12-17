@@ -1,7 +1,7 @@
 import { readFlag, readId, readJson, readLink, readNewId, respond } from "@/lib/api";
 import { addNode, orderNodes, readNodeTitle, roadmapOwner } from "@/lib/roadmaps";
 import { RuleError } from "@/lib/rules/error";
-import { MAX_ROADMAP_NODES } from "@/lib/rules/roadmaps";
+import { MAX_ROADMAP_NODES, readPlace } from "@/lib/rules/roadmaps";
 
 type Context = RouteContext<"/api/roadmaps/[id]/nodes">;
 
@@ -10,10 +10,11 @@ export async function POST(request: Request, { params }: Context) {
     const owner = await roadmapOwner();
     const body = await readJson(request);
     await addNode(owner, await readId(params), {
-      id: readNewId(body.id),
+      id: readNewId(body.id) ?? crypto.randomUUID(),
       title: readNodeTitle(body.title),
       parentId: readLink(body.parentId) ?? null,
       onLeft: readFlag(body.onLeft),
+      place: readPlace(body.x, body.y),
     });
     return { ok: true };
   });

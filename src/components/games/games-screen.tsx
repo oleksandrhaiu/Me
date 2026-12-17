@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { GameIcon } from "@/components/game-icon";
+import { GameCover, GameGlow } from "@/components/game-icon";
 import { ProgressBar } from "@/components/progress-bar";
 import { SplitScreen } from "@/components/shell/screen";
 import { dayGoal } from "@/components/today/day-goal";
@@ -74,22 +74,22 @@ function Running() {
     <section aria-label="Идёт игра" className="flex w-full flex-col items-center gap-6 text-center">
       {game && (
         <>
-          <span className="relative">
-            <span aria-hidden className="absolute -inset-10 rounded-full bg-glow/20 blur-3xl" />
-            <GameIcon name={game} className="relative size-28 rounded-3xl text-5xl" />
-          </span>
+          <GameGlow name={game} />
+          <GameCover name={game} className="w-44 shadow-2xl shadow-black/60" />
           <p className="relative text-xl font-bold">{game}</p>
         </>
       )}
-      <p className="text-7xl leading-none font-extrabold tabular-nums">{formatCountdown(left)}</p>
-      <div className="w-full max-w-sm">
+      <p className="relative text-7xl leading-none font-extrabold tabular-nums">
+        {formatCountdown(left)}
+      </p>
+      <div className="relative w-full max-w-sm">
         <ProgressBar
           label="Осталось времени"
           value={left / (session.plannedMinutes * 60_000)}
           className="bg-glow"
         />
       </div>
-      <StopButton className="btn rounded-full px-12 py-3.5" />
+      <StopButton className="btn relative rounded-full px-12 py-3.5" />
     </section>
   );
 }

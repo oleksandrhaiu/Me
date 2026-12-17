@@ -1,31 +1,47 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, type Variants } from "motion/react";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { DAY_GOAL_POINTS, MAX_UNTIMED_POINTS } from "@/lib/rules/points";
 import { dayGoal } from "./day-goal";
 import { formatDuration } from "./format";
-import { Magma } from "./magma";
 import { useToday } from "./today-provider";
 
 /** День, за который уже поздравили. */
 const SEEN = "me:day-done";
 const RADIUS = 20;
+/** Столько мышь может быть мимо, пока едет от плашки к окошку. */
+const LEAVE_MS = 220;
+
+/** Окошко вырастает из плашки, строки появляются одна за другой. */
+const PANEL: Variants = {
+  hidden: { opacity: 0, y: 18, scale: 0.86 },
+  shown: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { type: "spring", stiffness: 420, damping: 30, staggerChildren: 0.035 },
+  },
+  gone: { opacity: 0, y: 10, scale: 0.94, transition: { duration: 0.14 } },
+};
+const LINE: Variants = { hidden: { opacity: 0, y: 8 }, shown: { opacity: 1, y: 0 } };
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener("storage", onChange);
   return () => window.removeEventListener("storage", onChange);
 };
 
-/** Цель дня в углу: кольцо наполняется очками, по нажатию видно, откуда они. */
+/** Цель дня в углу. Под мышью, с клавиатуры или по нажатию раскрывается: откуда очки. */
 export function DayWidget({ shifted }: { shifted: boolean }) {
   const { state } = useToday();
   const { dayDate, points, gate, sleep, mode, session } = state;
   const { left, canPlay, title, note, part } = dayGoal(state);
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState<string | null>(null);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(leaving.current), []);
   // На сервере считаем, что поздравили: иначе окошко мигнёт при загрузке.
   const seen = useSyncExternalStore(
     subscribe,
@@ -46,7 +62,18 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
     <aside
       aria-label="Цель дня"
       onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
-      className={`fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex w-72 flex-col items-end gap-2 transition-[right] duration-240 ease-out pointer-events-none md:right-6 md:bottom-6 ${
+      onPointerEnter={(event) => {
+        clearTimeout(leaving.current);
+        if (event.pointerType === "mouse") setOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "mouse") return;
+        leaving.current = setTimeout(() => setOpen(false), LEAVE_MS);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      className={`pointer-events-none fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex w-76 flex-col items-end gap-2.5 transition-[right] duration-240 ease-out md:right-6 md:bottom-6 ${
         shifted ? "xl:right-[calc(28rem+1.5rem)]" : ""
       }`}
     >
@@ -54,18 +81,18 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
         {(cheer || open) && (
           <motion.div
             key={cheer ? "cheer" : "details"}
-            initial={{ opacity: 0, y: 12, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
-            className={`pointer-events-auto relative isolate w-full rounded-card p-5 ${
-              cheer ? "magma-text" : "bg-raised shadow-2xl shadow-black/60"
+            variants={PANEL}
+            initial="hidden"
+            animate="shown"
+            exit="gone"
+            className={`pointer-events-auto w-full origin-bottom-right rounded-card p-5 shadow-2xl shadow-black/60 ${
+              cheer ? "sheen goal-ready relative overflow-hidden" : "bg-raised"
             }`}
           >
-            {cheer && <Magma heat={1} />}
             {cheer ? (
-              <div role="status">
+              <div role="status" className="relative">
                 <p className="text-lg leading-tight font-bold">Поздравляю, база на сегодня есть</p>
-                <p className="mt-2 text-sm text-foreground/90">
+                <p className="mt-2 text-sm text-white/85">
                   Можно играть {formatDuration(gate.remainingMinutes)}.
                   {gate.limitMinutes < gate.capMinutes &&
                     " Сделаешь ещё дело — времени станет больше."}
@@ -74,14 +101,14 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                   <Link
                     href="/games"
                     onClick={carryOn}
-                    className="btn flex-1 bg-foreground text-center text-background text-shadow-none hover:bg-white"
+                    className="btn flex-1 bg-white text-center text-background hover:bg-white/90"
                   >
                     Играть
                   </Link>
                   <button
                     type="button"
                     onClick={carryOn}
-                    className="btn flex-1 bg-black/45 hover:bg-black/60"
+                    className="btn flex-1 bg-black/25 hover:bg-black/35"
                   >
                     Продолжить
                   </button>
@@ -89,14 +116,26 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
               </div>
             ) : (
               <>
-                <p className="flex items-baseline justify-between font-bold">
+                <motion.p variants={LINE} className="flex items-baseline justify-between font-bold">
                   Очки за сегодня
-                  <span className="tabular-nums">
+                  <span className="text-xl tabular-nums">
                     {points.total}
-                    <span className="font-normal text-muted"> из {DAY_GOAL_POINTS}</span>
+                    <span className="text-base font-normal text-muted"> из {DAY_GOAL_POINTS}</span>
                   </span>
-                </p>
-                <dl className="mt-3 flex flex-col gap-2 text-sm">
+                </motion.p>
+                <motion.div
+                  variants={LINE}
+                  aria-hidden
+                  className="mt-3 h-2 overflow-hidden rounded-full bg-white/8"
+                >
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: part }}
+                    transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1], delay: 0.1 }}
+                    className={`h-full origin-left rounded-full ${left === 0 ? "bg-success" : "bg-primary"}`}
+                  />
+                </motion.div>
+                <dl className="mt-4 flex flex-col gap-2.5 text-sm">
                   {(
                     [
                       ["Дела", points.tasks],
@@ -104,12 +143,12 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                       ["Привычки", points.habits],
                     ] as const
                   ).map(([name, value]) => (
-                    <div key={name} className="flex justify-between">
+                    <motion.div key={name} variants={LINE} className="flex justify-between">
                       <dt className="text-muted">{name}</dt>
                       <dd className="font-bold tabular-nums">{value}</dd>
-                    </div>
+                    </motion.div>
                   ))}
-                  <div className="flex justify-between">
+                  <motion.div variants={LINE} className="flex justify-between">
                     <dt className="text-muted">Подъём</dt>
                     <dd className="font-bold">
                       {sleep.status === "pending" ? (
@@ -122,19 +161,21 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                         "не по графику"
                       )}
                     </dd>
-                  </div>
+                  </motion.div>
                 </dl>
-                <p className="mt-3 text-xs leading-relaxed text-muted">
+                <motion.p variants={LINE} className="mt-4 text-xs leading-relaxed text-muted">
                   {points.untimedCapped
                     ? `За дела без таймера больше ${MAX_UNTIMED_POINTS} не дают. Дальше очки даёт фокус.`
                     : gate.capMinutes > 0
                       ? `Одно очко — минута игры, сегодня до ${formatDuration(gate.capMinutes)}.`
                       : "Сегодня без игр, но стрик продлится."}
-                </p>
+                </motion.p>
                 {canPlay && (
-                  <Link href="/games" className="btn btn-success mt-4 block text-center">
-                    Играть
-                  </Link>
+                  <motion.div variants={LINE}>
+                    <Link href="/games" className="btn btn-primary mt-4 block text-center">
+                      Играть
+                    </Link>
+                  </motion.div>
                 )}
               </>
             )}
@@ -145,10 +186,15 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
         <button
           type="button"
           aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="magma-text pointer-events-auto relative isolate flex items-center gap-3 rounded-full py-2 pr-5 pl-2 text-left transition-transform hover:scale-103 active:scale-97"
+          onClick={(event) => {
+            // Мышь уже раскрыла окошко наведением, нажатие его не закрывает.
+            const byMouse = (event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse";
+            setOpen(byMouse || !open);
+          }}
+          className={`pointer-events-auto relative flex items-center gap-3 overflow-hidden rounded-full py-2 pr-6 pl-2 text-left shadow-xl shadow-black/45 transition-transform hover:scale-102 active:scale-98 ${
+            canPlay ? "sheen goal-ready" : "goal-locked"
+          }`}
         >
-          <Magma heat={part} />
           <span className="relative grid size-12 place-items-center">
             <svg
               aria-hidden
@@ -157,7 +203,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
               fill="none"
               strokeWidth="4"
             >
-              <circle cx="24" cy="24" r={RADIUS} className="fill-black/45 stroke-white/20" />
+              <circle cx="24" cy="24" r={RADIUS} className="stroke-white/20" />
               <circle
                 cx="24"
                 cy="24"
@@ -166,7 +212,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                 strokeLinecap="round"
                 strokeDasharray={`${part} 1`}
                 opacity={part > 0 ? 1 : 0}
-                className="stroke-[#ffe2a8] transition-[stroke-dasharray] duration-500 ease-out"
+                className="stroke-white transition-[stroke-dasharray] duration-500 ease-out"
               />
             </svg>
             {left === 0 ? (
@@ -182,9 +228,9 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
               </motion.span>
             )}
           </span>
-          <span className="leading-tight">
+          <span className="relative leading-tight">
             <span className="block font-bold">{title}</span>
-            <span className="block text-sm text-foreground/90">{note}</span>
+            <span className="block text-sm text-white/85">{note}</span>
           </span>
         </button>
       )}
