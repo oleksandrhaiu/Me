@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <MotionProvider>
       <div className="flex flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:flex-row md:overflow-hidden md:p-0">
-        <AppNav person={{ name: user.name || user.email, emoji: user.emoji }} />
+        <AppNav person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }} />
         <Suspense fallback={<AppSkeleton />}>
           <Today userId={user.id}>{children}</Today>
         </Suspense>

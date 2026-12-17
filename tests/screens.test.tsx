@@ -8,6 +8,8 @@ import { StateScreen } from "@/components/state-screen";
 import { SleepNow } from "@/components/sleep/sleep-now";
 import { TodayProvider } from "@/components/today/today-provider";
 import { TodayScreen } from "@/components/today/today-screen";
+import { focusable } from "@/components/today/lists";
+import { EMPTY_SIDEBAR } from "@/lib/rules/sidebar";
 import type { TodayState } from "@/lib/today/types";
 
 vi.mock("next/navigation", () => ({
@@ -67,6 +69,7 @@ const BASE: TodayState = {
   tasks: [task("1", true), task("2", true), task("3", false)],
   lists: [],
   folders: [],
+  sidebar: EMPTY_SIDEBAR,
   session: null,
   expiredSession: null,
   notices: [],
@@ -86,16 +89,17 @@ const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen /
 describe("игры", () => {
   it("в списке дел их нет, пока ничего не идёт", () => {
     const html = render({});
-    expect(html).toContain("До игр ещё 16 очков");
+    expect(html).toContain("Ещё 16 очков, и можно играть");
     expect(html).toContain("Новая задача");
     expect(html).not.toContain("Идёт игра");
-    expect(html).not.toContain("Чтобы поиграть сегодня");
+    expect(html).not.toContain("Откуда взять очки");
   });
 
   it("не открыты: показывают, что осталось сделать", () => {
     const html = render({}, <GamesScreen />);
-    expect(html).toContain("Чтобы поиграть сегодня");
-    expect(html).toContain("Набрать 30 очков");
+    expect(html).toContain("Ещё 16 очков, и можно играть");
+    expect(html).toContain("Откуда взять очки");
+    expect(html).toContain("Задача 3");
     expect(html).not.toContain(PLAY);
   });
 
@@ -108,7 +112,7 @@ describe("игры", () => {
       <GamesScreen />,
     );
     expect(html).toContain("сегодня без игр");
-    expect(html).not.toContain("Набрать");
+    expect(html).not.toContain("Откуда взять очки");
   });
 
   it("активный таймер виден и среди дел", () => {
@@ -154,7 +158,7 @@ describe("игры", () => {
     };
     expect(render(rest, <GamesScreen />)).toContain("Сегодня отдых");
     const panel = render(rest, <StateScreen />);
-    expect(panel).toContain("Мне лучше");
+    expect(panel).toMatch(/aria-checked="true"[^>]*>(?:(?!<button).)*Болею/);
     expect(panel).not.toContain("Поблажка");
   });
 });
@@ -248,7 +252,7 @@ describe("экран дел", () => {
     );
     expect(html).toContain("Чтение");
     expect(html).toContain("45\u00a0мин");
-    expect(html).toMatch(/12:00.*Отчёт.*вручную.*20\u00a0мин/);
+    expect(html).toContain("Отчёт, 12:00 – 12:20, вручную");
   });
 
   it("архивное дело уходит из списка", () => {
@@ -260,21 +264,27 @@ describe("экран дел", () => {
   });
 
   it("на фокусе можно выбрать дело на другой день и без даты", () => {
-    const html = render(
-      {
-        tasks: [
-          task("later", false, { day: "2026-03-07" }),
-          task("inbox", false, { day: null }),
-          task("now", false),
-          task("ready", true),
-        ],
+    const tasks = [
+      task("later", false, { day: "2026-03-07" }),
+      task("inbox", false, { day: null }),
+      task("now", false),
+      task("ready", true),
+    ];
+    expect(focusable(tasks, BASE.dayDate).map(({ id }) => id)).toEqual(["now", "later", "inbox"]);
+  });
+
+  it("вкладки: порядок, описание и скрытые", () => {
+    const html = render({
+      lists: [{ id: "a", title: "Работа", emoji: null, folderId: null }],
+      sidebar: {
+        order: ["inbox", "today"],
+        show: { upcoming: "never", "list:a": "filled" },
+        notes: { today: "Главное за день" },
       },
-      <FocusScreen />,
-    );
-    const at = (id: string) => html.indexOf(`Задача ${id}`);
-    expect(at("now")).toBeGreaterThan(0);
-    expect(at("later")).toBeGreaterThan(at("now"));
-    expect(at("inbox")).toBeGreaterThan(at("later"));
-    expect(at("ready")).toBe(-1);
+    });
+    expect(html.indexOf("Входящие")).toBeLessThan(html.indexOf(">Сегодня<"));
+    expect(html).toContain("Главное за день");
+    expect(html).not.toContain("Предстоящие");
+    expect(html).not.toContain(">Работа<");
   });
 });

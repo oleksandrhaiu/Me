@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 
-/** Модальное окно. Без onClose его нельзя закрыть клавишей Esc. */
+/** Модальное окно. Закрывается клавишей Esc и нажатием на фон. Без onClose оно обязательное. */
 export function Modal({
   title,
   onClose,
@@ -13,6 +13,14 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pressedOutside = useRef(false);
+  const isOutside = ({ clientX, clientY }: MouseEvent) => {
+    const box = ref.current?.getBoundingClientRect();
+    return (
+      !!box &&
+      (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom)
+    );
+  };
 
   useEffect(() => {
     const dialog = ref.current;
@@ -24,6 +32,13 @@ export function Modal({
     <dialog
       ref={ref}
       aria-label={title}
+      // Нажать и отпустить нужно на фоне: выделение текста мышью окно не закроет.
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === ref.current && isOutside(event);
+      }}
+      onClick={(event) => {
+        if (event.target === ref.current && pressedOutside.current && isOutside(event)) onClose?.();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         onClose?.();

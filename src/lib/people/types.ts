@@ -4,11 +4,14 @@ export interface Person {
   id: string;
   name: string;
   emoji: string | null;
+  /** Путь к фото в хранилище. */
+  photo: string | null;
 }
 
 export interface Profile extends Person {
   bio: string | null;
   blocked: boolean;
+  friend: FriendStatus;
 }
 
 interface SharedTask {
@@ -56,22 +59,18 @@ export interface Comment {
   createdAt: string;
 }
 
-export interface Chat {
-  peer: Person;
-  text: string;
-  shared: boolean;
-  mine: boolean;
-  createdAt: string;
-  unread: number;
+/** sent — заявка от тебя, received — тебе. */
+export type FriendStatus = "friends" | "sent" | "received" | "none";
+
+export interface Friend extends Person {
+  friend: FriendStatus;
 }
 
-export interface Message {
-  id: string;
-  mine: boolean;
-  text: string;
-  share: Share | null;
-  createdAt: string;
-  read: boolean;
+export interface Rating {
+  /** Участвует ли смотрящий. */
+  joined: boolean;
+  rows: (Person & { place: number; points: number; streak: number })[];
+  streaks: (Person & { kind: "slots" | "sleep"; days: number })[];
 }
 
-export type ReportKind = "post" | "comment" | "message";
+export type ReportKind = "post" | "comment";

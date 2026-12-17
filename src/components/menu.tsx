@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 /** Ширина списка с небольшим запасом до края экрана. */
 const WIDTH = 232;
 const WIDE = 280;
+/** Если снизу меньше места, список открывается вверх. */
+const HEIGHT = 330;
 
 /** Кнопка с выпадающим списком. Закрывается выбором, нажатием мимо и клавишей Esc. */
 export function Menu({
@@ -24,7 +26,7 @@ export function Menu({
   const ref = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [alignRight, setAlignRight] = useState(false);
+  const [side, setSide] = useState({ right: false, up: false });
 
   useEffect(() => {
     if (!open) return;
@@ -55,8 +57,11 @@ export function Menu({
         aria-expanded={open}
         disabled={disabled}
         onClick={(event) => {
-          const { left } = event.currentTarget.getBoundingClientRect();
-          setAlignRight(left + (wide ? WIDE : WIDTH) > window.innerWidth);
+          const { left, top, bottom } = event.currentTarget.getBoundingClientRect();
+          setSide({
+            right: left + (wide ? WIDE : WIDTH) > window.innerWidth,
+            up: bottom + HEIGHT > window.innerHeight && top > HEIGHT,
+          });
           setOpen(!open);
         }}
         className="flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted pointer-coarse:min-h-11 transition-colors hover:bg-white/7 hover:text-foreground disabled:opacity-50"
@@ -78,7 +83,7 @@ export function Menu({
               const next = items.indexOf(document.activeElement!) + step;
               (items[(next + items.length) % items.length] as HTMLElement).focus();
             }}
-            className={`absolute top-full z-20 mt-1 flex flex-col rounded-control border border-white/10 bg-raised p-1 shadow-xl shadow-black/50 ${wide ? "w-68" : "w-56"} ${alignRight ? "right-0" : "left-0"}`}
+            className={`absolute z-20 flex flex-col rounded-control border border-white/10 bg-raised p-1 shadow-xl shadow-black/50 ${wide ? "w-68" : "w-56"} ${side.right ? "right-0" : "left-0"} ${side.up ? "bottom-full mb-1" : "top-full mt-1"}`}
           >
             {children(() => setOpen(false))}
           </motion.div>

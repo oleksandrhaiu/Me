@@ -49,7 +49,6 @@ export function AppSkeleton() {
   return (
     <Loading className="contents">
       <div className="hidden w-72 shrink-0 flex-col gap-4 border-r border-white/5 bg-pane p-5 md:flex">
-        <Bone className="h-9.5 rounded-control" />
         <div className="flex flex-col gap-1">
           {[0, 1, 2, 3, 4].map((index) => (
             <Bone key={index} className="h-11 rounded-control" />
@@ -64,7 +63,7 @@ export function AppSkeleton() {
           </div>
           <Bone className="h-9 rounded-control md:hidden" />
           <Bone className="h-14.5 rounded-card" />
-          <Bone className="h-29 rounded-card" />
+          <Bone className="h-48 rounded-card" />
           <div>
             <Rows count={6} />
           </div>

@@ -14,7 +14,7 @@ export async function PUT(request: Request) {
     unwrap(
       await db
         .from("settings")
-        .update({ ...windows, updated_at: now.toISOString() })
+        .update({ ...windows, sleep_tuned: true, updated_at: now.toISOString() })
         .eq("user_id", userId),
     );
     return getTodayState(await loadContext(userId));

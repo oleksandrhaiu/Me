@@ -6,7 +6,7 @@ import type { TodayState } from "@/lib/today/types";
 
 const QUEUE = "me:queue";
 // Номер меняется вместе с формой TodayState: старую копию новый код не прочитает.
-const LAST_STATE = "me:today:6";
+const LAST_STATE = "me:today:7";
 const EMPTY: Mark[] = [];
 
 export const REQUEST_TIMEOUT_MS = 15_000;

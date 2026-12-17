@@ -74,7 +74,7 @@ export function Feed({ me }: { me: string }) {
 
   return (
     <PeoplePage>
-      <div className="card p-3">
+      <div>
         <Composer label="Что нового?" maxLength={2000} onSend={publish}>
           <div className="pb-1.5">
             <ShareMenu />

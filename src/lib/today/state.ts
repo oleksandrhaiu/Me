@@ -3,6 +3,7 @@ import { CARRY_LIMIT, evaluateGate } from "@/lib/rules/gate";
 import { isFocusOver } from "@/lib/rules/focus";
 import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
+import { readSidebar } from "@/lib/rules/sidebar";
 import { isOpen, nextSleepWindow } from "@/lib/rules/sleep";
 import { unwrap, type TodayContext } from "./context";
 import { loadDay } from "./day";
@@ -230,6 +231,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
     })),
     lists: unwrap(listsResult) ?? [],
     folders: unwrap(foldersResult) ?? [],
+    sidebar: readSidebar(settings.sidebar),
     session: active && endsAt && {
       id: active.id,
       startedAt: active.started_at,

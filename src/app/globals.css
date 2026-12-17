@@ -92,22 +92,11 @@ summary {
   }
 }
 
-/* Поле без рамки в тексте страницы. Текст стоит по общему краю, фон выступает за него. */
-@utility field-quiet {
-  width: calc(100% + 1.75rem);
-  margin-inline: -0.875rem;
-  border-radius: var(--radius-control);
-  background: transparent;
-  padding: 0.625rem 0.875rem;
-  outline: none;
-  transition: background-color 150ms;
-
-  &:hover {
-    background: rgb(250 248 245 / 0.03);
-  }
-  &:focus {
-    background: rgb(250 248 245 / 0.06);
-  }
+/* Пока что-то тащат, текст не выделяется, а курсор один на весь экран. */
+body.dragging,
+body.dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
 }
 
 @utility btn {

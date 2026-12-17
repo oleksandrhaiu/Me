@@ -5,6 +5,7 @@ import { DAY_GOAL_POINTS, REWARD, type Difficulty } from "@/lib/rules/points";
 import { unwrap, type TodayContext } from "@/lib/today/context";
 import { addList } from "@/lib/today/lists";
 import { getTodayState } from "@/lib/today/state";
+import { listPosts } from "./people";
 import type { Share, ShareRequest } from "./types";
 
 const MAX_TASKS = 100;
@@ -109,23 +110,20 @@ export async function buildShare(context: TodayContext, request: ShareRequest): 
 /** Копирует чужой список себе: дела без даты, дальше они живут отдельно от оригинала. */
 export async function copyList(
   context: TodayContext,
-  source: { kind: "post" | "message"; id: string },
+  post: string,
   listId: string | undefined,
 ) {
-  const { db, userId } = context;
-  const share = unwrap(
-    await db.rpc("shared_item", { p_viewer: userId, p_kind: source.kind, p_id: source.id }),
-  ) as Share | null;
+  const share = (await listPosts(context.userId, { post }))[0]?.share;
   if (share?.kind !== "list") throw new RuleError("Списка уже нет", 404);
 
   const id = listId ?? crypto.randomUUID();
   await addList(context, id, { title: share.title, emoji: share.emoji, folder_id: null });
   const ids = share.tasks.map(() => crypto.randomUUID());
   unwrap(
-    await db.from("focus_tasks").insert(
+    await context.db.from("focus_tasks").insert(
       share.tasks.map(({ title, difficulty, parent }, index) => ({
         id: ids[index],
-        user_id: userId,
+        user_id: context.userId,
         title,
         difficulty,
         day_date: null,

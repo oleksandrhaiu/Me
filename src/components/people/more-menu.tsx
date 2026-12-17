@@ -7,7 +7,7 @@ import { useToday } from "@/components/today/today-provider";
 import type { ReportKind } from "@/lib/people/types";
 import { request } from "./remote";
 
-/** «⋯» у записи, комментария и сообщения: удалить своё, пожаловаться на чужое. */
+/** «⋯» у записи и комментария: удалить своё, пожаловаться на чужое. */
 export function MoreMenu({
   kind,
   id,

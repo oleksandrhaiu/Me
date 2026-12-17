@@ -1,5 +1,5 @@
 // Push-уведомления и офлайн-копия экранов.
-const CACHE = "me-v3";
+const CACHE = "me-v4";
 const PAGES = ["/", "/focus", "/sleep", "/games", "/progress", "/settings"];
 const MAX_ENTRIES = 250;
 // При разработке файлы меняются, не меняя имени, и кэш отдавал бы старые.
@@ -100,7 +100,7 @@ self.addEventListener("notificationclick", (event) => {
       .matchAll({ type: "window", includeUncontrolled: true })
       .then(([client]) => {
         if (!client) return self.clients.openWindow(url);
-        // Обычное уведомление просто возвращает в приложение, сообщение открывает переписку.
+        // Обычное уведомление просто возвращает в приложение, с адресом — открывает нужный экран.
         if (url !== "/") void client.navigate(url).catch(() => {});
         return client.focus();
       }),

@@ -3,34 +3,38 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { Highlight } from "@/components/highlight";
 import { Screen } from "@/components/shell/screen";
-import { Unread } from "./unread";
 
 const TABS = [
-  { href: "/people", label: "Лента" },
-  { href: "/people/chats", label: "Сообщения" },
-  { href: "/people/find", label: "Найти" },
+  { href: "/people", label: "Таблица" },
+  { href: "/people/feed", label: "Лента" },
+  { href: "/people/find", label: "Друзья" },
 ];
 
-/** Общий каркас раздела «Люди» с вкладками. */
+/** Общий каркас раздела «Рейтинг» с вкладками. */
 export function PeoplePage({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
-    <Screen title="Люди">
-      <nav aria-label="Раздел «Люди»" className="flex max-w-2xl gap-1 rounded-control bg-white/5 p-1">
+    <Screen title="Рейтинг">
+      <nav
+        aria-label="Раздел «Рейтинг»"
+        className="relative flex max-w-2xl gap-6 border-b border-white/8"
+      >
+        <Highlight className="border-b-2 border-primary" />
         {TABS.map(({ href, label }) => (
           <Link
             key={href}
             href={href}
             aria-current={pathname === href ? "page" : undefined}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-bold text-muted transition-colors hover:text-foreground aria-[current=page]:bg-primary/25 aria-[current=page]:text-foreground"
+            data-active={pathname === href}
+            className="relative pb-2.5 font-bold text-muted transition-colors hover:text-foreground aria-[current=page]:text-foreground"
           >
             {label}
-            {href === "/people/chats" && <Unread />}
           </Link>
         ))}
       </nav>
-      <div className="flex max-w-2xl flex-col gap-4">{children}</div>
+      <div className="flex max-w-2xl flex-col gap-6">{children}</div>
     </Screen>
   );
 }
@@ -48,7 +52,7 @@ export function Loading({ error }: { error?: string }) {
       </p>
       {[0, 1, 2].map((index) => (
         <div key={index} aria-hidden className="skeleton-in">
-          <div className="skeleton h-24 rounded-card" />
+          <div className="skeleton h-16 rounded-control" />
         </div>
       ))}
     </div>

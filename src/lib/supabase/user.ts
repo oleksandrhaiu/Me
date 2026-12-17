@@ -6,6 +6,7 @@ export interface CurrentUser {
   email: string;
   name: string;
   emoji: string | null;
+  photo: string | null;
   /** Есть ли вход по почте. Если нет, человек входит только через Google. */
   hasPassword: boolean;
   /** Когда человек вошёл на этом устройстве, в секундах. */
@@ -24,6 +25,7 @@ export async function currentUser(): Promise<CurrentUser | null> {
     // Поле name при каждом входе перезаписывает Google, выбранное имя лежит в nick.
     name: String(user_metadata?.nick ?? user_metadata?.name ?? ""),
     emoji: user_metadata?.emoji ?? null,
+    photo: user_metadata?.photo ?? null,
     hasPassword: (app_metadata?.providers ?? ["email"]).includes("email"),
     signedInAt: Math.max(0, ...amr.map((item) => (typeof item === "string" ? 0 : item.timestamp))),
   };

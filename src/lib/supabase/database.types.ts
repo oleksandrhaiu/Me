@@ -339,6 +339,43 @@ export type Database = {
         }
         Relationships: []
       }
+      friendships: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          friend_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          friend_id: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          friend_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friendships_friend_id_fkey"
+            columns: ["friend_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "friendships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       game_sessions: {
         Row: {
           bank_id: string
@@ -510,52 +547,6 @@ export type Database = {
         }
         Relationships: []
       }
-      messages: {
-        Row: {
-          created_at: string
-          id: string
-          read_at: string | null
-          recipient_id: string
-          share: Json | null
-          text: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          read_at?: string | null
-          recipient_id: string
-          share?: Json | null
-          text?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          read_at?: string | null
-          recipient_id?: string
-          share?: Json | null
-          text?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "messages_recipient_id_fkey"
-            columns: ["recipient_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "messages_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["user_id"]
-          },
-        ]
-      }
       notification_log: {
         Row: {
           body: string
@@ -713,6 +704,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          in_rating: boolean
+          photo: string | null
           api_token_hash: string | null
           bio: string | null
           created_at: string
@@ -724,6 +717,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          in_rating?: boolean
+          photo?: string | null
           api_token_hash?: string | null
           bio?: string | null
           created_at?: string
@@ -734,6 +729,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          in_rating?: boolean
+          photo?: string | null
           api_token_hash?: string | null
           bio?: string | null
           created_at?: string
@@ -821,6 +818,8 @@ export type Database = {
       }
       settings: {
         Row: {
+          sidebar: Json
+          sleep_tuned: boolean
           emergency_bank_cost_percent: number
           emergency_limit_minutes: number
           emergency_monthly_limit: number
@@ -848,6 +847,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          sidebar?: Json
+          sleep_tuned?: boolean
           emergency_bank_cost_percent?: number
           emergency_limit_minutes?: number
           emergency_monthly_limit?: number
@@ -874,6 +875,8 @@ export type Database = {
           weekend_wake_start?: string
         }
         Update: {
+          sidebar?: Json
+          sleep_tuned?: boolean
           emergency_bank_cost_percent?: number
           emergency_limit_minutes?: number
           emergency_monthly_limit?: number
@@ -1108,22 +1111,10 @@ export type Database = {
           author_emoji: string
           author_id: string
           author_name: string
+          author_photo: string
           created_at: string
           id: string
           text: string
-        }[]
-      }
-      conversations: {
-        Args: { p_viewer: string }
-        Returns: {
-          created_at: string
-          mine: boolean
-          peer_emoji: string
-          peer_id: string
-          peer_name: string
-          shared: boolean
-          text: string
-          unread: number
         }[]
       }
       emergency_unlock: {
@@ -1150,6 +1141,7 @@ export type Database = {
           author_emoji: string
           author_id: string
           author_name: string
+          author_photo: string
           comments: number
           created_at: string
           hidden: boolean
@@ -1165,44 +1157,62 @@ export type Database = {
         Returns: undefined
       }
       is_confirmed: { Args: { p_user: string }; Returns: boolean }
-      messages_with: {
-        Args: { p_peer: string; p_viewer: string }
-        Returns: {
-          created_at: string
-          id: string
-          mine: boolean
-          read: boolean
-          share: Json
-          text: string
-        }[]
-      }
       people: {
         Args: { p_person?: string; p_query?: string; p_viewer: string }
         Returns: {
           bio: string
           blocked: boolean
+          friend: string
           emoji: string
           id: string
           name: string
+          photo: string
         }[]
+      }
+      rating: {
+        Args: { p_days?: number; p_friends?: boolean; p_viewer: string }
+        Returns: {
+          emoji: string
+          id: string
+          name: string
+          photo: string
+          place: number
+          points: number
+          streak: number
+        }[]
+      }
+      streak_feed: {
+        Args: { p_viewer: string }
+        Returns: {
+          days: number
+          kind: string
+          emoji: string
+          id: string
+          name: string
+          photo: string
+        }[]
+      }
+      friends_of: {
+        Args: { p_viewer: string }
+        Returns: {
+          friend: string
+          emoji: string
+          id: string
+          name: string
+          photo: string
+        }[]
+      }
+      friend_status: {
+        Args: { p_person: string; p_viewer: string }
+        Returns: string
+      }
+      add_friend: {
+        Args: { p_friend: string; p_user: string }
+        Returns: string
       }
       report_content: {
         Args: { p_id: string; p_kind: string; p_user: string }
         Returns: string
-      }
-      send_message: {
-        Args: {
-          p_id: string
-          p_recipient: string
-          p_share: Json
-          p_text: string
-          p_user: string
-        }
-        Returns: string
-      }
-      shared_item: {
-        Args: { p_id: string; p_kind: string; p_viewer: string }
-        Returns: Json
       }
       start_game_session: {
         Args: {
@@ -1217,7 +1227,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      unread_messages: { Args: { p_viewer: string }; Returns: number }
     }
     Enums: {
       [_ in never]: never

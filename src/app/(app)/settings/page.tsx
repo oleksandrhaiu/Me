@@ -5,6 +5,7 @@ import { Profile } from "@/components/account/profile";
 import { ExportSettings } from "@/components/settings/export-settings";
 import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
+import { TabSettings } from "@/components/settings/tab-settings";
 import { ShortcutSettings } from "@/components/settings/shortcut-settings";
 import { Screen } from "@/components/shell/screen";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -28,7 +29,7 @@ export default async function SettingsPage() {
       .single(),
     db
       .from("profiles")
-      .select("name, emoji, bio, timezone, day_close_time, api_token_hash")
+      .select("name, emoji, photo, bio, timezone, day_close_time, api_token_hash")
       .eq("user_id", user.id)
       .single(),
     headers(),
@@ -37,18 +38,19 @@ export default async function SettingsPage() {
   if (profileResult.error) throw profileResult.error;
 
   // Хэш токена на клиент не уходит, только факт, что токен есть.
-  const { api_token_hash, name, emoji, bio, ...profile } = profileResult.data;
+  const { api_token_hash, name, emoji, photo, bio, ...profile } = profileResult.data;
   const host = requestHeaders.get("host");
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
 
   return (
     <Screen title="Аккаунт">
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
-          <Profile id={user.id} name={name} emoji={emoji} bio={bio} email={user.email} hasPassword={user.hasPassword} />
+          <Profile id={user.id} name={name} emoji={emoji} photo={photo} bio={bio} email={user.email} hasPassword={user.hasPassword} />
           <PushSettings />
         </div>
         <div className="flex flex-col gap-6">
+          <TabSettings />
           <RulesForm initial={{ ...settingsResult.data, ...profile }} />
           <ShortcutSettings
             url={`${protocol}://${host}/api/sleep/checkin`}

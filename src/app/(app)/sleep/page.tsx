@@ -41,7 +41,11 @@ export default async function SleepPage() {
           />
         </div>
         {/* Ближайший отбой относится к завтрашнему утру. */}
-        <SleepPlan schedule={schedule} isWeekend={isWeekend(addDays(dayDate, 1))} />
+        <SleepPlan
+          schedule={schedule}
+          isWeekend={isWeekend(addDays(dayDate, 1))}
+          tuned={settings.sleep_tuned}
+        />
       </div>
     </Screen>
   );

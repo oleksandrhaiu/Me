@@ -1,15 +1,30 @@
-/** Эмодзи, если человек его выбрал, иначе первая буква имени. */
+import type { Person } from "@/lib/people/types";
+
+/** Фото, а если его нет — эмодзи или первая буква имени. */
 export function Avatar({
   person,
   className = "",
 }: {
-  person: { name: string; emoji: string | null };
+  person: Pick<Person, "name" | "emoji" | "photo">;
   className?: string;
 }) {
+  const shape = `shrink-0 rounded-full ${className}`;
+  if (person.photo) {
+    return (
+      // Фото уже уменьшено при загрузке, второй раз обрабатывать его незачем.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${person.photo}`}
+        alt=""
+        draggable={false}
+        className={`bg-primary/25 object-cover ${shape}`}
+      />
+    );
+  }
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center rounded-full bg-primary/25 leading-none font-bold text-foreground uppercase ${className}`}
+      className={`grid place-items-center bg-primary/25 leading-none font-bold text-foreground uppercase ${shape}`}
     >
       {person.emoji ?? ([...person.name][0] || "?")}
     </span>

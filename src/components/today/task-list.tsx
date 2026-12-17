@@ -3,7 +3,9 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback } from "react";
 import type { Point } from "@/components/popover";
+import { notePreview } from "@/lib/rules/note";
 import type { TodayTask } from "@/lib/today/types";
+import { useGrab } from "./drag";
 import { formatShortDay } from "./format";
 import { listInfo, nest, tasksOf } from "./lists";
 import { useStartFocus } from "./start-focus";
@@ -16,6 +18,7 @@ const MAX_ANIMATED = 60;
 export function TaskList({ onMenu }: { onMenu: (id: string, at: Point) => void }) {
   const { state, list, act, selectedId, select } = useToday();
   const startFocus = useStartFocus();
+  const grab = useGrab();
   const { dayDate } = state;
   const tasks = tasksOf(list, state.tasks, dayDate);
   const open = nest(tasks.filter((task) => !task.done), list === "upcoming");
@@ -45,7 +48,7 @@ export function TaskList({ onMenu }: { onMenu: (id: string, at: Point) => void }
       parent && `↳ ${parent.title}`,
       mixed && !nested && task.day !== null && formatShortDay(task.day, dayDate),
       !list.startsWith("list:") && !nested && state.lists.find(({ id }) => id === task.listId)?.title,
-      task.note,
+      task.note && notePreview(task.note),
     ];
     return (
       <TaskRow
@@ -60,6 +63,7 @@ export function TaskList({ onMenu }: { onMenu: (id: string, at: Point) => void }
         onSelect={select}
         onMenu={onMenu}
         onFocus={task.done ? null : startFocus}
+        onGrab={grab}
       />
     );
   };

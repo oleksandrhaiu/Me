@@ -8,6 +8,7 @@ import { REWARD } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
 import { Check } from "./check";
 import { DifficultyMark } from "./difficulty";
+import type { useGrab } from "./drag";
 import { formatDuration } from "./format";
 import { Flag } from "./task-menus";
 
@@ -26,6 +27,7 @@ export const TaskRow = memo(function TaskRow({
   onSelect,
   onMenu,
   onFocus,
+  onGrab,
 }: {
   task: TodayTask;
   /** Подзадача под своим главным делом. */
@@ -39,6 +41,7 @@ export const TaskRow = memo(function TaskRow({
   onSelect: (id: string) => void;
   onMenu: (id: string, at: Point) => void;
   onFocus: ((id: string) => void) | null;
+  onGrab: ReturnType<typeof useGrab>;
 }) {
   return (
     <motion.li
@@ -47,11 +50,16 @@ export const TaskRow = memo(function TaskRow({
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }}
+      onPointerDown={(event) => onGrab(event, { kind: "task", id: task.id, label: task.title })}
       onContextMenu={(event) => {
         event.preventDefault();
         onMenu(task.id, { x: event.clientX, y: event.clientY });
       }}
-      className={`group flex items-center rounded-control transition-colors duration-150 ${nested ? "ml-8" : ""} ${
+      className={`group relative flex items-center rounded-control transition-colors duration-150 ${
+        nested
+          ? "ml-6 before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-white/12"
+          : ""
+      } ${
         selected ? "bg-primary/15" : "hover:bg-white/5"
       }`}
     >
@@ -61,15 +69,15 @@ export const TaskRow = memo(function TaskRow({
         aria-checked={task.done}
         aria-label={task.title}
         onClick={() => onToggle(task)}
-        className="group/check grid size-12 shrink-0 place-items-center active:scale-90"
+        className={`group/check grid shrink-0 place-items-center active:scale-90 ${nested ? "h-9 w-10 pointer-coarse:h-11" : "size-12"}`}
       >
-        <Check done={task.done} />
+        <Check done={task.done} round={nested} small={nested} />
       </button>
       <button
         type="button"
         aria-pressed={selected}
         onClick={() => onSelect(task.id)}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-control py-3 text-left"
+        className={`flex min-w-0 flex-1 items-center gap-3 rounded-control text-left select-none ${nested ? "py-1.5 text-[0.9375rem]" : "py-3"}`}
       >
         <span className="min-w-0 flex-1">
           <span data-done={task.done} className="strike break-words">
@@ -86,7 +94,7 @@ export const TaskRow = memo(function TaskRow({
             </span>
           )}
         </span>
-        <span className="flex shrink-0 items-center gap-2.5 pr-3 text-xs font-bold">
+        <span className="flex shrink-0 items-center gap-2.5 pr-3 text-xs font-bold max-md:gap-2 max-md:pr-2">
           {task.pinned && (
             <span title="Закреплено" className="text-primary">
               <Icon path={ICONS.pin} />
@@ -111,7 +119,11 @@ export const TaskRow = memo(function TaskRow({
             </span>
           )}
           {task.priority > 0 && <Flag priority={task.priority} />}
-          <DifficultyMark difficulty={task.difficulty} />
+          {!nested && (
+            <span className="max-md:hidden">
+              <DifficultyMark difficulty={task.difficulty} />
+            </span>
+          )}
           <span
             title="Очки за завершение"
             className={`w-7 text-right font-mono tabular-nums transition-colors ${task.done ? "text-success" : "text-muted"}`}
@@ -138,7 +150,7 @@ export const TaskRow = memo(function TaskRow({
           aria-label={`Начать фокус: ${task.title}`}
           title="Начать фокус"
           onClick={() => onFocus(task.id)}
-          className="mr-2 grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-primary transition hover:bg-primary/30 active:scale-90"
+          className={`mr-2 grid shrink-0 ${nested ? "size-7 pointer-coarse:size-9 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" : "size-9"} place-items-center rounded-full bg-primary/15 text-primary transition hover:bg-primary/30 active:scale-90`}
         >
           <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
             <path d="M4.5 2.6v10.8c0 .5.5.8.9.5l8.2-5.4a.6.6 0 0 0 0-1L5.4 2.1c-.4-.3-.9 0-.9.5Z" />

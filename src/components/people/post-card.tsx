@@ -35,7 +35,7 @@ export function PostCard({ post, me, onDelete }: { post: Post; me: string; onDel
   }
 
   return (
-    <article className="card flex flex-col gap-3 p-5 pb-3">
+    <article className="flex flex-col gap-3 border-b border-white/8 pb-4">
       <header className="flex items-center gap-3">
         <Link href={`/people/${post.author.id}`} className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar person={post.author} className="size-10 text-lg" />
@@ -50,7 +50,7 @@ export function PostCard({ post, me, onDelete }: { post: Post; me: string; onDel
       </header>
       {post.hidden && <p className="text-sm text-glow">Скрыто по жалобам, видишь только ты</p>}
       {post.text && <p className="break-words whitespace-pre-line">{post.text}</p>}
-      {post.share && <ShareCard share={post.share} source={{ kind: "post", id: post.id }} />}
+      {post.share && <ShareCard share={post.share} post={post.id} />}
       <footer className="-mx-2 flex gap-1">
         <button
           type="button"

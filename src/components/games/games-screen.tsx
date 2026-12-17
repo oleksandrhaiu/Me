@@ -8,10 +8,16 @@ import { Screen } from "@/components/shell/screen";
 import { formatCountdown, formatDuration, formatPoints } from "@/components/today/format";
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import { isLocked } from "@/lib/rules/gate";
-import { DAY_GOAL_POINTS } from "@/lib/rules/points";
+import { DAY_GOAL_POINTS, HABIT_POINTS, REWARD } from "@/lib/rules/points";
+import { tasksOf } from "@/components/today/lists";
 import { EarlyDialog } from "./early-dialog";
+import { GamePath } from "./game-path";
 import { Launcher } from "./launcher";
 import { StopButton } from "./stop-button";
+
+const MAX_HINTS = 4;
+const WAY =
+  "flex items-center gap-3 rounded-control px-3 py-2.5 font-semibold transition-colors hover:bg-white/5";
 
 /** Игры: идёт таймер, можно запустить или видно, что осталось сделать. */
 export function GamesScreen() {
@@ -82,67 +88,89 @@ function Running() {
   );
 }
 
-function Step({ done, title, children }: { done: boolean; title: string; children?: ReactNode }) {
-  return (
-    <li className="flex gap-4">
-      <span
-        aria-label={done ? "Готово" : "Ещё нет"}
-        role="img"
-        className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-sm font-bold ${
-          done ? "bg-success text-background" : "border-2 border-white/20"
-        }`}
-      >
-        {done && "✓"}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <p className={done ? "text-muted" : "font-bold"}>{title}</p>
-        {children}
-      </div>
-    </li>
-  );
-}
-
+/** Что сделать, чтобы открыть игры: дорожка, свои дела и цены. */
 function Steps() {
-  const { sleep, points, grace, emergency } = useToday().state;
+  const { state, openTask, setList } = useToday();
+  const { sleep, points, emergency, grace } = state;
   const [early, setEarly] = useState(false);
-  const slept = sleep.status !== "pending";
-  const earned = grace.target === "slots" || points.total >= DAY_GOAL_POINTS;
+  const left = DAY_GOAL_POINTS - points.total;
+  const earned = grace.target === "slots" || left <= 0;
+  const onlyWake = earned && sleep.status === "pending";
+  const tasks = tasksOf("today", state.tasks, state.dayDate)
+    .filter((task) => !task.done)
+    .toSorted((a, b) => REWARD[b.difficulty].bonus - REWARD[a.difficulty].bonus)
+    .slice(0, MAX_HINTS);
 
   return (
-    <section aria-label="Как открыть игры" className="card flex flex-col gap-6 p-6">
-      <h2 className="text-lg font-bold">Чтобы поиграть сегодня</h2>
-      <ol className="flex flex-col gap-5">
-        <Step done={slept} title="Отметить подъём">
-          {!slept && (
-            <Link href="/sleep" className="btn self-start">
-              К отметке
-            </Link>
-          )}
-        </Step>
-        <Step done={earned} title={`Набрать ${formatPoints(DAY_GOAL_POINTS)}`}>
-          {!earned && (
-            <>
-              <ProgressBar
-                label="Очки за день"
-                value={points.total / DAY_GOAL_POINTS}
-                className="bg-primary"
-              />
-              <p className="text-sm text-muted">
-                Есть {points.total}. Очки дают дела, фокус и привычки
-              </p>
-              <div className="flex gap-2">
-                <Link href="/" className="btn btn-primary">
-                  К делам
+    <section aria-label="Как открыть игры" className="card flex flex-col gap-7 p-6 md:p-8">
+      <div>
+        <h2 className="text-2xl leading-tight font-bold">
+          {onlyWake
+            ? "Осталось отметить подъём"
+            : earned
+              ? "Любое дело откроет игры"
+              : `Ещё ${formatPoints(left)}, и можно играть`}
+        </h2>
+        <p className="mt-1 text-muted">Одно очко — минута игры</p>
+      </div>
+      <GamePath />
+      {onlyWake ? (
+        <Link href="/sleep" className="btn btn-primary self-start">
+          К отметке
+        </Link>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-sm font-bold text-muted">Откуда взять очки</h3>
+          <ul className="-mx-3 flex flex-col">
+            {tasks.map((task) => (
+              <li key={task.id}>
+                <Link
+                  href="/"
+                  onClick={() => {
+                    setList("today");
+                    openTask(task.id);
+                  }}
+                  className={WAY}
+                >
+                  <span aria-hidden className="mx-0.5 size-4.5 shrink-0 rounded-md border-2 border-white/30" />
+                  <span className="min-w-0 flex-1 truncate">{task.title}</span>
+                  <Price>+{REWARD[task.difficulty].bonus}</Price>
                 </Link>
-                <Link href="/focus" className="btn">
-                  В фокус
+              </li>
+            ))}
+            {tasks.length === 0 && (
+              <li>
+                <Link href="/" className={WAY}>
+                  <span aria-hidden className="mx-0.5 size-4.5 shrink-0 rounded-md border-2 border-white/30" />
+                  <span className="flex-1">Сделать дело</span>
+                  <Price>
+                    +{REWARD.easy.bonus}…{REWARD.hard.bonus}
+                  </Price>
                 </Link>
-              </div>
-            </>
+              </li>
+            )}
+            <li>
+              <Link href="/focus" className={WAY}>
+                <span aria-hidden>⏱️</span>
+                <span className="flex-1">Час в фокусе</span>
+                <Price>
+                  +{60 * REWARD.easy.rate}…{60 * REWARD.hard.rate}
+                </Price>
+              </Link>
+            </li>
+            <li>
+              <Link href="/progress" className={WAY}>
+                <span aria-hidden>🔁</span>
+                <span className="flex-1">Привычка</span>
+                <Price>+{HABIT_POINTS}</Price>
+              </Link>
+            </li>
+          </ul>
+          {sleep.status === "pending" && (
+            <p className="mt-2 text-sm text-glow">И не забудь отметить подъём</p>
           )}
-        </Step>
-      </ol>
-      <p className="text-sm text-muted">Одно очко — минута игры</p>
+        </div>
+      )}
       {emergency.left > 0 && (
         <button
           type="button"
@@ -156,6 +184,10 @@ function Steps() {
     </section>
   );
 }
+
+const Price = ({ children }: { children: ReactNode }) => (
+  <span className="font-mono text-sm font-bold text-success tabular-nums">{children}</span>
+);
 
 /** Сколько есть, сколько сыграно и откуда взялось. */
 function Balance() {

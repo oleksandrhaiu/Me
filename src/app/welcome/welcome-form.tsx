@@ -26,7 +26,7 @@ export function WelcomeForm({ name }: { name: string }) {
         />
       </label>
       <p className="text-sm text-muted">
-        Имя видят другие. Дела, сон и всё остальное — только ты, пока не поделишься.
+        Имя видят другие. Дела, сон и очки — только ты, пока не решишь показать.
       </p>
       {state && (
         <p role="alert" className="text-sm text-danger">

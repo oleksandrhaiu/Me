@@ -3,6 +3,7 @@ import type { FocusTimer } from "@/lib/rules/focus";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import type { Difficulty, Points } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
+import type { Sidebar } from "@/lib/rules/sidebar";
 import type { SleepKind, SleepStatus } from "@/lib/rules/sleep";
 
 export interface TodayTask {
@@ -120,6 +121,7 @@ export interface TodayState {
   tasks: TodayTask[];
   lists: TaskList[];
   folders: ListFolder[];
+  sidebar: Sidebar;
   session: { id: string; startedAt: string; endsAt: string; plannedMinutes: number } | null;
   /** Сессия, время которой вышло только что: по ней звучит сигнал. */
   expiredSession: { id: string; endedAt: string } | null;

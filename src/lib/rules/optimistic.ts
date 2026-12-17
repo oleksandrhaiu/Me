@@ -1,5 +1,6 @@
 import type { ListFolder, TaskList, TodayState, TodayTask } from "@/lib/today/types";
 import { focusSeconds } from "./focus";
+import type { Sidebar } from "./sidebar";
 
 /**
  * Как экран выглядит сразу после действия, пока сервер не ответил. Шлюз, сон и
@@ -78,6 +79,10 @@ export const withoutList =
     lists: state.lists.filter((list) => list.id !== id),
     tasks: state.tasks.map((task) => (task.listId === id ? { ...task, listId: null } : task)),
   });
+
+export const withSidebar =
+  (sidebar: Sidebar): Optimistic =>
+  (state) => ({ ...state, sidebar });
 
 /** now — примерное серверное время: точные минуты посчитает сервер. */
 export const withFocusStarted =

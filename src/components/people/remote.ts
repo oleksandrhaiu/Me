@@ -50,7 +50,7 @@ export async function reload(path: string) {
   put(path, error === null ? { data: share(known, data) } : { data: known, error });
 }
 
-/** Чужая переписка не должна остаться в памяти после выхода. */
+/** Чужие записи не должны остаться в памяти после выхода. */
 export function forgetRemote() {
   entries.clear();
   for (const listener of listeners) listener();

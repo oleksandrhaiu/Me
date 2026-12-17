@@ -1,28 +1,45 @@
+import { ICONS } from "@/components/icon";
+import { inOrder } from "@/lib/rules/sidebar";
 import { byPriority } from "@/lib/rules/tasks";
-import type { TaskList, TodayTask } from "@/lib/today/types";
+import type { ListFolder, TaskList, TodayState, TodayTask } from "@/lib/today/types";
 
 /** Встроенный список, свой список или метка. */
 export type ListKey = "today" | "upcoming" | "inbox" | `list:${string}` | `tag:${string}`;
 
-export const LISTS: { key: ListKey; label: string; empty: string; icon: string }[] = [
+/** Всё, что стоит в колонке: ещё папки и два отдельных экрана. */
+export type TabKey = ListKey | "done" | "archive" | `folder:${string}`;
+
+export const LISTS: { key: ListKey; label: string; note: string; empty: string; icon: string }[] = [
   {
     key: "today",
     label: "Сегодня",
+    note: "Дела на этот день",
     empty: "На сегодня пусто",
     icon: "M5 1.5v2m6-2v2M2.5 6.5h11M4 3h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 12 14H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 3Zm4 5.5v2",
   },
   {
     key: "upcoming",
     label: "Предстоящие",
+    note: "Всё, у чего дата впереди",
     empty: "Ничего не запланировано",
     icon: "M2.5 4h8M2.5 8h11m-11 4h6m3-1.5 2 1.5-2 1.5",
   },
   {
     key: "inbox",
     label: "Входящие",
+    note: "Дела без даты и списка",
     empty: "Дела без даты и списка появятся здесь",
     icon: "M2 9.5h3.5l1 2h3l1-2H14M4 3h8l2 6.5V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9.5L4 3Z",
   },
+];
+
+export const PAGES: { key: "done" | "archive"; label: string; note: string; icon: string }[] = [
+  { key: "done", label: "Выполненные", note: "Сделанное по дням", icon: ICONS.done },
+  { key: "archive", label: "Архив", note: "Убранное с глаз", icon: ICONS.archive },
+];
+export const BUILT_IN: { key: TabKey; label: string; note: string; icon: string }[] = [
+  ...LISTS,
+  ...PAGES,
 ];
 
 export const withEmoji = ({ title, emoji }: { title: string; emoji: string | null }) =>
@@ -93,3 +110,46 @@ export function tagsOf(tasks: TodayTask[]): string[] {
   const open = tasks.filter((task) => !task.done && !task.archived);
   return [...new Set(open.flatMap((task) => task.tags))].toSorted((a, b) => a.localeCompare(b, "ru"));
 }
+
+type Own = { key: TabKey; list: TaskList } | { key: TabKey; folder: ListFolder; lists: TaskList[] };
+
+/** Вкладки в выбранном порядке. Списки и папки стоят вперемешку, списки папки внутри неё. */
+export function tabsOf({ sidebar, lists, folders, tasks }: TodayState) {
+  const { order } = sidebar;
+  const sorted = inOrder(lists, ({ id }) => `list:${id}`, order);
+  const own: Own[] = [
+    ...sorted
+      .filter(({ folderId }) => folderId === null)
+      .map((list) => ({ key: `list:${list.id}` as const, list })),
+    ...folders.map((folder) => ({
+      key: `folder:${folder.id}` as const,
+      folder,
+      lists: sorted.filter(({ folderId }) => folderId === folder.id),
+    })),
+  ];
+  return {
+    builtIn: inOrder(BUILT_IN, ({ key }) => key, order),
+    own: inOrder(own, ({ key }) => key, order),
+    tags: inOrder(tagsOf(tasks), (tag) => `tag:${tag}`, order),
+  };
+}
+
+/** Ключи всех вкладок подряд, как они стоят на экране. */
+export function tabKeys(state: TodayState): string[] {
+  const { builtIn, own, tags } = tabsOf(state);
+  return [
+    ...builtIn.map(({ key }) => key),
+    ...own.flatMap((item) => [
+      item.key,
+      ...("lists" in item ? item.lists.map(({ id }) => `list:${id}`) : []),
+    ]),
+    ...tags.map((tag) => `tag:${tag}`),
+  ];
+}
+
+export const openCount = (key: ListKey, { tasks, dayDate }: TodayState) =>
+  tasksOf(key, tasks, dayDate).filter((task) => !task.done).length;
+
+/** Описание вкладки: своё, а если его нет — обычное. */
+export const tabNote = (key: TabKey, { sidebar }: TodayState): string =>
+  sidebar.notes[key] ?? BUILT_IN.find((tab) => tab.key === key)?.note ?? "";

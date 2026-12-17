@@ -37,11 +37,12 @@ export function Flag({ priority }: { priority: Priority }) {
 
 export function PriorityMenu({
   value,
-  empty = "Приоритет",
+  compact = false,
   onChange,
 }: {
   value: Priority;
-  empty?: string;
+  /** Только значок. */
+  compact?: boolean;
   onChange: (priority: Priority) => void;
 }) {
   return (
@@ -50,7 +51,7 @@ export function PriorityMenu({
       trigger={
         <>
           <Flag priority={value} />
-          {value > 0 ? PRIORITY[value].label : empty}
+          {!compact && (value > 0 ? PRIORITY[value].label : "Приоритет")}
         </>
       }
     >
@@ -118,7 +119,15 @@ export function ListMenu({
   const list = useToday().state.lists.find(({ id }) => id === value);
   const title = list ? withEmoji(list) : "Без списка";
   return (
-    <Menu label={`Список: ${title}`} trigger={<span className="truncate">{title}</span>}>
+    <Menu
+      label={`Список: ${title}`}
+      trigger={
+        <>
+          <Icon path={ICONS.list} />
+          {list && <span className="max-w-28 truncate">{title}</span>}
+        </>
+      }
+    >
       {(close) => (
         <ListOptions
           value={value}
@@ -143,9 +152,12 @@ export function TagMenu({
     <Menu
       label={`Метки: ${value.join(", ") || "нет"}`}
       trigger={
-        <span className="truncate">
-          {value.length > 0 ? value.map((tag) => `#${tag}`).join(" ") : "Добавить"}
-        </span>
+        <>
+          <Icon path={ICONS.tag} />
+          {value.length > 0 && (
+            <span className="max-w-28 truncate">{value.map((tag) => `#${tag}`).join(" ")}</span>
+          )}
+        </>
       }
     >
       {() => <TagOptions value={value} onChange={onChange} />}
@@ -160,12 +172,15 @@ export function DifficultyMenu({
   day,
   exceptId,
   disabled,
+  compact = false,
 }: {
   value: Difficulty;
   onChange: (difficulty: Difficulty) => void;
   day: string | null;
   exceptId?: string;
   disabled?: boolean;
+  /** Только значок и цена. */
+  compact?: boolean;
 }) {
   const { tasks } = useToday().state;
   const hard = tasks.filter(
@@ -180,7 +195,7 @@ export function DifficultyMenu({
       trigger={
         <>
           <DifficultyMark difficulty={value} />
-          {DIFFICULTY[value].label}
+          {!compact && DIFFICULTY[value].label}
           <span className="text-success">+{REWARD[value].bonus}</span>
         </>
       }

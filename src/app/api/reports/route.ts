@@ -7,7 +7,7 @@ export async function POST(request: Request) {
     const userId = await requireUserId();
     const { kind, id } = await readJson(request);
     const target = readNewId(id);
-    if (!target || (kind !== "post" && kind !== "comment" && kind !== "message")) {
+    if (!target || (kind !== "post" && kind !== "comment")) {
       throw new RuleError("Неверный запрос", 400);
     }
     await report(userId, kind, target);

@@ -5,8 +5,8 @@ import { useActionState, useState } from "react";
 import { changePassword, saveProfile, type FormState } from "@/app/(app)/settings/actions";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { LogoutButton } from "@/components/settings/logout-button";
-import { Avatar } from "./avatar";
 import { DeleteAccount } from "./delete-account";
+import { Photo } from "./photo";
 
 function Result({ state, saved }: { state: FormState; saved: string }) {
   if (!state) return null;
@@ -21,6 +21,7 @@ export function Profile({
   id,
   name,
   emoji: saved,
+  photo: savedPhoto,
   bio,
   email,
   hasPassword,
@@ -28,6 +29,7 @@ export function Profile({
   id: string;
   name: string;
   emoji: string | null;
+  photo: string | null;
   bio: string | null;
   email: string;
   hasPassword: boolean;
@@ -35,11 +37,11 @@ export function Profile({
   const [profileState, submitProfile, saving] = useActionState(saveProfile, null);
   const [passwordState, submitPassword, savingPassword] = useActionState(changePassword, null);
   const [emoji, setEmoji] = useState(saved);
+  const [photo, setPhoto] = useState(savedPhoto);
 
   return (
     <section aria-label="Профиль" className="card flex flex-col gap-5 p-6">
       <div className="flex items-center gap-4">
-        <Avatar person={{ name: name || email, emoji }} className="size-14 text-3xl" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-bold">{name || "Без имени"}</p>
           <p className="truncate text-sm text-muted">{email}</p>
@@ -48,6 +50,7 @@ export function Profile({
           Мои записи
         </Link>
       </div>
+      <Photo person={{ name: name || email, emoji, photo }} onChange={setPhoto} />
       <form action={submitProfile} className="flex flex-col gap-4">
         <label className="flex flex-col gap-2 text-sm text-muted">
           Имя
@@ -74,13 +77,14 @@ export function Profile({
           />
         </label>
         <details>
-          <summary className="font-bold">Аватар</summary>
+          <summary className="font-bold">Эмодзи вместо фото</summary>
           <div className="mt-3">
             <EmojiPicker value={emoji} onChange={setEmoji} />
           </div>
         </details>
         <input type="hidden" name="emoji" value={emoji ?? ""} />
-        <p className="text-sm text-muted">Имя, аватар и «О себе» видят все, почту — никто</p>
+        <p className="text-sm text-muted">Имя, аватар и «О себе» видят все, почту — никто. Очки и стрики — только если
+          участвуешь в рейтинге</p>
         <Result state={profileState} saved="Сохранено" />
         <button type="submit" disabled={saving} className="btn">
           Сохранить

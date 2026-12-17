@@ -8,6 +8,7 @@ import { Screen } from "@/components/shell/screen";
 import { useToday } from "@/components/today/today-provider";
 import type { Profile } from "@/lib/people/types";
 import { Posts } from "./feed";
+import { FriendButton } from "./friend-button";
 import { Loading } from "./people-page";
 import { request, useRemote } from "./remote";
 
@@ -28,9 +29,9 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
       <div className="flex max-w-2xl flex-col gap-4">
         {!person && <Loading error={error} />}
         {person && (
-          <section aria-label="Профиль" className="card flex flex-col gap-4 p-5">
+          <section aria-label="Профиль" className="flex flex-col gap-5 pb-2">
             <div className="flex items-center gap-4">
-              <Avatar person={person} className="size-16 text-3xl" />
+              <Avatar person={person} className="size-20 text-4xl" />
               <p className={`min-w-0 flex-1 break-words ${person.bio ? "" : "text-muted"}`}>
                 {person.bio ?? "Пока ничего о себе"}
               </p>
@@ -48,10 +49,12 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
               )}
               {id !== me && !person.blocked && (
                 <>
-                  <Link href={`/people/chats/${id}`} className="btn btn-primary">
-                    Написать
-                  </Link>
-                  <button type="button" onClick={() => setAsking(true)} className="btn text-danger">
+                  <FriendButton id={id} status={person.friend} onChange={reload} />
+                  <button
+                    type="button"
+                    onClick={() => setAsking(true)}
+                    className="rounded-lg px-3 py-2 text-sm font-bold text-muted transition-colors hover:text-danger"
+                  >
                     Заблокировать
                   </button>
                 </>
@@ -64,7 +67,7 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
       {asking && person && (
         <Modal title={`Заблокировать: ${person.name}?`} onClose={() => setAsking(false)}>
           <p className="mt-2 text-muted">
-            Вы не будете видеть записи друг друга и не сможете писать. Это можно отменить.
+            Вы перестанете видеть записи друг друга и дружить. Блок можно снять.
           </p>
           <div className="mt-6 flex gap-3">
             <button type="button" onClick={() => setAsking(false)} className="btn flex-1 py-3">

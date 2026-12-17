@@ -13,7 +13,7 @@ import { formatDay } from "./format";
 import { HabitList } from "./habit-list";
 import { ListDialog } from "./list-dialog";
 import { ListNav } from "./list-nav";
-import { homeOf, listInfo } from "./lists";
+import { homeOf, listInfo, tabNote } from "./lists";
 import { TaskAdd } from "./task-add";
 import { TaskDetail, TaskPeek } from "./task-detail";
 import { TaskList } from "./task-list";
@@ -92,7 +92,13 @@ export function TodayScreen() {
               )}
               {own && <ShareButton item={{ kind: "list", id: own.id }} label="Поделиться списком" />}
             </div>
-            <p className="text-sm text-muted first-letter:uppercase">{formatDay(dayDate)}</p>
+            <p className="text-sm text-muted">
+              {list === "today" && (
+                <span className="inline-block first-letter:uppercase">{formatDay(dayDate)}</span>
+              )}
+              {list === "today" && tabNote(list, state) && " · "}
+              {tabNote(list, state)}
+            </p>
           </header>
           <div className="flex flex-col gap-4 md:hidden">
             <ListNav horizontal />

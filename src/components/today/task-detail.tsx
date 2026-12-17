@@ -12,6 +12,7 @@ import { Check } from "./check";
 import { DifficultyPicker } from "./difficulty";
 import { formatDuration } from "./format";
 import { useStartFocus } from "./start-focus";
+import { NoteEditor } from "./note-editor";
 import { DayMenu, DifficultyMenu, ListMenu, PriorityMenu, TagMenu } from "./task-menus";
 import { useToday } from "./today-provider";
 import { useTaskActions } from "./use-task-actions";
@@ -58,15 +59,6 @@ export function TaskPeek({ children, onClose }: { children: ReactNode; onClose: 
   );
 }
 
-function Property({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className="flex min-h-10 items-center">
-      <dt className="w-28 shrink-0 text-sm text-muted">{name}</dt>
-      <dd className="min-w-0 flex-1">{children}</dd>
-    </div>
-  );
-}
-
 export function TaskDetail({
   task,
   onClose,
@@ -80,7 +72,6 @@ export function TaskDetail({
   const { change: patchTask } = useTaskActions();
   const startFocus = useStartFocus();
   const path = `/api/tasks/${task.id}`;
-  const { bonus, rate } = REWARD[task.difficulty];
   const parent = state.tasks.find(({ id }) => id === task.parentId);
 
   const change = (patch: Partial<TodayTask>) => patchTask(task.id, patch);
@@ -106,150 +97,146 @@ export function TaskDetail({
     "grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground";
 
   return (
-    <div className="screen-in flex flex-col gap-5 p-5 md:px-8">
-      <div className="-mx-2 flex items-center gap-1">
-        <button type="button" aria-label="Закрыть" title="Закрыть" onClick={onClose} className={round}>
-          <Icon path={ICONS.close} className="size-4.5 max-md:rotate-90" />
-        </button>
-        {parent && (
-          <button
-            type="button"
-            onClick={() => openTask(parent.id)}
-            className="flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted transition-colors hover:bg-white/7 hover:text-foreground"
-          >
-            <Icon path={ICONS.parent} />
-            <span className="truncate">{parent.title}</span>
+    <div className="screen-in flex min-h-full flex-col">
+      <div className="flex flex-1 flex-col gap-4 p-5 md:px-8">
+        <div className="-mx-2 flex items-center gap-1">
+          <button type="button" aria-label="Закрыть" title="Закрыть" onClick={onClose} className={round}>
+            <Icon path={ICONS.close} className="size-4.5 max-md:rotate-90" />
           </button>
+          <DayMenu value={task.day} onChange={(day) => change({ day })} disabled={task.done} />
+          {task.focusMinutes > 0 && (
+            <span title="Время в фокусе" className="ml-auto text-sm text-muted tabular-nums">
+              {formatDuration(task.focusMinutes)} в фокусе
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1">
+          {parent && (
+            <button
+              type="button"
+              onClick={() => openTask(parent.id)}
+              className="-ml-2 flex max-w-full items-center gap-1.5 self-start rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+            >
+              <Icon path={ICONS.parent} />
+              <span className="truncate">{parent.title}</span>
+            </button>
+          )}
+          <div className="flex items-start gap-3">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={task.done}
+              aria-label={`Выполнено: ${task.title}`}
+              title={`Выполнено +${REWARD[task.difficulty].bonus}`}
+              onClick={finish}
+              className="group/check grid h-12 shrink-0 place-items-center active:scale-90"
+            >
+              <Check done={task.done} />
+            </button>
+            <AutosaveField
+              label="Название"
+              value={task.title}
+              onSave={(title) => change({ title })}
+              required
+              maxLength={200}
+              rows={1}
+              className="field-sizing-content min-w-0 flex-1 resize-none bg-transparent py-2.5 text-2xl leading-tight font-bold outline-none"
+            />
+          </div>
+        </div>
+
+        {task.needsDecision && (
+          <form onSubmit={keep} className="flex flex-col gap-3 rounded-control bg-glow/10 p-4">
+            <p className="text-sm">
+              Уже {task.carryCount}-й перенос. Разбить, перенести, удалить или оставить?
+            </p>
+            <input
+              name="reason"
+              aria-label="Почему оставляю"
+              placeholder="Почему оставляю"
+              maxLength={500}
+              required
+              className="field"
+            />
+            <button type="submit" className="btn self-start">
+              Оставить
+            </button>
+          </form>
         )}
-        <button
-          type="button"
-          aria-label="Действия с делом"
-          title="Действия"
-          onClick={(event) => {
-            const box = event.currentTarget.getBoundingClientRect();
-            onMenu(task.id, { x: box.right - 264, y: box.bottom + 4 });
-          }}
-          className={`${round} ml-auto`}
-        >
-          <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
-        </button>
+        {task.keepReason && (
+          <p className="text-sm break-words text-muted">Оставлено: {task.keepReason}</p>
+        )}
+        {task.plan && (
+          <AutosaveField
+            label="План, если застрянешь"
+            value={task.plan}
+            onSave={(plan) => change({ plan })}
+            placeholder="Если застряну, то…"
+            maxLength={300}
+            rows={1}
+            className="field-sizing-content resize-none border-l-2 border-glow/60 bg-transparent py-1 pl-3 text-muted outline-none"
+          />
+        )}
+
+        {!task.parentId && <Subtasks task={task} />}
+
+        <NoteEditor
+          value={task.note ?? ""}
+          onSave={(note) => change({ note })}
+        />
+
+        {task.done && (
+          <div className="flex flex-col gap-2 text-sm">
+            <p className="text-muted">Как было на деле?</p>
+            <DifficultyPicker
+              label="Как было на деле"
+              value={task.felt}
+              onChange={(felt) => change({ felt })}
+            />
+          </div>
+        )}
       </div>
 
-      <AutosaveField
-        label="Название"
-        value={task.title}
-        onSave={(title) => change({ title })}
-        required
-        maxLength={200}
-        rows={1}
-        className="field-quiet field-sizing-content resize-none text-2xl leading-tight font-bold"
-      />
-
-      <dl className="flex flex-col">
-        <Property name="Дата">
-          <DayMenu value={task.day} onChange={(day) => change({ day })} disabled={task.done} />
-        </Property>
-        <Property name="Приоритет">
-          <PriorityMenu
-            empty="Нет"
-            value={task.priority} onChange={(priority) => change({ priority })} />
-        </Property>
-        <Property name="Сложность">
-          <DifficultyMenu
-            value={task.difficulty}
-            onChange={(difficulty) => change({ difficulty })}
-            day={task.day}
-            exceptId={task.id}
-            // Иначе сложность можно было бы поднять, когда работа уже сделана.
-            disabled={task.done || task.focusMinutes > 0}
-          />
-        </Property>
-        <Property name="Список">
-          <ListMenu value={task.listId} onChange={(listId) => change({ listId })} />
-        </Property>
-        <Property name="Метки">
-          <TagMenu value={task.tags} onChange={(tags) => change({ tags })} />
-        </Property>
-        <Property name="Фокус">
-          <div className="flex items-center justify-between gap-3 pl-2.5 text-sm">
-            <p>
-              <span className="font-bold tabular-nums">
-                {formatDuration(task.focusMinutes)}
-              </span>
-              <span className="text-muted"> · +{Math.round(60 * rate)} в час</span>
-            </p>
-            {startFocus && !task.done && (
-              <button
-                type="button"
-                onClick={() => startFocus(task.id)}
-                className="btn px-3 py-1.5 text-primary"
-              >
-                Начать
-              </button>
-            )}
-          </div>
-        </Property>
-      </dl>
-
-      {!task.parentId && <Subtasks task={task} />}
-
-      <AutosaveField
-        label="Заметка"
-        value={task.note ?? ""}
-        onSave={(note) => act("PATCH", path, { note })}
-        placeholder="Заметка"
-        maxLength={2000}
-        rows={5}
-        className="field field-sizing-content min-h-32 resize-none"
-      />
-      {task.difficulty === "hard" && !task.done && (
-        <AutosaveField
-          label="План, если застрянешь"
-          value={task.plan ?? ""}
-          onSave={(plan) => change({ plan })}
-          placeholder="Если застряну, то…"
-          maxLength={300}
-          rows={2}
-          className="field shrink-0 resize-none"
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-0.5 border-t border-white/6 bg-raised px-3 py-2 md:px-6 xl:bg-pane">
+        <PriorityMenu compact value={task.priority} onChange={(priority) => change({ priority })} />
+        <DifficultyMenu
+          compact
+          value={task.difficulty}
+          onChange={(difficulty) => change({ difficulty })}
+          day={task.day}
+          exceptId={task.id}
+          // Иначе сложность можно было бы поднять, когда работа уже сделана.
+          disabled={task.done || task.focusMinutes > 0}
         />
-      )}
-
-      {task.done && (
-        <div className="flex flex-col gap-2 text-sm">
-          <p className="text-muted">Как было на деле?</p>
-          <DifficultyPicker
-            label="Как было на деле"
-            value={task.felt}
-            onChange={(felt) => change({ felt })}
-          />
-        </div>
-      )}
-
-      {task.needsDecision && (
-        <form onSubmit={keep} className="flex flex-col gap-3 rounded-control bg-glow/10 p-4">
-          <p className="text-sm">
-            Уже {task.carryCount}-й перенос. Разбить, перенести, удалить или оставить?
-          </p>
-          <input
-            name="reason"
-            aria-label="Почему оставляю"
-            placeholder="Почему оставляю"
-            maxLength={500}
-            required
-            className="field"
-          />
-          <button type="submit" className="btn self-start">
-            Оставить
+        <ListMenu value={task.listId} onChange={(listId) => change({ listId })} />
+        <TagMenu value={task.tags} onChange={(tags) => change({ tags })} />
+        <span className="ml-auto flex items-center">
+          {startFocus && !task.done && (
+            <button
+              type="button"
+              aria-label="Начать фокус"
+              title="Начать фокус"
+              onClick={() => startFocus(task.id)}
+              className={`${round} text-primary`}
+            >
+              <Icon path={ICONS.focus} className="size-4.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Действия с делом"
+            title="Действия"
+            onClick={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              onMenu(task.id, { x: box.right - 264, y: box.top - 4 });
+            }}
+            className={round}
+          >
+            <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
           </button>
-        </form>
-      )}
-      {task.keepReason && (
-        <p className="text-sm break-words text-muted">Оставлено: {task.keepReason}</p>
-      )}
-
-      <button type="button" onClick={finish} className={`btn py-3 ${task.done ? "" : "btn-success"}`}>
-        {task.done ? "Вернуть в работу" : `Выполнено +${bonus}`}
-      </button>
+        </span>
+      </div>
     </div>
   );
 }
@@ -278,16 +265,8 @@ function Subtasks({ task }: { task: TodayTask }) {
 
   if (task.done && subtasks.length === 0) return null;
   return (
-    <section aria-label="Подзадачи" className="flex flex-col gap-2">
-      <h3 className="flex justify-between text-sm font-bold text-muted">
-        Подзадачи
-        {subtasks.length > 0 && (
-          <span className="font-mono tabular-nums">
-            {subtasks.filter(({ done }) => done).length}/{subtasks.length}
-          </span>
-        )}
-      </h3>
-      <ul className="-mx-2">
+    <section aria-label="Подзадачи" className="flex flex-col gap-0.5">
+      <ul className="-ml-2.5">
         {subtasks.map((item) => {
           // Прошлые дни закрыты, их подзадачи видны только для счёта.
           const past = item.day !== null && item.day < state.dayDate;
@@ -300,15 +279,15 @@ function Subtasks({ task }: { task: TodayTask }) {
                 aria-label={item.title}
                 disabled={past}
                 onClick={() => act("PATCH", `/api/tasks/${item.id}`, { done: !item.done })}
-                className="group/check grid size-10 shrink-0 place-items-center active:scale-90"
+                className="group/check grid h-9 w-10 shrink-0 place-items-center active:scale-90"
               >
-                <Check done={item.done} />
+                <Check round small done={item.done} />
               </button>
               <button
                 type="button"
                 disabled={past}
                 onClick={() => openTask(item.id)}
-                className="min-w-0 flex-1 py-2.5 pr-3 pl-1 text-left"
+                className="min-w-0 flex-1 py-1.5 pr-3 text-left text-[0.9375rem]"
               >
                 <span data-done={item.done} className="strike break-words">
                   {item.title}
@@ -319,15 +298,18 @@ function Subtasks({ task }: { task: TodayTask }) {
         })}
       </ul>
       {!task.done && (
-        <form onSubmit={add}>
+        <form onSubmit={add} className="flex items-center gap-3">
+          <span aria-hidden className="grid w-5 place-items-center text-muted">
+            <Icon path={ICONS.plus} />
+          </span>
           <input
             name="subtask"
             aria-label="Новая подзадача"
-            placeholder="+ Подзадача"
+            placeholder={subtasks.length > 0 ? `Подзадача · ${subtasks.filter(({ done }) => done).length}/${subtasks.length}` : "Подзадача"}
             maxLength={200}
             autoComplete="off"
             enterKeyHint="done"
-            className="field-quiet"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-[0.9375rem] outline-none placeholder:text-muted"
           />
         </form>
       )}

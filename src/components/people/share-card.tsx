@@ -6,17 +6,14 @@ import { DIFFICULTY, DifficultyMark } from "@/components/today/difficulty";
 import { formatDay, formatDuration, formatPoints } from "@/components/today/format";
 import { useAction, useToday } from "@/components/today/today-provider";
 import type { Share } from "@/lib/people/types";
+import { formatDays } from "./streak";
 
-const DAYS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "день", few: "дня" };
-const formatStreak = (days: number) =>
-  `${days} ${DAYS[new Intl.PluralRules("ru").select(days)] ?? "дней"} подряд`;
+const formatStreak = (days: number) => `${formatDays(days)} подряд`;
 
 const SHORT = 5;
 
-type Source = { kind: "post" | "message"; id: string };
-
-/** Карточка того, чем поделились. source нужен, чтобы забрать список себе. */
-export function ShareCard({ share, source }: { share: Share; source?: Source }) {
+/** Карточка того, чем поделились. post — номер записи, из которой список можно забрать себе. */
+export function ShareCard({ share, post }: { share: Share; post?: string }) {
   const [open, setOpen] = useState(false);
   const heading = (icon: string, text: string) => (
     <p className="flex items-center gap-2 text-sm font-bold text-muted first-letter:uppercase">
@@ -95,7 +92,7 @@ export function ShareCard({ share, source }: { share: Share; source?: Source }) 
             {open ? "Свернуть" : `Ещё ${share.tasks.length - SHORT}`}
           </button>
         )}
-        {share.kind === "list" && source && <TakeList source={source} />}
+        {share.kind === "list" && post && <TakeList post={post} />}
       </>
     );
   }
@@ -106,14 +103,14 @@ export function ShareCard({ share, source }: { share: Share; source?: Source }) 
   );
 }
 
-function TakeList({ source }: { source: Source }) {
+function TakeList({ post }: { post: string }) {
   const { setList, showToast } = useToday();
   const { run, pending, error } = useAction();
   const router = useRouter();
 
   async function take() {
     const listId = crypto.randomUUID();
-    if (!(await run("POST", "/api/copies", { ...source, listId }))) return;
+    if (!(await run("POST", "/api/copies", { id: post, listId }))) return;
     showToast({ id: `copy-${listId}`, title: "Список добавлен" });
     setList(`list:${listId}`);
     router.push("/");

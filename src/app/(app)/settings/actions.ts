@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { deleteFiles } from "@/lib/files";
 import { isEmoji } from "@/lib/rules/emoji";
 import { MIN_PASSWORD } from "@/lib/rules/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -65,7 +66,7 @@ export async function changePassword(_previous: FormState, formData: FormData): 
   return { saved: true };
 }
 
-/** Вместе с аккаунтом база удаляет все его строки: это проверяет тест. */
+/** Файлы стираем сами, а строки база удаляет вместе с аккаунтом: это проверяет тест. */
 export async function deleteAccount(_previous: FormState, formData: FormData): Promise<FormState> {
   const user = await currentUser();
   if (!user) return { error: "Нужно войти" };
@@ -76,6 +77,12 @@ export async function deleteAccount(_previous: FormState, formData: FormData): P
     return { error: "Сначала выйди и снова войди через Google, потом сразу удаляй" };
   }
 
+  try {
+    await deleteFiles(user.id);
+  } catch (error) {
+    console.error(error);
+    return { error: "Не получилось удалить аккаунт. Попробуй чуть позже" };
+  }
   const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
   if (error) {
     console.error(error);

@@ -1,11 +1,11 @@
 "use client";
 
-import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/account/avatar";
+import { Highlight } from "@/components/highlight";
 import { Logo } from "@/components/logo";
-import { Unread } from "@/components/people/unread";
+import type { Person } from "@/lib/people/types";
 import { isTaskPath } from "./task-paths";
 
 const TABS = [
@@ -38,8 +38,8 @@ const TABS = [
   },
   {
     href: "/people",
-    label: "Люди",
-    icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 19.5a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 5.5",
+    label: "Рейтинг",
+    icon: "M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4Zm0 1.5H3.5V7A3.5 3.5 0 0 0 7 10.5m10-5h3.5V7a3.5 3.5 0 0 1-3.5 3.5",
   },
   {
     href: "/progress",
@@ -52,7 +52,7 @@ const TABS = [
 export function AppNav({
   person,
 }: {
-  person: { name: string; emoji: string | null };
+  person: Pick<Person, "name" | "emoji" | "photo">;
 }) {
   const pathname = usePathname();
 
@@ -64,7 +64,10 @@ export function AppNav({
       <div className="hidden md:block">
         <Logo className="text-3xl" />
       </div>
-      <ul className="mx-auto flex max-w-md md:mx-0 md:flex-col md:gap-2">
+      <ul className="relative mx-auto flex max-w-md md:mx-0 md:flex-col md:gap-2">
+        <li aria-hidden className="contents">
+          <Highlight />
+        </li>
         {TABS.map(({ href, label, icon, desktop }) => {
           const active =
             pathname === href ||
@@ -76,16 +79,11 @@ export function AppNav({
                 href={href}
                 prefetch
                 aria-current={active ? "page" : undefined}
+                data-active={active}
                 className={`group relative flex flex-col items-center gap-0.5 rounded-control py-1.5 text-[0.6875rem] font-semibold transition-colors duration-150 active:scale-95 md:w-16 md:py-2 ${
                   active ? "text-primary" : "text-muted hover:text-foreground"
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="active-tab"
-                    className="absolute inset-0 rounded-control bg-primary/15"
-                  />
-                )}
                 <svg
                   aria-hidden
                   viewBox="0 0 24 24"
@@ -99,7 +97,6 @@ export function AppNav({
                   <path d={icon} />
                 </svg>
                 <span className="relative">{label}</span>
-                {href === "/people" && <Unread className="absolute top-0.5 left-1/2 ml-2" />}
               </Link>
             </li>
           );

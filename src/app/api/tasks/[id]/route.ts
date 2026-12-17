@@ -1,5 +1,6 @@
 import { readId, readJson, readLink, readOfflineStamp, readText, respondWithToday } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
+import { MAX_NOTE } from "@/lib/rules/note";
 import { isDifficulty } from "@/lib/rules/points";
 import { isPriority, readTags, readTaskDay } from "@/lib/rules/tasks";
 import { deleteTask, updateTask } from "@/lib/today/tasks";
@@ -25,7 +26,7 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
       ...readOfflineStamp(body),
       title,
       done: optional(body.done, isBoolean),
-      note: text(body.note, 2000),
+      note: text(body.note, MAX_NOTE),
       plan: text(body.plan, 300),
       keepReason: text(body.keepReason, 500),
       felt: optional(body.felt, isDifficulty),

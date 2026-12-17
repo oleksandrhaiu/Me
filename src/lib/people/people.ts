@@ -3,12 +3,20 @@ import { RuleError } from "@/lib/rules/error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import { unwrap } from "@/lib/today/context";
-import type { Chat, Comment, Message, Post, Profile, ReportKind, Share } from "./types";
+import type {
+  Comment,
+  Friend,
+  FriendStatus,
+  Post,
+  Profile,
+  Rating,
+  ReportKind,
+  Share,
+} from "./types";
 
 const REFUSALS: Record<string, [message: string, status: number]> = {
   name: ["Сначала укажи имя в аккаунте", 409],
   often: ["Слишком часто. Попробуй позже", 429],
-  strangers: ["Сегодня больше нельзя писать новым людям", 429],
   missing: ["Этого уже нет", 404],
 };
 
@@ -18,10 +26,16 @@ function assertAccepted(status: string | null) {
   if (refusal) throw new RuleError(...refusal);
 }
 
-const author = (row: { author_id: string; author_name: string; author_emoji: string | null }) => ({
+const author = (row: {
+  author_id: string;
+  author_name: string;
+  author_emoji: string | null;
+  author_photo: string | null;
+}) => ({
   id: row.author_id,
   name: row.author_name,
   emoji: row.author_emoji,
+  photo: row.author_photo,
 });
 
 export async function listPosts(
@@ -120,11 +134,10 @@ export async function findPeople(
   viewer: string,
   { query, id }: { query?: string; id?: string },
 ): Promise<Profile[]> {
-  return (
-    unwrap(
-      await createAdminClient().rpc("people", { p_viewer: viewer, p_query: query, p_person: id }),
-    ) ?? []
+  const rows = unwrap(
+    await createAdminClient().rpc("people", { p_viewer: viewer, p_query: query, p_person: id }),
   );
+  return (rows ?? []).map((row) => ({ ...row, friend: row.friend as FriendStatus }));
 }
 
 export async function getPerson(viewer: string, id: string): Promise<Profile> {
@@ -143,71 +156,49 @@ export async function setBlocked(userId: string, id: string, blocked: boolean) {
   if (id === userId) throw new RuleError("Себя заблокировать нельзя", 422);
   await getPerson(userId, id);
   unwrap(await blocks.upsert(key, { ignoreDuplicates: true }));
+  await removeFriend(userId, id);
 }
 
-export async function listChats(viewer: string): Promise<Chat[]> {
-  const rows = unwrap(await createAdminClient().rpc("conversations", { p_viewer: viewer }));
-  return (rows ?? []).map((row) => ({
-    peer: { id: row.peer_id, name: row.peer_name, emoji: row.peer_emoji },
-    text: row.text,
-    shared: row.shared,
-    mine: row.mine,
-    createdAt: row.created_at,
-    unread: row.unread,
-  }));
+/** Таблица и живые стрики. Здесь только те, кто сам включил участие. */
+export async function getRating(
+  viewer: string,
+  { days, friends }: { days?: number; friends: boolean },
+): Promise<Rating> {
+  const db = createAdminClient();
+  const [profile, rows, streaks] = await Promise.all([
+    db.from("profiles").select("in_rating").eq("user_id", viewer).maybeSingle(),
+    db.rpc("rating", { p_viewer: viewer, p_days: days, p_friends: friends }),
+    db.rpc("streak_feed", { p_viewer: viewer }),
+  ]);
+  return {
+    joined: unwrap(profile)?.in_rating ?? false,
+    rows: unwrap(rows) ?? [],
+    streaks: (unwrap(streaks) ?? []).map((item) => ({ ...item, kind: item.kind as "slots" })),
+  };
 }
 
-export async function countUnread(viewer: string): Promise<number> {
-  return unwrap(await createAdminClient().rpc("unread_messages", { p_viewer: viewer })) ?? 0;
-}
-
-export async function listMessages(viewer: string, peer: string): Promise<Message[]> {
-  const rows = unwrap(
-    await createAdminClient().rpc("messages_with", { p_viewer: viewer, p_peer: peer }),
-  );
-  return (rows ?? []).map(({ created_at, share, ...row }) => ({
-    ...row,
-    share: share as Share | null,
-    createdAt: created_at,
-  }));
-}
-
-/** Возвращает true, если собеседника пора уведомить: непрочитанных от тебя ещё не было. */
-export async function sendMessage(
-  userId: string,
-  peer: string,
-  id: string,
-  text: string,
-  share: Share | null,
-): Promise<boolean> {
-  if (!text && !share) throw new RuleError("Напиши что-нибудь", 422);
-  const status = unwrap(
-    await createAdminClient().rpc("send_message", {
-      p_user: userId,
-      p_recipient: peer,
-      p_id: id,
-      p_text: text,
-      p_share: share as Json,
-    }),
-  );
-  if (status === "missing") throw new RuleError("Написать этому человеку нельзя", 403);
-  assertAccepted(status);
-  return status === "first";
-}
-
-export async function markRead(userId: string, peer: string) {
+export async function joinRating(userId: string, on: boolean) {
   unwrap(
-    await createAdminClient()
-      .from("messages")
-      .update({ read_at: new Date().toISOString() })
-      .match({ recipient_id: userId, user_id: peer })
-      .is("read_at", null),
+    await createAdminClient().from("profiles").update({ in_rating: on }).eq("user_id", userId),
   );
 }
 
-/** Своё сообщение исчезает у обоих. */
-export async function deleteMessage(userId: string, id: string) {
-  unwrap(await createAdminClient().from("messages").delete().match({ id, user_id: userId }));
+export async function listFriends(viewer: string): Promise<Friend[]> {
+  const rows = unwrap(await createAdminClient().rpc("friends_of", { p_viewer: viewer }));
+  return (rows ?? []).map((row) => ({ ...row, friend: row.friend as FriendStatus }));
+}
+
+export async function addFriend(userId: string, id: string) {
+  assertAccepted(
+    unwrap(await createAdminClient().rpc("add_friend", { p_user: userId, p_friend: id })),
+  );
+}
+
+/** Убирает и дружбу, и заявку, чья бы она ни была. */
+export async function removeFriend(userId: string, id: string) {
+  const db = createAdminClient();
+  unwrap(await db.from("friendships").delete().match({ user_id: userId, friend_id: id }));
+  unwrap(await db.from("friendships").delete().match({ user_id: id, friend_id: userId }));
 }
 
 export async function report(userId: string, kind: ReportKind, id: string) {

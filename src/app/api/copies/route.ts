@@ -7,9 +7,7 @@ export async function POST(request: Request) {
   return respondWithToday(async (context) => {
     const body = await readJson(request);
     const id = readNewId(body.id);
-    if (!id || (body.kind !== "post" && body.kind !== "message")) {
-      throw new RuleError("Неверный запрос", 400);
-    }
-    await copyList(context, { kind: body.kind, id }, readNewId(body.listId));
+    if (!id) throw new RuleError("Неверный запрос", 400);
+    await copyList(context, id, readNewId(body.listId));
   });
 }

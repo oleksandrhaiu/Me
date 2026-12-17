@@ -23,8 +23,20 @@ const ROWS = [
 const COFFEE_BEFORE = 8 * 60;
 const SCREENS_BEFORE = 60;
 
-/** График сна: видно сразу, правится в одном окне или подбирается по вопросам. */
-export function SleepPlan({ schedule, isWeekend }: { schedule: SleepSchedule; isWeekend: boolean }) {
+/**
+ * График сна. Подобрать его просим один раз, в самом начале. Дальше остаётся маленькая
+ * кнопка внизу: если режим уже подошёл, менять его нужно редко.
+ */
+export function SleepPlan({
+  schedule,
+  isWeekend,
+  tuned,
+}: {
+  schedule: SleepSchedule;
+  isWeekend: boolean;
+  /** Человек уже подобрал или сам поставил график. */
+  tuned: boolean;
+}) {
   const { run, pending, error } = useAction();
   const router = useRouter();
   const [dialog, setDialog] = useState<"quiz" | "edit" | null>(null);
@@ -37,22 +49,25 @@ export function SleepPlan({ schedule, isWeekend }: { schedule: SleepSchedule; is
   };
 
   return (
-    <section aria-label="График сна" className="card flex flex-col gap-4 p-5">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-bold">График</h2>
-        <button type="button" onClick={() => setDialog("edit")} className="btn px-3 py-1.5 text-sm">
-          Изменить
-        </button>
-      </div>
-      <dl className="flex flex-col gap-2">
+    <section aria-label="График сна" className="card flex flex-col gap-5 p-6">
+      {!tuned && (
+        <div className="flex flex-col gap-3 rounded-control bg-primary/12 p-4">
+          <p className="font-bold">Подберём график под тебя</p>
+          <p className="text-sm text-muted">Пять вопросов, меньше минуты</p>
+          <button type="button" onClick={() => setDialog("quiz")} className="btn btn-primary self-start">
+            Подобрать
+          </button>
+        </div>
+      )}
+      <dl className="grid grid-cols-2 gap-4">
         {ROWS.map(({ key, label }) => {
           const { bed, wake } = schedule[key];
           return (
-            <div key={key} className="flex items-baseline justify-between gap-3">
-              <dt className="text-muted">{label}</dt>
-              <dd className="font-bold tabular-nums">
-                {bed} → {wake}
-                <span className="ml-3 font-normal text-muted">
+            <div key={key}>
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="mt-0.5 text-lg leading-tight font-bold tabular-nums">
+                {bed} – {wake}
+                <span className="block text-sm font-normal text-muted">
                   {formatDuration(minutesBetween(bed, wake))}
                 </span>
               </dd>
@@ -61,48 +76,61 @@ export function SleepPlan({ schedule, isWeekend }: { schedule: SleepSchedule; is
         })}
       </dl>
 
+      <ol className="relative flex flex-col gap-3 text-sm before:absolute before:inset-y-2 before:left-[3px] before:w-px before:bg-white/12">
+        {[
+          [shiftTime(tonight, -COFFEE_BEFORE), "последний кофе"],
+          [shiftTime(tonight, -SCREENS_BEFORE), "приглушить свет и экраны"],
+          [tonight, "отбой"],
+        ].map(([time, text], index) => (
+          <li key={text} className="relative flex items-center gap-3 text-muted">
+            <span
+              aria-hidden
+              className={`size-1.75 shrink-0 rounded-full ${index === 2 ? "bg-primary" : "bg-muted"}`}
+            />
+            <span className="font-mono font-bold text-foreground tabular-nums">{time}</span>
+            {text}
+          </li>
+        ))}
+      </ol>
+
       {gap > 0 && (
-        <div className="flex items-center justify-between gap-3 rounded-control bg-glow/10 px-4 py-3 text-sm">
-          <p>До цели не хватает {formatDuration(gap)}</p>
+        <p className="text-sm text-muted">
+          До цели не хватает {formatDuration(gap)}.{" "}
           <button
             type="button"
             disabled={pending}
             onClick={async () => {
               if (await run("PUT", "/api/sleep/schedule", shiftBed(schedule))) router.refresh();
             }}
-            className="btn shrink-0 px-3 py-2"
+            className="font-bold text-primary"
           >
             Лечь раньше на {formatDuration(Math.min(15, gap))}
           </button>
-        </div>
+        </p>
       )}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      <button type="button" onClick={() => setDialog("quiz")} className="btn btn-primary py-3">
-        Подобрать график под меня
+      <button
+        type="button"
+        onClick={() => setDialog("edit")}
+        className="-mx-2 -mb-2 self-start rounded-lg px-2 py-1.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
+      >
+        Изменить режим
       </button>
-
-      <ul className="flex flex-col gap-1.5 border-t border-white/5 pt-4 text-sm text-muted">
-        {[
-          [shiftTime(tonight, -COFFEE_BEFORE), "последний кофе"],
-          [shiftTime(tonight, -SCREENS_BEFORE), "приглушить свет и экраны"],
-          [tonight, "отбой"],
-        ].map(([time, text]) => (
-          <li key={text} className="flex gap-3">
-            <span className="font-mono font-bold text-foreground tabular-nums">{time}</span>
-            {text}
-          </li>
-        ))}
-      </ul>
 
       {dialog === "quiz" && (
         <SleepQuiz wake={schedule.weekday.wake} onClose={() => setDialog(null)} onSaved={saved} />
       )}
       {dialog === "edit" && (
-        <EditSchedule schedule={schedule} onClose={() => setDialog(null)} onSaved={saved} />
+        <EditSchedule
+          schedule={schedule}
+          onClose={() => setDialog(null)}
+          onSaved={saved}
+          onQuiz={() => setDialog("quiz")}
+        />
       )}
     </section>
   );
@@ -112,10 +140,12 @@ function EditSchedule({
   schedule,
   onClose,
   onSaved,
+  onQuiz,
 }: {
   schedule: SleepSchedule;
   onClose: () => void;
   onSaved: () => void;
+  onQuiz: () => void;
 }) {
   const { run, pending, error } = useAction();
   const [goalMinutes, setGoal] = useState(schedule.goalMinutes);
@@ -188,6 +218,9 @@ function EditSchedule({
         )}
         <button type="submit" disabled={pending} className="btn btn-primary py-3">
           {pending ? "Сохраняем…" : "Сохранить"}
+        </button>
+        <button type="button" onClick={onQuiz} className="text-sm font-bold text-muted hover:text-foreground">
+          Подобрать по вопросам
         </button>
       </form>
     </Modal>

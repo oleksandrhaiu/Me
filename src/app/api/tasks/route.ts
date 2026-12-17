@@ -1,5 +1,6 @@
 import { readJson, readLink, readNewId, readText, respondWithToday } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
+import { MAX_NOTE } from "@/lib/rules/note";
 import { isDifficulty } from "@/lib/rules/points";
 import { isPriority, readTags, readTaskDay } from "@/lib/rules/tasks";
 import { addTask } from "@/lib/today/tasks";
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
       difficulty,
       priority,
       day: readTaskDay(day, context.dayDate),
-      note: note == null ? undefined : readText(note, 2000) || undefined,
+      note: note == null ? undefined : readText(note, MAX_NOTE) || undefined,
       plan: plan == null ? undefined : readText(plan, 300) || undefined,
       tags: tags === undefined ? undefined : readTags(tags),
       listId: readLink(body.listId),

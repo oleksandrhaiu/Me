@@ -18,8 +18,6 @@ const post = async (user: string, text: string, share: object | null = null) => 
   const status = await one<string>("select add_post($1, $2, $3, $4)", [user, id, text, share]);
   return { id, status };
 };
-const send = (from: string, to: string, text = "Привет", id = crypto.randomUUID()) =>
-  one<string>("select send_message($1, $2, $3, $4, null)", [from, to, id, text]);
 const feed = async (viewer: string) =>
   (await rows("select text from feed($1)", [viewer])).map(({ text }) => text);
 
@@ -84,7 +82,7 @@ describe("доступ", () => {
       });
     expect(await as(ANNA, "select id from posts")).toEqual([{ id }]);
     expect(await as(BORYS, "select id from posts")).toEqual([]);
-    for (const call of [`feed('${ANNA}')`, `messages_with('${ANNA}', '${CLARA}')`, `people('${ANNA}')`]) {
+    for (const call of [`feed('${ANNA}')`, `rating('${ANNA}')`, `people('${ANNA}')`]) {
       await expect(as(BORYS, `select * from ${call}`)).rejects.toThrow(/permission denied/);
     }
     await expect(as(BORYS, `insert into blocks values ('${BORYS}', '${ANNA}')`)).rejects.toThrow(
@@ -122,7 +120,6 @@ describe("лента", () => {
       { author_name: "Клара" },
     ]);
     expect(await rows("select * from comments_of($1, $2)", [BORYS, id])).toEqual([]);
-    expect(await one("select shared_item($1, 'post', $2)", [BORYS, id])).toBeNull();
 
     const found = async (viewer: string, query: string) =>
       (await rows("select name, blocked from people($1, $2)", [viewer, query]));
@@ -154,40 +151,52 @@ describe("лента", () => {
   });
 });
 
-describe("сообщения", () => {
-  it("видны только двоим, счётчик сбрасывается чтением", async () => {
-    const id = crypto.randomUUID();
-    expect(await send(ANNA, BORYS, "Секрет", id)).toBe("first");
-    expect(await send(ANNA, BORYS, "Ещё")).toBe("ok");
-    expect(await send(ANNA, ANNA)).toBe("missing");
-    expect(await one("select unread_messages($1)", [BORYS])).toBe(2);
-    expect(await rows("select peer_name, text, mine, unread from conversations($1)", [BORYS])).toEqual([
-      { peer_name: "Анна", text: "Ещё", mine: false, unread: 2 },
+describe("друзья и рейтинг", () => {
+  const friend = (user: string, other: string) => one<string>("select add_friend($1, $2)", [user, other]);
+  const status = (user: string, other: string) =>
+    one<string>("select friend_status($1, $2)", [user, other]);
+
+  it("встречная заявка сразу становится дружбой", async () => {
+    expect(await friend(NONAME, ANNA)).toBe("name");
+    expect(await friend(ANNA, ANNA)).toBe("missing");
+    expect(await friend(ANNA, BORYS)).toBe("ok");
+    expect([await status(ANNA, BORYS), await status(BORYS, ANNA)]).toEqual(["sent", "received"]);
+    expect(await friend(ANNA, BORYS)).toBe("ok");
+    expect(await status(ANNA, BORYS)).toBe("sent");
+    expect(await friend(BORYS, ANNA)).toBe("ok");
+    expect(await status(ANNA, BORYS)).toBe("friends");
+    expect(await rows("select name, friend from friends_of($1)", [BORYS])).toEqual([
+      { name: "Анна", friend: "friends" },
     ]);
-    expect(await rows("select * from conversations($1)", [CLARA])).toEqual([]);
-    expect(await rows("select * from messages_with($1, $2)", [CLARA, ANNA])).toEqual([]);
-    expect(await one("select report_content($1, 'message', $2)", [CLARA, id])).toBe("missing");
-    expect(
-      (await rows("select mine, text from messages_with($1, $2)", [BORYS, ANNA])).map(({ text }) => text),
-    ).toEqual(["Секрет", "Ещё"]);
   });
 
-  it("после блокировки переписки нет и написать нельзя", async () => {
-    await db.query("insert into blocks values ($1, $2)", [BORYS, ANNA]);
-    expect(await send(ANNA, BORYS)).toBe("missing");
-    expect(await one("select unread_messages($1)", [BORYS])).toBe(0);
-    expect(await rows("select * from messages_with($1, $2)", [ANNA, BORYS])).toEqual([]);
-    await db.query("delete from blocks");
+  it("в рейтинге только те, кто согласился", async () => {
+    await db.exec(`
+      insert into days (user_id, day_date, points, closed_at) values
+        ('${ANNA}', current_date - 1, 50, now()), ('${ANNA}', current_date - 20, 100, now()),
+        ('${BORYS}', current_date - 1, 70, now()), ('${CLARA}', current_date - 1, 90, now());
+      insert into streaks (user_id, kind, current, best) values
+        ('${ANNA}', 'slots', 12, 12), ('${BORYS}', 'sleep', 2, 2), ('${CLARA}', 'slots', 9, 9);`);
+    expect(await rows("select * from rating($1)", [ANNA])).toEqual([]);
+    await db.query("update profiles set in_rating = true where user_id = any($1)", [
+      [ANNA, BORYS, DENYS],
+    ]);
+    const table = (days: number | null, friends = false) =>
+      rows("select place, name, points from rating($1, $2, $3)", [ANNA, days, friends]);
+    expect(await table(7)).toEqual([
+      { place: 1, name: "Борис", points: 70 },
+      { place: 2, name: "Анна", points: 50 },
+      { place: 3, name: "Денис", points: 0 },
+    ]);
+    expect((await table(null))[0]).toEqual({ place: 1, name: "Анна", points: 150 });
+    expect((await table(7, true)).map(({ name }) => name)).toEqual(["Борис", "Анна"]);
+    expect(await rows("select name, kind, days from streak_feed($1)", [DENYS])).toEqual([
+      { name: "Анна", kind: "slots", days: 12 },
+    ]);
   });
+});
 
-  it("новым людям — не больше двадцати в день, отвечать можно", async () => {
-    for (let number = 10; number < 30; number++) expect(await send(CLARA, person(number))).toBe("first");
-    expect(await send(CLARA, person(30))).toBe("strangers");
-    expect(await send(CLARA, person(10))).toBe("ok");
-    await send(person(31), CLARA);
-    expect(await send(CLARA, person(31))).toBe("first");
-  });
-
+describe("удаление", () => {
   it("аккаунт удаляется вместе со всем, что у него было", async () => {
     const id = () => crypto.randomUUID();
     const [folder, list, task, habit] = [id(), id(), id(), id()];
@@ -211,6 +220,6 @@ describe("сообщения", () => {
       const left = await one(`select count(*)::int from "${table_name}" where user_id = $1`, [ANNA]);
       expect([table_name, left]).toEqual([table_name, 0]);
     }
-    expect(await one("select count(*)::int from messages where recipient_id = $1", [ANNA])).toBe(0);
+    expect(await one("select count(*)::int from friendships where friend_id = $1", [ANNA])).toBe(0);
   });
 });

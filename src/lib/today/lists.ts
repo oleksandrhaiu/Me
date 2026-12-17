@@ -62,6 +62,42 @@ export async function updateList(context: TodayContext, id: string, list: List) 
   );
 }
 
+/** Копия списка с открытыми делами. Дата у копий не ставится, чтобы день не удвоился. */
+export async function duplicateList(context: TodayContext, source: string, id: string) {
+  const { db, userId } = context;
+  const [listResult, tasksResult] = await Promise.all([
+    db
+      .from("task_lists")
+      .select("title, emoji, folder_id")
+      .match({ id: source, user_id: userId })
+      .maybeSingle(),
+    db
+      .from("focus_tasks")
+      .select("id, title, difficulty, priority, note, plan, tags, parent_id")
+      .match({ user_id: userId, list_id: source, status: "open" })
+      .is("archived_at", null)
+      .order("created_at"),
+  ]);
+  const list = unwrap(listResult);
+  if (!list) throw new RuleError("Список не найден", 404);
+  await addList(context, id, { ...list, title: `${list.title.slice(0, 52)}, копия` });
+  const tasks = unwrap(tasksResult) ?? [];
+  if (tasks.length === 0) return;
+  const ids = new Map(tasks.map((task) => [task.id, crypto.randomUUID()]));
+  unwrap(
+    await db.from("focus_tasks").insert(
+      tasks.map((task) => ({
+        ...task,
+        id: ids.get(task.id),
+        user_id: userId,
+        day_date: null,
+        list_id: id,
+        parent_id: ids.get(task.parent_id ?? "") ?? null,
+      })),
+    ),
+  );
+}
+
 /** Дела остаются: они просто выходят из списка. */
 export async function deleteList({ db, userId }: TodayContext, id: string) {
   unwrap(await db.from("task_lists").delete().match({ id, user_id: userId }));
