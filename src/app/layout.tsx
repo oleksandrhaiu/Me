@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, JetBrains_Mono, Nunito } from "next/font/google";
+import { Orbs } from "@/components/orbs";
 import { ServiceWorker } from "@/components/service-worker";
 import "./globals.css";
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${nunito.variable} ${jetbrainsMono.variable} ${caveat.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
+        <Orbs />
         {children}
         <ServiceWorker />
       </body>

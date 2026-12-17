@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-
-const FRAME_MS = 1000 / 30;
-
-const VERTEX = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+import { mountShader } from "@/components/shader";
 
 /**
  * Плиты остывшей корки плывут по расплаву. Трещина — граница двух ближайших плит,
@@ -63,85 +60,6 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-/** Рисует магму и возвращает остановку. Нет WebGL — остаётся фон из CSS. */
-function paint(canvas: HTMLCanvasElement, heat: () => number) {
-  const gl = canvas.getContext("webgl", {
-    alpha: false,
-    antialias: false,
-    powerPreference: "low-power",
-  });
-  if (!gl) return;
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-  gl.useProgram(program);
-  // Один треугольник накрывает весь холст.
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const place = gl.getAttribLocation(program, "p");
-  gl.enableVertexAttribArray(place);
-  gl.vertexAttribPointer(place, 2, gl.FLOAT, false, 0, 0);
-  const time = gl.getUniformLocation(program, "time");
-  const heatAt = gl.getUniformLocation(program, "heat");
-
-  let last = -FRAME_MS;
-  let warm = heat();
-  const draw = (now: number) => {
-    // Один пиксель холста на пиксель экрана CSS: плашка маленькая, свечению чёткость не нужна.
-    const { clientWidth: width, clientHeight: height } = canvas;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-      gl.viewport(0, 0, width, height);
-    }
-    warm += (heat() - warm) * 0.05;
-    gl.uniform1f(time, now / 1000 + 40);
-    gl.uniform1f(heatAt, warm);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    canvas.style.opacity = "1";
-  };
-
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let frame = 0;
-  const loop = (now: number) => {
-    if (now - last >= FRAME_MS - 2) {
-      last = now;
-      draw(now);
-    }
-    if (!still.matches) frame = requestAnimationFrame(loop);
-  };
-  const start = () => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(loop);
-  };
-  const onLost = () => {
-    cancelAnimationFrame(frame);
-    canvas.style.opacity = "0";
-  };
-  // Размер меняется и когда движение выключено.
-  const observer = new ResizeObserver(start);
-  observer.observe(canvas);
-  still.addEventListener("change", start);
-  canvas.addEventListener("webglcontextlost", onLost);
-  return () => {
-    cancelAnimationFrame(frame);
-    observer.disconnect();
-    still.removeEventListener("change", start);
-    canvas.removeEventListener("webglcontextlost", onLost);
-    gl.deleteProgram(program);
-  };
-}
-
 /**
  * Живая магма под содержимым. heat от 0 до 1: сколько трещин раскалено. Родителю нужны
  * relative и isolate, скругление берётся от него.
@@ -153,7 +71,19 @@ export function Magma({ heat }: { heat: number }) {
     current.current = heat;
   }, [heat]);
   useEffect(() => {
-    if (ref.current) return paint(ref.current, () => current.current);
+    if (!ref.current) return;
+    let warm = current.current;
+    // Плашка маленькая и мягкая: хватает одной точки холста на пиксель и 30 кадров.
+    const shader = mountShader(ref.current, FRAGMENT, {
+      fps: 30,
+      maxScale: 1,
+      frame(time, step) {
+        warm += (current.current - warm) * Math.min(1, step * 1.5);
+        return { time: (time % 1000) + 40, heat: warm };
+      },
+    });
+    shader?.start();
+    return shader?.stop;
   }, []);
 
   return (
@@ -162,7 +92,7 @@ export function Magma({ heat }: { heat: number }) {
       style={{ boxShadow: `0 0 ${1.5 + heat * 1.5}rem rgb(251 110 40 / ${0.22 + heat * 0.23})` }}
       className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] bg-[linear-gradient(100deg,#1a1119,#5c1a0c,#1f131c,#8a2c0c,#1a1119)] transition-shadow duration-700"
     >
-      <canvas ref={ref} className="size-full opacity-0 transition-opacity duration-300" />
+      <canvas ref={ref} className="size-full" />
       {/* В середине, под текстом, корка остыла. Жар виден по краям. */}
       <span className="absolute inset-0 rounded-[inherit] bg-[radial-gradient(64%_78%_at_52%_50%,rgb(20_13_22/0.86)_35%,rgb(20_13_22/0.08))] ring-1 ring-[#ffb46b]/25 ring-inset" />
     </span>

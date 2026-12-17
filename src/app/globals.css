@@ -33,33 +33,16 @@ body {
   color: var(--color-foreground);
 }
 
-/* Два тёплых пятна медленно плывут за содержимым. Двигается готовый слой, без
-   перерисовки, поэтому это почти ничего не стоит. */
-body::before,
-body::after {
-  content: "";
+/* Три сферы плывут за содержимым. Двигается готовый слой, без перерисовки, поэтому это
+   почти ничего не стоит. */
+@utility orb {
   position: fixed;
   z-index: -1;
+  width: clamp(24rem, 46vw, 44rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
   pointer-events: none;
   will-change: transform;
-}
-
-body::before {
-  top: -20rem;
-  right: -20rem;
-  width: min(60rem, 180vw);
-  height: 44rem;
-  background: radial-gradient(closest-side, rgb(251 146 60 / 0.17), transparent);
-  animation: drift-warm 48s ease-in-out infinite;
-}
-
-body::after {
-  bottom: -22rem;
-  left: -24rem;
-  width: min(60rem, 180vw);
-  height: 48rem;
-  background: radial-gradient(closest-side, rgb(157 107 255 / 0.2), transparent);
-  animation: drift-cool 60s ease-in-out infinite;
 }
 
 /* Под открытым окном страница не прокручивается. */
@@ -221,8 +204,11 @@ body.dragging * {
   scrollbar-width: thin;
   scrollbar-color: rgb(250 248 245 / 0.15) transparent;
 
+  /* Вода у поля выходит за край экрана, вбок от этого ничего не прокручивается. */
+  overflow-x: clip;
+
   @media (width >= 48rem) {
-    overflow-y: auto;
+    overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }
@@ -304,86 +290,36 @@ body.dragging * {
   }
 }
 
-/* Поле новой задачи: пока пишешь, по краю бежит свет, а вокруг него мягкое сияние.
-   Крутится готовый слой, поэтому градиент не перерисовывается. */
-@utility aura {
-  position: relative;
-  z-index: 10;
-  isolation: isolate;
-
-  & > .aura-ring,
-  & > .aura-glow {
-    position: absolute;
-    z-index: -1;
-    overflow: hidden;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 350ms;
+@keyframes orb-warm {
+  25% {
+    transform: translate(-32vw, 22vh) scale(1.15);
   }
-  & > .aura-ring {
-    inset: -1.5px;
-    border-radius: calc(var(--radius-card) + 1.5px);
+  50% {
+    transform: translate(-52vw, 58vh) scale(0.85);
   }
-  & > .aura-glow {
-    inset: -4px;
-    z-index: -2;
-    filter: blur(14px);
-  }
-  & > .aura-ring::before,
-  & > .aura-glow::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 110%;
-    aspect-ratio: 1;
-    margin: -55% 0 0 -55%;
-    border-radius: 50%;
-    background: conic-gradient(
-      var(--color-primary),
-      #e879f9,
-      var(--color-glow),
-      var(--color-amber),
-      var(--color-glow),
-      #6366f1,
-      var(--color-primary)
-    );
-    animation: spin 7s linear infinite paused;
-  }
-  &:focus-within > .aura-ring {
-    opacity: 1;
-  }
-  &:focus-within > .aura-glow {
-    opacity: 0.4;
-  }
-  &:focus-within > .aura-ring::before,
-  &:focus-within > .aura-glow::before {
-    animation-play-state: running;
+  75% {
+    transform: translate(-12vw, 48vh) scale(1.05);
   }
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(1turn);
+@keyframes orb-violet {
+  25% {
+    transform: translate(24vw, -38vh) scale(0.9);
+  }
+  50% {
+    transform: translate(56vw, -24vh) scale(1.2);
+  }
+  75% {
+    transform: translate(34vw, 4vh) scale(1);
   }
 }
 
-@keyframes drift-warm {
+@keyframes orb-blue {
   33% {
-    transform: translate(-26vw, 16vh) scale(1.12);
+    transform: translate(-30vw, 30vh) scale(1.2);
   }
   66% {
-    transform: translate(-8vw, 34vh) scale(0.92);
-  }
-}
-
-@keyframes drift-cool {
-  33% {
-    transform: translate(22vw, -20vh) scale(0.9);
-  }
-  66% {
-    transform: translate(38vw, 2vh) scale(1.15);
+    transform: translate(26vw, 18vh) scale(0.85);
   }
 }
 

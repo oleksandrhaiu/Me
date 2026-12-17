@@ -7,6 +7,7 @@ import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import { DayMenu, DifficultyMenu, PriorityMenu } from "./task-menus";
 import { useToday } from "./today-provider";
+import { Water } from "./water";
 
 /** Плавно раздвигает место. Пока едет, лишнее обрезано, потом видны выпадающие списки. */
 function Reveal({ children }: { children: ReactNode }) {
@@ -86,11 +87,10 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
-      className="aura rounded-card"
+      className="relative"
     >
-      <span aria-hidden className="aura-glow" />
-      <span aria-hidden className="aura-ring" />
-      <div className="rounded-card bg-surface p-2.5">
+      <Water />
+      <div className="relative z-10 rounded-card bg-surface p-2.5">
         <input
           name="title"
           aria-label="Новая задача"
