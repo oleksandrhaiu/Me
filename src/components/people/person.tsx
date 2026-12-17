@@ -7,7 +7,6 @@ import { Modal } from "@/components/modal";
 import { Screen } from "@/components/shell/screen";
 import { useToday } from "@/components/today/today-provider";
 import type { Profile } from "@/lib/people/types";
-import { Posts } from "./feed";
 import { FriendButton } from "./friend-button";
 import { Loading } from "./people-page";
 import { request, useRemote } from "./remote";
@@ -62,12 +61,11 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
             </div>
           </section>
         )}
-        {person && !person.blocked && <Posts me={me} person={id} />}
       </div>
       {asking && person && (
         <Modal title={`Заблокировать: ${person.name}?`} onClose={() => setAsking(false)}>
           <p className="mt-2 text-muted">
-            Вы перестанете видеть записи друг друга и дружить. Блок можно снять.
+            Вы перестанете видеть друг друга и дружить. Блок можно снять.
           </p>
           <div className="mt-6 flex gap-3">
             <button type="button" onClick={() => setAsking(false)} className="btn flex-1 py-3">

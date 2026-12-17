@@ -4,7 +4,7 @@ import type { NotificationKind } from "@/lib/rules/notifications";
 import type { Difficulty, Points } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import type { Sidebar } from "@/lib/rules/sidebar";
-import type { SleepKind, SleepStatus } from "@/lib/rules/sleep";
+import type { SleepKind, SleepMark, SleepStatus } from "@/lib/rules/sleep";
 
 export interface TodayTask {
   id: string;
@@ -59,6 +59,14 @@ export interface FocusPreset {
   id: string;
   title: string;
   minutes: number;
+}
+
+/** Кнопка отбоя или подъёма: можно ли нажать и что уже отмечено. */
+export interface SleepMarkState {
+  state: SleepMark["state"];
+  at: string | null;
+  opensAt: string;
+  closesAt: string;
 }
 
 export interface FocusRecord {
@@ -117,6 +125,7 @@ export interface TodayState {
     closesAt: string;
     isOpen: boolean;
   };
+  sleepMarks: Record<SleepKind, SleepMarkState>;
   /** Дела на сегодня, открытые на будущее и без даты, а ещё недавно сделанные подзадачи. */
   tasks: TodayTask[];
   lists: TaskList[];

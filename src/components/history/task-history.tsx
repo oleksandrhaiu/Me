@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { ShareButton } from "@/components/people/share-button";
 import { DifficultyMark } from "@/components/today/difficulty";
 import { formatShortDay } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
@@ -83,10 +82,7 @@ export function TaskHistory({
         <section key={day} aria-label={formatShortDay(day, state.dayDate)}>
           <h2 className="flex items-center gap-2 px-3 pb-1 text-sm font-bold text-muted">
             <span className="first-letter:uppercase">{formatShortDay(day, state.dayDate)}</span>
-            <span className="mr-auto font-mono">{items.length}</span>
-            {kind === "done" && (
-              <ShareButton item={{ kind: "done", day }} label="Поделиться делами за день" />
-            )}
+            <span className="font-mono">{items.length}</span>
           </h2>
           <ul>
             {items.map((task) => (

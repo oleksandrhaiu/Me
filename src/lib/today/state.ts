@@ -4,10 +4,11 @@ import { isFocusOver } from "@/lib/rules/focus";
 import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import { readSidebar } from "@/lib/rules/sidebar";
-import { isOpen, nextSleepWindow } from "@/lib/rules/sleep";
+import { isOpen, nextSleepWindow, sleepMark, type SleepKind } from "@/lib/rules/sleep";
 import { unwrap, type TodayContext } from "./context";
 import { loadDay } from "./day";
 import { finishFocus } from "./focus";
+import { toRecords } from "./focus-extras";
 import type { Notice, TodayState } from "./types";
 
 /** Сколько минут после конца сессии ещё звучит сигнал. */
@@ -132,6 +133,15 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
   const expired = unwrap(expiredResult);
   const sleep = day.gate.sleep;
   const next = nextSleepWindow(dayDate, logs, settings, timeZone, now);
+  const markOf = (kind: SleepKind) => {
+    const mark = sleepMark(kind, dayDate, logs, settings, timeZone, now);
+    return {
+      state: mark.state,
+      at: mark.at,
+      opensAt: mark.opensAt.toISOString(),
+      closesAt: mark.closesAt.toISOString(),
+    };
+  };
 
   return {
     serverTime: now.toISOString(),
@@ -182,16 +192,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
           ended && plannedMinutes !== null && seconds >= plannedMinutes * 60,
       ).length,
       presets: unwrap(presetsResult) ?? [],
-      records: day.sessions
-        // Случайные запуски короче минуты в записях только мешают.
-        .filter(({ ended, seconds }) => ended && seconds >= 60)
-        .map(({ id, title, taskTitle, startedAt, seconds, manual }) => ({
-          id,
-          title: title ?? taskTitle,
-          startedAt,
-          minutes: Math.floor(seconds / 60),
-          manual,
-        })),
+      records: toRecords(day.sessions),
     },
     recentGames: [...new Set(recent.flatMap(({ game }) => game ?? []))].slice(0, RECENT_GAMES),
     sleep: {
@@ -207,6 +208,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       closesAt: next.closesAt.toISOString(),
       isOpen: isOpen(next, now),
     },
+    sleepMarks: { bed: markOf("bed"), wake: markOf("wake") },
     tasks: [...current, ...oldSubtasks].map((task) => ({
       id: task.id,
       title: task.title,

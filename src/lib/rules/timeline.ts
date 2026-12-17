@@ -5,6 +5,9 @@ export const DAY_MINUTES = 1440;
 /** Одно нажатие на шкалу — запись такой длины. */
 export const DEFAULT_RECORD_MINUTES = 25;
 
+/** Дописать забытое можно за последние дни: очков это не даёт. */
+export const RECORD_DAYS = 7;
+
 const snap = (minutes: number) => Math.round(minutes / SNAP_MINUTES) * SNAP_MINUTES;
 const clamp = (value: number, from: number, to: number) => Math.max(from, Math.min(value, to));
 

@@ -1,18 +1,10 @@
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { Json } from "@/lib/supabase/database.types";
-import { unwrap } from "@/lib/today/context";
-import type {
-  Comment,
-  Friend,
-  FriendStatus,
-  Post,
-  Profile,
-  Rating,
-  ReportKind,
-  Share,
-} from "./types";
+import { weekStart } from "@/lib/rules/progress";
+import { loadContext, unwrap } from "@/lib/today/context";
+import { loadDay } from "@/lib/today/day";
+import type { Friend, FriendStatus, Profile, Standing } from "./types";
 
 const REFUSALS: Record<string, [message: string, status: number]> = {
   name: ["Сначала укажи имя в аккаунте", 409],
@@ -24,110 +16,6 @@ const REFUSALS: Record<string, [message: string, status: number]> = {
 function assertAccepted(status: string | null) {
   const refusal = status && REFUSALS[status];
   if (refusal) throw new RuleError(...refusal);
-}
-
-const author = (row: {
-  author_id: string;
-  author_name: string;
-  author_emoji: string | null;
-  author_photo: string | null;
-}) => ({
-  id: row.author_id,
-  name: row.author_name,
-  emoji: row.author_emoji,
-  photo: row.author_photo,
-});
-
-export async function listPosts(
-  viewer: string,
-  { before, person, post }: { before?: string; person?: string; post?: string } = {},
-): Promise<Post[]> {
-  const rows = unwrap(
-    await createAdminClient().rpc("feed", {
-      p_viewer: viewer,
-      p_before: before,
-      p_author: person,
-      p_post: post,
-    }),
-  );
-  return (rows ?? []).map((row) => ({
-    id: row.id,
-    author: author(row),
-    text: row.text,
-    share: row.share as Share | null,
-    createdAt: row.created_at,
-    hidden: row.hidden,
-    likes: row.likes,
-    liked: row.liked,
-    comments: row.comments,
-  }));
-}
-
-export async function addPost(userId: string, id: string, text: string, share: Share | null) {
-  if (!text && !share) throw new RuleError("Напиши что-нибудь", 422);
-  assertAccepted(
-    unwrap(
-      await createAdminClient().rpc("add_post", {
-        p_user: userId,
-        p_id: id,
-        p_text: text,
-        p_share: share as Json,
-      }),
-    ),
-  );
-}
-
-export async function deletePost(userId: string, id: string) {
-  unwrap(await createAdminClient().from("posts").delete().match({ id, user_id: userId }));
-}
-
-export async function likePost(userId: string, id: string, liked: boolean) {
-  const likes = createAdminClient().from("post_likes");
-  if (!liked) {
-    unwrap(await likes.delete().match({ post_id: id, user_id: userId }));
-    return;
-  }
-  if ((await listPosts(userId, { post: id })).length === 0) assertAccepted("missing");
-  unwrap(await likes.upsert({ post_id: id, user_id: userId }, { ignoreDuplicates: true }));
-}
-
-export async function listComments(viewer: string, post: string): Promise<Comment[]> {
-  const rows = unwrap(
-    await createAdminClient().rpc("comments_of", { p_viewer: viewer, p_post: post }),
-  );
-  return (rows ?? []).map((row) => ({
-    id: row.id,
-    author: author(row),
-    text: row.text,
-    createdAt: row.created_at,
-  }));
-}
-
-export async function addComment(userId: string, post: string, id: string, text: string) {
-  if (!text) throw new RuleError("Напиши что-нибудь", 422);
-  assertAccepted(
-    unwrap(
-      await createAdminClient().rpc("add_comment", {
-        p_user: userId,
-        p_post: post,
-        p_id: id,
-        p_text: text,
-      }),
-    ),
-  );
-}
-
-/** Удалить комментарий может тот, кто его написал, и автор записи. */
-export async function deleteComment(userId: string, id: string) {
-  const db = createAdminClient();
-  const comment = unwrap(
-    await db.from("post_comments").select("user_id, posts(user_id)").eq("id", id).maybeSingle(),
-  );
-  if (!comment) return;
-  if (comment.user_id !== userId && comment.posts?.user_id !== userId) {
-    throw new RuleError("Нет доступа", 403);
-  }
-  unwrap(await db.from("post_comments").delete().eq("id", id));
 }
 
 export async function findPeople(
@@ -159,33 +47,62 @@ export async function setBlocked(userId: string, id: string, blocked: boolean) {
   await removeFriend(userId, id);
 }
 
-/** Таблица и живые стрики. Здесь только те, кто сам включил участие. */
-export async function getRating(
-  viewer: string,
-  { days, friends }: { days?: number; friends: boolean },
-): Promise<Rating> {
-  const db = createAdminClient();
-  const [profile, rows, streaks] = await Promise.all([
-    db.from("profiles").select("in_rating").eq("user_id", viewer).maybeSingle(),
-    db.rpc("rating", { p_viewer: viewer, p_days: days, p_friends: friends }),
-    db.rpc("streak_feed", { p_viewer: viewer }),
-  ]);
-  return {
-    joined: unwrap(profile)?.in_rating ?? false,
-    rows: unwrap(rows) ?? [],
-    streaks: (unwrap(streaks) ?? []).map((item) => ({ ...item, kind: item.kind as "slots" })),
-  };
-}
-
-export async function joinRating(userId: string, on: boolean) {
-  unwrap(
-    await createAdminClient().from("profiles").update({ in_rating: on }).eq("user_id", userId),
-  );
-}
-
 export async function listFriends(viewer: string): Promise<Friend[]> {
   const rows = unwrap(await createAdminClient().rpc("friends_of", { p_viewer: viewer }));
   return (rows ?? []).map((row) => ({ ...row, friend: row.friend as FriendStatus }));
+}
+
+/** Очки одного человека: закрытые дни и то, что набрано сегодня. */
+async function standing(userId: string): Promise<Pick<Standing, "week" | "total" | "streak">> {
+  const context = await loadContext(userId);
+  const [today, days, streak] = await Promise.all([
+    loadDay(context, context.now),
+    context.db
+      .from("days")
+      .select("day_date, points")
+      .eq("user_id", userId)
+      .not("closed_at", "is", null)
+      .order("day_date", { ascending: false }),
+    context.db
+      .from("streaks")
+      .select("current")
+      .match({ user_id: userId, kind: "slots" })
+      .maybeSingle(),
+  ]);
+  const monday = weekStart(context.dayDate);
+  const closed = unwrap(days) ?? [];
+  const sum = (items: typeof closed) =>
+    items.reduce((all, { points }) => all + points, today.points.total);
+  return {
+    week: sum(closed.filter(({ day_date }) => day_date >= monday)),
+    total: sum(closed),
+    streak: unwrap(streak)?.current ?? 0,
+  };
+}
+
+/**
+ * Таблица «я и друзья». Очки видны только после того, как дружбу приняли оба. Кого
+ * показывать, решает friends_of: блокировку она тоже учитывает.
+ */
+export async function getStandings(viewer: string): Promise<Standing[]> {
+  const me = unwrap(
+    await createAdminClient()
+      .from("profiles")
+      .select("id:user_id, name, emoji, photo")
+      .eq("user_id", viewer)
+      .single(),
+  )!;
+  const friends = (await listFriends(viewer)).filter(({ friend }) => friend === "friends");
+  return Promise.all(
+    [me, ...friends].map(async ({ id, name, emoji, photo }) => ({
+      id,
+      name,
+      emoji,
+      photo,
+      me: id === viewer,
+      ...(await standing(id)),
+    })),
+  );
 }
 
 export async function addFriend(userId: string, id: string) {
@@ -199,12 +116,4 @@ export async function removeFriend(userId: string, id: string) {
   const db = createAdminClient();
   unwrap(await db.from("friendships").delete().match({ user_id: userId, friend_id: id }));
   unwrap(await db.from("friendships").delete().match({ user_id: id, friend_id: userId }));
-}
-
-export async function report(userId: string, kind: ReportKind, id: string) {
-  assertAccepted(
-    unwrap(
-      await createAdminClient().rpc("report_content", { p_user: userId, p_kind: kind, p_id: id }),
-    ),
-  );
 }

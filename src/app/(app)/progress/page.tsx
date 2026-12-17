@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Calendar } from "@/components/progress/calendar";
-import { GameTime } from "@/components/progress/game-time";
-import { HabitCatalog } from "@/components/progress/habit-catalog";
+import { ProgressScreen } from "@/components/progress/progress-screen";
 import { Screen } from "@/components/shell/screen";
-import { WeekReview } from "@/components/progress/week-review";
 import type { Difficulty } from "@/lib/rules/points";
-import { shiftMonth, weekStart, weeklyMinutes } from "@/lib/rules/progress";
+import { byWeeks, shiftMonth, weekStart } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import { reviewWeek } from "@/lib/rules/week";
 import { currentUserId } from "@/lib/supabase/user";
@@ -30,8 +27,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
       ? requested
       : currentMonth;
 
-  // Раньше самой старой недели данные не нужны, weeklyMinutes отбросит лишнее.
-  const weeksFrom = `${shiftMonth(currentMonth, -2)}-01`;
+  const weeksFrom = addDays(weekStart(dayDate), -7 * (WEEKS - 1));
   const twoWeeksAgo = addDays(weekStart(dayDate), -7);
   const [daysResult, banksResult, focusResult, gamesResult, tasksResult] = await Promise.all([
     db
@@ -51,7 +47,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
       .select("day_date, active_seconds")
       .eq("user_id", userId)
       .not("ended_at", "is", null)
-      .gte("day_date", twoWeeksAgo),
+      .gte("day_date", weeksFrom),
     db
       .from("game_sessions")
       .select("started_at, ended_at, game, game_bank!inner(day_date)")
@@ -66,12 +62,13 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
       .gte("day_date", twoWeeksAgo),
   ]);
 
+  const focus = (unwrap(focusResult) ?? []).map((row) => ({
+    day: row.day_date,
+    seconds: row.active_seconds,
+  }));
   const week = reviewWeek(
     {
-      focus: (unwrap(focusResult) ?? []).map((row) => ({
-        day: row.day_date,
-        seconds: row.active_seconds,
-      })),
+      focus,
       games: (unwrap(gamesResult) ?? []).map((row) => ({
         day: row.game_bank.day_date,
         minutes: Math.ceil((Date.parse(row.ended_at!) - Date.parse(row.started_at)) / 60_000),
@@ -85,19 +82,19 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
     },
     dayDate,
   );
+  const games = (unwrap(banksResult) ?? []).map((row) => ({
+    day: row.day_date,
+    minutes: row.used_minutes,
+  }));
 
   return (
     <Screen title="Прогресс">
-      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-10">
-          <Calendar month={month} today={dayDate} days={unwrap(daysResult) ?? []} />
-          <GameTime weeks={weeklyMinutes(unwrap(banksResult) ?? [], dayDate, WEEKS)} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-10">
-          <WeekReview week={week} />
-          <HabitCatalog />
-        </div>
-      </div>
+      <ProgressScreen
+        month={month}
+        days={unwrap(daysResult) ?? []}
+        week={week}
+        weeks={byWeeks(focus, games, dayDate, WEEKS)}
+      />
     </Screen>
   );
 }

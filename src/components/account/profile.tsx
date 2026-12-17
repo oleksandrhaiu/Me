@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import { changePassword, saveProfile, type FormState } from "@/app/(app)/settings/actions";
 import { EmojiPicker } from "@/components/emoji-picker";
@@ -18,7 +17,6 @@ function Result({ state, saved }: { state: FormState; saved: string }) {
 }
 
 export function Profile({
-  id,
   name,
   emoji: saved,
   photo: savedPhoto,
@@ -26,7 +24,6 @@ export function Profile({
   email,
   hasPassword,
 }: {
-  id: string;
   name: string;
   emoji: string | null;
   photo: string | null;
@@ -41,14 +38,9 @@ export function Profile({
 
   return (
     <section aria-label="Профиль" className="flex flex-col gap-5">
-      <div className="flex items-center gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-bold">{name || "Без имени"}</p>
-          <p className="truncate text-sm text-muted">{email}</p>
-        </div>
-        <Link href={`/people/${id}`} className="btn shrink-0 px-3 py-2 text-sm">
-          Мои записи
-        </Link>
+      <div>
+        <p className="truncate text-lg font-bold">{name || "Без имени"}</p>
+        <p className="truncate text-sm text-muted">{email}</p>
       </div>
       <Photo person={{ name: name || email, emoji, photo }} onChange={setPhoto} />
       <form action={submitProfile} className="flex flex-col gap-4">
@@ -83,8 +75,9 @@ export function Profile({
           </div>
         </details>
         <input type="hidden" name="emoji" value={emoji ?? ""} />
-        <p className="text-sm text-muted">Имя, аватар и «О себе» видят все, почту — никто. Очки и стрики — только если
-          участвуешь в рейтинге</p>
+        <p className="text-sm text-muted">
+          Имя, аватар и «О себе» видят все, очки и стрик — только друзья, почту — никто
+        </p>
         <Result state={profileState} saved="Сохранено" />
         <button type="submit" disabled={saving} className="btn">
           Сохранить

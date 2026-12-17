@@ -49,56 +49,68 @@ export function SleepPlan({
   };
 
   return (
-    <section aria-label="График сна" className="relative flex w-full max-w-sm flex-col gap-6">
+    <section aria-label="График сна" className="flex min-w-0 flex-col gap-6">
       {!tuned && (
-        <div className="flex flex-col items-center gap-1 text-center">
-          <p className="font-bold">Подберём график под тебя</p>
-          <p className="text-sm text-muted">Пять вопросов, меньше минуты</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-primary/12 p-4">
+          <div>
+            <p className="font-bold">Подберём график под тебя</p>
+            <p className="text-sm text-muted">Пять вопросов, меньше минуты</p>
+          </div>
           <button
             type="button"
             onClick={() => setDialog("quiz")}
-            className="btn btn-primary mt-3 rounded-full px-8"
+            className="btn btn-primary rounded-full px-6"
           >
             Подобрать
           </button>
         </div>
       )}
-      <dl className="grid grid-cols-2 gap-4 text-center">
-        {ROWS.map(({ key, label }) => {
-          const { bed, wake } = schedule[key];
-          return (
-            <div key={key}>
-              <dt className="text-sm text-muted">{label}</dt>
-              <dd className="mt-0.5 text-lg leading-tight font-bold tabular-nums">
-                {bed} – {wake}
-                <span className="block text-sm font-normal text-muted">
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <h2 className="font-bold">График</h2>
+          <button
+            type="button"
+            onClick={() => setDialog("edit")}
+            className="-mr-2 rounded-lg px-2 py-1.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
+          >
+            Изменить
+          </button>
+        </div>
+        <dl>
+          {ROWS.map(({ key, label }) => {
+            const { bed, wake } = schedule[key];
+            return (
+              <div key={key} className="row-line flex items-baseline gap-4 py-3">
+                <dt className="flex-1">{label}</dt>
+                <dd className="font-bold tabular-nums">
+                  {bed} – {wake}
+                </dd>
+                <dd className="w-24 text-right text-sm text-muted tabular-nums">
                   {formatDuration(minutesBetween(bed, wake))}
-                </span>
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
-
-      <ol className="relative flex flex-col gap-3 self-center text-sm before:absolute before:inset-y-2 before:left-[3px] before:w-px before:bg-white/12">
-        {[
-          [shiftTime(tonight, -COFFEE_BEFORE), "последний кофе"],
-          [shiftTime(tonight, -SCREENS_BEFORE), "приглушить свет и экраны"],
-          [tonight, "отбой"],
-        ].map(([time, text], index) => (
-          <li key={text} className="relative flex items-center gap-3 text-muted">
-            <span
-              aria-hidden
-              className={`size-1.75 shrink-0 rounded-full ${index === 2 ? "bg-primary" : "bg-muted"}`}
-            />
-            <span className="font-mono font-bold text-foreground tabular-nums">{time}</span>
-            {text}
-          </li>
-        ))}
-      </ol>
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      </div>
+      <div className="flex flex-col gap-1">
+        <h2 className="py-1.5 font-bold">Сегодня вечером</h2>
+        <ol>
+          {[
+            [shiftTime(tonight, -COFFEE_BEFORE), "Последний кофе"],
+            [shiftTime(tonight, -SCREENS_BEFORE), "Приглушить свет и экраны"],
+            [tonight, "Отбой"],
+          ].map(([time, text]) => (
+            <li key={text} className="row-line flex items-baseline gap-4 py-3">
+              <span className="flex-1">{text}</span>
+              <span className="font-bold tabular-nums">{time}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       {gap > 0 && (
-        <p className="text-center text-sm text-muted">
+        <p className="text-sm text-muted">
           До цели не хватает {formatDuration(gap)}.{" "}
           <button
             type="button"
@@ -117,14 +129,6 @@ export function SleepPlan({
           {error}
         </p>
       )}
-      <button
-        type="button"
-        onClick={() => setDialog("edit")}
-        className="self-center rounded-lg px-3 py-1.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
-      >
-        Изменить режим
-      </button>
-
       {dialog === "quiz" && (
         <SleepQuiz wake={schedule.weekday.wake} onClose={() => setDialog(null)} onSaved={saved} />
       )}

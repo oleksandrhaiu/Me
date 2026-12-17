@@ -46,7 +46,7 @@ export default async function SettingsPage() {
     <Screen title="Аккаунт">
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-12 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-12">
-          <Profile id={user.id} name={name} emoji={emoji} photo={photo} bio={bio} email={user.email} hasPassword={user.hasPassword} />
+          <Profile name={name} emoji={emoji} photo={photo} bio={bio} email={user.email} hasPassword={user.hasPassword} />
           <PushSettings />
         </div>
         <div className="flex min-w-0 flex-col gap-12">

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { formatDuration, formatTime } from "@/components/today/format";
 import { useAction, useServerNow, useToday } from "@/components/today/today-provider";
+import type { SleepKind } from "@/lib/rules/sleep";
 
 /** Ближайшая отметка сна: что это, когда и что о ней сказать. */
 export function useNextMark() {
@@ -19,16 +20,16 @@ export function useNextMark() {
   const isBed = nextSleep.kind === "bed";
   const left = Math.max(0, Math.round((target - now) / 60_000));
 
-  async function mark() {
+  async function mark(kind: SleepKind = nextSleep.kind) {
     // История ночей приходит вместе со страницей, её копия устарела.
-    if (await run("POST", `/api/sleep/${nextSleep.kind}`)) router.refresh();
+    if (await run("POST", `/api/sleep/${kind}`)) router.refresh();
   }
 
   return {
     isBed,
     isOpen: nextSleep.isOpen,
     target: time(target),
-    now: time(now),
+    left: formatDuration(left),
     title: nextSleep.isOpen ? (isBed ? "Пора спать" : "Доброе утро") : null,
     hint: nextSleep.isOpen
       ? `Отметь до ${time(nextSleep.closesAt)}`
@@ -38,7 +39,7 @@ export function useNextMark() {
         ? null
         : state.grace.target === "sleep"
           ? "Прошлая ночь не считается: поблажка"
-          : `Прошлая ночь не отмечена. Сегодня ${gate.capMinutes > 0 ? "игр меньше" : "без игр"}`,
+          : `${sleep.wakeAt && sleep.bedtimeAt ? "Прошлая ночь не по графику" : "Прошлая ночь не отмечена"}. Сегодня ${gate.capMinutes > 0 ? "игр меньше" : "без игр"}`,
     action: isBed ? "Ложусь спать" : "Уже встаю",
     mark,
     pending,
@@ -46,7 +47,7 @@ export function useNextMark() {
   };
 }
 
-/** Напоминание об отметке среди дел. На экране сна то же самое показывает круг. */
+/** Напоминание об отметке среди дел. */
 export function SleepNow() {
   const { isBed, isOpen, target, title, hint, missed, action, mark, pending, error } =
     useNextMark();
@@ -71,7 +72,7 @@ export function SleepNow() {
         <button
           type="button"
           disabled={pending}
-          onClick={mark}
+          onClick={() => mark()}
           className="btn btn-primary py-3 text-lg"
         >
           {action}

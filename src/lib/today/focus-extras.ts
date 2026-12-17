@@ -1,8 +1,10 @@
 import "server-only";
+import { RECORD_DAYS } from "@/lib/rules/timeline";
 import { RuleError } from "@/lib/rules/error";
 import { recordStart, trimSeconds } from "@/lib/rules/focus-record";
-import { zonedClock } from "@/lib/rules/time";
+import { addDays, zonedClock } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "./context";
+import type { FocusRecord } from "./types";
 
 const MAX_PRESETS = 20;
 const MAX_RECORDS = 50;
@@ -12,7 +14,11 @@ interface Entry {
   minutes: number;
 }
 
-export async function addPreset({ db, userId }: TodayContext, id: string | undefined, entry: Entry) {
+export async function addPreset(
+  { db, userId }: TodayContext,
+  id: string | undefined,
+  entry: Entry,
+) {
   const { count, error } = await db
     .from("focus_presets")
     .select("*", { count: "exact", head: true })
@@ -30,8 +36,34 @@ export async function deletePreset({ db, userId }: TodayContext, id: string) {
   unwrap(await db.from("focus_presets").delete().match({ id, user_id: userId }));
 }
 
-const recordTimes = (context: TodayContext, start: unknown, minutes: number) => {
-  const { dayDate, closesAt, timeZone, now } = context;
+/** Записи для шкалы. Случайные запуски короче минуты в ней только мешают. */
+export const toRecords = (
+  sessions: {
+    id: string;
+    title: string | null;
+    taskTitle: string | null;
+    startedAt: string;
+    seconds: number;
+    manual: boolean;
+    ended: boolean;
+  }[],
+): FocusRecord[] =>
+  sessions
+    .filter(({ ended, seconds }) => ended && seconds >= 60)
+    .map(({ id, title, taskTitle, startedAt, seconds, manual }) => ({
+      id,
+      title: title ?? taskTitle,
+      startedAt,
+      minutes: Math.floor(seconds / 60),
+      manual,
+    }));
+
+const recordTimes = (
+  { closesAt, timeZone, now }: TodayContext,
+  dayDate: string,
+  start: unknown,
+  minutes: number,
+) => {
   const closeTime = zonedClock(closesAt, timeZone);
   const startedAt = recordStart(start, minutes, { dayDate, closeTime, timeZone, now });
   return {
@@ -47,8 +79,12 @@ export async function addRecord(
   id: string | undefined,
   { title, minutes }: Entry,
   start: unknown,
+  dayDate: string,
 ) {
-  const { db, userId, dayDate } = context;
+  const { db, userId } = context;
+  if (dayDate < addDays(context.dayDate, -RECORD_DAYS)) {
+    throw new RuleError("Записать можно только за последнюю неделю", 422);
+  }
   const { count, error } = await db
     .from("focus_sessions")
     .select("*", { count: "exact", head: true })
@@ -62,22 +98,27 @@ export async function addRecord(
       day_date: dayDate,
       title,
       manual: true,
-      ...recordTimes(context, start, minutes),
+      ...recordTimes(context, dayDate, start, minutes),
     }),
   );
 }
 
-// Прошлые дни закрыты, идущий таймер правится кнопками.
+// В прошлых днях правится только записанное вручную: время таймера уже дало очки.
+// Идущий таймер правится кнопками.
 async function findRecord({ db, userId, dayDate }: TodayContext, id: string) {
   const record = unwrap(
     await db
       .from("focus_sessions")
       .select()
-      .match({ id, user_id: userId, day_date: dayDate })
+      .match({ id, user_id: userId })
+      .gte("day_date", addDays(dayDate, -RECORD_DAYS))
       .not("ended_at", "is", null)
       .maybeSingle(),
   );
   if (!record) throw new RuleError("Запись не найдена", 404);
+  if (record.day_date !== dayDate && !record.manual) {
+    throw new RuleError("Тот день уже закрыт, время таймера не меняется");
+  }
   return record;
 }
 
@@ -89,7 +130,7 @@ export async function updateRecord(
 ) {
   const record = await findRecord(context, id);
   const times = record.manual
-    ? recordTimes(context, start, minutes)
+    ? recordTimes(context, record.day_date, start, minutes)
     : { active_seconds: trimSeconds(record.active_seconds, minutes) };
   unwrap(
     await context.db

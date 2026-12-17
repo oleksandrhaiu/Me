@@ -5,7 +5,6 @@ import { useState, type ComponentProps, type FormEvent, type ReactNode } from "r
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
 import { Modal } from "@/components/modal";
-import { useShare } from "@/components/people/share-dialog";
 import { Popover, type Point } from "@/components/popover";
 import { withList, withoutFolder, withoutList } from "@/lib/rules/optimistic";
 import { MAX_TAB_NOTE } from "@/lib/rules/sidebar";
@@ -68,7 +67,6 @@ function Items({
 }) {
   const { act, setList, showToast } = useToday();
   const { setShow, moveToTop } = useSidebar();
-  const share = useShare();
   const [choosing, setChoosing] = useState(false);
   const list = state.lists.find(({ id }) => key === `list:${id}`);
   const folder = state.folders.find(({ id }) => key === `folder:${id}`);
@@ -150,7 +148,6 @@ function Items({
         <>
           {line}
           {item("copy", "Сделать копию", () => copy(list))}
-          {item("share", "Поделиться", () => share({ kind: "list", id: list.id }))}
         </>
       )}
       {line}

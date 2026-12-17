@@ -2,7 +2,6 @@
 
 import { motion } from "motion/react";
 import { GamePath } from "@/components/games/game-path";
-import { ShareButton } from "@/components/people/share-button";
 import { DAY_GOAL_POINTS, MAX_UNTIMED_POINTS } from "@/lib/rules/points";
 import { formatDuration, formatPoints } from "./format";
 import { useToday } from "./today-provider";
@@ -35,7 +34,6 @@ export function DayScore() {
     <section aria-label="Счёт дня" className="flex flex-col gap-4 px-3.5 py-3">
       <div className="flex items-center gap-3">
         <p className="min-w-0 flex-1 text-lg leading-tight font-bold">{next}</p>
-        <ShareButton item={{ kind: "day" }} label="Поделиться итогом дня" />
       </div>
       {mode !== "sick" && gate.capMinutes > 0 && <GamePath />}
       <p className="flex flex-wrap gap-x-4 text-xs text-muted">

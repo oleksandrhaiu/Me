@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { HERO_GRID } from "@/components/dial";
 import { Screen } from "@/components/shell/screen";
 import { Nights } from "@/components/sleep/nights";
-import { SleepDial } from "@/components/sleep/sleep-dial";
+import { SleepHero } from "@/components/sleep/sleep-hero";
 import { SleepPlan } from "@/components/sleep/sleep-plan";
 import { readSchedule, toNight } from "@/lib/rules/schedule";
 import { addDays, isWeekend } from "@/lib/rules/time";
@@ -29,19 +28,21 @@ export default async function SleepPage() {
       .order("day_date"),
   );
   const schedule = readSchedule(settings);
-  // Ближайший отбой относится к завтрашнему утру.
-  const weekendNext = isWeekend(addDays(dayDate, 1));
 
   return (
     <Screen title="Сон">
-      <div className={HERO_GRID}>
-        <SleepDial schedule={schedule} isWeekend={weekendNext}>
-          <SleepPlan schedule={schedule} isWeekend={weekendNext} tuned={settings.sleep_tuned} />
-        </SleepDial>
+      <SleepHero />
+      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-12 lg:grid-cols-2">
         <Nights
           nights={(logs ?? []).map((log) => toNight(log, timeZone))}
-          schedule={schedule}
+          goalMinutes={schedule.goalMinutes}
           today={dayDate}
+        />
+        <SleepPlan
+          schedule={schedule}
+          // Ближайший отбой относится к завтрашнему утру.
+          isWeekend={isWeekend(addDays(dayDate, 1))}
+          tuned={settings.sleep_tuned}
         />
       </div>
     </Screen>

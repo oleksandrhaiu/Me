@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
-import { useShare } from "@/components/people/share-dialog";
 import { Popover, type Point } from "@/components/popover";
 import { PRIORITIES } from "@/lib/rules/tasks";
 import { addDays } from "@/lib/rules/time";
@@ -35,7 +34,6 @@ export function TaskMenu({
   const { change, duplicate, copyLink } = useTaskActions();
   const { archive } = useArchive();
   const startFocus = useStartFocus();
-  const share = useShare();
   const [view, setView] = useState<View | null>(null);
   const today = state.dayDate;
   const hasSubtasks = state.tasks.some(({ parentId }) => parentId === task.id);
@@ -145,7 +143,6 @@ export function TaskMenu({
       <hr className="my-1.5 border-white/8" />
       {startFocus && !task.done && item("focus", "Начать фокус", () => startFocus(task.id))}
       {item("copy", "Сделать копию", () => duplicate(task))}
-      {task.done && item("share", "Поделиться", () => share({ kind: "task", id: task.id }))}
       {item("link", "Скопировать ссылку", () => void copyLink(task))}
       <hr className="my-1.5 border-white/8" />
       {item("archive", "В архив", () => {

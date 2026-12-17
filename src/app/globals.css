@@ -75,6 +75,50 @@ summary {
   background: rgb(250 248 245 / 0.045);
 }
 
+/* Линия между строками списка. У последней её нет. */
+@utility row-line {
+  position: relative;
+
+  &:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0;
+    left: 0.75rem;
+    height: 1px;
+    background: rgb(250 248 245 / 0.07);
+    pointer-events: none;
+  }
+}
+
+/* Ползунок: пройденная часть залита, ручка крупная. */
+@utility slider {
+  display: block;
+  width: 100%;
+  height: 0.75rem;
+  border-radius: 999px;
+  appearance: none;
+  cursor: grab;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-glow)) no-repeat
+    rgb(250 248 245 / 0.1);
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: var(--color-foreground);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+  }
+  &::-moz-range-thumb {
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-foreground);
+  }
+}
+
 @utility field {
   width: 100%;
   border-radius: var(--radius-control);

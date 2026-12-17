@@ -1,91 +1,107 @@
-import { Columns, PlotTitle, StackedDuration, TONES, type Column } from "@/components/chart";
-import { formatDuration } from "@/components/today/format";
-import { minutesBetween, nightsAdvice, type Night, type SleepSchedule } from "@/lib/rules/schedule";
-import { addDays, isWeekend } from "@/lib/rules/time";
+"use client";
 
-const FROM = "20:00";
-const HOURS = 16;
+import { useState } from "react";
+import { CAPS, Capsules, Legend } from "@/components/chart";
+import { formatDuration, formatShortDay } from "@/components/today/format";
+import { minutesBetween, nightsAdvice, type Night } from "@/lib/rules/schedule";
+import { addDays } from "@/lib/rules/time";
+
 const DAYS = 7;
-const HOUR_PX = 25;
-const TICKS = Array.from({ length: HOURS / 2 + 1 }, (_, index) => ({
-  at: (index * 2) / HOURS,
-  label: `${String((20 + index * 2) % 24).padStart(2, "0")}:00`,
-}));
+const HEIGHT = 220;
+/** Время считается от полудня: так вечер и утро одной ночи идут подряд. */
+const NOON = "12:00";
+const STEP = 4 * 60;
 
-const place = (bed: string, wake: string) => {
-  const top = Math.min(1, minutesBetween(FROM, bed) / (HOURS * 60));
-  return { top, bottom: Math.min(1, top + minutesBetween(bed, wake) / (HOURS * 60)) };
-};
 const weekday = (day: string) =>
   new Intl.DateTimeFormat("ru", { timeZone: "UTC", weekday: "short" }).format(
     new Date(`${day}T00:00:00Z`),
   );
 
-/** Семь ночей на одной шкале: видно и длительность, и ровный ли ритм. */
+/** Неделя сна: сверху число, под ним семь ночей. Нажал на ночь — число про неё. */
 export function Nights({
   nights,
-  schedule,
+  goalMinutes,
   today,
 }: {
   nights: Night[];
-  schedule: SleepSchedule;
+  goalMinutes: number;
   today: string;
 }) {
+  const [picked, setPicked] = useState<string | null>(null);
   const days = Array.from({ length: DAYS }, (_, index) => addDays(today, index - DAYS + 1));
-  const byDay = new Map(nights.map((night) => [night.day, night]));
-  const full = days.flatMap((day) => byDay.get(day)?.minutes ?? []);
+  const byDay = new Map(
+    nights.flatMap(({ day, bed, wake, minutes }) => {
+      if (!bed || !wake || minutes === null) return [];
+      const from = minutesBetween(NOON, bed);
+      return [[day, { bed, wake, minutes, from, to: from + minutes }] as const];
+    }),
+  );
+  const full = days.flatMap((day) => byDay.get(day) ?? []);
   const average = full.length
-    ? Math.round(full.reduce((sum, minutes) => sum + minutes, 0) / full.length)
+    ? Math.round(full.reduce((sum, { minutes }) => sum + minutes, 0) / full.length)
     : null;
 
-  const columns = days.map((day): Column => {
-    const night = byDay.get(day);
-    const plan = isWeekend(day) ? schedule.weekend : schedule.weekday;
-    const slept = night?.bed && night.wake && night.minutes !== null;
-    const label = weekday(day);
-    return {
-      key: day,
-      label,
-      current: day === today,
-      title: slept
-        ? `${label}: ${night.bed} – ${night.wake}, ${formatDuration(night.minutes!)}`
-        : `${label}: не отмечено`,
-      ghost: place(plan.bed, plan.wake),
-      ...(slept && {
-        bar: {
-          ...place(night.bed!, night.wake!),
-          tone: night.minutes! >= schedule.goalMinutes ? "primary" : "amber",
-        },
-        text: <StackedDuration minutes={night.minutes!} />,
-      }),
-    };
-  });
+  // Шкала подстраивается под ночи, чтобы столбцы не терялись в пустоте.
+  const top = Math.floor(Math.min(11 * 60, ...full.map(({ from }) => from)) / STEP) * STEP;
+  const bottom = Math.ceil(Math.max(20 * 60, ...full.map(({ to }) => to)) / STEP) * STEP;
+  const at = (minutes: number) => (minutes - top) / (bottom - top);
+
+  const night = picked ? byDay.get(picked) : undefined;
+  const caption = picked ? formatShortDay(picked, today) : "В среднем за неделю";
+  const minutes = picked ? (night?.minutes ?? null) : average;
 
   return (
-    <section aria-label="Последние ночи" className="flex min-w-0 flex-col gap-3">
-      <PlotTitle title="Неделя">
-        {average !== null && (
-          <>
-            в среднем <span className="font-bold text-foreground">{formatDuration(average)}</span>
-            {" · "}
-          </>
-        )}
-        цель {formatDuration(schedule.goalMinutes)}
-      </PlotTitle>
-      <Columns label="Ночи по дням" columns={columns} ticks={TICKS} height={HOURS * HOUR_PX} />
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        {[
-          [TONES.primary, "цель есть"],
-          [TONES.amber, "меньше цели"],
-          ["bg-white/10", "по графику"],
-        ].map(([color, text]) => (
-          <span key={text} className="flex items-center gap-1.5">
-            <span aria-hidden className={`size-2.5 rounded-sm ${color}`} />
-            {text}
-          </span>
-        ))}
-      </p>
-      <p className="text-sm">{nightsAdvice(nights, schedule.goalMinutes)}</p>
+    <section aria-label="Неделя сна" className="flex min-w-0 flex-col gap-6">
+      <div>
+        <p className="text-sm text-muted first-letter:uppercase">{caption}</p>
+        <p className="mt-1 text-4xl leading-none font-extrabold tabular-nums">
+          {minutes === null ? "Нет данных" : formatDuration(minutes)}
+        </p>
+        <p className="mt-2 text-sm text-muted tabular-nums">
+          {night ? `${night.bed} – ${night.wake}` : `цель ${formatDuration(goalMinutes)}`}
+        </p>
+      </div>
+      <Capsules
+        label="Ночи по дням"
+        height={HEIGHT}
+        selected={picked}
+        onSelect={setPicked}
+        ticks={Array.from({ length: (bottom - top) / STEP + 1 }, (_, index) => {
+          const minute = top + index * STEP;
+          return {
+            at: at(minute),
+            label: `${String((minute / 60 + 12) % 24).padStart(2, "0")}:00`,
+          };
+        })}
+        columns={days.map((day) => {
+          const item = byDay.get(day);
+          return {
+            key: day,
+            label: weekday(day),
+            current: day === today,
+            title: `${weekday(day)}: ${
+              item ? `${item.bed} – ${item.wake}, ${formatDuration(item.minutes)}` : "не отмечено"
+            }`,
+            bars: item
+              ? [
+                  {
+                    key: "night",
+                    top: at(item.from),
+                    bottom: at(item.to),
+                    color: item.minutes >= goalMinutes ? CAPS.primary : CAPS.glow,
+                  },
+                ]
+              : [],
+          };
+        })}
+      />
+      <Legend
+        items={[
+          [CAPS.primary, "цель есть"],
+          [CAPS.glow, "меньше цели"],
+        ]}
+      />
+      <p className="text-sm text-muted">{nightsAdvice(nights, goalMinutes)}</p>
     </section>
   );
 }

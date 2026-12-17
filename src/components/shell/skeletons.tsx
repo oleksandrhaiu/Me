@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { HERO_GRID } from "@/components/dial";
 import { isTaskPath } from "./task-paths";
 
 /**
@@ -42,7 +41,7 @@ export function AppSkeleton() {
       <div className="min-w-0 flex-1 p-4 md:p-8">
         <div className="mx-auto flex max-w-5xl flex-col gap-6">
           <Bone className="h-8 w-40" />
-          <HeroSkeleton />
+          <Bone className="h-72 rounded-card" />
         </div>
       </div>
     );
@@ -76,38 +75,35 @@ export function AppSkeleton() {
 
 export function ProgressSkeleton() {
   return (
-    <Loading className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-2">
-      <div className="flex flex-col gap-10">
-        <Bone className="h-104 rounded-card" />
-        <Bone className="h-72 rounded-card" />
+    <Loading className="flex flex-col gap-9">
+      <div className="grid grid-cols-3 gap-3 sm:gap-6">
+        {[0, 1, 2].map((index) => (
+          <Bone key={index} className="h-18 rounded-control" />
+        ))}
       </div>
-      <div className="flex flex-col gap-10">
-        <div className="flex flex-col gap-5">
-          <Bone className="h-6 w-32" />
-          <div className="grid grid-cols-2 gap-3">
-            <Bone className="h-20 rounded-control" />
-            <Bone className="h-20 rounded-control" />
-          </div>
-          <Bone className="h-4 w-3/5" />
-        </div>
-        <div>
-          <Rows count={4} className="h-14" />
-        </div>
+      <div className="grid grid-cols-1 gap-x-14 gap-y-9 lg:grid-cols-2">
+        <Bone className="h-92 rounded-card" />
+        <Bone className="h-60 rounded-card" />
       </div>
     </Loading>
   );
 }
 
-/** Круг слева, шкала справа: фокус, сон и игры. */
-export function HeroSkeleton() {
+/** Сон: отбой, две кнопки, под ними неделя и график. */
+export function SleepSkeleton() {
   return (
-    <Loading className={HERO_GRID}>
-      <div className="flex flex-col items-center gap-7 py-4 lg:min-h-[calc(100dvh-11rem)] lg:justify-center">
-        <Bone className="size-72 max-w-full rounded-full" />
-        <Bone className="h-6 w-44" />
-        <Bone className="h-13 w-48 rounded-full" />
+    <Loading className="flex flex-col gap-6">
+      <div className="flex flex-col items-center gap-8 py-8">
+        <Bone className="h-32 w-48 rounded-card" />
+        <div className="grid w-full max-w-lg grid-cols-2 gap-3">
+          <Bone className="h-30 rounded-card" />
+          <Bone className="h-30 rounded-card" />
+        </div>
       </div>
-      <Bone className="h-112 rounded-card" />
+      <div className="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-2">
+        <Bone className="h-92 rounded-card" />
+        <Bone className="h-72 rounded-card" />
+      </div>
     </Loading>
   );
 }

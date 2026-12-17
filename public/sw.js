@@ -1,5 +1,5 @@
 // Push-уведомления и офлайн-копия экранов.
-const CACHE = "me-v4";
+const CACHE = "me-v5";
 const PAGES = ["/", "/focus", "/sleep", "/games", "/progress", "/settings"];
 const MAX_ENTRIES = 250;
 // При разработке файлы меняются, не меняя имени, и кэш отдавал бы старые.

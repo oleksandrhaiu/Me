@@ -28,19 +28,31 @@ export function weekStart(date: string): string {
   return addDays(date, -((weekday + 6) % 7));
 }
 
-/** Сыгранные минуты по неделям, начиная с текущей. Пустые недели тоже показываются. */
-export function weeklyMinutes(
-  banks: { day_date: string; used_minutes: number }[],
+export interface Week {
+  start: string;
+  end: string;
+  /** Минуты фокуса и игр. */
+  focus: number;
+  games: number;
+}
+
+/** Фокус и игры по неделям, начиная с текущей. Пустые недели тоже показываются. */
+export function byWeeks(
+  focus: { day: string; seconds: number }[],
+  games: { day: string; minutes: number }[],
   today: string,
   weeks: number,
-): { start: string; end: string; minutes: number }[] {
+): Week[] {
   return Array.from({ length: weeks }, (_, index) => {
     const start = addDays(weekStart(today), -7 * index);
     const end = addDays(start, 6);
-    const minutes = banks
-      .filter((bank) => bank.day_date >= start && bank.day_date <= end)
-      .reduce((sum, bank) => sum + bank.used_minutes, 0);
-    return { start, end, minutes };
+    const inWeek = ({ day }: { day: string }) => day >= start && day <= end;
+    return {
+      start,
+      end,
+      focus: Math.floor(focus.filter(inWeek).reduce((sum, { seconds }) => sum + seconds, 0) / 60),
+      games: games.filter(inWeek).reduce((sum, { minutes }) => sum + minutes, 0),
+    };
   });
 }
 

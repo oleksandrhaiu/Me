@@ -60,6 +60,20 @@ const BASE: TodayState = {
     durationMinutes: 480,
     goalMinutes: 420,
   },
+  sleepMarks: {
+    bed: {
+      state: "closed",
+      at: null,
+      opensAt: "2026-03-04T20:30:00Z",
+      closesAt: "2026-03-04T22:30:00Z",
+    },
+    wake: {
+      state: "done",
+      at: "2026-03-04T05:00:00Z",
+      opensAt: "2026-03-04T04:30:00Z",
+      closesAt: "2026-03-04T06:30:00Z",
+    },
+  },
   nextSleep: {
     kind: "bed",
     opensAt: "2026-03-04T20:30:00Z",

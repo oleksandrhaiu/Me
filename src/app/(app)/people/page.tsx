@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { RatingScreen } from "@/components/people/rating";
-import { currentUserId } from "@/lib/supabase/user";
+import { Friends } from "@/components/people/friends";
 
-export const metadata: Metadata = { title: "Рейтинг" };
+export const metadata: Metadata = { title: "Друзья" };
 
-export default async function RatingRoute() {
-  const me = await currentUserId();
-  if (!me) redirect("/login");
-  return <RatingScreen me={me} />;
+export default function FriendsRoute() {
+  return <Friends />;
 }

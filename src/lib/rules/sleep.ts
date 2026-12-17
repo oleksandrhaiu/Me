@@ -18,6 +18,8 @@ export interface SleepLog {
   day_date: string;
   bedtime_at: string | null;
   wake_at: string | null;
+  /** failed — отметку сделали с опозданием: время записано, но ночь не засчитана. */
+  status?: string;
 }
 
 export interface SleepWindow {
@@ -63,6 +65,7 @@ export function sleepStatus(
   timeZone: string,
   now: Date,
 ): SleepStatus {
+  if (log?.status === "failed") return "failed";
   if (log?.bedtime_at && log.wake_at) return "ok";
   const missed = (kind: SleepKind) => now >= sleepWindow(kind, dayDate, settings, timeZone).closesAt;
   if (!log?.bedtime_at && missed("bed")) return "failed";
@@ -84,6 +87,50 @@ export function markWindows(
     sleepWindow("bed", addDays(dayDate, 1), settings, timeZone),
     sleepWindow("wake", dayDate, settings, timeZone),
   ].filter((item) => kind === null || item.kind === kind);
+}
+
+/** Проспать и отметить подъём можно, но не вечером того же дня: забытая отметка не сон. */
+const LATE_WAKE_HOURS = 6;
+
+export interface SleepMark {
+  /** День, которым кончается ночь. */
+  dayDate: string;
+  /** open — вовремя, late — с опозданием, done — уже отмечено, closed — ещё рано. */
+  state: "open" | "late" | "done" | "closed";
+  at: string | null;
+  opensAt: Date;
+  closesAt: Date;
+}
+
+/**
+ * Что сейчас с отметкой отбоя или подъёма. После окна отметить ещё можно: время сна
+ * сохранится, но ночь всё равно не засчитается.
+ */
+export function sleepMark(
+  kind: SleepKind,
+  dayDate: string,
+  logs: SleepLog[],
+  settings: SleepSettings,
+  timeZone: string,
+  now: Date,
+): SleepMark {
+  const tomorrow = addDays(dayDate, 1);
+  const logOf = (day: string) => logs.find((item) => item.day_date === day);
+  const last = logOf(dayDate);
+  const morning = sleepWindow("wake", dayDate, settings, timeZone);
+  const lateUntil = new Date(morning.closesAt.getTime() + LATE_WAKE_HOURS * 3_600_000);
+  // Утро ещё не прошло — кнопки про ночь, которая кончается сегодня, дальше про следующую.
+  const current =
+    kind === "bed"
+      ? now < morning.closesAt && !last?.wake_at
+      : last?.wake_at
+        ? !logOf(tomorrow)?.bedtime_at
+        : now < (last?.bedtime_at ? lateUntil : morning.closesAt);
+  const night = current ? dayDate : tomorrow;
+  const { opensAt, closesAt } = sleepWindow(kind, night, settings, timeZone);
+  const at = (kind === "bed" ? logOf(night)?.bedtime_at : logOf(night)?.wake_at) ?? null;
+  const state = at ? "done" : now < opensAt ? "closed" : now < closesAt ? "open" : "late";
+  return { dayDate: night, state, at, opensAt, closesAt };
 }
 
 /** Ближайшая отметка, которую ещё можно сделать: она и показывается на кнопке. */

@@ -13,6 +13,8 @@ export function EntryDialog({
   id,
   start,
   hint,
+  day,
+  onSaved,
   onClose,
 }: {
   title: string;
@@ -22,10 +24,18 @@ export function EntryDialog({
   id?: string;
   start?: string;
   hint?: string;
+  /** День записи, если она не про сегодня. */
+  day?: string;
+  onSaved?: () => void;
   onClose: () => void;
 }) {
   const { run, pending, error } = useAction();
   const [minutes, setMinutes] = useState<number | null>(entry.minutes);
+
+  const done = () => {
+    onSaved?.();
+    onClose();
+  };
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,8 +44,9 @@ export function EntryDialog({
       title: data.get("title"),
       minutes,
       ...(start !== undefined && { start: data.get("start") }),
+      ...(day && { day }),
     };
-    if (await run(id ? "PATCH" : "POST", id ? `${path}/${id}` : path, body)) onClose();
+    if (await run(id ? "PATCH" : "POST", id ? `${path}/${id}` : path, body)) done();
   }
 
   return (
@@ -86,7 +97,7 @@ export function EntryDialog({
               type="button"
               disabled={pending}
               onClick={async () => {
-                if (await run("DELETE", `${path}/${id}`)) onClose();
+                if (await run("DELETE", `${path}/${id}`)) done();
               }}
               className="btn py-3 text-danger"
             >

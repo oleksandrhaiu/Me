@@ -1,13 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Dial, DialValue, Hero, HERO_GRID } from "@/components/dial";
 import { Icon, ICONS } from "@/components/icon";
 import { Menu, MenuItem } from "@/components/menu";
 import { Segments } from "@/components/segments";
 import { Screen } from "@/components/shell/screen";
 import { DifficultyMark } from "@/components/today/difficulty";
-import { formatCountdown, formatDuration, formatShortDay, formatTime } from "@/components/today/format";
+import {
+  formatCountdown,
+  formatDuration,
+  formatShortDay,
+  formatTime,
+} from "@/components/today/format";
 import { focusable } from "@/components/today/lists";
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import { breakMinutes, focusSeconds } from "@/lib/rules/focus";
@@ -45,7 +50,11 @@ export function FocusScreen() {
   const planned = active ? active.plannedMinutes : mode === "pomodoro" ? minutes : null;
   const seconds = active ? focusSeconds(active, now) : 0;
   const shown = planned === null ? seconds : planned * 60 - seconds;
-  const fraction = planned ? seconds / (planned * 60) : (seconds % 3600) / 3600;
+  // Круг один и тот же до старта и после: выбранные минуты тают до нуля.
+  const arc =
+    planned !== null
+      ? Math.max(0, shown) / 60 / Math.max(DIAL_MINUTES, planned)
+      : (seconds % 3600) / 3600;
 
   const begin = (target: string | null, length: number | null, title: string | null = null) => {
     const id = crypto.randomUUID();
@@ -59,25 +68,22 @@ export function FocusScreen() {
   // Задачу могли закрыть после выбора.
   const start = () => begin(open.some((item) => item.id === taskId) ? taskId : null, planned);
 
-  function note(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const text = String(new FormData(form).get("text")).trim();
-    if (!text) return;
-    act("POST", "/api/focus", { action: "distraction", text }, withDistraction(text));
-    form.reset();
-  }
-
   return (
     <Screen title="Фокус">
       <div className={HERO_GRID}>
         <Hero label="Таймер">
           {!active && (
-            <Segments label="Вид таймера" options={MODES} value={mode} onChange={setMode} className="rounded-full" />
+            <Segments
+              label="Вид таймера"
+              options={MODES}
+              value={mode}
+              onChange={setMode}
+              className="rounded-full"
+            />
           )}
 
           <Dial
-            length={active ? fraction : mode === "pomodoro" ? minutes / DIAL_MINUTES : 0}
+            length={arc}
             lively={active?.resumedAt != null}
             slider={
               active || mode === "stopwatch"
@@ -135,16 +141,11 @@ export function FocusScreen() {
                   Завершить
                 </button>
               </div>
-              <form onSubmit={note} className="w-full">
-                <input
-                  name="text"
-                  aria-label="Отвлекающая мысль"
-                  placeholder="Записать мысль и вернуться к делу"
-                  maxLength={200}
-                  autoComplete="off"
-                  className="w-full border-b border-white/10 bg-transparent py-2.5 text-center outline-none placeholder:text-muted focus:border-primary"
-                />
-              </form>
+              <Thought
+                onSave={(text) =>
+                  act("POST", "/api/focus", { action: "distraction", text }, withDistraction(text))
+                }
+              />
               {active.distractions.length > 0 && (
                 <ul className="flex w-full flex-col gap-1 text-center text-sm break-words text-muted">
                   {active.distractions.map((text, index) => (
@@ -235,5 +236,46 @@ function TaskPicker({
         </div>
       )}
     </Menu>
+  );
+}
+
+/** Отвлекающая мысль. Поле появляется по кнопке, чтобы не маячить во время работы. */
+function Thought({ onSave }: { onSave: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-white/5 hover:text-foreground"
+      >
+        <Icon path={ICONS.edit} className="size-4" />
+        Записать мысль
+      </button>
+    );
+  }
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const text = String(new FormData(event.currentTarget).get("text")).trim();
+        if (text) onSave(text);
+        setOpen(false);
+      }}
+      className="w-full"
+    >
+      <input
+        name="text"
+        aria-label="Отвлекающая мысль"
+        maxLength={200}
+        autoComplete="off"
+        autoFocus
+        enterKeyHint="done"
+        onBlur={(event) => !event.target.value.trim() && setOpen(false)}
+        onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
+        className="field rounded-full text-center"
+      />
+    </form>
   );
 }

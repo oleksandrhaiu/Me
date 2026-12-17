@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/rules/csv";
-import { dayColor, monthGrid, shiftMonth, weeklyMinutes, weekStart } from "@/lib/rules/progress";
+import { byWeeks, dayColor, monthGrid, shiftMonth, weekStart } from "@/lib/rules/progress";
 
 describe("цвет дня", () => {
   const color = (mode: string, sleep_status: string, points: number) =>
@@ -40,16 +40,20 @@ describe("календарь", () => {
   });
 });
 
-it("игровое время складывается по неделям", () => {
-  const banks = [
-    { day_date: "2026-03-01", used_minutes: 50 },
-    { day_date: "2026-03-02", used_minutes: 120 },
-    { day_date: "2026-03-08", used_minutes: 30 },
+it("фокус и игры складываются по неделям", () => {
+  const games = [
+    { day: "2026-03-01", minutes: 50 },
+    { day: "2026-03-02", minutes: 120 },
+    { day: "2026-03-08", minutes: 30 },
   ];
-  expect(weeklyMinutes(banks, "2026-03-04", 3)).toEqual([
-    { start: "2026-03-02", end: "2026-03-08", minutes: 150 },
-    { start: "2026-02-23", end: "2026-03-01", minutes: 50 },
-    { start: "2026-02-16", end: "2026-02-22", minutes: 0 },
+  const focus = [
+    { day: "2026-03-02", seconds: 90 },
+    { day: "2026-03-03", seconds: 30 },
+  ];
+  expect(byWeeks(focus, games, "2026-03-04", 3)).toEqual([
+    { start: "2026-03-02", end: "2026-03-08", focus: 2, games: 150 },
+    { start: "2026-02-23", end: "2026-03-01", focus: 0, games: 50 },
+    { start: "2026-02-16", end: "2026-02-22", focus: 0, games: 0 },
   ]);
 });
 

@@ -55,7 +55,7 @@ export const TaskRow = memo(function TaskRow({
         event.preventDefault();
         onMenu(task.id, { x: event.clientX, y: event.clientY });
       }}
-      className={`group relative flex items-center rounded-control transition-colors duration-150 ${
+      className={`row-line group flex items-center rounded-control transition-colors duration-150 ${
         nested
           ? "ml-6 before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-white/12"
           : ""

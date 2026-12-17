@@ -1,21 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { GRID_LINE, Plot, PlotTitle, TICK, TONES } from "@/components/chart";
+import { GRID_LINE, PlotTitle, TICK, TONES } from "@/components/chart";
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
 import { Popover, type Point } from "@/components/popover";
-import { formatDuration, formatTime } from "@/components/today/format";
-import { useServerNow, useToday } from "@/components/today/today-provider";
+import { useRemote } from "@/components/people/remote";
+import { formatDuration, formatShortDay, formatTime } from "@/components/today/format";
+import { useAction, useServerNow, useToday } from "@/components/today/today-provider";
 import { focusSeconds } from "@/lib/rules/focus";
 import {
   DAY_MINUTES,
   DEFAULT_RECORD_MINUTES,
+  RECORD_DAYS,
+  SNAP_MINUTES,
   layOut,
   selectSpan,
   spanAt,
   type Span,
 } from "@/lib/rules/timeline";
+import type { DayDetails } from "@/lib/progress/types";
+import { addDays } from "@/lib/rules/time";
 import type { FocusRecord } from "@/lib/today/types";
 import { EntryDialog } from "./entry-dialog";
 
@@ -25,6 +30,12 @@ const HOURS = Array.from({ length: 24 }, (_, index) => index);
 /** Ниже подпись не помещается. */
 const MIN_PX = 20;
 const QUICK = [15, 25, 50];
+/** Куда прокрутить прошлый день: 14 часов от его начала. */
+const EVENING = 14 * 60;
+const ICON_BUTTON =
+  "grid size-9 place-items-center rounded-lg transition-colors enabled:hover:bg-white/7 enabled:hover:text-foreground disabled:opacity-30";
+
+const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 
 interface Entry {
   record?: FocusRecord;
@@ -37,10 +48,21 @@ interface Entry {
  * правая кнопка открывает меню. Клавиатуре доступна кнопка «+».
  */
 export function Timeline() {
-  const { state, act } = useToday();
+  const { state, act, showToast } = useToday();
+  const { run } = useAction();
   const now = useServerNow();
-  const { records, active } = state.focus;
-  const dayStart = Date.parse(state.closesAt) - DAY_MINUTES * 60_000;
+  const { active } = state.focus;
+  const [day, setDay] = useState(state.dayDate);
+  const isToday = day >= state.dayDate;
+  // Сегодня заранее загружает вчера: сразу после начала дня нужно именно оно.
+  const path = `/api/day/${isToday ? addDays(state.dayDate, -1) : day}`;
+  const past = useRemote<DayDetails>(path);
+  const records = isToday ? state.focus.records : (past.data?.records ?? []);
+  const todayStart = Date.parse(state.closesAt) - DAY_MINUTES * 60_000;
+  const dayStart =
+    isToday || !past.data
+      ? todayStart - (isToday ? 0 : daysBetween(day, state.dayDate) * DAY_MINUTES * 60_000)
+      : Date.parse(past.data.startsAt);
   const minuteOf = (iso: string) => (Date.parse(iso) - dayStart) / 60_000;
   const timeAt = (minutes: number) =>
     formatTime(new Date(dayStart + minutes * 60_000).toISOString(), state.timeZone);
@@ -57,15 +79,29 @@ export function Timeline() {
   const first = useRef(current);
   useEffect(() => {
     const box = pane.current;
-    if (box) box.scrollTop = first.current * PX - box.clientHeight * 0.65;
-  }, []);
+    if (box) box.scrollTop = (isToday ? first.current : EVENING) * PX - box.clientHeight * 0.65;
+  }, [isToday]);
 
   const minuteAt = (event: { clientY: number }) =>
     (event.clientY - (grid.current?.getBoundingClientRect().top ?? 0)) / PX;
 
+  /** Без места для записи шкала не молчит, а говорит почему. */
   const open = (span: Span | null) => {
-    if (span) setEntry({ start: timeAt(span.start), minutes: span.minutes });
+    if (span) return setEntry({ start: timeAt(span.start), minutes: span.minutes });
+    showToast({
+      id: "timeline",
+      title: "Это время ещё не наступило",
+      body: `День начался в ${timeAt(0)}. Вчерашний открывается стрелкой`,
+    });
   };
+  const addLast = () => {
+    const minutes = Math.min(
+      DEFAULT_RECORD_MINUTES,
+      Math.floor(current / SNAP_MINUTES) * SNAP_MINUTES,
+    );
+    open(minutes > 0 ? spanAt(current - minutes, minutes, current) : null);
+  };
+  const reloadPast = () => void (isToday || past.reload());
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     // Палец прокручивает шкалу, ему хватает нажатия.
@@ -90,6 +126,8 @@ export function Timeline() {
     setDrag(null);
     setMenu({ at: { x: event.clientX, y: event.clientY }, record, minute: minuteAt(event) });
   };
+  // Время таймера в закрытом дне уже дало очки, его не меняем.
+  const locked = (item: FocusRecord) => !isToday && !item.manual;
   const edit = (record: FocusRecord) =>
     setEntry({
       record,
@@ -97,7 +135,7 @@ export function Timeline() {
       minutes: record.minutes,
     });
 
-  const running = active && focusSeconds(active, now) / 60;
+  const running = isToday && active && focusSeconds(active, now) / 60;
   const placed = layOut(
     records.map((record) => ({
       record,
@@ -110,23 +148,45 @@ export function Timeline() {
 
   return (
     <section aria-label="День на шкале" className="flex min-h-0 flex-col gap-3">
-      <PlotTitle title="Сегодня">
-        <div className="flex items-center gap-1">
-          {formatDuration(state.points.focusMinutes)} в фокусе
+      <PlotTitle title={isToday ? "Сегодня" : formatShortDay(day, state.dayDate)}>
+        <div className="flex items-center gap-0.5">
+          <span className="mr-1.5 tabular-nums">
+            {formatDuration(
+              isToday
+                ? state.points.focusMinutes
+                : records.reduce((sum, { minutes }) => sum + minutes, 0),
+            )}
+          </span>
+          <button
+            type="button"
+            aria-label="Предыдущий день"
+            disabled={day <= addDays(state.dayDate, -RECORD_DAYS)}
+            onClick={() => setDay(addDays(isToday ? state.dayDate : day, -1))}
+            className={ICON_BUTTON}
+          >
+            <Icon path={ICONS.back} className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Следующий день"
+            disabled={isToday}
+            onClick={() => setDay(addDays(day, 1))}
+            className={ICON_BUTTON}
+          >
+            <Icon path={ICONS.next} className="size-4" />
+          </button>
           <button
             type="button"
             aria-label="Добавить запись"
             title="Добавить запись"
-            onClick={() =>
-              open(spanAt(current - DEFAULT_RECORD_MINUTES, DEFAULT_RECORD_MINUTES, current))
-            }
-            className="-mr-2 grid size-9 place-items-center rounded-lg transition-colors hover:bg-white/7 hover:text-foreground"
+            onClick={addLast}
+            className={`${ICON_BUTTON} -mr-2`}
           >
             <Icon path={ICONS.plus} className="size-4.5" />
           </button>
         </div>
       </PlotTitle>
-      <Plot className="max-sm:p-3">
+      <div className="rounded-card bg-rail/60 p-4 max-sm:p-3">
         <div
           ref={pane}
           className="relative h-104 overflow-y-auto overscroll-contain [mask-image:linear-gradient(transparent,#000_0.75rem,#000_calc(100%-0.75rem),transparent)] [scrollbar-width:none] lg:h-[calc(100dvh-15rem)]"
@@ -178,9 +238,11 @@ export function Timeline() {
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
                       event.stopPropagation();
-                      edit(item);
+                      if (!locked(item)) edit(item);
                     }}
-                    onContextMenu={(event) => onMenu(event, item)}
+                    onContextMenu={(event) =>
+                      locked(item) ? event.preventDefault() : onMenu(event, item)
+                    }
                     style={{
                       top: start * PX + 1,
                       height,
@@ -200,7 +262,7 @@ export function Timeline() {
                   </button>
                 );
               })}
-              {running !== null && running > 0 && (
+              {running && running > 0 && (
                 <div
                   aria-hidden
                   style={{ top: (current - running) * PX, height: Math.max(3, running * PX) }}
@@ -221,12 +283,13 @@ export function Timeline() {
               <div
                 aria-hidden
                 style={{ top: current * PX }}
+                hidden={!isToday}
                 className="pointer-events-none absolute inset-x-0 h-px bg-glow before:absolute before:-top-1 before:-left-1 before:size-2.25 before:rounded-full before:bg-glow"
               />
             </div>
           </div>
         </div>
-      </Plot>
+      </div>
       <p className="text-xs text-muted">
         <span className="hidden pointer-fine:inline">
           Выдели мышью отрезок, чтобы записать его самому.{" "}
@@ -252,7 +315,9 @@ export function Timeline() {
               <MenuItem
                 selected={false}
                 onSelect={() => {
-                  act("DELETE", `/api/focus/records/${menu.record!.id}`);
+                  const url = `/api/focus/records/${menu.record!.id}`;
+                  if (isToday) act("DELETE", url);
+                  else void run("DELETE", url).then(reloadPast);
                   setMenu(null);
                 }}
               >
@@ -297,6 +362,8 @@ export function Timeline() {
               ? "Время таймера можно только уменьшить"
               : "Останется в истории, но очков не даст"
           }
+          day={isToday ? undefined : day}
+          onSaved={reloadPast}
           onClose={() => setEntry(null)}
         />
       )}

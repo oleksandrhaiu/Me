@@ -3,6 +3,7 @@
 import { useId, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 const RADIUS = 46;
+const TICKS = 24;
 const KEYS: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
 
 interface Slider {
@@ -26,26 +27,17 @@ const point = (at: number, radius: number) => {
 };
 
 /**
- * Круг — главное на экранах фокуса, сна и игр. С `slider` его можно крутить: мышью,
+ * Круг таймера фокуса. С `slider` его можно крутить: мышью,
  * пальцем или стрелками.
  */
 export function Dial({
-  from = 0,
   length,
-  ticks = 24,
-  marks = [],
-  now,
   lively = false,
   slider,
   children,
 }: {
-  /** Начало и длина дуги в долях круга. */
-  from?: number;
+  /** Длина дуги в долях круга. */
   length: number;
-  ticks?: number;
-  marks?: { at: number; label: string }[];
-  /** Точка текущего времени. */
-  now?: number;
   lively?: boolean;
   slider?: Slider;
   children: ReactNode;
@@ -106,11 +98,11 @@ export function Dial({
             <stop offset="1" stopColor="var(--color-primary)" />
           </linearGradient>
         </defs>
-        {Array.from({ length: ticks }, (_, index) => {
-          const at = index / ticks;
+        {Array.from({ length: TICKS }, (_, index) => {
+          const at = index / TICKS;
           const [x1, y1] = point(at, 41);
           const [x2, y2] = point(at, 39);
-          const lit = part > 0 && (at - from + 1) % 1 <= part;
+          const lit = part > 0 && at <= part;
           return (
             <line
               key={index}
@@ -122,21 +114,6 @@ export function Dial({
               strokeLinecap="round"
               className={`transition-colors duration-300 ${lit ? "stroke-glow/80" : "stroke-white/15"}`}
             />
-          );
-        })}
-        {marks.map(({ at, label }) => {
-          const [x, y] = point(at, 34);
-          return (
-            <text
-              key={label}
-              x={x}
-              y={y}
-              textAnchor="middle"
-              dominantBaseline="central"
-              className="fill-muted font-mono text-[3.6px]"
-            >
-              {label}
-            </text>
           );
         })}
         <circle
@@ -158,18 +135,9 @@ export function Dial({
           pathLength="1"
           strokeDasharray={`${part} 1`}
           opacity={part > 0 ? 1 : 0}
-          transform={`rotate(${from * 360 - 90} 50 50)`}
+          transform={`rotate(-90 50 50)`}
           className={`transition-[stroke-dasharray] ${slider ? "duration-200 ease-out" : "duration-1000 ease-linear"}`}
         />
-        {now !== undefined && (
-          <circle
-            cx={point(now, RADIUS)[0]}
-            cy={point(now, RADIUS)[1]}
-            r="2.4"
-            strokeWidth="1.4"
-            className="fill-foreground stroke-background"
-          />
-        )}
         {slider && (
           <>
             <g
@@ -239,5 +207,5 @@ export function Hero({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-/** Сетка экранов с кругом: круг слева, шкала или список справа. */
+/** Круг слева, шкала дня справа. */
 export const HERO_GRID = "grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_26rem]";

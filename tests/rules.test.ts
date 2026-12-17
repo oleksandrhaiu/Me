@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOpen, markWindows, nextSleepWindow, sleepStatus, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
+import { isOpen, markWindows, nextSleepWindow, sleepMark, sleepStatus, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
 import { assertCanRate, assertHardTask, assertParent, byPriority, readTags, readTaskDay } from "@/lib/rules/tasks";
 import { currentDay, dayClosesAt, dayDateAt, zonedInstant } from "@/lib/rules/time";
 
@@ -136,6 +136,40 @@ describe("статус сна", () => {
 
   it("без записи о сне день провален", () => {
     expect(sleepStatus(day, undefined, SETTINGS, TZ, at(day, "12:00"))).toBe("failed");
+  });
+});
+
+describe("отметка кнопкой", () => {
+  const day = "2026-03-04";
+  type Logs = Parameters<typeof sleepMark>[2];
+  const mark = (kind: SleepKind, time: string, logs: Logs = [], date = day) => {
+    const { state, dayDate } = sleepMark(kind, day, logs, SETTINGS, TZ, at(date, time));
+    return [state, dayDate];
+  };
+  const inBed = { day_date: day, bedtime_at: iso("2026-03-03", "23:00"), wake_at: null };
+  const woke = { ...inBed, wake_at: iso(day, "07:00") };
+
+  it("вовремя открыта, раньше времени закрыта", () => {
+    expect(mark("wake", "07:00", [inBed])).toEqual(["open", day]);
+    expect(mark("bed", "15:00", [woke])).toEqual(["closed", "2026-03-05"]);
+    expect(mark("bed", "23:00", [woke])).toEqual(["open", "2026-03-05"]);
+  });
+
+  it("после окна время ещё можно записать", () => {
+    expect(mark("bed", "02:00", [woke], "2026-03-05")).toEqual(["late", "2026-03-05"]);
+    expect(mark("wake", "09:30", [inBed])).toEqual(["late", day]);
+    expect(mark("wake", "09:30")).toEqual(["closed", "2026-03-05"]);
+  });
+
+  it("сделанная отметка видна до следующего отбоя", () => {
+    expect(mark("wake", "12:00", [woke])).toEqual(["done", day]);
+    const next = { day_date: "2026-03-05", bedtime_at: iso(day, "23:00"), wake_at: null };
+    expect(mark("wake", "23:30", [woke, next])).toEqual(["closed", "2026-03-05"]);
+  });
+
+  it("поздняя отметка не спасает ночь", () => {
+    const late = { ...woke, status: "failed" as const };
+    expect(sleepStatus(day, late, SETTINGS, TZ, at(day, "10:00"))).toBe("failed");
   });
 });
 
