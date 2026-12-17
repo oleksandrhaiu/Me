@@ -11,6 +11,8 @@ const NUMBER_FIELDS = [
 
 const FLAG_FIELDS = ["penalty_enabled", "sick_day_grants_bank"] as const;
 
+/** Регистрация и новый пароль по почте. Включить, когда подключён свой SMTP. */
+export const EMAIL_SIGNUP: boolean = false;
 export const MIN_PASSWORD = 8;
 /** Сколько действует переход из письма к смене пароля. */
 export const RESET_SECONDS = 15 * 60;

@@ -3,14 +3,16 @@
 import { useActionState, useEffect, useState } from "react";
 import { clearDevice } from "@/components/offline/queue";
 import { forgetRemote } from "@/components/people/remote";
-import { MIN_PASSWORD } from "@/lib/rules/settings";
+import { EMAIL_SIGNUP, MIN_PASSWORD } from "@/lib/rules/settings";
 import { login, requestReset, signup } from "./actions";
+import { GoogleButton } from "./google-button";
 
 const MODES = { login: "Войти", signup: "Создать аккаунт", reset: "Отправить письмо" };
 const ACTIONS = { login, signup, reset: requestReset };
 
 export function LoginForm({ note, forget = false }: { note?: string; forget?: boolean }) {
   const [mode, setMode] = useState<keyof typeof MODES>("login");
+  const [open, setOpen] = useState(EMAIL_SIGNUP);
 
   // После удаления аккаунта на устройстве не должно остаться его данных.
   useEffect(() => {
@@ -21,30 +23,41 @@ export function LoginForm({ note, forget = false }: { note?: string; forget?: bo
 
   return (
     <div className="card flex flex-col gap-5 p-6">
-      <div role="group" aria-label="Вход" className="flex gap-1 rounded-control bg-white/5 p-1">
-        {(["login", "signup"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={mode === option}
-            onClick={() => setMode(option)}
-            className="flex-1 rounded-lg py-2 text-sm font-bold text-muted transition-colors aria-pressed:bg-primary/25 aria-pressed:text-foreground"
-          >
-            {MODES[option]}
-          </button>
-        ))}
-      </div>
-      {mode === "login" && note && <p className="text-sm text-success">{note}</p>}
-      <Fields key={mode} mode={mode} />
-      {mode === "login" && (
-        <button
-          type="button"
-          onClick={() => setMode("reset")}
-          className="self-center rounded-lg px-3 py-1 text-sm font-semibold text-muted transition-colors hover:text-foreground"
-        >
-          Не помню пароль
-        </button>
-      )}
+      {note && mode === "login" && <p className="text-sm text-success">{note}</p>}
+      <GoogleButton />
+      <p className="text-center text-sm text-muted">
+        Другим видно только то, чем ты поделишься, и твоё имя с аватаром
+      </p>
+      <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+        <summary className="text-center text-sm font-semibold text-muted">По почте и паролю</summary>
+        <div className="mt-5 flex flex-col gap-5">
+          {EMAIL_SIGNUP && (
+            <div role="group" aria-label="Вход" className="flex gap-1 rounded-control bg-white/5 p-1">
+              {(["login", "signup"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={mode === option}
+                  onClick={() => setMode(option)}
+                  className="flex-1 rounded-lg py-2 text-sm font-bold text-muted transition-colors aria-pressed:bg-primary/25 aria-pressed:text-foreground"
+                >
+                  {MODES[option]}
+                </button>
+              ))}
+            </div>
+          )}
+          <Fields key={mode} mode={mode} />
+          {EMAIL_SIGNUP && mode === "login" && (
+            <button
+              type="button"
+              onClick={() => setMode("reset")}
+              className="self-center rounded-lg px-3 py-1 text-sm font-semibold text-muted transition-colors hover:text-foreground"
+            >
+              Не помню пароль
+            </button>
+          )}
+        </div>
+      </details>
     </div>
   );
 }
@@ -116,11 +129,6 @@ function Fields({ mode }: { mode: keyof typeof MODES }) {
       <button type="submit" disabled={pending} className="btn btn-primary py-3">
         {pending ? "Секунду…" : MODES[mode]}
       </button>
-      {signingUp && (
-        <p className="text-sm text-muted">
-          Другим видны только имя, аватар и пара слов о себе. Остальное — если поделишься.
-        </p>
-      )}
     </form>
   );
 }

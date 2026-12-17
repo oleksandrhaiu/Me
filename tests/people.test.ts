@@ -27,7 +27,8 @@ beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth;
-    create table auth.users (id uuid primary key, raw_user_meta_data jsonb, email_confirmed_at timestamptz);
+    create table auth.users (id uuid primary key, raw_user_meta_data jsonb, email_confirmed_at timestamptz,
+      raw_app_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable
       as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated, service_role;
@@ -57,6 +58,18 @@ describe("регистрация", () => {
       { name: "Борис", timezone: "Europe/Kyiv" },
       { name: "", timezone: "Europe/Kyiv" },
     ]);
+  });
+});
+
+describe("вход через Google", () => {
+  it("не публикует полное имя без спроса", async () => {
+    await db.query("insert into auth.users values ($1, $2, now(), $3)", [
+      person(99),
+      { name: "Иван Иванов" },
+      { provider: "google" },
+    ]);
+    expect(await one("select name from profiles where user_id = $1", [person(99)])).toBe("");
+    expect(await rows("select name from people($1, 'иван')", [ANNA])).toEqual([]);
   });
 });
 

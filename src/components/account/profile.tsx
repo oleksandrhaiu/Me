@@ -23,12 +23,14 @@ export function Profile({
   emoji: saved,
   bio,
   email,
+  hasPassword,
 }: {
   id: string;
   name: string;
   emoji: string | null;
   bio: string | null;
   email: string;
+  hasPassword: boolean;
 }) {
   const [profileState, submitProfile, saving] = useActionState(saveProfile, null);
   const [passwordState, submitPassword, savingPassword] = useActionState(changePassword, null);
@@ -84,36 +86,38 @@ export function Profile({
           Сохранить
         </button>
       </form>
-      <details>
-        <summary className="font-bold">Сменить пароль</summary>
-        <form action={submitPassword} className="mt-3 flex flex-col gap-3">
-          <input
-            type="password"
-            name="current"
-            aria-label="Текущий пароль"
-            placeholder="Текущий пароль"
-            autoComplete="current-password"
-            required
-            className="field"
-          />
-          <input
-            type="password"
-            name="password"
-            aria-label="Новый пароль"
-            placeholder="Новый, от 8 символов"
-            autoComplete="new-password"
-            minLength={8}
-            required
-            className="field"
-          />
-          <Result state={passwordState} saved="Пароль изменён. На других устройствах нужно войти заново" />
-          <button type="submit" disabled={savingPassword} className="btn">
-            {savingPassword ? "Меняем…" : "Сменить"}
-          </button>
-        </form>
-      </details>
+      {hasPassword && (
+        <details>
+          <summary className="font-bold">Сменить пароль</summary>
+          <form action={submitPassword} className="mt-3 flex flex-col gap-3">
+            <input
+              type="password"
+              name="current"
+              aria-label="Текущий пароль"
+              placeholder="Текущий пароль"
+              autoComplete="current-password"
+              required
+              className="field"
+            />
+            <input
+              type="password"
+              name="password"
+              aria-label="Новый пароль"
+              placeholder="Новый, от 8 символов"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              className="field"
+            />
+            <Result state={passwordState} saved="Пароль изменён. На других устройствах нужно войти заново" />
+            <button type="submit" disabled={savingPassword} className="btn">
+              {savingPassword ? "Меняем…" : "Сменить"}
+            </button>
+          </form>
+        </details>
+      )}
       <LogoutButton />
-      <DeleteAccount />
+      <DeleteAccount hasPassword={hasPassword} />
     </section>
   );
 }

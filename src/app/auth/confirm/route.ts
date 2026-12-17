@@ -1,19 +1,28 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { RESET_COOKIE, RESET_SECONDS } from "@/lib/rules/settings";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Сюда ведут ссылки из писем: подтверждение почты и новый пароль. Ссылка с token_hash
+ * Сюда возвращает Google и ведут ссылки из писем: подтверждение почты и новый пароль. Ссылка с token_hash
  * работает в любом браузере, с code — только в том, где письмо запросили.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
-  if (searchParams.has("error_code") || searchParams.has("error")) return to("/login?mail=expired");
+  if (searchParams.get("error_code") === "otp_expired") return to("/login?mail=expired");
 
   const { auth } = await createClient();
-  const enter = (userId: string | undefined, recovery: boolean) => {
-    if (!recovery || !userId) return to("/");
+  const enter = async (userId: string | undefined, recovery: boolean) => {
+    if (!userId) return to("/login?mail=failed");
+    if (!recovery) {
+      const { data } = await createAdminClient()
+        .from("profiles")
+        .select("name")
+        .eq("user_id", userId)
+        .maybeSingle();
+      return to(data?.name === "" ? "/welcome" : "/");
+    }
     const response = to("/reset");
     // Пропуск к смене пароля без старого: его даёт только письмо.
     response.cookies.set(RESET_COOKIE, userId, {
@@ -45,5 +54,5 @@ export async function GET(request: NextRequest) {
       return enter(data.user?.id, redirectType === "recovery");
     }
   }
-  return to("/login?mail=confirmed");
+  return to("/login?mail=failed");
 }

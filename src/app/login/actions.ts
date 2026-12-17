@@ -68,6 +68,16 @@ export async function signup(_previous: LoginState, formData: FormData): Promise
   return { sent: true, email };
 }
 
+export async function loginWithGoogle(): Promise<{ error: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: await confirmUrl(), queryParams: { prompt: "select_account" } },
+  });
+  if (error || !data.url) return { error: "Не получилось открыть вход через Google" };
+  redirect(data.url);
+}
+
 /** Ответ всегда одинаковый: по нему нельзя узнать, есть ли такой аккаунт. */
 export async function requestReset(_previous: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim();

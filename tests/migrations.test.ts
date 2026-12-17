@@ -15,7 +15,8 @@ const SUPABASE_SHIM = `
   create role authenticated;
   create role service_role bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key, raw_user_meta_data jsonb, email_confirmed_at timestamptz);
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb, email_confirmed_at timestamptz,
+      raw_app_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated, service_role;

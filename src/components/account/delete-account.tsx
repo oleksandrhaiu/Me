@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { deleteAccount } from "@/app/(app)/settings/actions";
 import { Modal } from "@/components/modal";
 
-export function DeleteAccount() {
+export function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
   const [asking, setAsking] = useState(false);
   const [state, action, pending] = useActionState(deleteAccount, null);
 
@@ -24,15 +24,17 @@ export function DeleteAccount() {
             собеседников. Вернуть ничего нельзя. Данные можно сначала скачать в аккаунте.
           </p>
           <form action={action} className="mt-5 flex flex-col gap-4">
-            <input
-              type="password"
-              name="password"
-              aria-label="Пароль"
-              placeholder="Пароль"
-              autoComplete="current-password"
-              required
-              className="field"
-            />
+            {hasPassword && (
+              <input
+                type="password"
+                name="password"
+                aria-label="Пароль"
+                placeholder="Пароль"
+                autoComplete="current-password"
+                required
+                className="field"
+              />
+            )}
             {state?.error && (
               <p role="alert" className="text-sm text-danger">
                 {state.error}

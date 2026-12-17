@@ -28,11 +28,14 @@ export async function saveProfile(_previous: FormState, formData: FormData): Pro
   if (error) return { error: "Не получилось сохранить" };
   // Копия в токене нужна меню: оно рисуется раньше, чем приходят данные.
   const supabase = await createClient();
-  await supabase.auth.updateUser({ data: { name, emoji } });
+  await supabase.auth.updateUser({ data: { nick: name, emoji } });
   await supabase.auth.refreshSession();
   revalidatePath("/", "layout");
   return { saved: true };
 }
+
+/** Без пароля личность подтверждает только свежий вход. */
+const FRESH_SECONDS = 15 * 60;
 
 /** Без пароля сменить его или удалить аккаунт мог бы любой, кто сел за открытый ноутбук. */
 async function checkPassword(email: string, password: FormDataEntryValue | null) {
@@ -66,8 +69,12 @@ export async function changePassword(_previous: FormState, formData: FormData): 
 export async function deleteAccount(_previous: FormState, formData: FormData): Promise<FormState> {
   const user = await currentUser();
   if (!user) return { error: "Нужно войти" };
-  const wrong = await checkPassword(user.email, formData.get("password"));
-  if (wrong) return { error: wrong };
+  if (user.hasPassword) {
+    const wrong = await checkPassword(user.email, formData.get("password"));
+    if (wrong) return { error: wrong };
+  } else if (Date.now() / 1000 - user.signedInAt > FRESH_SECONDS) {
+    return { error: "Сначала выйди и снова войди через Google, потом сразу удаляй" };
+  }
 
   const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
   if (error) {

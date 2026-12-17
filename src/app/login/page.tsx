@@ -2,9 +2,8 @@ import { Logo } from "@/components/logo";
 import { LoginForm } from "./login-form";
 
 const NOTES: Record<string, string> = {
-  confirmed:
-    "Почта подтверждена, теперь войди. Если меняешь пароль, открой ссылку в том же браузере, где просишь письмо",
   expired: "Ссылка устарела. Запроси письмо ещё раз",
+  failed: "Не получилось войти. Попробуй ещё раз",
   deleted: "Аккаунт удалён",
 };
 
