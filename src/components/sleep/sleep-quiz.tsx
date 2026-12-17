@@ -116,7 +116,7 @@ export function SleepQuiz({
               ["Подъём", advice.schedule.weekday.wake],
               ["Цель", formatDuration(advice.schedule.goalMinutes)],
             ].map(([name, value]) => (
-              <div key={name} className="rounded-control bg-white/5 px-2 py-4">
+              <div key={name} className="px-2 py-4">
                 <p className="font-mono text-xl font-bold tabular-nums">{value}</p>
                 <p className="text-xs text-muted">{name}</p>
               </div>

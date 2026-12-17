@@ -1,14 +1,22 @@
+import { Plot, TONES } from "@/components/chart";
 import Link from "next/link";
-import { dayColor, monthGrid, shiftMonth, type ClosedDay, type DayColor } from "@/lib/rules/progress";
+import {
+  dayColor,
+  monthGrid,
+  shiftMonth,
+  type ClosedDay,
+  type DayColor,
+} from "@/lib/rules/progress";
 
 const COLORS: Record<DayColor, { label: string; cell: string }> = {
-  green: { label: "Хороший день", cell: "bg-success text-background" },
-  yellow: { label: "Частично", cell: "bg-amber text-background" },
-  red: { label: "Мимо", cell: "bg-danger text-background" },
-  gray: { label: "Отдых", cell: "bg-white/20 text-foreground" },
+  green: { label: "Хороший день", cell: TONES.success },
+  yellow: { label: "Частично", cell: TONES.amber },
+  red: { label: "Мимо", cell: TONES.danger },
+  gray: { label: "Отдых", cell: TONES.muted },
 };
 
-const ARROW = "btn grid size-10 place-items-center p-0 text-lg";
+const ARROW =
+  "grid size-9 place-items-center rounded-lg text-xl text-muted transition-colors hover:bg-white/7 hover:text-foreground";
 
 export function Calendar({
   month,
@@ -27,7 +35,7 @@ export function Calendar({
   }).format(new Date(`${month}-01T00:00:00Z`));
 
   return (
-    <section aria-label="Календарь" className="card flex flex-col gap-4 p-5">
+    <section aria-label="Календарь" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <Link
           href={`/progress?month=${shiftMonth(month, -1)}`}
@@ -37,7 +45,7 @@ export function Calendar({
         >
           ‹
         </Link>
-        <h2 className="text-lg font-bold first-letter:uppercase">{title}</h2>
+        <h2 className="font-bold first-letter:uppercase">{title}</h2>
         {month < today.slice(0, 7) ? (
           <Link
             href={`/progress?month=${shiftMonth(month, 1)}`}
@@ -48,41 +56,43 @@ export function Calendar({
             ›
           </Link>
         ) : (
-          <span className="size-10" />
+          <span className="size-9" />
         )}
       </div>
 
-      <div aria-hidden className="grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-muted">
-        {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((name) => (
-          <span key={name}>{name}</span>
-        ))}
-      </div>
-      <ol className="grid grid-cols-7 gap-1.5">
-        {monthGrid(month).map((date, index) => {
-          if (!date) return <li key={`empty-${index}`} aria-hidden />;
-          const day = byDate.get(date);
-          const color = day && COLORS[dayColor(day)];
-          const number = Number(date.slice(8));
-          return (
-            <li
-              key={date}
-              aria-current={date === today ? "date" : undefined}
-              aria-label={color ? `${number}: ${color.label}` : undefined}
-              title={color?.label}
-              className={`grid aspect-square place-items-center rounded-xl font-mono text-sm font-bold tabular-nums transition-transform duration-150 hover:scale-110 ${
-                color ? color.cell : "text-muted"
-              } ${date === today ? "ring-2 ring-primary" : ""}`}
-            >
-              {number}
-            </li>
-          );
-        })}
-      </ol>
+      <Plot className="flex flex-col gap-2.5 max-sm:p-3">
+        <div aria-hidden className="grid grid-cols-7 gap-1.5 text-center text-xs text-muted">
+          {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((name) => (
+            <span key={name}>{name}</span>
+          ))}
+        </div>
+        <ol className="grid grid-cols-7 gap-1.5">
+          {monthGrid(month).map((date, index) => {
+            if (!date) return <li key={`empty-${index}`} aria-hidden />;
+            const day = byDate.get(date);
+            const color = day && COLORS[dayColor(day)];
+            const number = Number(date.slice(8));
+            return (
+              <li
+                key={date}
+                aria-current={date === today ? "date" : undefined}
+                aria-label={color ? `${number}: ${color.label}` : undefined}
+                title={color?.label}
+                className={`grid aspect-square place-items-center rounded-lg text-sm font-bold tabular-nums transition-[filter] duration-150 hover:brightness-125 ${
+                  color ? color.cell : "text-muted"
+                } ${date === today ? "ring-2 ring-glow" : ""}`}
+              >
+                {number}
+              </li>
+            );
+          })}
+        </ol>
+      </Plot>
 
-      <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-muted">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         {Object.values(COLORS).map(({ label, cell }) => (
-          <li key={label} className="flex items-center gap-2">
-            <span aria-hidden className={`size-3 rounded-full ${cell}`} />
+          <li key={label} className="flex items-center gap-1.5">
+            <span aria-hidden className={`size-2.5 rounded-sm ${cell}`} />
             {label}
           </li>
         ))}

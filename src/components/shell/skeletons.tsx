@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { HERO_GRID } from "@/components/dial";
 import { isTaskPath } from "./task-paths";
 
 /**
@@ -41,7 +42,7 @@ export function AppSkeleton() {
       <div className="min-w-0 flex-1 p-4 md:p-8">
         <div className="mx-auto flex max-w-5xl flex-col gap-6">
           <Bone className="h-8 w-40" />
-          <CardsSkeleton heights={[["h-96"], ["h-44", "h-56"]]} />
+          <HeroSkeleton />
         </div>
       </div>
     );
@@ -75,29 +76,21 @@ export function AppSkeleton() {
 
 export function ProgressSkeleton() {
   return (
-    <Loading className="grid items-start gap-6 lg:grid-cols-2">
-      <div className="flex flex-col gap-6">
-        <div className="card flex flex-col gap-4 p-5">
-          <Bone className="mx-auto h-6 w-40" />
-          <div className="grid grid-cols-7 gap-1.5">
-            {Array.from({ length: 35 }, (_, index) => (
-              <Bone key={index} className="aspect-square rounded-control" />
-            ))}
-          </div>
-        </div>
+    <Loading className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-2">
+      <div className="flex flex-col gap-10">
+        <Bone className="h-104 rounded-card" />
         <Bone className="h-72 rounded-card" />
       </div>
-      <div className="flex flex-col gap-6">
-        <div className="card flex flex-col gap-5 p-6">
+      <div className="flex flex-col gap-10">
+        <div className="flex flex-col gap-5">
           <Bone className="h-6 w-32" />
           <div className="grid grid-cols-2 gap-3">
-            <Bone className="h-24 rounded-control" />
-            <Bone className="h-24 rounded-control" />
+            <Bone className="h-20 rounded-control" />
+            <Bone className="h-20 rounded-control" />
           </div>
           <Bone className="h-4 w-3/5" />
-          <Bone className="h-4 w-1/2" />
         </div>
-        <div className="card flex flex-col p-5">
+        <div>
           <Rows count={4} className="h-14" />
         </div>
       </div>
@@ -105,14 +98,29 @@ export function ProgressSkeleton() {
   );
 }
 
-/** Две колонки карточек заданной высоты. */
-export function CardsSkeleton({ heights }: { heights: string[][] }) {
+/** Круг слева, шкала справа: фокус, сон и игры. */
+export function HeroSkeleton() {
   return (
-    <Loading className="grid items-start gap-6 lg:grid-cols-2">
-      {heights.map((column, index) => (
-        <div key={index} className="flex flex-col gap-6">
-          {column.map((height) => (
-            <Bone key={height} className={`${height} rounded-card`} />
+    <Loading className={HERO_GRID}>
+      <div className="flex flex-col items-center gap-7 py-4 lg:min-h-[calc(100dvh-11rem)] lg:justify-center">
+        <Bone className="size-72 max-w-full rounded-full" />
+        <Bone className="h-6 w-44" />
+        <Bone className="h-13 w-48 rounded-full" />
+      </div>
+      <Bone className="h-112 rounded-card" />
+    </Loading>
+  );
+}
+
+/** Настройки: два столбца разделов. */
+export function SettingsSkeleton() {
+  return (
+    <Loading className="grid grid-cols-1 items-start gap-x-16 gap-y-12 lg:grid-cols-2">
+      {[0, 1].map((column) => (
+        <div key={column} className="flex flex-col gap-4">
+          <Bone className="h-6 w-40" />
+          {[0, 1, 2, 3].map((row) => (
+            <Bone key={row} className="h-11 rounded-control" />
           ))}
         </div>
       ))}

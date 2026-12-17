@@ -1,19 +1,27 @@
-import { formatDuration, formatShortDay } from "@/components/today/format";
+import { Columns, PlotTitle, StackedDuration, TONES, type Column } from "@/components/chart";
+import { formatDuration } from "@/components/today/format";
 import { minutesBetween, nightsAdvice, type Night, type SleepSchedule } from "@/lib/rules/schedule";
 import { addDays, isWeekend } from "@/lib/rules/time";
 
 const FROM = "20:00";
-const SPAN = 16 * 60;
-const HOURS = ["20", "0", "4", "8", "12"];
+const HOURS = 16;
 const DAYS = 7;
+const HOUR_PX = 25;
+const TICKS = Array.from({ length: HOURS / 2 + 1 }, (_, index) => ({
+  at: (index * 2) / HOURS,
+  label: `${String((20 + index * 2) % 24).padStart(2, "0")}:00`,
+}));
 
 const place = (bed: string, wake: string) => {
-  const left = Math.min(SPAN, minutesBetween(FROM, bed));
-  const width = Math.min(SPAN - left, minutesBetween(bed, wake));
-  return { left: `${(left / SPAN) * 100}%`, width: `${(width / SPAN) * 100}%` };
+  const top = Math.min(1, minutesBetween(FROM, bed) / (HOURS * 60));
+  return { top, bottom: Math.min(1, top + minutesBetween(bed, wake) / (HOURS * 60)) };
 };
+const weekday = (day: string) =>
+  new Intl.DateTimeFormat("ru", { timeZone: "UTC", weekday: "short" }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
 
-/** Последние семь ночей на одной шкале: видно и длительность, и ровный ли ритм. */
+/** Семь ночей на одной шкале: видно и длительность, и ровный ли ритм. */
 export function Nights({
   nights,
   schedule,
@@ -25,70 +33,59 @@ export function Nights({
 }) {
   const days = Array.from({ length: DAYS }, (_, index) => addDays(today, index - DAYS + 1));
   const byDay = new Map(nights.map((night) => [night.day, night]));
-  const week = days.flatMap((day) => byDay.get(day) ?? []);
-  const full = week.filter((night) => night.minutes !== null);
+  const full = days.flatMap((day) => byDay.get(day)?.minutes ?? []);
   const average = full.length
-    ? Math.round(full.reduce((sum, night) => sum + night.minutes!, 0) / full.length)
+    ? Math.round(full.reduce((sum, minutes) => sum + minutes, 0) / full.length)
     : null;
 
+  const columns = days.map((day): Column => {
+    const night = byDay.get(day);
+    const plan = isWeekend(day) ? schedule.weekend : schedule.weekday;
+    const slept = night?.bed && night.wake && night.minutes !== null;
+    const label = weekday(day);
+    return {
+      key: day,
+      label,
+      current: day === today,
+      title: slept
+        ? `${label}: ${night.bed} – ${night.wake}, ${formatDuration(night.minutes!)}`
+        : `${label}: не отмечено`,
+      ghost: place(plan.bed, plan.wake),
+      ...(slept && {
+        bar: {
+          ...place(night.bed!, night.wake!),
+          tone: night.minutes! >= schedule.goalMinutes ? "primary" : "amber",
+        },
+        text: <StackedDuration minutes={night.minutes!} />,
+      }),
+    };
+  });
+
   return (
-    <section aria-label="Последние ночи" className="card flex flex-col gap-4 p-5">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-bold">Неделя</h2>
-        <p className="text-sm text-muted">
-          {average !== null && (
-            <>
-              в среднем{" "}
-              <span className="font-bold text-foreground">{formatDuration(average)}</span>
-              {" · "}
-            </>
-          )}
-          цель {formatDuration(schedule.goalMinutes)}
-        </p>
-      </div>
-      <ol className="flex flex-col gap-2">
-        {days.map((day) => {
-          const night = byDay.get(day);
-          const plan = isWeekend(day) ? schedule.weekend : schedule.weekday;
-          const enough = night?.minutes != null && night.minutes >= schedule.goalMinutes;
-          return (
-            <li key={day} className="flex items-center gap-3 text-sm">
-              <span className="w-12 shrink-0 text-muted first-letter:uppercase">
-                {day === today ? "Сегодня" : formatShortDay(day, today).split(",")[0]}
-              </span>
-              <span className="relative h-5 flex-1 overflow-hidden rounded-md bg-white/4">
-                <span
-                  aria-hidden
-                  style={place(plan.bed, plan.wake)}
-                  className="absolute inset-y-0 rounded-md bg-white/6"
-                />
-                {night?.bed && night.wake && (
-                  <span
-                    title={`${night.bed} – ${night.wake}`}
-                    style={place(night.bed, night.wake)}
-                    className={`absolute inset-y-1 rounded-sm ${enough ? "bg-success" : "bg-amber"}`}
-                  />
-                )}
-              </span>
-              <span className="w-24 shrink-0 text-right font-bold tabular-nums">
-                {night?.minutes != null ? (
-                  formatDuration(night.minutes)
-                ) : (
-                  <span className="font-normal text-muted">—</span>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <div aria-hidden className="mr-17 ml-15 flex justify-between font-mono text-xs text-muted">
-        {HOURS.map((hour) => (
-          <span key={hour}>{hour}</span>
+    <section aria-label="Последние ночи" className="flex min-w-0 flex-col gap-3">
+      <PlotTitle title="Неделя">
+        {average !== null && (
+          <>
+            в среднем <span className="font-bold text-foreground">{formatDuration(average)}</span>
+            {" · "}
+          </>
+        )}
+        цель {formatDuration(schedule.goalMinutes)}
+      </PlotTitle>
+      <Columns label="Ночи по дням" columns={columns} ticks={TICKS} height={HOURS * HOUR_PX} />
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+        {[
+          [TONES.primary, "цель есть"],
+          [TONES.amber, "меньше цели"],
+          ["bg-white/10", "по графику"],
+        ].map(([color, text]) => (
+          <span key={text} className="flex items-center gap-1.5">
+            <span aria-hidden className={`size-2.5 rounded-sm ${color}`} />
+            {text}
+          </span>
         ))}
-      </div>
-      <p className="rounded-control bg-primary/10 px-4 py-3 text-sm">
-        {nightsAdvice(nights, schedule.goalMinutes)}
       </p>
+      <p className="text-sm">{nightsAdvice(nights, schedule.goalMinutes)}</p>
     </section>
   );
 }

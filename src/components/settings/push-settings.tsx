@@ -75,7 +75,7 @@ export function PushSettings() {
   }
 
   return (
-    <section aria-label="Уведомления" className="card flex flex-col gap-4 p-6">
+    <section aria-label="Уведомления" className="flex flex-col gap-4">
       <h2 className="text-lg font-bold">Уведомления</h2>
       {status === "unsupported" && (
         <p className="text-muted">

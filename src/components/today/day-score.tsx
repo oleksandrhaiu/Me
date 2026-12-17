@@ -32,7 +32,7 @@ export function DayScore() {
               : "Цель дня есть";
 
   return (
-    <section aria-label="Счёт дня" className="card flex flex-col gap-4 p-4 md:px-5">
+    <section aria-label="Счёт дня" className="flex flex-col gap-4 px-3.5 py-3">
       <div className="flex items-center gap-3">
         <p className="min-w-0 flex-1 text-lg leading-tight font-bold">{next}</p>
         <ShareButton item={{ kind: "day" }} label="Поделиться итогом дня" />

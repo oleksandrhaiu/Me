@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { formatDuration, formatTime } from "@/components/today/format";
 import { useAction, useServerNow, useToday } from "@/components/today/today-provider";
 
-/** Главное про сон прямо сейчас: либо одна кнопка, либо время до следующей отметки. */
-export function SleepNow() {
+/** Ближайшая отметка сна: что это, когда и что о ней сказать. */
+export function useNextMark() {
   const { state } = useToday();
   const { run, pending, error } = useAction();
   const router = useRouter();
@@ -24,63 +24,88 @@ export function SleepNow() {
     if (await run("POST", `/api/sleep/${nextSleep.kind}`)) router.refresh();
   }
 
+  return {
+    isBed,
+    isOpen: nextSleep.isOpen,
+    target: time(target),
+    now: time(now),
+    title: nextSleep.isOpen ? (isBed ? "Пора спать" : "Доброе утро") : null,
+    hint: nextSleep.isOpen
+      ? `Отметь до ${time(nextSleep.closesAt)}`
+      : `Через ${formatDuration(left)}. Отметить можно с ${time(nextSleep.opensAt)}`,
+    missed:
+      nextSleep.isOpen || sleep.status !== "failed" || state.mode === "sick"
+        ? null
+        : state.grace.target === "sleep"
+          ? "Прошлая ночь не считается: поблажка"
+          : `Прошлая ночь не отмечена. Сегодня ${gate.capMinutes > 0 ? "игр меньше" : "без игр"}`,
+    action: isBed ? "Ложусь спать" : "Уже встаю",
+    mark,
+    pending,
+    error,
+  };
+}
+
+/** Напоминание об отметке среди дел. На экране сна то же самое показывает круг. */
+export function SleepNow() {
+  const { isBed, isOpen, target, title, hint, missed, action, mark, pending, error } =
+    useNextMark();
+
   return (
-    <section aria-label="Сон сейчас" className="card flex flex-col gap-4 p-5">
+    <section aria-label="Сон сейчас" className="card flex flex-col gap-4 p-4">
       <div className="flex items-center gap-4">
         <span
           aria-hidden
           className={`grid size-12 shrink-0 place-items-center rounded-full ${isBed ? "bg-primary/15 text-primary" : "bg-amber/15 text-amber"}`}
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="size-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path
-              d={
-                isBed
-                  ? "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"
-                  : "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4"
-              }
-            />
-          </svg>
+          <SleepIcon isBed={isBed} className="size-6" />
         </span>
         <div className="min-w-0">
           <p className="text-lg font-bold">
-            {nextSleep.isOpen
-              ? isBed
-                ? "Пора спать"
-                : "Доброе утро"
-              : `${isBed ? "Отбой" : "Подъём"} в ${time(target)}`}
+            {title ?? `${isBed ? "Отбой" : "Подъём"} в ${target}`}
           </p>
-          <p className="text-sm text-muted">
-            {nextSleep.isOpen
-              ? `Отметь до ${time(nextSleep.closesAt)}`
-              : `Через ${formatDuration(left)}. Отметить можно с ${time(nextSleep.opensAt)}`}
-          </p>
+          <p className="text-sm text-muted">{hint}</p>
         </div>
       </div>
-      {nextSleep.isOpen && (
-        <button type="button" disabled={pending} onClick={mark} className="btn btn-primary py-3 text-lg">
-          {isBed ? "Ложусь спать" : "Уже встаю"}
+      {isOpen && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={mark}
+          className="btn btn-primary py-3 text-lg"
+        >
+          {action}
         </button>
       )}
-      {!nextSleep.isOpen && sleep.status === "failed" && state.mode !== "sick" && (
-        <p className="text-sm text-glow">
-          {state.grace.target === "sleep"
-            ? "Прошлая ночь не считается: поблажка"
-            : `Прошлая ночь не отмечена. Сегодня ${gate.capMinutes > 0 ? "игр меньше" : "без игр"}`}
-        </p>
-      )}
+      {missed && <p className="text-sm text-glow">{missed}</p>}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
     </section>
+  );
+}
+
+export function SleepIcon({ isBed, className }: { isBed: boolean; className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d={
+          isBed
+            ? "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"
+            : "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4"
+        }
+      />
+    </svg>
   );
 }

@@ -22,7 +22,7 @@ export function LoginForm({ note, forget = false }: { note?: string; forget?: bo
   }, [forget]);
 
   return (
-    <div className="card flex flex-col gap-5 p-6">
+    <div className="flex flex-col gap-5">
       {note && mode === "login" && <p className="text-sm text-success">{note}</p>}
       <GoogleButton />
       <p className="text-center text-sm text-muted">

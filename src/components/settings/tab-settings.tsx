@@ -53,7 +53,7 @@ export function TabSettings() {
   ];
 
   return (
-    <section id="tabs" aria-label="Вкладки" className="card flex scroll-mt-6 flex-col gap-5 p-6">
+    <section id="tabs" aria-label="Вкладки" className="flex scroll-mt-6 flex-col gap-5">
       <div>
         <h2 className="text-lg font-bold">Вкладки в делах</h2>
         <p className="text-sm text-muted">Перетащи, скрой лишнее, впиши описание</p>
@@ -135,7 +135,8 @@ function TabRow({
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
-      className={`flex items-center gap-2 rounded-control bg-surface px-1 py-1 ${show === "never" ? "opacity-55" : ""}`}
+      whileDrag={{ backgroundColor: "#282134" }}
+      className={`flex items-center gap-2 rounded-control px-1 py-1 ${show === "never" ? "opacity-55" : ""}`}
     >
       <button
         type="button"

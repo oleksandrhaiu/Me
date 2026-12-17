@@ -97,7 +97,7 @@ export function ShareCard({ share, post }: { share: Share; post?: string }) {
     );
   }
   return (
-    <div className="flex flex-col gap-2.5 rounded-control border border-white/8 bg-background/40 p-4">
+    <div className="flex flex-col gap-2.5 rounded-control bg-white/5 p-4">
       {content}
     </div>
   );

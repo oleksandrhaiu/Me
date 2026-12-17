@@ -39,7 +39,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
     });
 
   return (
-    <section aria-label="Автоотметка сна" className="card flex flex-col gap-4 p-6">
+    <section aria-label="Автоотметка сна" className="flex flex-col gap-4">
       <h2 className="text-lg font-bold">Автоотметка сна на iPhone</h2>
       <p className="text-muted">
         Телефон сам отметит отбой, когда вечером встанет на зарядку. Вне окон сна ничего не

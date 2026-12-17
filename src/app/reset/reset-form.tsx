@@ -7,7 +7,7 @@ import { resetPassword } from "./actions";
 export function ResetForm() {
   const [state, action, pending] = useActionState(resetPassword, null);
   return (
-    <form action={action} className="card flex flex-col gap-4 p-6">
+    <form action={action} className="flex flex-col gap-4">
       <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
         Новый пароль
         <input

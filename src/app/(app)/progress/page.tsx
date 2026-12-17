@@ -88,12 +88,12 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
 
   return (
     <Screen title="Прогресс">
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-10">
           <Calendar month={month} today={dayDate} days={unwrap(daysResult) ?? []} />
           <GameTime weeks={weeklyMinutes(unwrap(banksResult) ?? [], dayDate, WEEKS)} />
         </div>
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-10">
           <WeekReview week={week} />
           <HabitCatalog />
         </div>

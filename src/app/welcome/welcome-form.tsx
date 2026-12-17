@@ -11,7 +11,7 @@ export function WelcomeForm({ name }: { name: string }) {
         data.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
         action(data);
       }}
-      className="card flex flex-col gap-4 p-6"
+      className="flex flex-col gap-4"
     >
       <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
         Как тебя зовут?

@@ -49,17 +49,21 @@ export function SleepPlan({
   };
 
   return (
-    <section aria-label="График сна" className="card flex flex-col gap-5 p-6">
+    <section aria-label="График сна" className="relative flex w-full max-w-sm flex-col gap-6">
       {!tuned && (
-        <div className="flex flex-col gap-3 rounded-control bg-primary/12 p-4">
+        <div className="flex flex-col items-center gap-1 text-center">
           <p className="font-bold">Подберём график под тебя</p>
           <p className="text-sm text-muted">Пять вопросов, меньше минуты</p>
-          <button type="button" onClick={() => setDialog("quiz")} className="btn btn-primary self-start">
+          <button
+            type="button"
+            onClick={() => setDialog("quiz")}
+            className="btn btn-primary mt-3 rounded-full px-8"
+          >
             Подобрать
           </button>
         </div>
       )}
-      <dl className="grid grid-cols-2 gap-4">
+      <dl className="grid grid-cols-2 gap-4 text-center">
         {ROWS.map(({ key, label }) => {
           const { bed, wake } = schedule[key];
           return (
@@ -76,7 +80,7 @@ export function SleepPlan({
         })}
       </dl>
 
-      <ol className="relative flex flex-col gap-3 text-sm before:absolute before:inset-y-2 before:left-[3px] before:w-px before:bg-white/12">
+      <ol className="relative flex flex-col gap-3 self-center text-sm before:absolute before:inset-y-2 before:left-[3px] before:w-px before:bg-white/12">
         {[
           [shiftTime(tonight, -COFFEE_BEFORE), "последний кофе"],
           [shiftTime(tonight, -SCREENS_BEFORE), "приглушить свет и экраны"],
@@ -94,7 +98,7 @@ export function SleepPlan({
       </ol>
 
       {gap > 0 && (
-        <p className="text-sm text-muted">
+        <p className="text-center text-sm text-muted">
           До цели не хватает {formatDuration(gap)}.{" "}
           <button
             type="button"
@@ -116,7 +120,7 @@ export function SleepPlan({
       <button
         type="button"
         onClick={() => setDialog("edit")}
-        className="-mx-2 -mb-2 self-start rounded-lg px-2 py-1.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
+        className="self-center rounded-lg px-3 py-1.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
       >
         Изменить режим
       </button>
@@ -219,7 +223,11 @@ function EditSchedule({
         <button type="submit" disabled={pending} className="btn btn-primary py-3">
           {pending ? "Сохраняем…" : "Сохранить"}
         </button>
-        <button type="button" onClick={onQuiz} className="text-sm font-bold text-muted hover:text-foreground">
+        <button
+          type="button"
+          onClick={onQuiz}
+          className="text-sm font-bold text-muted hover:text-foreground"
+        >
           Подобрать по вопросам
         </button>
       </form>

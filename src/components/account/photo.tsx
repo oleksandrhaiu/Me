@@ -53,7 +53,7 @@ export function Photo({
         className="group relative rounded-full"
       >
         <Avatar person={person} className={`size-20 text-4xl transition ${pending ? "opacity-40" : ""}`} />
-        <span className="absolute right-0 bottom-0 grid size-7 place-items-center rounded-full bg-primary text-background ring-4 ring-surface transition group-hover:scale-110">
+        <span className="absolute right-0 bottom-0 grid size-7 place-items-center rounded-full bg-primary text-background ring-4 ring-background transition group-hover:scale-110">
           <Icon path={ICONS.image} />
         </span>
       </button>

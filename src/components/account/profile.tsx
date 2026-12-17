@@ -40,7 +40,7 @@ export function Profile({
   const [photo, setPhoto] = useState(savedPhoto);
 
   return (
-    <section aria-label="Профиль" className="card flex flex-col gap-5 p-6">
+    <section aria-label="Профиль" className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-bold">{name || "Без имени"}</p>

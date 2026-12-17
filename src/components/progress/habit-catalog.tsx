@@ -29,7 +29,7 @@ export function HabitCatalog() {
   }
 
   return (
-    <section aria-label="Привычки" className="card flex flex-col gap-3 p-5">
+    <section aria-label="Привычки" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-lg font-bold">Привычки</h2>
         <p className="text-sm text-muted">Банк выходных: {formatDuration(state.weekendBankMinutes)}</p>

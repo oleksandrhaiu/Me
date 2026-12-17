@@ -86,7 +86,7 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
-      className="rounded-card border border-white/10 bg-white/4 p-2.5 transition-colors focus-within:border-primary"
+      className="rounded-card bg-white/6 p-2.5 transition-[background-color,box-shadow] focus-within:ring-2 focus-within:ring-primary/70 hover:bg-white/8"
     >
       <input
         name="title"

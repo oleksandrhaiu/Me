@@ -63,7 +63,7 @@ export function RulesForm({ initial }: { initial: Values }) {
       onSubmit={save}
       onChange={() => setStatus("changed")}
       aria-label="Лимиты игр"
-      className="card flex flex-col gap-4 p-6"
+      className="flex flex-col gap-4"
     >
       <h2 className="text-lg font-bold">Лимит игр в день</h2>
       {LIMITS.map(duration)}

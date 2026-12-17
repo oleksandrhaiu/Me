@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Dial, Hero, HERO_GRID } from "@/components/dial";
 import { Modal } from "@/components/modal";
 import { Screen } from "@/components/shell/screen";
 import { useAction, useToday } from "@/components/today/today-provider";
@@ -58,7 +59,10 @@ export function StateScreen() {
           selected ? "bg-primary/15" : "hover:bg-white/5"
         }`}
       >
-        <span aria-hidden className={`text-2xl transition ${selected ? "" : "opacity-70 grayscale"}`}>
+        <span
+          aria-hidden
+          className={`text-2xl transition ${selected ? "" : "opacity-70 grayscale"}`}
+        >
           {icon}
         </span>
         <span className="min-w-0 flex-1">
@@ -81,33 +85,50 @@ export function StateScreen() {
 
   return (
     <Screen title="Состояние">
-      <div role="radiogroup" aria-label="Как ты сегодня" className="-mx-2 flex max-w-xl flex-col gap-1">
-        {row("usual", taken)}
-        {row("sick")}
-        {/* Болеешь — и так ничего не обязательно, поблажки не нужны. */}
-        {(mode !== "sick" || taken) && (
-          <>
-        <p className="flex justify-between gap-4 px-4 pt-5 pb-1 text-sm text-muted">
-          <span className="font-bold">Поблажка</span>
-          {taken
-            ? "На сегодня взята"
-            : grace.left > 0
-              ? `Осталось в этом месяце: ${grace.left}`
-              : "В этом месяце закончились"}
-        </p>
-        {GRACES.map((target) =>
-          row(
-            target,
-            taken ? target !== grace.target : grace.left === 0,
-          ),
-        )}
-          </>
-        )}
-        {error && !choosing && (
-          <p role="alert" className="px-4 pt-2 text-sm text-danger">
-            {error}
-          </p>
-        )}
+      <div className={HERO_GRID}>
+        {/* На телефоне круг только отодвигал бы выбор. */}
+        <div className="max-lg:hidden">
+          <Hero label="Сейчас">
+            <Dial length={0} lively={current !== "usual"}>
+              <span key={current} aria-hidden className="screen-in text-7xl">
+                {CHOICES[current].icon}
+              </span>
+            </Dial>
+            <div className="relative text-center">
+              <p className="text-xl font-bold">{CHOICES[current].label}</p>
+              <p className="mt-1 max-w-72 text-muted text-balance">{CHOICES[current].text}</p>
+            </div>
+          </Hero>
+        </div>
+        <div
+          role="radiogroup"
+          aria-label="Как ты сегодня"
+          className="-mx-2 flex min-w-0 flex-col gap-1 lg:self-center"
+        >
+          {row("usual", taken)}
+          {row("sick")}
+          {/* Болеешь — и так ничего не обязательно, поблажки не нужны. */}
+          {(mode !== "sick" || taken) && (
+            <>
+              <p className="flex justify-between gap-4 px-4 pt-5 pb-1 text-sm text-muted">
+                <span className="font-bold">Поблажка</span>
+                {taken
+                  ? "На сегодня взята"
+                  : grace.left > 0
+                    ? `Осталось в этом месяце: ${grace.left}`
+                    : "В этом месяце закончились"}
+              </p>
+              {GRACES.map((target) =>
+                row(target, taken ? target !== grace.target : grace.left === 0),
+              )}
+            </>
+          )}
+          {error && !choosing && (
+            <p role="alert" className="px-4 pt-2 text-sm text-danger">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
 
       {choosing && (
