@@ -158,8 +158,7 @@ fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let reload = MenuItem::with_id(app, "reload", "Обновить", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Выйти", true, None::<&str>)?;
     TrayIconBuilder::with_id(TRAY)
-        .icon(tauri::include_image!("icons/tray.png"))
-        .icon_as_template(true)
+        .icon_templated(tauri::include_image!("icons/tray.png"))
         .menu(&Menu::with_items(app, &[&open, &reload, &quit])?)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_window(app),
