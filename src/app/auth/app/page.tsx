@@ -6,7 +6,7 @@ import { OpenApp } from "./open-app";
 
 export const metadata: Metadata = { title: "Вход в приложение", referrer: "no-referrer" };
 
-/** Браузер после входа через Google: отдаёт код приложению для Mac. */
+/** Браузер после входа через Google: отдаёт код приложению. */
 export default async function AppLoginPage({ searchParams }: PageProps<"/auth/app">) {
   const { code } = await searchParams;
   if (typeof code !== "string" || !/^[\w-]+$/.test(code)) redirect("/login?mail=failed");

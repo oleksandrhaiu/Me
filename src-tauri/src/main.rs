@@ -1,6 +1,9 @@
-//! Окно для Mac. Внутри открыт тот же сайт, поэтому дизайн и обновления у них общие.
-//! Своё здесь только то, чего сайт не умеет: таймер в строке меню, системные уведомления
-//! и вход через обычный браузер (внутри приложений Google его не разрешает).
+//! Окно для Mac и Windows. Внутри открыт тот же сайт, поэтому дизайн и обновления у них общие.
+//! Своё здесь только то, чего сайт не умеет: таймер в строке меню (на Windows — на панели задач),
+//! системные уведомления и вход через обычный браузер (внутри приложений Google его не разрешает).
+
+// Без этого на Windows рядом открывалось бы чёрное окно консоли.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
@@ -10,10 +13,7 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::utils::config::{BackgroundThrottlingPolicy, Color};
 use tauri::webview::NewWindowResponse;
-use tauri::{
-    AppHandle, Manager, RunEvent, State, TitleBarStyle, Url, WebviewUrl, WebviewWindowBuilder,
-    WindowEvent,
-};
+use tauri::{AppHandle, Manager, State, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
@@ -24,6 +24,7 @@ const APP_URL: &str = match option_env!("ME_APP_URL") {
     Some(url) => url,
     None => "https://me-ivory-rho.vercel.app",
 };
+const NAME: &str = "Kunzite";
 const WINDOW: &str = "main";
 const TRAY: &str = "tray";
 
@@ -45,7 +46,7 @@ fn notify(app: AppHandle, title: String, body: Option<String>) -> Result<(), Str
     notification.show().map_err(|error| error.to_string())
 }
 
-/// Время в строке меню. Секунды присылает сайт: он сверяет часы с сервером. Здесь от них
+/// Время таймера. Секунды присылает сайт: он сверяет часы с сервером. Здесь от них
 /// только отсчитываем, вниз или вверх. Без секунд таймер исчезает.
 #[tauri::command]
 fn set_timer(app: AppHandle, timer: State<'_, Timer>, seconds: Option<i64>, down: bool) {
@@ -80,7 +81,18 @@ fn show_time(app: &AppHandle, seconds: Option<i64>) {
         }
     });
     // Пустая строка, а не None: так macOS точно убирает прошлый текст.
+    #[cfg(target_os = "macos")]
     let _ = tray.set_title(Some(text.unwrap_or_default()));
+    // Рядом с часами Windows текст не показывает: время стоит в названии окна на панели задач
+    // и в подсказке значка.
+    #[cfg(not(target_os = "macos"))]
+    {
+        let title = text.map_or(NAME.to_string(), |time| format!("{time} · {NAME}"));
+        let _ = tray.set_tooltip(Some(&title));
+        if let Some(window) = app.get_webview_window(WINDOW) {
+            let _ = window.set_title(&title);
+        }
+    }
 }
 
 fn show_window(app: &AppHandle) {
@@ -125,12 +137,10 @@ fn finish_login(app: &AppHandle, link: &Url) {
 fn create_window(app: &AppHandle) -> tauri::Result<()> {
     let links = app.clone();
     let popups = app.clone();
-    WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(app_url()))
-        .title("Kunzite")
+    let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(app_url()))
+        .title(NAME)
         .inner_size(1280.0, 840.0)
         .min_inner_size(390.0, 600.0)
-        .title_bar_style(TitleBarStyle::Transparent)
-        .hidden_title(true)
         .theme(Some(tauri::Theme::Dark))
         // Цвет фона сайта: при запуске нет белой вспышки.
         .background_color(Color(0x14, 0x11, 0x1a, 0xff))
@@ -148,8 +158,20 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
         .on_new_window(move |url, _features| {
             open_outside(&popups, &url);
             NewWindowResponse::Deny
-        })
-        .build()?;
+        });
+    #[cfg(target_os = "macos")]
+    let window = window
+        .title_bar_style(tauri::TitleBarStyle::Transparent)
+        .hidden_title(true);
+    // То же, что background_throttling: на Windows он не действует. Свои параметры заменяют
+    // обычные, поэтому здесь и они.
+    #[cfg(windows)]
+    let window = window.additional_browser_args(
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling \
+         --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling \
+         --disable-renderer-backgrounding --disable-backgrounding-occluded-windows",
+    );
+    window.build()?;
     Ok(())
 }
 
@@ -157,9 +179,28 @@ fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Открыть Kunzite", true, None::<&str>)?;
     let reload = MenuItem::with_id(app, "reload", "Обновить", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Выйти", true, None::<&str>)?;
-    TrayIconBuilder::with_id(TRAY)
-        .icon_templated(tauri::include_image!("icons/tray.png"))
-        .menu(&Menu::with_items(app, &[&open, &reload, &quit])?)
+    let tray = TrayIconBuilder::with_id(TRAY);
+    #[cfg(target_os = "macos")]
+    let tray = tray.icon_templated(tauri::include_image!("icons/tray.png"));
+    // На Windows нажатие открывает окно, а меню — правая кнопка.
+    #[cfg(not(target_os = "macos"))]
+    let tray = {
+        use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
+        tray.icon(tauri::include_image!("icons/tray-windows.png"))
+            .tooltip(NAME)
+            .show_menu_on_left_click(false)
+            .on_tray_icon_event(|tray, event| {
+                if let TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } = event
+                {
+                    show_window(tray.app_handle());
+                }
+            })
+    };
+    tray.menu(&Menu::with_items(app, &[&open, &reload, &quit])?)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_window(app),
             "reload" => {
@@ -176,7 +217,13 @@ fn create_tray(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Должен стоять первым. Ссылку входа он сам передаёт в on_open_url.
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _dir| {
+        show_window(app);
+    }));
+    builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
@@ -206,9 +253,15 @@ fn main() {
             });
             create_tray(app.handle())?;
             create_window(app.handle())?;
+            // Приложение закрыли, пока человек входил в браузере: ссылка его и запустила.
+            #[cfg(windows)]
+            for url in app.deep_link().get_current()?.unwrap_or_default() {
+                finish_login(app.handle(), &url);
+            }
             Ok(())
         })
-        // Крестик прячет окно, таймер остаётся в строке меню. Совсем выйти — ⌘Q.
+        // Крестик прячет окно, приложение остаётся в строке меню или у часов. Совсем выйти — ⌘Q
+        // или «Выйти» в меню значка.
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
@@ -217,9 +270,11 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("приложение не запустилось")
-        .run(|app, event| {
-            if let RunEvent::Reopen { .. } = event {
-                show_window(app);
+        .run(|_app, _event| {
+            // Нажали на значок в Dock.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                show_window(_app);
             }
         });
 }

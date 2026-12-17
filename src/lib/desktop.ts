@@ -1,4 +1,4 @@
-/** Связь с приложением для Mac (src-tauri). В браузере ничего не делает. */
+/** Связь с приложением для Mac и Windows (src-tauri). В браузере ничего не делает. */
 
 interface Shell {
   core: { invoke: (command: string, args: object) => Promise<unknown> };
@@ -19,7 +19,7 @@ export function notifyDesktop(title: string, body?: string) {
   if (!document.hasFocus()) call("notify", { title, body: body ?? null });
 }
 
-/** Таймер в строке меню. null его убирает. */
+/** Таймер в строке меню или на панели задач. null его убирает. */
 export function setDesktopTimer(timer: { seconds: number; down: boolean } | null) {
   call("set_timer", { seconds: timer && Math.round(timer.seconds), down: timer?.down ?? true });
 }

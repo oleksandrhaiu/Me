@@ -92,7 +92,7 @@ export function Alerts() {
     }
   }, [active, focusLeft, refresh, show]);
 
-  // Таймер в строке меню Mac. Дальше он идёт сам, новое время шлём, только когда что-то поменялось.
+  // Таймер в приложении: строка меню на Mac, панель задач на Windows. Дальше он идёт сам, новое время шлём, только когда что-то поменялось.
   const endsAt = session?.endsAt;
   useEffect(() => {
     if (endsAt) {

@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
-  // Вход начали в приложении для Mac: пара к коду лежит в его окне, отдаём код туда.
+  // Вход начали в приложении: пара к коду лежит в его окне, отдаём код туда.
   const forApp = searchParams.get("code");
   if (forApp && request.cookies.has(APP_LOGIN_COOKIE)) {
     const response = to(`/auth/app?code=${encodeURIComponent(forApp)}`);

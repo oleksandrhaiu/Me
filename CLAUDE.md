@@ -12,7 +12,8 @@
 - Next.js (App Router) + TypeScript + Tailwind
 - Supabase: Postgres, Auth, Realtime, Row Level Security
 - Деплой: Vercel
-- Mac: Tauri (src-tauri), окно с тем же сайтом. Сборка и выпуск — .github/workflows/mac.yml, тег mac-v*
+- Mac и Windows: Tauri (src-tauri), окно с тем же сайтом. Сборка и выпуск — .github/workflows/desktop.yml,
+  тег v*, версия общая. Установка одной командой — install.sh и install.ps1
 - Push: Web Push (VAPID) + service worker
 - Тесты: Vitest для логики шлюза и сна
 
@@ -67,7 +68,7 @@
 18. Наши готовые карты (lib/ready) написаны своими словами, человек получает копию и меняет её как
    хочет. Любая карта со ссылками roadmap.sh сверяется с ним (findUpdates): новое только
    добавляется по выбору, своё не меняется. Каталога чужих карт нет, только ссылка или текст.
-19. Приложение для Mac (src-tauri/src/main.rs) — оболочка: логика остаётся на сайте. Сайту доступны две
+19. Приложение для Mac и Windows (src-tauri/src/main.rs) — оболочка: логика остаётся на сайте. Сайту доступны две
    команды, notify и set_timer (lib/desktop.ts), другим адресам ничего. Вход через Google идёт
    в обычном браузере: /auth/app/start ставит метку, /auth/confirm отдаёт код ссылкой me-balance://.
 
@@ -135,4 +136,4 @@ formatDuration (rules/duration.ts), руками её не собираем.
 Проверки: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 
 ## Вне скоупа MVP
-Личные сообщения, каналы и группы, лента, общий рейтинг, свои клиенты кроме Mac, блокировка процессов, детект Dota, Discord, графики аналитики.
+Личные сообщения, каналы и группы, лента, общий рейтинг, свои клиенты кроме Mac и Windows, блокировка процессов, детект Dota, Discord, графики аналитики.

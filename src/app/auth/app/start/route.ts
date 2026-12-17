@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { APP_LOGIN_COOKIE, APP_LOGIN_SECONDS } from "@/lib/rules/settings";
 import { supabaseEnv } from "@/lib/supabase/env";
 
-/** Приложение для Mac открывает вход через Google здесь. Помечаем браузер и ведём дальше. */
+/** Приложение открывает вход через Google здесь. Помечаем браузер и ведём дальше. */
 export function GET(request: NextRequest) {
   const target = URL.parse(request.nextUrl.searchParams.get("to") ?? "");
   const { origin } = new URL(supabaseEnv().url);

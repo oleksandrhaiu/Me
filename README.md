@@ -42,7 +42,9 @@
   </tr>
 </table>
 
-## Приложение для Mac
+## Приложение
+
+### Mac
 
 То же самое в своём окне, плюс таймер в строке меню и системные уведомления. Подходит для
 Apple Silicon и Intel, macOS 12 и новее. Вставь в Терминал:
@@ -63,10 +65,33 @@ curl -fsSL https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.sh | 
 
 </details>
 
-Крестик прячет окно, таймер остаётся в строке меню. Выйти совсем — <kbd>⌘Q</kbd>. Новые функции
-сайта появляются в приложении сами.
+Крестик прячет окно, таймер остаётся в строке меню. Выйти совсем — <kbd>⌘Q</kbd>.
 
-На iPhone открой сайт в Safari и нажми «Поделиться → На экран „Домой“». На Windows и Android —
+### Windows
+
+Windows 10 и 11. Таймер виден в названии окна на панели задач. Вставь в PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.ps1 | iex
+```
+
+<details>
+<summary>Или скачать файлом</summary>
+
+1. Скачай `Kunzite-Setup.exe` со страницы [выпусков](https://github.com/oleksandrhaiu/Me/releases/latest)
+   и открой его.
+2. Приложение не подписано платным ключом, поэтому Windows может показать синее окно. Нажми
+   «Подробнее» → «Выполнить в любом случае».
+
+</details>
+
+Крестик прячет окно, значок остаётся у часов. Выйти совсем — правой кнопкой по нему.
+
+Новые функции сайта появляются в приложении сами, и на Mac, и на Windows.
+
+### Телефон
+
+На iPhone открой сайт в Safari и нажми «Поделиться → На экран „Домой“». На Android —
 «Установить приложение» в меню браузера.
 
 ## Запустить у себя
@@ -105,16 +130,17 @@ Configuration, добавь адрес `http://localhost:3000/auth/confirm`. М�
 </details>
 
 <details>
-<summary>Своё приложение для Mac</summary>
+<summary>Своё приложение</summary>
 
-Нужны [Rust](https://rustup.rs) и Xcode Command Line Tools. Адрес сайта задаётся при сборке:
+Нужен [Rust](https://rustup.rs), на Mac ещё Xcode Command Line Tools, на Windows — Visual Studio
+Build Tools. Адрес сайта задаётся при сборке:
 
 ```bash
 ME_APP_URL=https://адрес-приложения npx @tauri-apps/cli@2 build
 ```
 
-На GitHub то же делает [mac.yml](.github/workflows/mac.yml): адрес возьмёт из переменной
-репозитория `ME_APP_URL`, а тег `mac-v0.2.0` выпустит версию.
+На GitHub то же делает [desktop.yml](.github/workflows/desktop.yml): адрес возьмёт из переменной
+репозитория `ME_APP_URL`, а тег `v0.3.0` выпустит версию.
 
 </details>
 
