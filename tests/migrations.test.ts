@@ -41,12 +41,12 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("миграции", () => {
-  it("создают все 26 таблиц с включённым RLS", async () => {
+  it("создают все 28 таблиц с включённым RLS", async () => {
     const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
       `select relname, relrowsecurity from pg_class
        where relnamespace = 'public'::regnamespace and relkind = 'r'`,
     );
-    expect(rows).toHaveLength(26);
+    expect(rows).toHaveLength(28);
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
   });
 
@@ -283,6 +283,102 @@ describe("фокус", () => {
       as("authenticated", BOB, "update focus_sessions set active_seconds = 9999"),
     ).rejects.toThrow(/permission denied/);
     expect(await as("authenticated", ALICE, "select id from focus_sessions")).toEqual([]);
+  });
+});
+
+describe("карты", () => {
+  const addMap = async (user: string) =>
+    (
+      await db.query<{ id: string }>(
+        "insert into roadmaps (user_id, title) values ($1, 'FastAPI') returning id",
+        [user],
+      )
+    ).rows[0].id;
+  const addNode = async (user: string, map: string, title: string, parent: string | null = null) =>
+    (
+      await db.query<{ id: string }>(
+        `insert into roadmap_nodes (user_id, roadmap_id, title, parent_id)
+         values ($1, $2, $3, $4) returning id`,
+        [user, map, title, parent],
+      )
+    ).rows[0].id;
+  const titles = async () =>
+    (
+      await db.query<{ title: string }>("select title from roadmap_nodes order by position, title")
+    ).rows.map(({ title }) => title);
+
+  beforeEach(async () => {
+    await db.query("delete from roadmaps");
+  });
+
+  it("не дают вложить блок в чужую карту или под блок из другой карты", async () => {
+    const map = await addMap(ALICE);
+    const stage = await addNode(ALICE, map, "Основы");
+    await expect(addNode(BOB, map, "Чужой")).rejects.toThrow(/foreign key/);
+    await expect(addNode(ALICE, await addMap(ALICE), "Тема", stage)).rejects.toThrow(/foreign key/);
+  });
+
+  it("удаляются вместе с вложенными блоками", async () => {
+    const map = await addMap(ALICE);
+    const stage = await addNode(ALICE, map, "Основы");
+    await addNode(ALICE, map, "Пункт", await addNode(ALICE, map, "Тема", stage));
+    await addNode(ALICE, map, "Тесты");
+    await db.query("delete from roadmap_nodes where id = $1", [stage]);
+    expect(await titles()).toEqual(["Тесты"]);
+    await db.query("delete from roadmaps where id = $1", [map]);
+    expect(await titles()).toEqual([]);
+  });
+
+  it("в пару ставят только этапы, важность — из списка", async () => {
+    const map = await addMap(ALICE);
+    const stage = await addNode(ALICE, map, "Основы");
+    const topic = await addNode(ALICE, map, "Тема", stage);
+    const pair = (id: string) =>
+      db.query("update roadmap_nodes set pair_id = gen_random_uuid() where id = $1", [id]);
+    await expect(pair(stage)).resolves.toBeDefined();
+    await expect(pair(topic)).rejects.toThrow(/check constraint/);
+    const level = (value: string) =>
+      db.query("update roadmap_nodes set level = $2 where id = $1", [topic, value]);
+    await expect(level("core")).resolves.toBeDefined();
+    await expect(level("срочно")).rejects.toThrow(/check constraint/);
+  });
+
+  it("уже добавленные темы при миграции остаются через одну: справа, слева", async () => {
+    const map = await addMap(ALICE);
+    const stage = await addNode(ALICE, map, "Этап");
+    const topics = [];
+    for (const title of ["А", "Б", "В"]) topics.push(await addNode(ALICE, map, title, stage));
+    for (const title of ["Г", "Д"]) await addNode(ALICE, map, title, topics[0]);
+    await db.query("select order_roadmap_nodes($1, $2)", [ALICE, topics]);
+    const sql = readFileSync(join(MIGRATIONS, "20260101002200_roadmap_sides.sql"), "utf8");
+    await db.exec(sql.slice(sql.indexOf("update ")));
+    const { rows } = await db.query<{ title: string }>("select title from roadmap_nodes where on_left");
+    expect(rows).toEqual([{ title: "Б" }]);
+  });
+
+  it("меняют порядок только своих блоков", async () => {
+    const map = await addMap(ALICE);
+    const ids = [await addNode(ALICE, map, "А"), await addNode(ALICE, map, "Б")];
+    const order = (user: string) =>
+      db.query("select order_roadmap_nodes($1, $2)", [user, ids.toReversed()]);
+    await order(BOB);
+    expect(await titles()).toEqual(["А", "Б"]);
+    await order(ALICE);
+    expect(await titles()).toEqual(["Б", "А"]);
+  });
+
+  it("видны только хозяину, а пишет в них только сервер", async () => {
+    await addNode(ALICE, await addMap(ALICE), "Основы");
+    for (const table of ["roadmaps", "roadmap_nodes"]) {
+      expect(await as("authenticated", ALICE, `select id from ${table}`)).toHaveLength(1);
+      expect(await as("authenticated", BOB, `select id from ${table}`)).toEqual([]);
+      await expect(as("authenticated", ALICE, `delete from ${table}`)).rejects.toThrow(
+        /permission denied/,
+      );
+    }
+    await expect(
+      as("authenticated", ALICE, `select order_roadmap_nodes('${ALICE}', '{}')`),
+    ).rejects.toThrow(/permission denied/);
   });
 });
 

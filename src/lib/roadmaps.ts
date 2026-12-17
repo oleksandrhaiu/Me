@@ -1,0 +1,254 @@
+import "server-only";
+import { readFlag, readText, requireUserId } from "@/lib/api";
+import { readEmoji } from "@/lib/rules/emoji";
+import { RuleError } from "@/lib/rules/error";
+import {
+  assertCanAddNode,
+  assertCanMarkNode,
+  assertCanPair,
+  assertNodeOrder,
+  canMoveNode,
+  MAX_ROADMAPS,
+  readLevel,
+  roadmapProgress,
+  type Roadmap,
+  type RoadmapCard,
+  type RoadmapLevel,
+} from "@/lib/rules/roadmaps";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { unwrap } from "@/lib/today/context";
+
+interface Owner {
+  db: ReturnType<typeof createAdminClient>;
+  userId: string;
+}
+
+export interface NodePatch {
+  title?: string;
+  note?: string | null;
+  done?: boolean;
+  level?: RoadmapLevel | null;
+  onLeft?: boolean;
+}
+
+/** Картам не нужен день, поэтому контекст дня здесь не загружается. */
+export async function roadmapOwner(): Promise<Owner> {
+  return { userId: await requireUserId(), db: createAdminClient() };
+}
+
+function readTitle(value: unknown, maxLength: number): string {
+  const title = readText(value, maxLength);
+  if (!title) throw new RuleError("Напиши название", 422);
+  return title;
+}
+
+export const readNodeTitle = (value: unknown) => readTitle(value, 80);
+
+export function readRoadmap(body: Record<string, unknown>) {
+  return { title: readTitle(body.title, 60), emoji: readEmoji(body.emoji) };
+}
+
+export function readNodePatch({
+  title,
+  note,
+  done,
+  level,
+  onLeft,
+}: Record<string, unknown>): NodePatch {
+  return {
+    title: title === undefined ? undefined : readNodeTitle(title),
+    note: note === undefined ? undefined : readText(note, 2000) || null,
+    done: done === undefined ? undefined : readFlag(done),
+    onLeft: onLeft === undefined ? undefined : readFlag(onLeft),
+    level: level === undefined ? undefined : readLevel(level),
+  };
+}
+
+export async function listRoadmaps({ db, userId }: Owner): Promise<RoadmapCard[]> {
+  const maps =
+    unwrap(
+      await db
+        .from("roadmaps")
+        .select("id, title, emoji, roadmap_nodes(id, parent_id, done_at)")
+        .eq("user_id", userId)
+        .order("created_at"),
+    ) ?? [];
+  return maps.map(({ roadmap_nodes, ...map }) => ({
+    ...map,
+    ...roadmapProgress(
+      roadmap_nodes.map((node) => ({
+        id: node.id,
+        parentId: node.parent_id,
+        done: node.done_at !== null,
+      })),
+    ),
+  }));
+}
+
+export async function getRoadmap({ db, userId }: Owner, id: string): Promise<Roadmap> {
+  const [map, nodes] = await Promise.all([
+    db.from("roadmaps").select("id, title, emoji").match({ id, user_id: userId }).maybeSingle(),
+    db
+      .from("roadmap_nodes")
+      .select()
+      .match({ roadmap_id: id, user_id: userId })
+      .order("position")
+      .order("created_at"),
+  ]);
+  const found = unwrap(map);
+  if (!found) throw new RuleError("Карта не найдена", 404);
+  return {
+    ...found,
+    nodes: (unwrap(nodes) ?? []).map((node) => ({
+      id: node.id,
+      parentId: node.parent_id,
+      title: node.title,
+      note: node.note,
+      level: (node.level ?? null) as RoadmapLevel | null,
+      pairId: node.pair_id ?? null,
+      onLeft: node.on_left ?? false,
+      done: node.done_at !== null,
+    })),
+  };
+}
+
+export async function addRoadmap(
+  { db, userId }: Owner,
+  id: string | undefined,
+  map: ReturnType<typeof readRoadmap>,
+) {
+  const { count, error } = await db
+    .from("roadmaps")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId);
+  if (error) throw error;
+  if ((count ?? 0) >= MAX_ROADMAPS) throw new RuleError(`Не больше ${MAX_ROADMAPS} карт`);
+  unwrap(await db.from("roadmaps").insert({ id, user_id: userId, ...map }));
+}
+
+export async function updateRoadmap(
+  { db, userId }: Owner,
+  id: string,
+  map: ReturnType<typeof readRoadmap>,
+) {
+  unwrap(await db.from("roadmaps").update(map).match({ id, user_id: userId }));
+}
+
+/** Вместе с картой база удаляет все её блоки. */
+export async function deleteRoadmap({ db, userId }: Owner, id: string) {
+  unwrap(await db.from("roadmaps").delete().match({ id, user_id: userId }));
+}
+
+export async function addNode(
+  owner: Owner,
+  roadmapId: string,
+  node: { id?: string; title: string; parentId: string | null; onLeft: boolean },
+) {
+  const { nodes } = await getRoadmap(owner, roadmapId);
+  assertCanAddNode(nodes, node.parentId);
+  const last = unwrap(
+    await owner.db
+      .from("roadmap_nodes")
+      .select("position")
+      .match({ roadmap_id: roadmapId, user_id: owner.userId })
+      .order("position", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
+  unwrap(
+    await owner.db.from("roadmap_nodes").insert({
+      id: node.id,
+      user_id: owner.userId,
+      roadmap_id: roadmapId,
+      parent_id: node.parentId,
+      title: node.title,
+      // Справа — по умолчанию.
+      on_left: node.onLeft || undefined,
+      position: (last?.position ?? 0) + 1,
+    }),
+  );
+}
+
+export async function updateNode(
+  owner: Owner,
+  roadmapId: string,
+  id: string,
+  { title, note, done, level, onLeft }: NodePatch,
+) {
+  if (done !== undefined) assertCanMarkNode((await getRoadmap(owner, roadmapId)).nodes, id);
+  unwrap(
+    await owner.db
+      .from("roadmap_nodes")
+      .update({
+        title,
+        note,
+        level,
+        on_left: onLeft,
+        done_at: done === undefined ? undefined : done ? new Date().toISOString() : null,
+      })
+      .match({ id, roadmap_id: roadmapId, user_id: owner.userId }),
+  );
+}
+
+/** Вложенные блоки база удаляет сама. */
+export async function deleteNode({ db, userId }: Owner, roadmapId: string, id: string) {
+  unwrap(
+    await db.from("roadmap_nodes").delete().match({ id, roadmap_id: roadmapId, user_id: userId }),
+  );
+}
+
+export async function orderNodes(
+  owner: Owner,
+  roadmapId: string,
+  parentId: string | null,
+  ids: string[],
+) {
+  assertNodeOrder((await getRoadmap(owner, roadmapId)).nodes, parentId, ids);
+  unwrap(
+    await owner.db.rpc("order_roadmap_nodes", { p_user_id: owner.userId, p_ids: ids }),
+  );
+}
+
+export async function pairStages(owner: Owner, roadmapId: string, id: string, otherId: string) {
+  assertCanPair((await getRoadmap(owner, roadmapId)).nodes, id, otherId);
+  unwrap(
+    await owner.db
+      .from("roadmap_nodes")
+      .update({ pair_id: crypto.randomUUID() })
+      .match({ roadmap_id: roadmapId, user_id: owner.userId })
+      .in("id", [id, otherId]),
+  );
+}
+
+export async function unpairStage(owner: Owner, roadmapId: string, id: string) {
+  const { nodes } = await getRoadmap(owner, roadmapId);
+  const pairId = nodes.find((node) => node.id === id)?.pairId;
+  if (!pairId) return;
+  unwrap(
+    await owner.db
+      .from("roadmap_nodes")
+      .update({ pair_id: null })
+      .match({ roadmap_id: roadmapId, user_id: owner.userId, pair_id: pairId }),
+  );
+}
+
+export async function moveNode(
+  owner: Owner,
+  roadmapId: string,
+  id: string,
+  parentId: string | null,
+  onLeft: boolean,
+  ids: string[],
+) {
+  const { nodes } = await getRoadmap(owner, roadmapId);
+  if (!canMoveNode(nodes, id, parentId)) throw new RuleError("Сюда блок не перенести");
+  const moved = nodes.map((node) => (node.id === id ? { ...node, parentId } : node));
+  assertNodeOrder(moved, parentId, ids);
+  unwrap(
+    await owner.db
+      .from("roadmap_nodes")
+      .update({ parent_id: parentId, on_left: onLeft, pair_id: null })
+      .match({ id, roadmap_id: roadmapId, user_id: owner.userId }),
+  );
+  unwrap(await owner.db.rpc("order_roadmap_nodes", { p_user_id: owner.userId, p_ids: ids }));
+}

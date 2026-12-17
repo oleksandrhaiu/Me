@@ -816,6 +816,92 @@ export type Database = {
           },
         ]
       }
+      roadmap_nodes: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          id: string
+          level: string | null
+          note: string | null
+          on_left: boolean
+          pair_id: string | null
+          parent_id: string | null
+          position: number
+          roadmap_id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          done_at?: string | null
+          id?: string
+          level?: string | null
+          note?: string | null
+          on_left?: boolean
+          pair_id?: string | null
+          parent_id?: string | null
+          position?: number
+          roadmap_id: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          done_at?: string | null
+          id?: string
+          level?: string | null
+          note?: string | null
+          on_left?: boolean
+          pair_id?: string | null
+          parent_id?: string | null
+          position?: number
+          roadmap_id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roadmap_nodes_parent_fkey"
+            columns: ["parent_id", "roadmap_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_nodes"
+            referencedColumns: ["id", "roadmap_id"]
+          },
+          {
+            foreignKeyName: "roadmap_nodes_roadmap_fkey"
+            columns: ["roadmap_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "roadmaps"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      roadmaps: {
+        Row: {
+          created_at: string
+          emoji: string | null
+          id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       settings: {
         Row: {
           sidebar: Json
@@ -1157,6 +1243,10 @@ export type Database = {
         Returns: undefined
       }
       is_confirmed: { Args: { p_user: string }; Returns: boolean }
+      order_roadmap_nodes: {
+        Args: { p_ids: string[]; p_user_id: string }
+        Returns: undefined
+      }
       people: {
         Args: { p_person?: string; p_query?: string; p_viewer: string }
         Returns: {
