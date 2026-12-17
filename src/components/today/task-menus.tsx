@@ -2,7 +2,7 @@
 
 import { Icon, ICONS } from "@/components/icon";
 import { Menu, MenuItem } from "@/components/menu";
-import { DIFFICULTIES, MAX_HARD_TASKS, REWARD, type Difficulty } from "@/lib/rules/points";
+import { DIFFICULTIES, MAX_HARD_TASKS, type Difficulty } from "@/lib/rules/points";
 import { PRIORITIES, type Priority } from "@/lib/rules/tasks";
 import { DIFFICULTY, DifficultyMark } from "./difficulty";
 import { formatShortDay } from "./format";
@@ -179,7 +179,7 @@ export function DifficultyMenu({
   day: string | null;
   exceptId?: string;
   disabled?: boolean;
-  /** Только значок и цена. */
+  /** Только кружок с очками. */
   compact?: boolean;
 }) {
   const { tasks } = useToday().state;
@@ -196,7 +196,6 @@ export function DifficultyMenu({
         <>
           <DifficultyMark difficulty={value} />
           {!compact && DIFFICULTY[value].label}
-          <span className="text-success">+{REWARD[value].bonus}</span>
         </>
       }
     >
@@ -214,11 +213,10 @@ export function DifficultyMenu({
             >
               <DifficultyMark difficulty={difficulty} />
               <span className="flex-1">{DIFFICULTY[difficulty].label}</span>
-              <span className="text-success">+{REWARD[difficulty].bonus}</span>
             </MenuItem>
           ))}
           <p className="px-3 py-2 text-xs text-muted">
-            Не больше {MAX_HARD_TASKS} сложных в день
+            В кружке — очки за выполнение. Сложных не больше {MAX_HARD_TASKS} в день
           </p>
         </>
       )}

@@ -137,3 +137,20 @@ export interface TodayState {
   /** Недавние уведомления по расписанию, чтобы показать их и внутри приложения. */
   notices: Notice[];
 }
+
+/** Фокус за прошлые дни: итоги за всё время и записи за последний месяц. */
+export interface FocusHistory {
+  minutes: number;
+  pomodoros: number;
+  days: { day: string; records: FocusRecord[] }[];
+}
+
+export interface GamesHistory {
+  /** Сыграно за всё время вместе с сегодняшним днём. */
+  minutes: number;
+  /** Сколько закрытых дней набрали цель и сколько идёт подряд. */
+  goodDays: number;
+  streak: number;
+  recent: { day: string; good: boolean; rest: boolean }[];
+  sessions: { id: string; day: string; name: string; startedAt: string; minutes: number }[];
+}

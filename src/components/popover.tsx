@@ -16,11 +16,17 @@ export function Popover({
   label,
   at,
   onClose,
+  above,
+  passive = false,
   children,
 }: {
   label: string;
   at: Point;
   onClose: () => void;
+  /** Если снизу нет места, меню встаёт над этой линией, а не закрывает строку. */
+  above?: number;
+  /** Курсор остаётся в поле, меню только показывает варианты. */
+  passive?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -32,18 +38,20 @@ export function Popover({
       const fit = (start: number, size: number, screen: number) =>
         Math.max(MARGIN, Math.min(start, screen - size - MARGIN));
       box.style.left = `${fit(at.x, box.offsetWidth, window.innerWidth)}px`;
-      box.style.top = `${fit(at.y, box.offsetHeight, window.innerHeight)}px`;
+      const flip = above !== undefined && at.y + box.offsetHeight + MARGIN > window.innerHeight;
+      const top = flip ? above - box.offsetHeight : at.y;
+      box.style.top = `${fit(top, box.offsetHeight, window.innerHeight)}px`;
     };
     place();
     // Внутри меняются разделы, а с ними и высота.
     const observer = new ResizeObserver(place);
     observer.observe(box);
     return () => observer.disconnect();
-  }, [at]);
+  }, [at, above]);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    ref.current?.focus({ preventScroll: true });
+    if (!passive) ref.current?.focus({ preventScroll: true });
     const onPointer = (event: PointerEvent) => {
       if (!ref.current?.contains(event.target as Node)) onClose();
     };
@@ -59,7 +67,7 @@ export function Popover({
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey, true);
     };
-  }, [onClose]);
+  }, [onClose, passive]);
 
   return createPortal(
     <motion.div
@@ -69,6 +77,7 @@ export function Popover({
       tabIndex={-1}
       initial={{ opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
+      onMouseDown={(event) => passive && event.preventDefault()}
       onContextMenu={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];

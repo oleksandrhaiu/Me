@@ -89,31 +89,28 @@ const BASE: TodayState = {
   notices: [],
 };
 
-const PLAY = "Играть 45\u00a0мин</button>";
+const PLAY = "Играть</button>";
 
 const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen />) =>
   renderToStaticMarkup(
     <TodayProvider initialState={{ ...BASE, ...changes }}>
-      <AppBody>
-        {screen}
-      </AppBody>
+      <AppBody>{screen}</AppBody>
     </TodayProvider>,
   ).replace(/<!-- -->/g, "");
 
 describe("игры", () => {
   it("в списке дел их нет, пока ничего не идёт", () => {
     const html = render({});
-    expect(html).toContain("Ещё 16 очков, и можно играть");
+    expect(html).toContain("Ещё 16 очков");
     expect(html).toContain("Новая задача");
     expect(html).not.toContain("Идёт игра");
-    expect(html).not.toContain("Откуда взять очки");
+    expect(html).not.toContain(PLAY);
   });
 
   it("не открыты: показывают, что осталось сделать", () => {
     const html = render({}, <GamesScreen />);
     expect(html).toContain("Ещё 16 очков, и можно играть");
-    expect(html).toContain("Откуда взять очки");
-    expect(html).toContain("Задача 3");
+    expect(html).toContain("К делам");
     expect(html).not.toContain(PLAY);
   });
 
@@ -126,7 +123,7 @@ describe("игры", () => {
       <GamesScreen />,
     );
     expect(html).toContain("сегодня без игр");
-    expect(html).not.toContain("Откуда взять очки");
+    expect(html).not.toContain("К делам");
   });
 
   it("активный таймер виден и среди дел", () => {
@@ -243,7 +240,9 @@ describe("экран дел", () => {
         task("сверху", false, { pinned: true, tags: ["дом"] }),
       ],
     });
-    const order = ["сверху", "важная", "главная", "часть"].map((id) => html.indexOf(`>Задача ${id}<`));
+    const order = ["сверху", "важная", "главная", "часть"].map((id) =>
+      html.indexOf(`>Задача ${id}<`),
+    );
     expect(order).toEqual(order.toSorted((a, b) => a - b));
     expect(order[0]).toBeGreaterThan(0);
     expect(html).toContain("1/2");
@@ -258,7 +257,13 @@ describe("экран дел", () => {
           ...BASE.focus,
           presets: [{ id: "p", title: "Чтение", minutes: 45 }],
           records: [
-            { id: "r", title: "Отчёт", startedAt: "2026-03-04T10:00:00Z", minutes: 20, manual: true },
+            {
+              id: "r",
+              title: "Отчёт",
+              startedAt: "2026-03-04T10:00:00Z",
+              minutes: 20,
+              manual: true,
+            },
           ],
         },
       },
@@ -266,7 +271,8 @@ describe("экран дел", () => {
     );
     expect(html).toContain("Чтение");
     expect(html).toContain("45\u00a0мин");
-    expect(html).toContain("Отчёт, 12:00 – 12:20, вручную");
+    expect(html).toContain("Отчёт");
+    expect(html).toContain("12:00 – 12:20, вручную");
   });
 
   it("архивное дело уходит из списка", () => {

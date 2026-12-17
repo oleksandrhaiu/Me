@@ -23,10 +23,13 @@ import { useTaskActions } from "./use-task-actions";
  */
 export function TaskPeek({
   label = "Дело",
+  wide = false,
   children,
   onClose,
 }: {
   label?: string;
+  /** Развёрнуто поверх списка, чтобы писать на просторе. */
+  wide?: boolean;
   children: ReactNode;
   onClose: () => void;
 }) {
@@ -50,7 +53,7 @@ export function TaskPeek({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-30 bg-black/50 xl:hidden"
+        className={`fixed inset-0 z-30 bg-black/50 ${wide ? "" : "xl:hidden"}`}
       />
       <motion.aside
         ref={ref}
@@ -59,7 +62,9 @@ export function TaskPeek({
         animate={{ "--peek": "0%" }}
         exit={{ "--peek": "100%" }}
         transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0.8, 0.2, 1] }}
-        className="fixed inset-x-0 bottom-0 z-30 max-h-[88dvh] translate-y-(--peek) overflow-y-auto overscroll-contain rounded-t-card border-white/10 bg-raised pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-black/60 md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-md md:translate-x-(--peek) md:translate-y-0 md:rounded-none md:border-l xl:bg-pane"
+        className={`fixed inset-x-0 bottom-0 z-30 max-h-[88dvh] translate-y-(--peek) overflow-y-auto overscroll-contain rounded-t-card border-white/10 bg-raised pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-black/60 md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:translate-x-(--peek) md:translate-y-0 md:rounded-none md:border-l md:transition-[width] md:duration-240 md:ease-out xl:bg-pane ${
+          wide ? "md:w-[min(100vw-5rem,60rem)]" : "md:w-md"
+        }`}
       >
         {children}
       </motion.aside>
@@ -69,10 +74,14 @@ export function TaskPeek({
 
 export function TaskDetail({
   task,
+  wide,
+  onWide,
   onClose,
   onMenu,
 }: {
   task: TodayTask;
+  wide: boolean;
+  onWide: () => void;
   onClose: () => void;
   onMenu: (id: string, at: Point) => void;
 }) {
@@ -106,9 +115,15 @@ export function TaskDetail({
 
   return (
     <div className="screen-in flex min-h-full flex-col">
-      <div className="flex flex-1 flex-col gap-4 p-5 md:px-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-5 md:px-8">
         <div className="-mx-2 flex items-center gap-1">
-          <button type="button" aria-label="Закрыть" title="Закрыть" onClick={onClose} className={round}>
+          <button
+            type="button"
+            aria-label="Закрыть"
+            title="Закрыть"
+            onClick={onClose}
+            className={round}
+          >
             <Icon path={ICONS.close} className="size-4.5 max-md:rotate-90" />
           </button>
           <DayMenu value={task.day} onChange={(day) => change({ day })} disabled={task.done} />
@@ -117,6 +132,16 @@ export function TaskDetail({
               {formatDuration(task.focusMinutes)} в фокусе
             </span>
           )}
+          <button
+            type="button"
+            aria-pressed={wide}
+            aria-label={wide ? "Свернуть" : "Развернуть"}
+            title={wide ? "Свернуть" : "Развернуть"}
+            onClick={onWide}
+            className={`${round} max-md:hidden ${task.focusMinutes > 0 ? "ml-2" : "ml-auto"}`}
+          >
+            <Icon path={ICONS.expand} />
+          </button>
         </div>
 
         <div className="flex flex-col gap-1">
@@ -189,10 +214,7 @@ export function TaskDetail({
 
         {!task.parentId && <Subtasks task={task} />}
 
-        <NoteEditor
-          value={task.note ?? ""}
-          onSave={(note) => change({ note })}
-        />
+        <NoteEditor value={task.note ?? ""} onSave={(note) => change({ note })} />
 
         {task.done && (
           <div className="flex flex-col gap-2 text-sm">
@@ -273,8 +295,16 @@ function Subtasks({ task }: { task: TodayTask }) {
 
   if (task.done && subtasks.length === 0) return null;
   return (
-    <section aria-label="Подзадачи" className="flex flex-col gap-0.5">
-      <ul className="-ml-2.5">
+    <section aria-label="Подзадачи" className="rounded-control bg-white/4 px-3 py-1.5">
+      {subtasks.length > 0 && (
+        <h3 className="flex items-baseline gap-2 pt-1.5 pb-1 text-sm font-bold">
+          Подзадачи
+          <span className="font-normal text-muted tabular-nums">
+            {subtasks.filter(({ done }) => done).length}/{subtasks.length}
+          </span>
+        </h3>
+      )}
+      <ul className="-mx-2.5">
         {subtasks.map((item) => {
           // Прошлые дни закрыты, их подзадачи видны только для счёта.
           const past = item.day !== null && item.day < state.dayDate;
@@ -313,7 +343,7 @@ function Subtasks({ task }: { task: TodayTask }) {
           <input
             name="subtask"
             aria-label="Новая подзадача"
-            placeholder={subtasks.length > 0 ? `Подзадача · ${subtasks.filter(({ done }) => done).length}/${subtasks.length}` : "Подзадача"}
+            placeholder="Добавить подзадачу"
             maxLength={200}
             autoComplete="off"
             enterKeyHint="done"

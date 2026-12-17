@@ -1,18 +1,12 @@
 import type { ReactNode } from "react";
 
-/** Цвета блоков на шкале дня: приглушённая заливка, по которой читается белый текст. */
-export const TONES = {
-  primary: "bg-[color-mix(in_srgb,var(--color-primary)_42%,var(--color-rail))]",
-  muted: "bg-[color-mix(in_srgb,var(--color-muted)_22%,var(--color-rail))]",
-};
 /** Цвета столбцов. Один цвет — один смысл: фокус и сон лиловые, игры и недосып тёплые. */
 export const CAPS = {
   primary: "bg-linear-to-b from-primary to-[#6f7dff]",
   glow: "bg-linear-to-b from-amber to-glow",
 };
 
-export const TICK = "font-mono text-xs text-muted/80 tabular-nums";
-export const GRID_LINE = "rgb(250 248 245 / 0.1)";
+const TICK = "font-mono text-xs text-muted/80 tabular-nums";
 
 export function PlotTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (

@@ -21,10 +21,19 @@ export function EarlyDialog({ onClose }: { onClose: () => void }) {
       <form onSubmit={unlock} className="mt-3 flex flex-col gap-4">
         <ul className="flex flex-col gap-1 text-sm text-muted">
           <li>Осталось в этом месяце: {left}</li>
-          {costBankMinutes > 0 && <li>Спишется из банка выходных: {formatDuration(costBankMinutes)}</li>}
+          {costBankMinutes > 0 && (
+            <li>Спишется из банка выходных: {formatDuration(costBankMinutes)}</li>
+          )}
           {costStreak > 0 && <li>Стрик дел сбросится: {costStreak}</li>}
         </ul>
-        <input name="reason" aria-label="Причина" placeholder="Зачем?" maxLength={500} required className="field" />
+        <input
+          name="reason"
+          aria-label="Причина"
+          placeholder="Зачем?"
+          maxLength={500}
+          required
+          className="field"
+        />
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

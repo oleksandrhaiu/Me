@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { findCommands, slashAt } from "@/components/today/note-commands";
 import { tabPlace } from "@/components/today/task-drag";
 import { imageType } from "@/lib/rules/image";
-import { noteImages, notePreview, readNote, writeNote } from "@/lib/rules/note";
+import { noteImages, readNote, writeNote } from "@/lib/rules/note";
 import { EMPTY_SIDEBAR, inOrder, moveTab, parseSidebar, readSidebar } from "@/lib/rules/sidebar";
-import { layOut, selectSpan, spanAt } from "@/lib/rules/timeline";
 
 const LIST = "list:00000000-0000-4000-8000-000000000001";
 const FOLDER = "folder:00000000-0000-4000-8000-000000000002";
@@ -61,7 +61,18 @@ describe("заметки", () => {
   it("читается и записывается без потерь", () => {
     expect(writeNote(readNote(note))).toBe(note);
     expect(readNote(note).map(({ type }) => type)).toEqual([
-      "h1", "text", "text", "bullet", "number", "number", "check", "check", "quote", "line", "image", "h6",
+      "h1",
+      "text",
+      "text",
+      "bullet",
+      "number",
+      "number",
+      "check",
+      "check",
+      "quote",
+      "line",
+      "image",
+      "h6",
     ]);
   });
 
@@ -69,43 +80,33 @@ describe("заметки", () => {
     expect(writeNote(readNote("купить хлеб\nи #молоко"))).toBe("купить хлеб\nи #молоко");
   });
 
-  it("в списке дел видна без разметки", () => {
-    expect(notePreview(note)).toBe(
-      "План Обычная строка раз первый второй сделано нет цитата мелко",
-    );
+  it("находит картинки", () => {
     expect(noteImages(note)).toEqual([image]);
   });
 });
 
-describe("шкала дня", () => {
-  it("выделение округляется до пяти минут и не уходит в будущее", () => {
-    expect(selectSpan(61, 98, 600)).toEqual({ start: 60, minutes: 40 });
-    expect(selectSpan(98, 61, 600)).toEqual({ start: 60, minutes: 40 });
-    expect(selectSpan(560, 700, 601.5)).toEqual({ start: 560, minutes: 41 });
-    expect(selectSpan(650, 700, 600)).toBeNull();
-    expect(selectSpan(60, 61, 600)).toBeNull();
+describe("команды в заметке", () => {
+  const types = (query: string) => findCommands(query).map(({ type }) => type);
+
+  it("«/» видно в начале строки и после пробела, но не внутри слова", () => {
+    expect(slashAt("/h1", 3)).toEqual({ start: 0, end: 3, query: "h1" });
+    expect(slashAt("План /h2 дальше", 8)).toEqual({ start: 5, end: 8, query: "h2" });
+    expect(slashAt("и/или", 5)).toBeNull();
+    expect(slashAt("/h1 текст", 9)).toBeNull();
+    expect(slashAt("https://me", 10)).toBeNull();
   });
 
-  it("длиннее трёх часов не выделить", () => {
-    expect(selectSpan(0, 500, 600)).toEqual({ start: 0, minutes: 180 });
-    expect(selectSpan(500, 0, 600)).toEqual({ start: 320, minutes: 180 });
+  it("ищет по имени, по-русски и в русской раскладке", () => {
+    expect(types("h1")).toEqual(["h1"]);
+    expect(types("Р1")).toEqual(["h1"]);
+    expect(types("заг")).toEqual(["h1", "h2", "h3", "h4", "h5", "h6"]);
+    expect(types("цит")).toEqual(["quote"]);
+    expect(types("нет такого")).toEqual([]);
   });
 
-  it("нажатие даёт запись целиком в прошлом", () => {
-    expect(spanAt(100, 25, 600)).toEqual({ start: 100, minutes: 25 });
-    expect(spanAt(590, 25, 600)).toEqual({ start: 575, minutes: 25 });
-    expect(spanAt(5, 25, 10)).toBeNull();
-    expect(spanAt(601, 25, 600)).toBeNull();
-  });
-
-  it("записи внахлёст стоят рядом", () => {
-    const placed = layOut([
-      { start: 0, minutes: 60 },
-      { start: 30, minutes: 60 },
-      { start: 60, minutes: 30 },
-      { start: 120, minutes: 10 },
-    ]);
-    expect(placed.map(({ lane, lanes }) => [lane, lanes])).toEqual([[0, 2], [1, 2], [0, 2], [0, 1]]);
+  it("без запроса редкие заголовки не показывает", () => {
+    expect(types("")).toContain("h3");
+    expect(types("")).not.toContain("h4");
   });
 });
 

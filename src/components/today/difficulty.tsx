@@ -1,27 +1,43 @@
 "use client";
 
-import { DIFFICULTIES, type Difficulty } from "@/lib/rules/points";
+import { DIFFICULTIES, REWARD, type Difficulty } from "@/lib/rules/points";
+import { formatPoints } from "./format";
 
-export const DIFFICULTY: Record<Difficulty, { label: string; tone: string; level: number }> = {
-  easy: { label: "Лёгкое", tone: "text-success", level: 1 },
-  medium: { label: "Среднее", tone: "text-glow", level: 2 },
-  hard: { label: "Сложное", tone: "text-danger", level: 3 },
+export const DIFFICULTY: Record<Difficulty, { label: string; tone: string }> = {
+  easy: { label: "Лёгкое", tone: "text-success" },
+  medium: { label: "Среднее", tone: "text-glow" },
+  hard: { label: "Сложное", tone: "text-danger" },
 };
 
-/** Одна, две или три полоски: видно и без цвета. */
-export function DifficultyMark({ difficulty }: { difficulty: Difficulty }) {
-  const { label, tone, level } = DIFFICULTY[difficulty];
+/** Кружок с очками: столько даст выполнение. После выполнения он залит. */
+export function PointsMark({
+  points,
+  label,
+  tone = "text-muted",
+  done = false,
+}: {
+  points: number;
+  label?: string;
+  tone?: string;
+  done?: boolean;
+}) {
+  const text = `${label ? `${label}: ` : ""}${formatPoints(points)} за выполнение`;
   return (
-    <span role="img" aria-label={label} title={label} className={`flex items-end gap-0.5 ${tone}`}>
-      {[1, 2, 3].map((step) => (
-        <span
-          key={step}
-          style={{ height: 4 + step * 3 }}
-          className={`w-1 rounded-full bg-current ${step > level ? "opacity-20" : ""}`}
-        />
-      ))}
+    <span
+      role="img"
+      aria-label={text}
+      title={text}
+      className={`grid size-7 shrink-0 place-items-center rounded-full text-xs leading-none font-bold tabular-nums ring-[1.5px] transition-colors duration-200 ring-inset ${
+        done ? "bg-success/15 text-success ring-transparent" : `${tone} ring-current/45`
+      }`}
+    >
+      {points}
     </span>
   );
+}
+
+export function DifficultyMark({ difficulty, done }: { difficulty: Difficulty; done?: boolean }) {
+  return <PointsMark points={REWARD[difficulty].bonus} done={done} {...DIFFICULTY[difficulty]} />;
 }
 
 export function DifficultyPicker({
@@ -35,22 +51,19 @@ export function DifficultyPicker({
 }) {
   return (
     <div role="group" aria-label={label} className="flex gap-1">
-      {DIFFICULTIES.map((difficulty) => {
-        return (
-          <button
-            key={difficulty}
-            type="button"
-            aria-pressed={value === difficulty}
-            onClick={() => onChange(difficulty)}
-            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-bold transition-colors ${
-              value === difficulty ? "bg-white/12" : "text-muted hover:text-foreground"
-            }`}
-          >
-            <DifficultyMark difficulty={difficulty} />
-            {DIFFICULTY[difficulty].label}
-          </button>
-        );
-      })}
+      {DIFFICULTIES.map((difficulty) => (
+        <button
+          key={difficulty}
+          type="button"
+          aria-pressed={value === difficulty}
+          onClick={() => onChange(difficulty)}
+          className={`rounded-lg px-3 py-2 text-sm font-bold transition-colors ${
+            value === difficulty ? "bg-white/12" : "text-muted hover:text-foreground"
+          }`}
+        >
+          {DIFFICULTY[difficulty].label}
+        </button>
+      ))}
     </div>
   );
 }

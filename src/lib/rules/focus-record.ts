@@ -2,6 +2,9 @@ import { RuleError } from "./error";
 import { MAX_FOCUS_MINUTES } from "./focus";
 import { addDays, zonedInstant } from "./time";
 
+/** Дописать забытое можно за последние дни: очков это не даёт. */
+export const RECORD_DAYS = 7;
+
 export function readMinutes(value: unknown): number {
   if (!Number.isInteger(value) || (value as number) < 1 || (value as number) > MAX_FOCUS_MINUTES) {
     throw new RuleError("Время — от 1 минуты до 3 часов", 422);
@@ -16,7 +19,12 @@ export function readMinutes(value: unknown): number {
 export function recordStart(
   time: unknown,
   minutes: number,
-  { dayDate, closeTime, timeZone, now }: { dayDate: string; closeTime: string; timeZone: string; now: Date },
+  {
+    dayDate,
+    closeTime,
+    timeZone,
+    now,
+  }: { dayDate: string; closeTime: string; timeZone: string; now: Date },
 ): Date {
   if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
     throw new RuleError("Укажи время начала", 422);

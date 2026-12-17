@@ -1,7 +1,8 @@
 "use client";
 
 import { formatTime } from "@/components/today/format";
-import { useToday } from "@/components/today/today-provider";
+import { useServerNow, useToday } from "@/components/today/today-provider";
+import { minutesBetween, shiftTime } from "@/lib/rules/schedule";
 import type { SleepKind } from "@/lib/rules/sleep";
 import type { SleepMarkState } from "@/lib/today/types";
 import { SleepIcon, useNextMark } from "./sleep-now";
@@ -21,13 +22,16 @@ const STARS = [
   [91, 16, 1],
   [95, 66, 1],
 ];
+/** Кофеин держится долго: последняя чашка за восемь часов до сна. */
+const COFFEE_BEFORE = 8 * 60;
+const SCREENS_BEFORE = 60;
 const ACTIONS: { kind: SleepKind; label: string }[] = [
   { kind: "bed", label: "Ложусь спать" },
   { kind: "wake", label: "Встаю" },
 ];
 
-/** Верх экрана сна: что дальше и две отметки, которые всегда на виду. */
-export function SleepHero() {
+/** Верх экрана сна: что дальше, две отметки и план на вечер. Всё главное видно без прокрутки. */
+export function SleepHero({ bed }: { bed: string }) {
   const { state } = useToday();
   const { isBed, isOpen, target, title, left, missed, mark, pending, error } = useNextMark();
 
@@ -42,7 +46,7 @@ export function SleepHero() {
   return (
     <section
       aria-label="Сон сейчас"
-      className="relative flex flex-col items-center gap-8 py-8 text-center"
+      className="relative flex flex-col items-center gap-8 pt-4 pb-8 text-center"
     >
       {/* Ночное небо уходит за края и растворяется в фоне. */}
       <div
@@ -107,6 +111,55 @@ export function SleepHero() {
           {error}
         </p>
       )}
+      {state.sleepMarks.bed.state !== "done" && <Tonight bed={bed} />}
     </section>
+  );
+}
+
+/** Вечер по шагам: прошедшее гаснет, ближайшее выделено. */
+function Tonight({ bed }: { bed: string }) {
+  const { state } = useToday();
+  const now = useServerNow();
+  const clock = (value: string) => formatTime(value, state.timeZone);
+  // День начинается не в полночь: так отбой в 00:30 стоит после кофе.
+  const start = clock(state.closesAt);
+  const passed = minutesBetween(start, clock(new Date(now).toISOString()));
+  const steps = [
+    { time: shiftTime(bed, -COFFEE_BEFORE), icon: "☕", text: "Последний кофе" },
+    { time: shiftTime(bed, -SCREENS_BEFORE), icon: "📵", text: "Без экранов" },
+    { time: bed, icon: "🌙", text: "Отбой" },
+  ].map((step) => ({ ...step, past: minutesBetween(start, step.time) < passed }));
+  const next = steps.findIndex(({ past }) => !past);
+
+  return (
+    <div className="relative w-full max-w-lg">
+      <h2 className="text-lg font-bold">Сегодня вечером</h2>
+      <ol className="mt-4 grid grid-cols-3">
+        {steps.map(({ time, icon, text, past }, index) => (
+          <li
+            key={text}
+            aria-current={index === next ? "step" : undefined}
+            className={`relative flex flex-col items-center gap-1 ${past ? "opacity-45" : ""}`}
+          >
+            {index > 0 && (
+              <span
+                aria-hidden
+                className="absolute top-6 right-[calc(50%+2rem)] left-[calc(-50%+2rem)] h-px bg-white/20"
+              />
+            )}
+            <span
+              aria-hidden
+              className={`grid size-12 place-items-center rounded-full text-2xl ${
+                index === next ? "bg-primary/40 ring-2 ring-primary" : "bg-white/8"
+              }`}
+            >
+              {icon}
+            </span>
+            <span className="mt-2 text-xl leading-tight font-extrabold tabular-nums">{time}</span>
+            <span className="text-sm text-muted">{text}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

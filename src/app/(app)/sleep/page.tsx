@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Screen } from "@/components/shell/screen";
 import { Nights } from "@/components/sleep/nights";
 import { SleepHero } from "@/components/sleep/sleep-hero";
-import { SleepPlan } from "@/components/sleep/sleep-plan";
+import { SleepGap, SleepInvite, SleepSettings } from "@/components/sleep/sleep-plan";
 import { readSchedule, toNight } from "@/lib/rules/schedule";
 import { addDays, isWeekend } from "@/lib/rules/time";
 import { currentUserId } from "@/lib/supabase/user";
@@ -28,23 +28,19 @@ export default async function SleepPage() {
       .order("day_date"),
   );
   const schedule = readSchedule(settings);
+  // Ближайший отбой относится к завтрашнему утру.
+  const tonight = isWeekend(addDays(dayDate, 1)) ? schedule.weekend : schedule.weekday;
 
   return (
-    <Screen title="Сон">
-      <SleepHero />
-      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-12 lg:grid-cols-2">
-        <Nights
-          nights={(logs ?? []).map((log) => toNight(log, timeZone))}
-          goalMinutes={schedule.goalMinutes}
-          today={dayDate}
-        />
-        <SleepPlan
-          schedule={schedule}
-          // Ближайший отбой относится к завтрашнему утру.
-          isWeekend={isWeekend(addDays(dayDate, 1))}
-          tuned={settings.sleep_tuned}
-        />
-      </div>
+    <Screen title="Сон" action={<SleepSettings schedule={schedule} />}>
+      {!settings.sleep_tuned && <SleepInvite wake={schedule.weekday.wake} />}
+      <SleepHero bed={tonight.bed} />
+      <Nights
+        nights={(logs ?? []).map((log) => toNight(log, timeZone))}
+        goalMinutes={schedule.goalMinutes}
+        today={dayDate}
+      />
+      <SleepGap schedule={schedule} />
     </Screen>
   );
 }

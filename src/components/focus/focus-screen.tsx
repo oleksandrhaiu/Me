@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Dial, DialValue, Hero, HERO_GRID } from "@/components/dial";
+import { Dial, DialValue } from "@/components/dial";
 import { Icon, ICONS } from "@/components/icon";
 import { Menu, MenuItem } from "@/components/menu";
 import { Segments } from "@/components/segments";
-import { Screen } from "@/components/shell/screen";
+import { SplitScreen } from "@/components/shell/screen";
 import { DifficultyMark } from "@/components/today/difficulty";
 import {
   formatCountdown,
@@ -25,8 +25,8 @@ import {
 } from "@/lib/rules/optimistic";
 import type { TodayTask } from "@/lib/today/types";
 import { BreakTimer } from "./break-timer";
+import { FocusHistory } from "./focus-history";
 import { Presets } from "./presets";
-import { Timeline } from "./timeline";
 
 const MODES = [
   { key: "pomodoro", label: "Помодоро" },
@@ -69,119 +69,115 @@ export function FocusScreen() {
   const start = () => begin(open.some((item) => item.id === taskId) ? taskId : null, planned);
 
   return (
-    <Screen title="Фокус">
-      <div className={HERO_GRID}>
-        <Hero label="Таймер">
-          {!active && (
-            <Segments
-              label="Вид таймера"
-              options={MODES}
-              value={mode}
-              onChange={setMode}
-              className="rounded-full"
-            />
-          )}
+    <SplitScreen title="Фокус" side={<FocusHistory />}>
+      {!active && (
+        <Segments
+          label="Вид таймера"
+          options={MODES}
+          value={mode}
+          onChange={setMode}
+          className="rounded-full"
+        />
+      )}
 
-          <Dial
-            length={arc}
-            lively={active?.resumedAt != null}
-            slider={
-              active || mode === "stopwatch"
-                ? undefined
-                : {
-                    label: "Время фокуса",
-                    text: formatDuration(minutes),
-                    value: minutes,
-                    min: STEP,
-                    max: DIAL_MINUTES,
-                    step: STEP,
-                    onChange: setMinutes,
-                  }
-            }
-          >
-            {active || mode === "stopwatch" ? (
-              <>
-                <DialValue>{formatCountdown(Math.max(0, shown) * 1000)}</DialValue>
-                {active && (
-                  <p className="text-sm text-muted">{active.resumedAt ? "Идёт фокус" : "Пауза"}</p>
-                )}
-              </>
-            ) : (
-              <>
-                <DialValue>{formatDuration(minutes)}</DialValue>
-                <p className="text-sm text-muted tabular-nums">
-                  до {formatTime(new Date(now + minutes * 60_000).toISOString(), state.timeZone)}
-                </p>
-              </>
+      {!active && (
+        <TaskPicker
+          tasks={open}
+          value={open.some((item) => item.id === taskId) ? taskId : null}
+          today={state.dayDate}
+          onChange={setTaskId}
+        />
+      )}
+
+      <Dial
+        length={arc}
+        lively={active?.resumedAt != null}
+        slider={
+          active || mode === "stopwatch"
+            ? undefined
+            : {
+                label: "Время фокуса",
+                text: formatDuration(minutes),
+                value: minutes,
+                min: STEP,
+                max: DIAL_MINUTES,
+                step: STEP,
+                onChange: setMinutes,
+              }
+        }
+      >
+        {active || mode === "stopwatch" ? (
+          <>
+            <DialValue>{formatCountdown(Math.max(0, shown) * 1000)}</DialValue>
+            {active && (
+              <p className="text-sm text-muted">{active.resumedAt ? "Идёт фокус" : "Пауза"}</p>
             )}
-          </Dial>
+          </>
+        ) : (
+          <>
+            <DialValue>{formatDuration(minutes)}</DialValue>
+            <p className="text-sm text-muted tabular-nums">
+              до {formatTime(new Date(now + minutes * 60_000).toISOString(), state.timeZone)}
+            </p>
+          </>
+        )}
+      </Dial>
 
-          {active ? (
-            <div className="relative flex w-full max-w-sm flex-col items-center gap-5">
-              <p className="max-w-full truncate text-lg font-bold">
-                {task?.title ?? active.title ?? "Без задачи"}
-              </p>
-              <div className="flex w-full gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    active.resumedAt
-                      ? act("POST", "/api/focus", { action: "pause" }, withFocusPaused(now))
-                      : act("POST", "/api/focus", { action: "resume" }, withFocusResumed(now))
-                  }
-                  className="btn btn-primary flex-1 rounded-full py-3"
-                >
-                  {active.resumedAt ? "Пауза" : "Продолжить"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => act("POST", "/api/focus", { action: "finish" }, withoutFocus)}
-                  className="btn flex-1 rounded-full py-3"
-                >
-                  Завершить
-                </button>
-              </div>
-              <Thought
-                onSave={(text) =>
-                  act("POST", "/api/focus", { action: "distraction", text }, withDistraction(text))
-                }
-              />
-              {active.distractions.length > 0 && (
-                <ul className="flex w-full flex-col gap-1 text-center text-sm break-words text-muted">
-                  {active.distractions.map((text, index) => (
-                    <li key={index}>{text}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : (
-            <div className="relative flex w-full flex-col items-center gap-5">
-              <TaskPicker
-                tasks={open}
-                value={open.some((item) => item.id === taskId) ? taskId : null}
-                today={state.dayDate}
-                onChange={setTaskId}
-              />
-              <button
-                type="button"
-                disabled={state.session !== null}
-                onClick={start}
-                className="btn btn-primary rounded-full px-14 py-3.5 text-lg shadow-lg shadow-primary/25"
-              >
-                {state.session ? "Сначала заверши игру" : "Начать"}
-              </button>
-              {pomodoros > 0 && <BreakTimer key={pomodoros} minutes={breakMinutes(pomodoros)} />}
-              <Presets
-                onStart={
-                  state.session ? null : (preset) => begin(null, preset.minutes, preset.title)
-                }
-              />
-            </div>
+      {active ? (
+        <div className="relative flex w-full max-w-sm flex-col items-center gap-5">
+          <p className="max-w-full truncate text-lg font-bold">
+            {task?.title ?? active.title ?? "Без задачи"}
+          </p>
+          <div className="flex w-full gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                active.resumedAt
+                  ? act("POST", "/api/focus", { action: "pause" }, withFocusPaused(now))
+                  : act("POST", "/api/focus", { action: "resume" }, withFocusResumed(now))
+              }
+              className="btn btn-primary flex-1 rounded-full py-3"
+            >
+              {active.resumedAt ? "Пауза" : "Продолжить"}
+            </button>
+            <button
+              type="button"
+              onClick={() => act("POST", "/api/focus", { action: "finish" }, withoutFocus)}
+              className="btn flex-1 rounded-full py-3"
+            >
+              Завершить
+            </button>
+          </div>
+          <Thought
+            onSave={(text) =>
+              act("POST", "/api/focus", { action: "distraction", text }, withDistraction(text))
+            }
+          />
+          {active.distractions.length > 0 && (
+            <ul className="flex w-full flex-col gap-1 text-center text-sm break-words text-muted">
+              {active.distractions.map((text, index) => (
+                <li key={index}>{text}</li>
+              ))}
+            </ul>
           )}
-        </Hero>
-        <Timeline />
-      </div>
-    </Screen>
+        </div>
+      ) : (
+        <div className="relative flex w-full flex-col items-center gap-5">
+          <button
+            type="button"
+            disabled={state.session !== null}
+            onClick={start}
+            className="btn btn-primary rounded-full px-14 py-3.5 text-lg shadow-lg shadow-primary/25"
+          >
+            {state.session ? "Сначала заверши игру" : "Начать"}
+          </button>
+          {pomodoros > 0 && <BreakTimer key={pomodoros} minutes={breakMinutes(pomodoros)} />}
+          <Presets
+            onStart={state.session ? null : (preset) => begin(null, preset.minutes, preset.title)}
+          />
+        </div>
+      )}
+    </SplitScreen>
   );
 }
 

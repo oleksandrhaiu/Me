@@ -63,7 +63,6 @@ export function AppSkeleton() {
           </div>
           <Bone className="h-9 rounded-control md:hidden" />
           <Bone className="h-14.5 rounded-card" />
-          <Bone className="h-48 rounded-card" />
           <div>
             <Rows count={6} />
           </div>
@@ -89,7 +88,7 @@ export function ProgressSkeleton() {
   );
 }
 
-/** Сон: отбой, две кнопки, под ними неделя и график. */
+/** Сон: отбой, две кнопки и план на вечер. */
 export function SleepSkeleton() {
   return (
     <Loading className="flex flex-col gap-6">
@@ -100,10 +99,7 @@ export function SleepSkeleton() {
           <Bone className="h-30 rounded-card" />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-2">
-        <Bone className="h-92 rounded-card" />
-        <Bone className="h-72 rounded-card" />
-      </div>
+      <Bone className="mx-auto h-36 w-full max-w-lg rounded-card" />
     </Loading>
   );
 }

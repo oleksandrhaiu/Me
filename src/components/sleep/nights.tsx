@@ -41,6 +41,14 @@ export function Nights({
     ? Math.round(full.reduce((sum, { minutes }) => sum + minutes, 0) / full.length)
     : null;
 
+  if (average === null) {
+    return (
+      <p className="text-center text-muted">
+        Статистика появится после первой ночи: отметь отбой вечером и подъём утром
+      </p>
+    );
+  }
+
   // Шкала подстраивается под ночи, чтобы столбцы не терялись в пустоте.
   const top = Math.floor(Math.min(11 * 60, ...full.map(({ from }) => from)) / STEP) * STEP;
   const bottom = Math.ceil(Math.max(20 * 60, ...full.map(({ to }) => to)) / STEP) * STEP;
@@ -51,7 +59,10 @@ export function Nights({
   const minutes = picked ? (night?.minutes ?? null) : average;
 
   return (
-    <section aria-label="Неделя сна" className="flex min-w-0 flex-col gap-6">
+    <section
+      aria-label="Неделя сна"
+      className="grid min-w-0 grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-[18rem_minmax(0,1fr)]"
+    >
       <div>
         <p className="text-sm text-muted first-letter:uppercase">{caption}</p>
         <p className="mt-1 text-4xl leading-none font-extrabold tabular-nums">
@@ -60,48 +71,50 @@ export function Nights({
         <p className="mt-2 text-sm text-muted tabular-nums">
           {night ? `${night.bed} – ${night.wake}` : `цель ${formatDuration(goalMinutes)}`}
         </p>
+        <p className="mt-6 text-sm text-muted">{nightsAdvice(nights, goalMinutes)}</p>
       </div>
-      <Capsules
-        label="Ночи по дням"
-        height={HEIGHT}
-        selected={picked}
-        onSelect={setPicked}
-        ticks={Array.from({ length: (bottom - top) / STEP + 1 }, (_, index) => {
-          const minute = top + index * STEP;
-          return {
-            at: at(minute),
-            label: `${String((minute / 60 + 12) % 24).padStart(2, "0")}:00`,
-          };
-        })}
-        columns={days.map((day) => {
-          const item = byDay.get(day);
-          return {
-            key: day,
-            label: weekday(day),
-            current: day === today,
-            title: `${weekday(day)}: ${
-              item ? `${item.bed} – ${item.wake}, ${formatDuration(item.minutes)}` : "не отмечено"
-            }`,
-            bars: item
-              ? [
-                  {
-                    key: "night",
-                    top: at(item.from),
-                    bottom: at(item.to),
-                    color: item.minutes >= goalMinutes ? CAPS.primary : CAPS.glow,
-                  },
-                ]
-              : [],
-          };
-        })}
-      />
-      <Legend
-        items={[
-          [CAPS.primary, "цель есть"],
-          [CAPS.glow, "меньше цели"],
-        ]}
-      />
-      <p className="text-sm text-muted">{nightsAdvice(nights, goalMinutes)}</p>
+      <div className="flex min-w-0 flex-col gap-6">
+        <Capsules
+          label="Ночи по дням"
+          height={HEIGHT}
+          selected={picked}
+          onSelect={setPicked}
+          ticks={Array.from({ length: (bottom - top) / STEP + 1 }, (_, index) => {
+            const minute = top + index * STEP;
+            return {
+              at: at(minute),
+              label: `${String((minute / 60 + 12) % 24).padStart(2, "0")}:00`,
+            };
+          })}
+          columns={days.map((day) => {
+            const item = byDay.get(day);
+            return {
+              key: day,
+              label: weekday(day),
+              current: day === today,
+              title: `${weekday(day)}: ${
+                item ? `${item.bed} – ${item.wake}, ${formatDuration(item.minutes)}` : "не отмечено"
+              }`,
+              bars: item
+                ? [
+                    {
+                      key: "night",
+                      top: at(item.from),
+                      bottom: at(item.to),
+                      color: item.minutes >= goalMinutes ? CAPS.primary : CAPS.glow,
+                    },
+                  ]
+                : [],
+            };
+          })}
+        />
+        <Legend
+          items={[
+            [CAPS.primary, "цель есть"],
+            [CAPS.glow, "меньше цели"],
+          ]}
+        />
+      </div>
     </section>
   );
 }

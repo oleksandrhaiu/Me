@@ -1,13 +1,15 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
 import { NowCards } from "@/components/shell/now-cards";
 import { PhoneLinks } from "@/components/shell/phone-links";
+import { CHOICES, currentChoice } from "@/components/state-choices";
 import { addDays } from "@/lib/rules/time";
-import { DayScore } from "./day-score";
+import { DayWidget } from "./day-widget";
 import { formatDay } from "./format";
 import { HabitList } from "./habit-list";
 import { ListDialog } from "./list-dialog";
@@ -23,14 +25,15 @@ export function TodayScreen() {
   const { state, list, setList, selectedId, openTask, showToast } = useToday();
   const [menu, setMenu] = useState<{ id: string; at: Point } | null>(null);
   const [editing, setEditing] = useState(false);
+  const [wide, setWide] = useState(false);
   const { dayDate, tasks } = state;
+  const mood = CHOICES[currentChoice(state)];
   const find = (id: string | null | undefined) =>
     tasks.find((task) => task.id === id && !task.archived);
   const selected = find(selectedId);
   const menuTask = find(menu?.id);
   const own = state.lists.find(({ id }) => list === `list:${id}`);
-  const defaultDay =
-    list === "today" ? dayDate : list === "upcoming" ? addDays(dayDate, 1) : null;
+  const defaultDay = list === "today" ? dayDate : list === "upcoming" ? addDays(dayDate, 1) : null;
 
   const close = useCallback(() => openTask(null), [openTask]);
   const openMenu = useCallback((id: string, at: Point) => setMenu({ id, at }), []);
@@ -67,7 +70,7 @@ export function TodayScreen() {
     <>
       {/* Открытое дело не накрывает список, а отодвигает его. */}
       <div
-        className={`pane p-4 transition-[padding] duration-240 ease-out md:h-full md:p-8 ${
+        className={`pane p-4 pb-24 transition-[padding] duration-240 ease-out md:h-full md:p-8 md:pb-28 ${
           selected ? "xl:pr-[calc(28rem+2rem)]" : ""
         }`}
       >
@@ -90,13 +93,22 @@ export function TodayScreen() {
                 </button>
               )}
             </div>
-            <p className="text-sm text-muted">
-              {list === "today" && (
+            {list === "today" ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                 <span className="inline-block first-letter:uppercase">{formatDay(dayDate)}</span>
-              )}
-              {list === "today" && tabNote(list, state) && " · "}
-              {tabNote(list, state)}
-            </p>
+                <Link
+                  href="/state"
+                  title="Как ты сегодня: болезнь и поблажки"
+                  className="flex items-center gap-1.5 rounded-full bg-white/6 px-3 py-1 font-semibold transition-colors hover:bg-white/12 hover:text-foreground pointer-coarse:py-2"
+                >
+                  <span aria-hidden>{mood.icon}</span>
+                  {mood.label}
+                </Link>
+                {state.sidebar.notes.today && <p className="w-full">{state.sidebar.notes.today}</p>}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">{tabNote(list, state)}</p>
+            )}
           </header>
           <div className="flex flex-col gap-4 md:hidden">
             <ListNav horizontal />
@@ -109,23 +121,32 @@ export function TodayScreen() {
             listId={own?.id ?? null}
             tags={list.startsWith("tag:") ? [list.slice(4)] : []}
           />
-          {list === "today" && <DayScore />}
-          <TaskList onMenu={openMenu} />
-          {list === "today" && <HabitList />}
+          <TaskList onMenu={openMenu}>{list === "today" && <HabitList />}</TaskList>
         </div>
       </div>
 
+      <DayWidget shifted={Boolean(selected)} />
+
       <AnimatePresence>
         {selected && (
-          <TaskPeek key="peek" onClose={close}>
-            <TaskDetail key={selected.id} task={selected} onClose={close} onMenu={openMenu} />
+          <TaskPeek key="peek" wide={wide} onClose={close}>
+            <TaskDetail
+              key={selected.id}
+              task={selected}
+              wide={wide}
+              onWide={() => setWide(!wide)}
+              onClose={close}
+              onMenu={openMenu}
+            />
           </TaskPeek>
         )}
       </AnimatePresence>
       {menu && menuTask && (
         <TaskMenu key={menu.id} task={menuTask} at={menu.at} onClose={closeMenu} />
       )}
-      {editing && own && <ListDialog target={{ kind: "list", item: own }} onClose={() => setEditing(false)} />}
+      {editing && own && (
+        <ListDialog target={{ kind: "list", item: own }} onClose={() => setEditing(false)} />
+      )}
     </>
   );
 }

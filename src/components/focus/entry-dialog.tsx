@@ -13,7 +13,7 @@ export function EntryDialog({
   id,
   start,
   hint,
-  day,
+  days,
   onSaved,
   onClose,
 }: {
@@ -24,8 +24,8 @@ export function EntryDialog({
   id?: string;
   start?: string;
   hint?: string;
-  /** День записи, если она не про сегодня. */
-  day?: string;
+  /** Из каких дней выбрать день новой записи. */
+  days?: { day: string; label: string }[];
   onSaved?: () => void;
   onClose: () => void;
 }) {
@@ -44,7 +44,7 @@ export function EntryDialog({
       title: data.get("title"),
       minutes,
       ...(start !== undefined && { start: data.get("start") }),
-      ...(day && { day }),
+      ...(days && { day: data.get("day") }),
     };
     if (await run(id ? "PATCH" : "POST", id ? `${path}/${id}` : path, body)) done();
   }
@@ -63,6 +63,15 @@ export function EntryDialog({
           required
           className="field"
         />
+        {days && (
+          <select name="day" aria-label="День" className="field first-letter:uppercase">
+            {days.map(({ day, label }) => (
+              <option key={day} value={day}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="flex gap-3">
           {start !== undefined && (
             <label className="flex flex-1 flex-col gap-2 text-sm text-muted">

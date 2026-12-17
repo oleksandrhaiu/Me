@@ -194,18 +194,3 @@ export function DialValue({ children }: { children: string }) {
     </p>
   );
 }
-
-/** Левая половина экрана: круг и то, что к нему относится, по центру. */
-export function Hero({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <section
-      aria-label={label}
-      className="relative flex min-w-0 flex-col items-center gap-7 py-4 lg:min-h-[calc(100dvh-11rem)] lg:justify-center"
-    >
-      {children}
-    </section>
-  );
-}
-
-/** Круг слева, шкала дня справа. */
-export const HERO_GRID = "grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_26rem]";

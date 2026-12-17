@@ -64,14 +64,5 @@ export function writeNote(blocks: Block[]): string {
     .trimEnd();
 }
 
-/** Одна строка без разметки для списка дел. */
-export const notePreview = (note: string): string =>
-  readNote(note)
-    .filter(({ type }) => type !== "image" && type !== "line")
-    .map(({ text }) => text.trim())
-    .filter(Boolean)
-    .join(" ")
-    .slice(0, 200);
-
 export const noteImages = (note: string): string[] =>
   readNote(note).flatMap(({ type, text }) => (type === "image" ? [text] : []));

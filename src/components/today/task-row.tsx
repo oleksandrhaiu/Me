@@ -4,13 +4,14 @@ import { motion } from "motion/react";
 import { memo } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
-import { REWARD } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
 import { Check } from "./check";
 import { DifficultyMark } from "./difficulty";
 import type { useGrab } from "./drag";
 import { formatDuration } from "./format";
 import { Flag } from "./task-menus";
+
+const ACTION = "grid size-9 place-items-center rounded-lg transition-colors hover:bg-white/10";
 
 /**
  * Строка перерисовывается, только когда поменялось само дело или порядок списка.
@@ -32,6 +33,7 @@ export const TaskRow = memo(function TaskRow({
   task: TodayTask;
   /** Подзадача под своим главным делом. */
   nested: boolean;
+  /** Где ещё лежит дело: день, список, главное дело. */
   details: string;
   /** Счёт подзадач, например «1/3». */
   subtasks: string | null;
@@ -59,9 +61,7 @@ export const TaskRow = memo(function TaskRow({
         nested
           ? "ml-6 before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-white/12"
           : ""
-      } ${
-        selected ? "bg-primary/15" : "hover:bg-white/5"
-      }`}
+      } ${selected ? "bg-primary/15" : "hover:bg-white/5"}`}
     >
       <button
         type="button"
@@ -77,86 +77,79 @@ export const TaskRow = memo(function TaskRow({
         type="button"
         aria-pressed={selected}
         onClick={() => onSelect(task.id)}
-        className={`flex min-w-0 flex-1 items-center gap-3 rounded-control text-left select-none ${nested ? "py-1.5 text-[0.9375rem]" : "py-3"}`}
+        className={`flex min-w-0 flex-1 items-center gap-3 rounded-control pr-3.5 text-left select-none ${nested ? "py-1.5 text-[0.9375rem]" : "py-3"}`}
       >
-        <span className="min-w-0 flex-1">
-          <span data-done={task.done} className="strike break-words">
-            {task.title}
-          </span>
-          {(details || task.tags.length > 0) && (
-            <span className="mt-1 flex gap-2 text-sm text-muted">
-              {details && <span className="truncate">{details}</span>}
-              {task.tags.length > 0 && (
-                <span className="max-w-1/2 shrink-0 truncate text-primary">
-                  {task.tags.map((tag) => `#${tag}`).join(" ")}
-                </span>
-              )}
+        <span data-done={task.done} className="strike min-w-0 flex-initial break-words">
+          {task.title}
+        </span>
+        <span className="ml-auto flex max-w-[45%] shrink-0 items-center gap-2.5 text-xs text-muted">
+          {task.needsDecision && <span className="font-bold text-danger">Что с ним?</span>}
+          {task.carryCount > 0 && (
+            <span title="Сколько раз перенесена" className="font-bold text-glow">
+              ↻ {task.carryCount}
             </span>
           )}
-        </span>
-        <span className="flex shrink-0 items-center gap-2.5 pr-3 text-xs font-bold max-md:gap-2 max-md:pr-2">
+          {details && <span className="truncate">{details}</span>}
+          {task.tags.length > 0 && (
+            <span className="truncate text-primary max-md:hidden">
+              {task.tags.map((tag) => `#${tag}`).join(" ")}
+            </span>
+          )}
+          {task.note && (
+            <span title="Есть заметка" className="max-md:hidden">
+              <Icon path={ICONS.note} className="size-3.5" />
+              <span className="sr-only">Есть заметка</span>
+            </span>
+          )}
+          {subtasks && (
+            <span title="Подзадачи" className="flex items-center gap-1 tabular-nums">
+              <Icon path={ICONS.subtask} className="size-3.5" />
+              {subtasks}
+            </span>
+          )}
+          {task.focusMinutes > 0 && (
+            <span title="Время в фокусе" className="whitespace-nowrap tabular-nums max-md:hidden">
+              {formatDuration(task.focusMinutes)}
+            </span>
+          )}
           {task.pinned && (
             <span title="Закреплено" className="text-primary">
               <Icon path={ICONS.pin} />
               <span className="sr-only">Закреплено</span>
             </span>
           )}
-          {subtasks && (
-            <span title="Подзадачи" className="flex items-center gap-1 font-mono text-muted tabular-nums">
-              <Icon path={ICONS.subtask} className="size-3.5" />
-              {subtasks}
-            </span>
-          )}
-          {task.needsDecision && <span className="text-danger">Что с ним?</span>}
-          {task.carryCount > 0 && (
-            <span title="Сколько раз перенесена" className="text-glow">
-              ↻ {task.carryCount}
-            </span>
-          )}
-          {task.focusMinutes > 0 && (
-            <span title="Время в фокусе" className="text-muted tabular-nums max-md:hidden">
-              {formatDuration(task.focusMinutes)}
-            </span>
-          )}
           {task.priority > 0 && <Flag priority={task.priority} />}
-          {!nested && (
-            <span className="max-md:hidden">
-              <DifficultyMark difficulty={task.difficulty} />
-            </span>
-          )}
-          <span
-            title="Очки за завершение"
-            className={`w-7 text-right font-mono tabular-nums transition-colors ${task.done ? "text-success" : "text-muted"}`}
-          >
-            +{REWARD[task.difficulty].bonus}
-          </span>
         </span>
+        <DifficultyMark difficulty={task.difficulty} done={task.done} />
       </button>
-      <button
-        type="button"
-        aria-label={`Действия: ${task.title}`}
-        title="Действия"
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          onMenu(task.id, { x: box.right - 264, y: box.bottom + 4 });
-        }}
-        className="mr-1 hidden size-9 shrink-0 place-items-center rounded-lg text-muted opacity-0 transition group-hover:opacity-100 hover:bg-white/7 hover:text-foreground focus-visible:opacity-100 md:grid"
-      >
-        <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
-      </button>
-      {onFocus && (
+      {/* Кнопки ложатся поверх подписей и видны только под мышью: список остаётся спокойным. */}
+      <span className="absolute right-12 flex rounded-lg bg-raised opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:hidden">
+        {onFocus && (
+          <button
+            type="button"
+            aria-label={`Начать фокус: ${task.title}`}
+            title="Начать фокус"
+            onClick={() => onFocus(task.id)}
+            className={`${ACTION} text-primary`}
+          >
+            <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
+              <path d="M4.5 2.6v10.8c0 .5.5.8.9.5l8.2-5.4a.6.6 0 0 0 0-1L5.4 2.1c-.4-.3-.9 0-.9.5Z" />
+            </svg>
+          </button>
+        )}
         <button
           type="button"
-          aria-label={`Начать фокус: ${task.title}`}
-          title="Начать фокус"
-          onClick={() => onFocus(task.id)}
-          className={`mr-2 grid shrink-0 ${nested ? "size-7 pointer-coarse:size-9 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" : "size-9"} place-items-center rounded-full bg-primary/15 text-primary transition hover:bg-primary/30 active:scale-90`}
+          aria-label={`Действия: ${task.title}`}
+          title="Действия"
+          onClick={(event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            onMenu(task.id, { x: box.right - 264, y: box.bottom + 4 });
+          }}
+          className={`${ACTION} text-muted hover:text-foreground`}
         >
-          <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
-            <path d="M4.5 2.6v10.8c0 .5.5.8.9.5l8.2-5.4a.6.6 0 0 0 0-1L5.4 2.1c-.4-.3-.9 0-.9.5Z" />
-          </svg>
+          <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
         </button>
-      )}
+      </span>
     </motion.li>
   );
 });

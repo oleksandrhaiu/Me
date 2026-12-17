@@ -22,6 +22,7 @@ import {
   type BlockType,
 } from "@/lib/rules/note";
 import { Check } from "./check";
+import { findCommands, slashAt, type Command, type Slash } from "./note-commands";
 import { useToday } from "./today-provider";
 
 const AUTOSAVE_MS = 800;
@@ -33,15 +34,6 @@ interface Row extends Block {
   preview?: string;
 }
 
-const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
-const OPTIONS: { type: BlockType; mark: string; label: string }[] = [
-  { type: "text", mark: "Aa", label: "Текст" },
-  { type: "bullet", mark: "•", label: "Список" },
-  { type: "number", mark: "1.", label: "Нумерованный" },
-  { type: "check", mark: "☑", label: "С галочками" },
-  { type: "quote", mark: "❝", label: "Цитата" },
-  { type: "line", mark: "—", label: "Линия" },
-];
 const STYLE: Partial<Record<BlockType, string>> = {
   h1: "text-2xl leading-tight font-bold",
   h2: "text-xl leading-tight font-bold",
@@ -51,17 +43,29 @@ const STYLE: Partial<Record<BlockType, string>> = {
   h6: "text-sm font-bold text-muted",
   quote: "border-l-2 border-primary/60 pl-3 text-muted",
 };
+const PLACEHOLDER: Partial<Record<BlockType, string>> = {
+  text: "/ для блоков",
+  bullet: "Список",
+  number: "Список",
+  check: "Пункт",
+  quote: "Цитата",
+};
 /** Эти блоки продолжаются по Enter. */
 const CONTINUES: BlockType[] = ["bullet", "number", "check"];
 const hasText = ({ type }: Block) => type !== "line" && type !== "image";
 
 const toRow = (block: Block): Row => ({ ...block, id: crypto.randomUUID() });
 
-/** Заметка из блоков: плюс слева от строки, «/» в пустой строке или разметка вроде «# » и «- ». */
+/** Холст из блоков: «/h1» в любом месте строки, плюс слева от неё или разметка вроде «# » и «- ». */
 export function NoteEditor({ value, onSave }: { value: string; onSave: (note: string) => void }) {
   const { showToast } = useToday();
   const [rows, setRows] = useState<Row[]>(() => readNote(value).map(toRow));
   const [menu, setMenu] = useState<{ id: string; at: Point } | null>(null);
+  const [slash, setSlash] = useState<
+    (Slash & { id: string; at: Point; above: number; active: number }) | null
+  >(null);
+  /** Меню закрыли клавишей Esc: для этого «/» оно больше не открывается. */
+  const dismissed = useRef<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const target = useRef<string | null>(null);
@@ -112,13 +116,14 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
   }
 
   /** Ставит блок вместо пустой строки, а после занятой добавляет новый. */
-  function place(id: string, type: BlockType) {
-    const row = rows.find((item) => item.id === id);
-    if (!row) return;
+  function place(id: string, type: BlockType, text?: string, at?: number) {
+    const found = rows.find((item) => item.id === id);
+    if (!found) return;
+    const row = { ...found, text: text ?? found.text };
     setMenu(null);
     if (type !== "line" && hasText(row)) {
-      caret.current = { id, at: row.text.length };
-      patch(id, { type, done: type === "check" ? false : undefined });
+      caret.current = { id, at: at ?? row.text.length };
+      patch(id, { type, text: row.text, done: type === "check" ? false : undefined });
       return;
     }
     const added = toRow({ type, text: "" });
@@ -128,8 +133,23 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     setRows((current) => {
       const index = current.findIndex((item) => item.id === id);
       const empty = hasText(row) && !row.text;
-      return current.toSpliced(empty ? index : index + 1, empty ? 1 : 0, ...block);
+      return current.toSpliced(index, 1, ...(empty ? [] : [row]), ...block);
     });
+  }
+
+  function pickImage(id: string) {
+    target.current = id;
+    setMenu(null);
+    file.current?.click();
+  }
+
+  /** Убирает «/h1» из строки и превращает её в выбранный блок. */
+  function apply(row: Row, { start, end }: Slash, { type }: Command) {
+    const text = row.text.slice(0, start) + row.text.slice(end);
+    setSlash(null);
+    if (type !== "image") return place(row.id, type, text, start);
+    patch(row.id, { text });
+    pickImage(row.id);
   }
 
   async function addImage(id: string, source: Blob) {
@@ -149,13 +169,33 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     }
   }
 
-  function onChange(row: Row, text: string) {
-    if (row.type === "text" && text === "/" && !row.text) {
-      const box = root.current
-        ?.querySelector(`[data-block="${row.id}"]`)
-        ?.getBoundingClientRect();
-      setMenu({ id: row.id, at: { x: box?.left ?? 0, y: (box?.bottom ?? 0) + 4 } });
-      return;
+  function onChange(row: Row, text: string, field: HTMLTextAreaElement) {
+    const at = field.selectionStart;
+    // «/h1» и пробел ставят блок сразу, без выбора в меню.
+    if (slash?.id === row.id && text[at - 1] === " ") {
+      const typed = slashAt(text, at - 1);
+      const command =
+        typed &&
+        findCommands(typed.query).find(({ keys }) => keys.includes(typed.query.toLowerCase()));
+      if (command) return apply({ ...row, text }, { ...typed, end: at }, command);
+    }
+    const typed = slashAt(text, at);
+    if (!typed) dismissed.current = null;
+    if (
+      typed &&
+      dismissed.current !== `${row.id}:${typed.start}` &&
+      findCommands(typed.query).length
+    ) {
+      const box = field.getBoundingClientRect();
+      setSlash({
+        ...typed,
+        id: row.id,
+        at: { x: box.left, y: box.bottom + 4 },
+        above: box.top - 4,
+        active: 0,
+      });
+    } else {
+      setSlash(null);
     }
     // «# », «- », «[] » в начале строки превращают её в нужный блок.
     if (row.type === "text" && !/^(#{1,6}|[-*]|\d{1,3}[.)]|>|\[[ xXхХ]?\]) /.test(row.text)) {
@@ -169,10 +209,27 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     patch(row.id, { text });
   }
 
+  const commands = slash ? findCommands(slash.query) : [];
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>, row: Row, index: number) {
     const field = event.currentTarget;
     const { selectionStart: start, selectionEnd: end } = field;
     if (event.nativeEvent.isComposing) return;
+
+    if (slash?.id === row.id) {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (step) {
+        event.preventDefault();
+        return setSlash({
+          ...slash,
+          active: (slash.active + step + commands.length) % commands.length,
+        });
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault();
+        return apply(row, slash, commands[slash.active]);
+      }
+    }
 
     if (event.key === "Enter") {
       event.preventDefault();
@@ -199,7 +256,9 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
       setRows(
         rows
           .filter(({ id }) => id !== row.id)
-          .map((item) => (item.id === before.id ? { ...item, text: before.text + row.text } : item)),
+          .map((item) =>
+            item.id === before.id ? { ...item, text: before.text + row.text } : item,
+          ),
       );
       return;
     }
@@ -208,7 +267,9 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
       const line = parseFloat(getComputedStyle(field).lineHeight);
       const single = field.scrollHeight < line * 2;
       if (!single && (up ? start > 0 : end < row.text.length)) return;
-      const next = up ? rows.slice(0, index).findLast(hasText) : rows.slice(index + 1).find(hasText);
+      const next = up
+        ? rows.slice(0, index).findLast(hasText)
+        : rows.slice(index + 1).find(hasText);
       if (!next) return;
       event.preventDefault();
       caret.current = { id: next.id, at: Math.min(start, next.text.length) };
@@ -239,6 +300,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     caret.current = { id: last.id, at };
   }
 
+  const slashRow = rows.find(({ id }) => id === slash?.id);
   const menuRow = rows.find(({ id }) => id === menu?.id);
   const size = writeNote(rows).length;
 
@@ -260,7 +322,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
           setRows([...rows, added]);
         }
       }}
-      className="-ml-5 flex min-h-48 flex-1 cursor-text flex-col pb-10 md:-ml-8"
+      className="-ml-5 flex min-h-72 flex-1 cursor-text flex-col pb-10 md:-ml-8"
     >
       {rows.map((row, index) => (
         <div key={row.id} className="group/block relative flex items-start pl-5 md:pl-8">
@@ -282,7 +344,10 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
             </span>
           )}
           {row.type === "number" && (
-            <span aria-hidden className="min-w-5 shrink-0 py-1 pr-1.5 leading-6 text-muted tabular-nums">
+            <span
+              aria-hidden
+              className="min-w-5 shrink-0 py-1 pr-1.5 leading-6 text-muted tabular-nums"
+            >
               {numberAt(rows, index)}.
             </span>
           )}
@@ -320,16 +385,17 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
               value={row.text}
               placeholder={
                 rows.length === 1 && row.type === "text"
-                  ? "Заметка. «/» — блоки"
-                  : row.type[0] === "h"
-                    ? `Заголовок ${row.type[1]}`
-                    : undefined
+                  ? "Пиши здесь. / — заголовки, списки, картинки"
+                  : (PLACEHOLDER[row.type] ?? `Заголовок ${row.type[1]}`)
               }
-              onChange={(event) => onChange(row, event.target.value)}
+              onChange={(event) => onChange(row, event.target.value, event.target)}
               onKeyDown={(event) => onKeyDown(event, row, index)}
               onPaste={(event) => onPaste(event, row)}
-              onBlur={() => save.current()}
-              className={`field-sizing-content min-w-0 flex-1 resize-none bg-transparent py-1 outline-none placeholder:text-muted/60 ${STYLE[row.type] ?? "leading-6"} ${
+              onBlur={() => {
+                setSlash(null);
+                save.current();
+              }}
+              className={`field-sizing-content min-w-0 flex-1 resize-none bg-transparent py-1 outline-none ${rows.length === 1 || row.type !== "text" ? "placeholder:text-muted/60" : "placeholder:text-transparent focus:placeholder:text-muted/60"} ${STYLE[row.type] ?? "leading-6"} ${
                 row.type === "check" && row.done ? "text-muted line-through" : ""
               }`}
             />
@@ -352,41 +418,31 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
           if (image && target.current) void addImage(target.current, image);
         }}
       />
+      {slash && slashRow && (
+        <Popover
+          passive
+          label="Блоки"
+          at={slash.at}
+          above={slash.above}
+          onClose={() => {
+            dismissed.current = `${slash.id}:${slash.start}`;
+            setSlash(null);
+          }}
+        >
+          <CommandList
+            commands={commands}
+            selected={commands[slash.active]?.type}
+            onPick={(command) => apply(slashRow, slash, command)}
+          />
+        </Popover>
+      )}
       {menu && menuRow && (
         <Popover label="Блок" at={menu.at} onClose={() => setMenu(null)}>
-          <div role="group" aria-label="Заголовок" className="grid grid-cols-6 gap-1 p-1">
-            {HEADINGS.map((type) => (
-              <button
-                key={type}
-                type="button"
-                aria-label={`Заголовок ${type[1]}`}
-                aria-pressed={menuRow.type === type}
-                onClick={() => place(menu.id, type)}
-                className="rounded-lg py-2 text-sm font-bold text-muted uppercase transition-colors hover:bg-white/10 hover:text-foreground aria-pressed:bg-primary/25 aria-pressed:text-foreground"
-              >
-                {type}
-              </button>
-            ))}
-          </div>
-          {OPTIONS.map(({ type, mark, label }) => (
-            <MenuItem key={type} selected={menuRow.type === type} onSelect={() => place(menu.id, type)}>
-              <span aria-hidden className="w-5 text-center text-muted">
-                {mark}
-              </span>
-              {label}
-            </MenuItem>
-          ))}
-          <MenuItem
-            selected={false}
-            onSelect={() => {
-              target.current = menu.id;
-              setMenu(null);
-              file.current?.click();
-            }}
-          >
-            <Icon path={ICONS.image} className="size-5 text-muted" />
-            Картинка
-          </MenuItem>
+          <CommandList
+            commands={findCommands("")}
+            selected={menuRow.type}
+            onPick={({ type }) => (type === "image" ? pickImage(menu.id) : place(menu.id, type))}
+          />
           {rows.length > 1 && (
             <MenuItem
               selected={false}
@@ -401,6 +457,42 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
           )}
         </Popover>
       )}
+    </div>
+  );
+}
+
+function CommandList({
+  commands,
+  selected,
+  onPick,
+}: {
+  commands: Command[];
+  selected?: BlockType;
+  onPick: (command: Command) => void;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    list.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
+  return (
+    <div ref={list} className="flex max-h-80 flex-col overflow-y-auto overscroll-contain">
+      {commands.map((command) => (
+        <MenuItem
+          key={command.type}
+          selected={command.type === selected}
+          onSelect={() => onPick(command)}
+        >
+          <span aria-hidden className="w-6 text-center font-bold text-muted">
+            {command.mark}
+          </span>
+          <span className="flex-1">{command.label}</span>
+          {command.hint && (
+            <span aria-hidden className="font-mono text-xs text-muted">
+              {command.hint}
+            </span>
+          )}
+        </MenuItem>
+      ))}
     </div>
   );
 }

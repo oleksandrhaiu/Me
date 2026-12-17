@@ -2,145 +2,117 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
 import { formatDuration } from "@/components/today/format";
 import { useAction } from "@/components/today/today-provider";
-import {
-  MARK_MARGIN,
-  minutesBetween,
-  scheduleGap,
-  shiftBed,
-  shiftTime,
-  type SleepSchedule,
-} from "@/lib/rules/schedule";
+import { MARK_MARGIN, scheduleGap, shiftBed, type SleepSchedule } from "@/lib/rules/schedule";
 import { SleepQuiz } from "./sleep-quiz";
 
 const ROWS = [
   { key: "weekday", label: "Будни" },
   { key: "weekend", label: "Выходные" },
 ] as const;
-/** Кофеин держится долго: последняя чашка за восемь часов до сна. */
-const COFFEE_BEFORE = 8 * 60;
-const SCREENS_BEFORE = 60;
-
-/**
- * График сна. Подобрать его просим один раз, в самом начале. Дальше остаётся маленькая
- * кнопка внизу: если режим уже подошёл, менять его нужно редко.
- */
-export function SleepPlan({
-  schedule,
-  isWeekend,
-  tuned,
-}: {
-  schedule: SleepSchedule;
-  isWeekend: boolean;
-  /** Человек уже подобрал или сам поставил график. */
-  tuned: boolean;
-}) {
-  const { run, pending, error } = useAction();
+/** Шестерёнка в углу: график и подбор. Когда режим подошёл, нужны они редко. */
+export function SleepSettings({ schedule }: { schedule: SleepSchedule }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<"quiz" | "edit" | null>(null);
-  const gap = scheduleGap(schedule);
-  const tonight = (isWeekend ? schedule.weekend : schedule.weekday).bed;
-
+  const close = () => setDialog(null);
   const saved = () => {
-    setDialog(null);
+    close();
     router.refresh();
   };
 
   return (
-    <section aria-label="График сна" className="flex min-w-0 flex-col gap-6">
-      {!tuned && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-primary/12 p-4">
-          <div>
-            <p className="font-bold">Подберём график под тебя</p>
-            <p className="text-sm text-muted">Пять вопросов, меньше минуты</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDialog("quiz")}
-            className="btn btn-primary rounded-full px-6"
-          >
-            Подобрать
-          </button>
-        </div>
-      )}
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold">График</h2>
-          <button
-            type="button"
-            onClick={() => setDialog("edit")}
-            className="-mr-2 rounded-lg px-2 py-1.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
-          >
-            Изменить
-          </button>
-        </div>
-        <dl>
-          {ROWS.map(({ key, label }) => {
-            const { bed, wake } = schedule[key];
-            return (
-              <div key={key} className="row-line flex items-baseline gap-4 py-3">
-                <dt className="flex-1">{label}</dt>
-                <dd className="font-bold tabular-nums">
-                  {bed} – {wake}
-                </dd>
-                <dd className="w-24 text-right text-sm text-muted tabular-nums">
-                  {formatDuration(minutesBetween(bed, wake))}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      </div>
-      <div className="flex flex-col gap-1">
-        <h2 className="py-1.5 font-bold">Сегодня вечером</h2>
-        <ol>
-          {[
-            [shiftTime(tonight, -COFFEE_BEFORE), "Последний кофе"],
-            [shiftTime(tonight, -SCREENS_BEFORE), "Приглушить свет и экраны"],
-            [tonight, "Отбой"],
-          ].map(([time, text]) => (
-            <li key={text} className="row-line flex items-baseline gap-4 py-3">
-              <span className="flex-1">{text}</span>
-              <span className="font-bold tabular-nums">{time}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {gap > 0 && (
-        <p className="text-sm text-muted">
-          До цели не хватает {formatDuration(gap)}.{" "}
-          <button
-            type="button"
-            disabled={pending}
-            onClick={async () => {
-              if (await run("PUT", "/api/sleep/schedule", shiftBed(schedule))) router.refresh();
-            }}
-            className="font-bold text-primary"
-          >
-            Лечь раньше на {formatDuration(Math.min(15, gap))}
-          </button>
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
+    <>
+      <button
+        type="button"
+        aria-label="График сна"
+        title="График сна"
+        onClick={() => setDialog("edit")}
+        className="grid size-11 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+      >
+        <Icon path={ICONS.gear} className="size-5" />
+      </button>
       {dialog === "quiz" && (
-        <SleepQuiz wake={schedule.weekday.wake} onClose={() => setDialog(null)} onSaved={saved} />
+        <SleepQuiz wake={schedule.weekday.wake} onClose={close} onSaved={saved} />
       )}
       {dialog === "edit" && (
         <EditSchedule
           schedule={schedule}
-          onClose={() => setDialog(null)}
+          onClose={close}
           onSaved={saved}
           onQuiz={() => setDialog("quiz")}
         />
       )}
+    </>
+  );
+}
+
+/** Первый подбор графика. Когда график есть, приглашение исчезает насовсем. */
+export function SleepInvite({ wake }: { wake: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <section
+      aria-label="Подбор графика"
+      className="relative z-10 flex flex-wrap items-center gap-x-5 gap-y-4 rounded-card bg-primary/18 p-5 md:p-6"
+    >
+      <span aria-hidden className="text-4xl">
+        🌙
+      </span>
+      <div className="min-w-52 flex-1">
+        <h2 className="text-xl font-extrabold">Подберём график под тебя</h2>
+        <p className="mt-1 text-muted">Пять вопросов, меньше минуты</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="btn btn-primary rounded-full px-8 py-3"
+      >
+        Подобрать
+      </button>
+      {open && (
+        <SleepQuiz
+          wake={wake}
+          onClose={() => setOpen(false)}
+          onSaved={() => {
+            setOpen(false);
+            router.refresh();
+          }}
+        />
+      )}
     </section>
+  );
+}
+
+/** Если до цели не хватает сна, предлагает лечь чуть раньше. */
+export function SleepGap({ schedule }: { schedule: SleepSchedule }) {
+  const { run, pending, error } = useAction();
+  const router = useRouter();
+  const gap = scheduleGap(schedule);
+  if (gap <= 0) return null;
+
+  return (
+    <p className="text-center text-sm text-muted">
+      По графику до цели не хватает {formatDuration(gap)}.{" "}
+      <button
+        type="button"
+        disabled={pending}
+        onClick={async () => {
+          if (await run("PUT", "/api/sleep/schedule", shiftBed(schedule))) router.refresh();
+        }}
+        className="py-2 font-bold text-primary"
+      >
+        Лечь раньше на {formatDuration(Math.min(15, gap))}
+      </button>
+      {error && (
+        <span role="alert" className="block text-danger">
+          {error}
+        </span>
+      )}
+    </p>
   );
 }
 

@@ -1,7 +1,6 @@
 import "server-only";
-import { RECORD_DAYS } from "@/lib/rules/timeline";
 import { RuleError } from "@/lib/rules/error";
-import { recordStart, trimSeconds } from "@/lib/rules/focus-record";
+import { RECORD_DAYS, recordStart, trimSeconds } from "@/lib/rules/focus-record";
 import { addDays, zonedClock } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "./context";
 import type { FocusRecord } from "./types";
