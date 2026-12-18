@@ -29,6 +29,12 @@
   color-scheme: dark;
 }
 
+/* Короткий экран на телефоне не пружинит: иначе под меню видна полоса фона. */
+html {
+  background: var(--color-background);
+  overscroll-behavior-y: none;
+}
+
 body {
   background: var(--color-background);
   color: var(--color-foreground);

@@ -52,8 +52,11 @@ export function TaskPeek({
   useEffect(() => {
     const onDown = (event: PointerEvent) => {
       const target = event.target as Element;
-      if (ref.current?.contains(target)) return;
-      if (target.closest("li.row-line, [role=dialog], [role=menu], dialog, [data-keep-peek]")) return;
+      const panel = ref.current;
+      // Скрытая на этой ширине панель (на компьютере карточка стоит рядом) ничего не закрывает.
+      if (!panel?.getClientRects().length || panel.contains(target)) return;
+      if (target.closest("li.row-line, [role=dialog], [role=menu], dialog, [data-keep-peek]"))
+        return;
       onClose();
     };
     document.addEventListener("pointerdown", onDown);

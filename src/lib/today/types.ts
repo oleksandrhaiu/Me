@@ -63,8 +63,10 @@ export interface TodayHabit {
   weekdays: number[] | null;
   /** Сегодня у привычки выходной: её не отмечают, стрик ждёт. */
   rest: boolean;
-  /** Отмечается сама, когда «Встаю» нажато вовремя. */
-  wake?: boolean;
+  /** Отмечается сама: wake — подъём вовремя, sleep — отбой и подъём вовремя. */
+  link: "wake" | "sleep" | null;
+  /** Отмечена ли в шесть прошлых дней, от давнего к вчера. */
+  past: boolean[];
 }
 
 export interface ActiveFocus extends FocusTimer {

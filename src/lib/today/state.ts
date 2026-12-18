@@ -189,7 +189,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       ),
     },
     weekendBankMinutes: weekendBank.balance_minutes,
-    habits: habits.map(({ id, name, done, weekdays, scheduled, link }) => {
+    habits: habits.map(({ id, name, done, weekdays, scheduled, link, past }) => {
       const streak = streaks.find((item) => item.habit_id === id);
       const current = (streak?.current ?? 0) + (done ? 1 : 0);
       const best = Math.max(streak?.best ?? 0, current);
@@ -201,7 +201,8 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         best,
         weekdays,
         rest: !scheduled,
-        wake: link === "wake",
+        link: link === "wake" || link === "sleep" ? link : null,
+        past,
       };
     }),
     gate: evaluateGate({

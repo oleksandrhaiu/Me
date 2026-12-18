@@ -10,8 +10,9 @@ export async function addHabit(
   name: string,
   weekdays: Weekdays,
   id?: string,
+  link: HabitLink = null,
 ) {
-  unwrap(await db.from("habits").insert({ id, user_id: userId, name, weekdays }));
+  unwrap(await db.from("habits").insert({ id, user_id: userId, name, weekdays, link }));
 }
 
 /** Убирает привычку из списка. Её история и рекорд остаются в базе. */
@@ -25,20 +26,29 @@ export async function deleteHabit(context: TodayContext, id: string) {
   unwrap(await context.db.from("habits").delete().match({ id, user_id: context.userId }));
 }
 
-/** Привычка отмечается сама: wake — когда «Встаю» нажато вовремя. null — вручную. */
-export async function setHabitLink(context: TodayContext, id: string, link: "wake" | null) {
+/** Привычка отмечается сама: wake — подъём вовремя, sleep — отбой и подъём вовремя. null — руками. */
+export type HabitLink = "wake" | "sleep" | null;
+
+export const readHabitLink = (value: unknown): HabitLink | undefined =>
+  value === null || value === "wake" || value === "sleep" ? value : undefined;
+
+export async function setHabitLink(context: TodayContext, id: string, link: HabitLink) {
   await ownHabit(context, id);
   unwrap(await context.db.from("habits").update({ link }).match({ id, user_id: context.userId }));
 }
 
-/** Подъём вовремя отмечает привычки, связанные с ним, если сегодня их день. */
-export async function checkWakeHabits({ db, userId, dayDate, now }: TodayContext) {
+/**
+ * Подъём вовремя отмечает привычки, связанные с ним. Если и отбой был вовремя (night), то и
+ * привычки режима сна. Только в их день недели.
+ */
+export async function checkSleepHabits({ db, userId, dayDate, now }: TodayContext, night: boolean) {
   const habits =
     unwrap(
       await db
         .from("habits")
         .select("id, weekdays")
-        .match({ user_id: userId, active: true, link: "wake" }),
+        .match({ user_id: userId, active: true })
+        .in("link", night ? ["wake", "sleep"] : ["wake"]),
     ) ?? [];
   const due = habits.filter((habit) => isHabitDay(habit.weekdays, dayDate));
   if (!due.length) return;
@@ -85,7 +95,7 @@ export async function checkHabit(
       .maybeSingle(),
   );
   if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
-  if (habit.link === "wake") {
+  if (habit.link) {
     throw new RuleError(t("Отметится сама, когда нажмёшь «Встаю» вовремя"), 409);
   }
   if (!isHabitDay(habit.weekdays, dayDate)) {

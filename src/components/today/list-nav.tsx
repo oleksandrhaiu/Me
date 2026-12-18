@@ -76,10 +76,10 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
   ) => {
     const current = key === active;
     const { place, ...props } = tabProps(key, label);
-    const shape = chip
-      ? "shrink-0 px-3 py-1.5 text-sm"
-      : horizontal
-        ? "flex-1 justify-center px-1 py-2 text-sm"
+    // На телефоне все вкладки — одна прокручиваемая лента круглых кнопок высотой 40 px.
+    const shape =
+      chip || horizontal
+        ? "h-10 shrink-0 rounded-full px-3.5 text-sm"
         : `py-2.5 pr-3 ${nested ? "pl-9" : "pl-3"}`;
     const shared = {
       ...props,
@@ -227,19 +227,19 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
     <nav aria-label={t("Списки дел")} className="flex flex-col gap-1">
       {horizontal ? (
         <>
-          <div className="relative flex gap-1">
-            <Highlight />
+          <div className="relative -mx-4 flex items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_88%,transparent)]">
+            <Highlight className="rounded-full bg-white/8" />
             {main}
-          </div>
-          <div className="relative -mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
-            <Highlight />
+            {ownRows.some(Boolean) && (
+              <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-white/10" />
+            )}
             {ownRows}
             {tagRows}
-            {add("size-9")}
+            {add("size-10")}
             <Link
               href="/settings#tabs"
               aria-label={t("Настроить вкладки")}
-              className="grid size-9 shrink-0 place-items-center rounded-lg text-muted"
+              className="mr-8 grid size-10 shrink-0 place-items-center rounded-full text-muted"
             >
               <Icon path={ICONS.settings} />
             </Link>

@@ -138,7 +138,12 @@ export const withFavorites =
   (state) => ({ ...state, favoriteGames });
 
 export const withHabit =
-  (id: string, name: string, weekdays: number[] | null = null): Optimistic =>
+  (
+    id: string,
+    name: string,
+    weekdays: number[] | null = null,
+    link: "wake" | "sleep" | null = null,
+  ): Optimistic =>
   (state) => ({
     ...state,
     habits: [
@@ -151,6 +156,8 @@ export const withHabit =
         best: 0,
         weekdays,
         rest: !isHabitDay(weekdays, state.dayDate),
+        link,
+        past: [false, false, false, false, false, false],
       },
     ],
   });

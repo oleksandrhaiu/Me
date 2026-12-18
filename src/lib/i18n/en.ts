@@ -914,9 +914,6 @@ export const EN: Words = {
   "Без очков": "No points",
   Вполсилы: "Light",
   "Отметится сама, когда нажмёшь «Встаю» вовремя": "Checks itself when you tap “I'm up” on time",
-  "Отмечать подъёмом": "Check on wake-up",
-  "Нажал «Встаю» вовремя по своему графику — привычка отмечена сама":
-    "Tap “I'm up” on time by your schedule and the habit checks itself",
   "Сколько очков": "How many points",
   "Сколько очков?": "How many points?",
   "← → выбрать, Enter — сохранить": "← → choose, Enter saves",
@@ -927,4 +924,14 @@ export const EN: Words = {
   Данные: "Data",
   "Разделы настроек": "Settings sections",
   "Нижнее меню": "Bottom menu",
+  Руками: "Manually",
+  "Отмечаешь сам": "You check it yourself",
+  "Нажал «Встаю» вовремя — отмечено": "Tap “I'm up” on time and it's checked",
+  "Режим сна": "Sleep schedule",
+  "Лёг и встал вовремя по графику — отмечено": "In bed and up on time by your schedule — checked",
+  "Отметится сама, когда ляжешь и встанешь вовремя":
+    "Checks itself when you go to bed and get up on time",
+  "Лёг и встал вовремя — отмечается само. Можно делать вместе с другом":
+    "In bed and up on time — checks itself. You can do it with a friend",
+  "Как отмечать": "How to check",
 };

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
-import { Switch } from "@/components/switch";
+import { Segments } from "@/components/segments";
+import { checkLocked, linkedTitle, LINKS, SleepParts } from "@/components/habits/habit-sleep";
 import { Overview } from "@/components/overview";
 import { formatDays } from "@/components/people/streak";
 import { reload, useRemote } from "@/components/people/remote";
@@ -123,14 +124,8 @@ export function HabitDetail({
           type="button"
           aria-pressed={habit.done}
           aria-label={habit.done ? t("Снять отметку") : t("Отметить сегодня")}
-          title={
-            habit.rest
-              ? t("Сегодня у привычки выходной")
-              : habit.wake && !habit.done
-                ? t("Отметится сама, когда нажмёшь «Встаю» вовремя")
-                : undefined
-          }
-          disabled={habit.rest || (habit.wake && !habit.done)}
+          title={linkedTitle(habit)}
+          disabled={checkLocked(habit)}
           onClick={() => void check()}
           className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-35"
         >
@@ -152,17 +147,27 @@ export function HabitDetail({
         <WeekdayPicker value={habit.weekdays} onChange={setDays} />
       </section>
 
-      <Switch
-        label={t("Отмечать подъёмом")}
-        note={t("Нажал «Встаю» вовремя по своему графику — привычка отмечена сама")}
-        checked={Boolean(habit.wake)}
-        onChange={(wake) =>
-          act("PATCH", path, { link: wake ? "wake" : null }, (current) => ({
-            ...current,
-            habits: current.habits.map((item) => (item.id === habit.id ? { ...item, wake } : item)),
-          }))
-        }
-      />
+      <section aria-label={t("Как отмечать")} className="flex flex-col gap-2.5">
+        <Segments
+          label={t("Как отмечать")}
+          options={LINKS.map(({ key, label }) => ({ key, label: label() }))}
+          value={habit.link ?? "none"}
+          onChange={(key) => {
+            const link = key === "none" ? null : key;
+            act("PATCH", path, { link }, (current) => ({
+              ...current,
+              habits: current.habits.map((item) =>
+                item.id === habit.id ? { ...item, link } : item,
+              ),
+            }));
+          }}
+          className="self-start"
+        />
+        <p className="text-sm text-muted">
+          {LINKS.find(({ key }) => key === (habit.link ?? "none"))?.note()}
+        </p>
+        {habit.link && <SleepParts link={habit.link} className="text-sm" />}
+      </section>
 
       <div className={`flex flex-col gap-7 transition-opacity ${loading ? "opacity-50" : ""}`}>
         {!loading && stats.total === 0 && (

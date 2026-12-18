@@ -66,6 +66,8 @@ describe("уведомления", () => {
       best: 0,
       weekdays: null,
       rest: false,
+      link: null,
+      past: [],
     };
     expect(kinds("18:30:00", { habits: [habit] })).toEqual(["habits_left"]);
     expect(kinds("18:30:00", { habits: [{ ...habit, done: true }] })).toEqual([]);

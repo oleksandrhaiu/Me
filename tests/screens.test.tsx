@@ -49,7 +49,7 @@ const BASE: TodayState = {
   grace: { target: null, left: 2 },
   emergency: { left: 2, grantsMinutes: 60, costStreak: 5, costBankMinutes: 8 },
   weekendBankMinutes: 15,
-  habits: [{ id: "h", name: "Вода", done: true, streak: 3, best: 7, weekdays: null, rest: false }],
+  habits: [{ id: "h", name: "Вода", done: true, streak: 3, best: 7, weekdays: null, rest: false, link: null, past: [] }],
   gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0, capMinutes: 120 },
   minutesPerPoint: 3,
   points: { total: 14, focus: 9, tasks: 0, habits: 5, focusMinutes: 12, untimedCapped: false },

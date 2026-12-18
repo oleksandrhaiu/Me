@@ -16,6 +16,7 @@ import { HabitInvites, PartnerFaces, TogetherDialog, useTogether } from "./habit
 import { PointsMark } from "./difficulty";
 import { SectionHead, useSection } from "./section-head";
 import { useToday } from "./today-provider";
+import { checkLocked, linkedTitle, SleepParts, WeekCells } from "@/components/habits/habit-sleep";
 import { weekdaysLabel, WeekdayPicker } from "./weekdays";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
@@ -95,14 +96,8 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                       ? t("Снять отметку: {0}", habit.name)
                       : t("Отметить: {0}", habit.name)
                   }
-                  title={
-                    habit.rest
-                      ? t("Сегодня у привычки выходной")
-                      : habit.wake && !habit.done
-                        ? t("Отметится сама, когда нажмёшь «Встаю» вовремя")
-                        : undefined
-                  }
-                  disabled={habit.rest || (habit.wake && !habit.done)}
+                  title={linkedTitle(habit)}
+                  disabled={checkLocked(habit)}
                   onClick={() =>
                     act("POST", `/api/habits/${habit.id}/check`, { done: !habit.done })
                   }
@@ -113,27 +108,63 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                 <button
                   type="button"
                   onClick={() => open(habit.id)}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-control py-3 pr-3 text-left"
+                  className={`flex min-w-0 flex-1 items-center gap-3 rounded-control pr-3 text-left ${standalone ? "py-2.5" : "py-3"}`}
                 >
-                  <span
-                    className={`min-w-0 flex-1 truncate transition-colors duration-200 ${habit.done ? "text-muted" : ""}`}
-                  >
-                    {habit.name}
-                  </span>
-                  {habit.weekdays && (
-                    <span className="shrink-0 text-xs text-muted">
-                      {weekdaysLabel(habit.weekdays)}
+                  {standalone ? (
+                    // На своём экране под названием дни или сон, а на телефоне ещё и неделя точками.
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span
+                        className={`truncate transition-colors duration-200 ${habit.done ? "text-muted" : ""}`}
+                      >
+                        {habit.name}
+                      </span>
+                      <span className="flex items-center gap-3">
+                        {habit.link ? (
+                          <SleepParts link={habit.link} />
+                        ) : (
+                          <span className="text-xs text-muted">
+                            {weekdaysLabel(habit.weekdays)}
+                          </span>
+                        )}
+                        <span className="md:hidden">
+                          <WeekCells habit={habit} dots />
+                        </span>
+                      </span>
                     </span>
+                  ) : (
+                    <>
+                      <span
+                        className={`min-w-0 flex-1 truncate transition-colors duration-200 ${habit.done ? "text-muted" : ""}`}
+                      >
+                        {habit.name}
+                      </span>
+                      {habit.link ? (
+                        <SleepParts link={habit.link} className="shrink-0 max-sm:hidden" />
+                      ) : (
+                        habit.weekdays && (
+                          <span className="shrink-0 text-xs text-muted">
+                            {weekdaysLabel(habit.weekdays)}
+                          </span>
+                        )
+                      )}
+                    </>
                   )}
                   {together?.partners[habit.id] && (
                     <PartnerFaces partners={together.partners[habit.id]} />
                   )}
-                  {habit.streak > 0 && (
-                    <StreakBadge
-                      streak={habit.streak}
-                      label={`${t("Дней подряд")}: ${formatDays(habit.streak)}`}
-                    />
+                  {standalone && (
+                    <span className="max-md:hidden">
+                      <WeekCells habit={habit} />
+                    </span>
                   )}
+                  <span className={standalone ? "flex w-12 shrink-0 justify-end" : "contents"}>
+                    {habit.streak > 0 && (
+                      <StreakBadge
+                        streak={habit.streak}
+                        label={`${t("Дней подряд")}: ${formatDays(habit.streak)}`}
+                      />
+                    )}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -143,11 +174,15 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                     const box = event.currentTarget.getBoundingClientRect();
                     setMenu({ habit, at: { x: box.right - 264, y: box.bottom + 4 } });
                   }}
-                  className="absolute right-12 grid size-9 place-items-center rounded-lg bg-raised text-muted opacity-0 transition group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:bg-transparent pointer-coarse:opacity-100"
+                  className={`absolute grid size-9 ${standalone ? "right-2" : "right-12"} place-items-center rounded-lg bg-raised text-muted opacity-0 transition group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:bg-transparent pointer-coarse:opacity-100`}
                 >
                   <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
                 </button>
-                <span className={state.prefs.pointsMode === "points" ? "pr-3.5" : "hidden"}>
+                <span
+                  className={
+                    state.prefs.pointsMode === "points" && !standalone ? "pr-3.5" : "hidden"
+                  }
+                >
                   <PointsMark
                     label={t("Привычка, до {0} в день", MAX_HABIT_POINTS)}
                     points={HABIT_POINTS}

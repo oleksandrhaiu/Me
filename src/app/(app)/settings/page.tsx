@@ -12,6 +12,7 @@ import {
   SoundSwitch,
   TaskPrefs,
 } from "@/components/settings/prefs-settings";
+import { SettingsNav } from "@/components/settings/settings-nav";
 import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
 import { TabSettings } from "@/components/settings/tab-settings";
@@ -70,20 +71,7 @@ export default async function SettingsPage() {
   return (
     <Screen title={t("Настройки")} head={<MeTabs />}>
       <div className="grid items-start gap-x-14 lg:grid-cols-[11rem_minmax(0,42rem)]">
-        <nav aria-label={t("Разделы настроек")} className="sticky top-0 hidden lg:block">
-          <ul className="flex flex-col gap-0.5">
-            {sections.map(({ id, title }) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  className="block rounded-control px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-white/5 hover:text-foreground"
-                >
-                  {title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <SettingsNav sections={sections} />
         <div className="flex min-w-0 flex-col">
           <Section id="profile" title={title("profile")}>
             <Profile
@@ -138,7 +126,7 @@ function Section({ id, title, children }: { id: string; title: ReactNode; childr
       aria-labelledby={`${id}-title`}
       className="flex scroll-mt-6 flex-col gap-6 border-t border-white/6 py-8 first:border-0 first:pt-0"
     >
-      <h2 id={`${id}-title`} className="text-xs font-bold tracking-[0.08em] text-muted uppercase">
+      <h2 id={`${id}-title`} className="text-sm font-semibold text-muted">
         {title}
       </h2>
       {children}

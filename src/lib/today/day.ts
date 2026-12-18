@@ -40,7 +40,13 @@ export async function loadDay(context: TodayContext, at: Date) {
       .lt("created_at", context.closesAt.toISOString())
       .order("sort_order")
       .order("created_at"),
-    db.from("habit_logs").select("habit_id").match(ofDay),
+    // Неделя отметок: сегодня и шесть дней до него.
+    db
+      .from("habit_logs")
+      .select("habit_id, day_date")
+      .match(ofUser)
+      .gte("day_date", addDays(dayDate, -6))
+      .lte("day_date", dayDate),
     db.from("days").select("mode").match(ofDay).maybeSingle(),
     db.from("grace_days").select("used_for").match(ofDay).maybeSingle(),
     db.from("emergency_unlocks").select("granted_minutes").match(ofDay).maybeSingle(),
@@ -56,7 +62,12 @@ export async function loadDay(context: TodayContext, at: Date) {
 
   const logs = unwrap(logsResult) ?? [];
   const tasks = unwrap(tasksResult) ?? [];
-  const doneHabits = new Set((unwrap(habitLogsResult) ?? []).map((log) => log.habit_id));
+  const habitLogs = unwrap(habitLogsResult) ?? [];
+  const marked = new Set(habitLogs.map((log) => `${log.habit_id}/${log.day_date}`));
+  const doneHabits = new Set(
+    habitLogs.filter((log) => log.day_date === dayDate).map((log) => log.habit_id),
+  );
+  const week = [6, 5, 4, 3, 2, 1].map((back) => addDays(dayDate, -back));
   const log = logs.find((item) => item.day_date === dayDate);
   const mode: DayMode =
     unwrap(dayResult)?.mode === "sick" ? "sick" : isWeekend(dayDate) ? "weekend" : "normal";
@@ -68,6 +79,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     done: doneHabits.has(habit.id),
     weekdays: habit.weekdays,
     link: habit.link,
+    past: week.map((day) => marked.has(`${habit.id}/${day}`)),
     // В свой выходной привычку не отмечают: стрик ждёт, бонус банка её не требует.
     scheduled: isHabitDay(habit.weekdays, dayDate),
   }));

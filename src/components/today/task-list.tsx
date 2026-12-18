@@ -137,6 +137,20 @@ export function TaskList({
     return () => document.removeEventListener("keydown", onKey);
   });
 
+  // Клик мимо дел снимает выбор. Меню и плашка выбора его не трогают: через них им и пользуются.
+  const anyPicked = picked.length > 0;
+  useEffect(() => {
+    if (!anyPicked) return;
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (target.closest("li.row-line, [role=dialog], [role=menu], dialog, [data-keep-peek]"))
+        return;
+      setPicked([]);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [anyPicked, setPicked]);
+
   const row = (task: TodayTask, nested = false) => {
     const parts = subtasks.get(task.id);
     const parent = !nested && task.parentId ? byId.get(task.parentId) : undefined;
