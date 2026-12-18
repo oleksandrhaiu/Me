@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 const WIDTH = 232;
 const WIDE = 280;
 /** Если снизу меньше места, список открывается вверх. */
-const HEIGHT = 330;
+const HEIGHT = 480;
 
 /** Кнопка с выпадающим списком. Закрывается выбором, нажатием мимо и клавишей Esc. */
 export function Menu({

@@ -1,5 +1,5 @@
 //! Окно для Mac и Windows. Внутри открыт тот же сайт, поэтому дизайн и обновления у них общие.
-//! Своё здесь только то, чего сайт не умеет: таймер в строке меню (на Windows — на панели задач),
+//! Своё здесь только то, чего сайт не умеет: таймер и меню в строке меню (на Windows — на панели задач),
 //! системные уведомления и вход через обычный браузер (внутри приложений Google его не разрешает).
 
 // Без этого на Windows рядом открывалось бы чёрное окно консоли.
@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
 use tauri::ipc::CapabilityBuilder;
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::utils::config::{BackgroundThrottlingPolicy, Color};
 use tauri::webview::NewWindowResponse;
@@ -44,6 +44,41 @@ fn notify(app: AppHandle, title: String, body: Option<String>) -> Result<(), Str
         notification = notification.body(body);
     }
     notification.show().map_err(|error| error.to_string())
+}
+
+/// Пункт меню значка от сайта. id «-» — черта.
+#[derive(serde::Deserialize)]
+struct MenuEntry {
+    id: String,
+    label: String,
+    #[serde(default = "enabled")]
+    enabled: bool,
+}
+
+fn enabled() -> bool {
+    true
+}
+
+/// Меню значка собирает сайт: что идёт сейчас и что с этим сделать. Нажатие уходит обратно
+/// на страницу событием kunzite-menu. Открыть, Обновить и Выйти обрабатываются здесь.
+#[tauri::command]
+fn set_menu(app: AppHandle, items: Vec<MenuEntry>) -> Result<(), String> {
+    let tray = app.tray_by_id(TRAY).ok_or("нет значка")?;
+    let build = || -> tauri::Result<Menu<tauri::Wry>> {
+        let menu = Menu::new(&app)?;
+        for item in &items {
+            if item.id == "-" {
+                menu.append(&PredefinedMenuItem::separator(&app)?)?;
+            } else {
+                let entry =
+                    MenuItem::with_id(&app, item.id.as_str(), &item.label, item.enabled, None::<&str>)?;
+                menu.append(&entry)?;
+            }
+        }
+        Ok(menu)
+    };
+    let menu = build().map_err(|error| error.to_string())?;
+    tray.set_menu(Some(menu)).map_err(|error| error.to_string())
 }
 
 /// Номер версии: по нему сайт понимает, что пора обновиться.
@@ -216,7 +251,14 @@ fn create_tray(app: &AppHandle) -> tauri::Result<()> {
                 show_window(app);
             }
             "quit" => app.exit(0),
-            _ => {}
+            other => {
+                if let Some(window) = app.get_webview_window(WINDOW) {
+                    let id = serde_json::to_string(other).unwrap_or_default();
+                    let _ = window.eval(&format!(
+                        "window.dispatchEvent(new CustomEvent('kunzite-menu', {{ detail: {id} }}))"
+                    ));
+                }
+            }
         })
         .build(app)?;
     Ok(())
@@ -240,15 +282,16 @@ fn main() {
                 .build(),
         )
         .manage(Timer::default())
-        .invoke_handler(tauri::generate_handler![notify, set_timer, version])
+        .invoke_handler(tauri::generate_handler![notify, set_menu, set_timer, version])
         .setup(|app| {
-            // Сайту доступны только эти три команды, другим адресам — ничего.
+            // Сайту доступны только эти четыре команды, другим адресам — ничего.
             app.add_capability(
                 CapabilityBuilder::new("site")
                     .local(false)
                     .remote(app_url().origin().ascii_serialization())
                     .window(WINDOW)
                     .permission("allow-notify")
+                    .permission("allow-set-menu")
                     .permission("allow-set-timer")
                     .permission("allow-version"),
             )?;

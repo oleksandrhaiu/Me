@@ -227,7 +227,9 @@ export type Database = {
           created_at: string;
           day_date: string | null;
           difficulty: string;
+          due_time: string | null;
           done_at: string | null;
+          done_from: string | null;
           felt: string | null;
           id: string;
           keep_reason: string | null;
@@ -237,6 +239,8 @@ export type Database = {
           pinned: boolean;
           plan: string | null;
           priority: number;
+          remind_minutes: number | null;
+          repeat: string | null;
           status: string;
           tags: string[];
           title: string;
@@ -252,7 +256,9 @@ export type Database = {
           created_at?: string;
           day_date?: string | null;
           difficulty?: string;
+          due_time?: string | null;
           done_at?: string | null;
+          done_from?: string | null;
           felt?: string | null;
           id?: string;
           keep_reason?: string | null;
@@ -262,6 +268,8 @@ export type Database = {
           pinned?: boolean;
           plan?: string | null;
           priority?: number;
+          remind_minutes?: number | null;
+          repeat?: string | null;
           status?: string;
           tags?: string[];
           title: string;
@@ -276,7 +284,9 @@ export type Database = {
           created_at?: string;
           day_date?: string | null;
           difficulty?: string;
+          due_time?: string | null;
           done_at?: string | null;
+          done_from?: string | null;
           felt?: string | null;
           id?: string;
           keep_reason?: string | null;
@@ -286,6 +296,8 @@ export type Database = {
           pinned?: boolean;
           plan?: string | null;
           priority?: number;
+          remind_minutes?: number | null;
+          repeat?: string | null;
           status?: string;
           tags?: string[];
           title?: string;
@@ -503,6 +515,7 @@ export type Database = {
           created_at: string;
           id: string;
           name: string;
+          restarted_at: string | null;
           sort_order: number;
           user_id: string;
         };
@@ -514,6 +527,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           name: string;
+          restarted_at?: string | null;
           sort_order?: number;
           user_id: string;
         };
@@ -524,6 +538,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           name?: string;
+          restarted_at?: string | null;
           sort_order?: number;
           user_id?: string;
         };
@@ -923,6 +938,7 @@ export type Database = {
       };
       settings: {
         Row: {
+          favorite_games: string[];
           sidebar: Json;
           sleep_tuned: boolean;
           emergency_bank_cost_percent: number;
@@ -953,6 +969,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          favorite_games?: string[];
           sidebar?: Json;
           sleep_tuned?: boolean;
           emergency_bank_cost_percent?: number;
@@ -982,6 +999,7 @@ export type Database = {
           weekend_wake_start?: string;
         };
         Update: {
+          favorite_games?: string[];
           sidebar?: Json;
           sleep_tuned?: boolean;
           emergency_bank_cost_percent?: number;

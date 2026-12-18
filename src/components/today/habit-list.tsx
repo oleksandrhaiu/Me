@@ -6,12 +6,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
-import { Modal } from "@/components/modal";
 import { Popover, type Point } from "@/components/popover";
 import { HABIT_POINTS, MAX_HABIT_POINTS } from "@/lib/rules/points";
 import { withHabit, withoutHabit } from "@/lib/rules/optimistic";
 import type { TodayHabit } from "@/lib/today/types";
-import { Check } from "./check";
+import { HabitCheck, StreakBadge } from "./habit-check";
+import { HabitDetail } from "./habit-detail";
+import { TaskPeek } from "./task-detail";
 import { HabitInvites, PartnerFaces, TogetherDialog, useTogether } from "./habit-together";
 import { PointsMark } from "./difficulty";
 import { SectionHead, useSection } from "./section-head";
@@ -19,10 +20,16 @@ import { useToday } from "./today-provider";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
 export function HabitList() {
-  const { state, act } = useToday();
+  const { state, act, openTask } = useToday();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opened = state.habits.find(({ id }) => id === openId);
+
+  function open(id: string) {
+    openTask(null);
+    setOpenId(id);
+  }
   const { habits } = state;
   const [menu, setMenu] = useState<{ habit: TodayHabit; at: Point } | null>(null);
-  const [removing, setRemoving] = useState<TodayHabit | null>(null);
   const [inviting, setInviting] = useState<TodayHabit | null>(null);
   const { data: together } = useTogether();
   const [closed, toggle] = useSection("habits");
@@ -75,17 +82,28 @@ export function HabitList() {
                   event.preventDefault();
                   setMenu({ habit, at: { x: event.clientX, y: event.clientY } });
                 }}
-                className="row-line group flex items-center rounded-control transition-colors hover:bg-white/5"
+                className={`row-line group flex items-center rounded-control transition-colors duration-500 hover:bg-white/5 ${habit.done ? "bg-success/4" : ""}`}
               >
                 <button
                   type="button"
                   aria-pressed={habit.done}
+                  aria-label={
+                    habit.done
+                      ? t("Снять отметку: {0}", habit.name)
+                      : t("Отметить: {0}", habit.name)
+                  }
                   onClick={() =>
                     act("POST", `/api/habits/${habit.id}/check`, { done: !habit.done })
                   }
-                  className="group/check flex min-w-0 flex-1 items-center gap-3 rounded-control py-3 pr-3 pl-3.5 text-left"
+                  className="group/check grid size-11 shrink-0 place-items-center rounded-control pl-0.5"
                 >
-                  <Check round done={habit.done} />
+                  <HabitCheck done={habit.done} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => open(habit.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-control py-3 pr-3 text-left"
+                >
                   <span
                     className={`min-w-0 flex-1 truncate transition-colors duration-200 ${habit.done ? "text-muted" : ""}`}
                   >
@@ -95,9 +113,10 @@ export function HabitList() {
                     <PartnerFaces partners={together.partners[habit.id]} />
                   )}
                   {habit.streak > 0 && (
-                    <span title={t("Дней подряд")} className="text-xs text-muted tabular-nums">
-                      {formatDays(habit.streak)}
-                    </span>
+                    <StreakBadge
+                      streak={habit.streak}
+                      label={`${t("Дней подряд")}: ${formatDays(habit.streak)}`}
+                    />
                   )}
                 </button>
                 <button
@@ -150,6 +169,16 @@ export function HabitList() {
           <p className="px-3 pt-1.5 pb-1 text-sm text-muted">
             {t("Подряд {0}, рекорд {1}", menu.habit.streak, menu.habit.best)}
           </p>
+          <MenuItem
+            selected={false}
+            onSelect={() => {
+              open(menu.habit.id);
+              setMenu(null);
+            }}
+          >
+            <Icon path={ICONS.expand} className="size-4.5 text-muted" />
+            {t("Открыть")}
+          </MenuItem>
           {together && (
             <MenuItem
               selected={false}
@@ -165,38 +194,30 @@ export function HabitList() {
           <MenuItem
             selected={false}
             onSelect={() => {
-              setRemoving(menu.habit);
+              act("DELETE", `/api/habits/${menu.habit.id}`, undefined, withoutHabit(menu.habit.id));
               setMenu(null);
             }}
           >
-            <Icon path={ICONS.trash} className="size-4.5 text-danger" />
-            <span className="text-danger">{t("Убрать")}</span>
+            <Icon path={ICONS.archive} className="size-4.5 text-muted" />
+            {t("В архив")}
           </MenuItem>
         </Popover>
       )}
       {inviting && together && (
         <TogetherDialog habit={inviting} together={together} onClose={() => setInviting(null)} />
       )}
-      {removing && (
-        <Modal title={t("Убрать «{0}»?", removing.name)} onClose={() => setRemoving(null)}>
-          <p className="mt-2 text-muted">{t("Привычка исчезнет из списка вместе со стриком.")}</p>
-          <div className="mt-6 flex gap-3">
-            <button type="button" onClick={() => setRemoving(null)} className="btn flex-1 py-3">
-              {t("Оставить")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                act("DELETE", `/api/habits/${removing.id}`, undefined, withoutHabit(removing.id));
-                setRemoving(null);
-              }}
-              className="btn flex-1 py-3 text-danger"
-            >
-              {t("Убрать")}
-            </button>
-          </div>
-        </Modal>
-      )}
+      <AnimatePresence>
+        {opened && (
+          <TaskPeek key="habit" label={t("Привычка")} onClose={() => setOpenId(null)}>
+            <HabitDetail
+              key={opened.id}
+              habit={opened}
+              together={together}
+              onClose={() => setOpenId(null)}
+            />
+          </TaskPeek>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

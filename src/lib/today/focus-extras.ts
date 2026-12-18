@@ -4,6 +4,7 @@ import { RuleError } from "@/lib/rules/error";
 import { RECORD_DAYS, recordStart, trimSeconds } from "@/lib/rules/focus-record";
 import { addDays, zonedClock } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "./context";
+import { assertCanFocus } from "./tasks";
 import type { FocusRecord } from "./types";
 
 const MAX_PRESETS = 20;
@@ -140,14 +141,17 @@ export async function updateRecord(
   id: string,
   { title, minutes }: Entry,
   start: unknown,
-  /** Пропуск оставляет прежнее дело. У записи таймера дело не меняется: по нему посчитаны очки. */
+  /** Пропуск оставляет прежнее дело. Запись таймера бывает только сегодняшней: очки ещё не закрыты. */
   taskId: string | null | undefined,
 ) {
   const record = await findRecord(context, id);
-  if (record.manual && taskId) await assertOwnTask(context, taskId);
+  if (taskId) await (record.manual ? assertOwnTask(context, taskId) : assertCanFocus(context, taskId));
   const times = record.manual
     ? { ...recordTimes(context, record.day_date, start, minutes), task_id: taskId }
-    : { active_seconds: trimSeconds(record.active_seconds, minutes) };
+    : {
+        active_seconds: trimSeconds(record.active_seconds, minutes),
+        ...(taskId !== undefined && { task_id: taskId }),
+      };
   unwrap(
     await context.db
       .from("focus_sessions")

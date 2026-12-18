@@ -8,7 +8,7 @@ import { PRIORITIES, type Priority } from "@/lib/rules/tasks";
 import { DIFFICULTY, DifficultyMark } from "./difficulty";
 import { formatShortDay } from "./format";
 import { withEmoji } from "./lists";
-import { DatePicker, ListOptions, TagOptions } from "./task-options";
+import { DatePicker, ListOptions, TagOptions, type Schedule } from "./task-options";
 import { useToday } from "./today-provider";
 
 export const PRIORITY: Record<Priority, { label: string; tone: string }> = {
@@ -95,33 +95,40 @@ export function PriorityMenu({
   );
 }
 
+/** «Завтра, 18:30» — день и время, если оно есть. */
+export const whenText = ({ day, time }: Schedule, today: string) =>
+  [formatShortDay(day, today), day && time].filter(Boolean).join(", ");
+
 export function DayMenu({
   value,
   onChange,
   disabled,
 }: {
-  value: string | null;
-  onChange: (day: string | null) => void;
+  value: Schedule;
+  onChange: (schedule: Schedule) => void;
   disabled?: boolean;
 }) {
   const today = useToday().state.dayDate;
+  const late = value.day !== null && value.day < today;
   return (
     <Menu
       wide
-      label={t("Дата: {0}", formatShortDay(value, today))}
+      label={t("Дата: {0}", whenText(value, today))}
       disabled={disabled}
       trigger={
         <>
           <Icon path={ICONS.calendar} />
-          {formatShortDay(value, today)}
+          <span className={late ? "text-danger" : ""}>{whenText(value, today)}</span>
+          {value.remind != null && <Icon path={ICONS.bell} className="size-3.5" />}
+          {value.repeat && <Icon path={ICONS.repeat} className="size-3.5" />}
         </>
       }
     >
       {(close) => (
         <DatePicker
           value={value}
-          onPick={(day) => {
-            onChange(day);
+          onPick={(schedule) => {
+            onChange(schedule);
             close();
           }}
         />

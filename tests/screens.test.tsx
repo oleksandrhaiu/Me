@@ -55,6 +55,7 @@ const BASE: TodayState = {
   points: { total: 14, focus: 9, tasks: 0, habits: 5, focusMinutes: 12, untimedCapped: false },
   focus: { active: null, pomodoros: 0, presets: [], records: [] },
   recentGames: ["Dota 2"],
+  favoriteGames: [],
   sleep: {
     status: "ok",
     bedtimeAt: "2026-03-03T21:00:00Z",

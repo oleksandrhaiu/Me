@@ -69,6 +69,7 @@ interface Today {
   now: () => number;
   toasts: Toast[];
   showToast: (toast: Toast, sound?: Sound) => void;
+  hideToast: (id: string) => void;
 }
 
 const TodayContext = createContext<Today | null>(null);
@@ -115,6 +116,10 @@ export function TodayProvider({
     setToasts((current) => [...current.filter((item) => item.id !== toast.id), toast]);
     setTimeout(() => setToasts((current) => current.filter((item) => item !== toast)), TOAST_MS);
   }, []);
+  const hideToast = useCallback(
+    (id: string) => setToasts((current) => current.filter((item) => item.id !== id)),
+    [],
+  );
   const showError = useCallback(
     (title: string) => showToast({ id: `error-${title}`, title, tone: "error" }),
     [showToast],
@@ -299,6 +304,7 @@ export function TodayProvider({
         removeTask,
         now,
         toasts,
+        hideToast,
         showToast,
       }}
     >

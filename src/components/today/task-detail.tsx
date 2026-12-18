@@ -15,6 +15,7 @@ import { formatDuration } from "./format";
 import { useStartFocus } from "./start-focus";
 import { NoteEditor } from "./note-editor";
 import { DayMenu, DifficultyMenu, ListMenu, PriorityMenu, TagMenu } from "./task-menus";
+import { scheduleOf } from "./task-options";
 import { useToday } from "./today-provider";
 import { useTaskActions } from "./use-task-actions";
 
@@ -127,7 +128,18 @@ export function TaskDetail({
           >
             <Icon path={ICONS.close} className="size-4.5 max-md:rotate-90" />
           </button>
-          <DayMenu value={task.day} onChange={(day) => change({ day })} disabled={task.done} />
+          <DayMenu value={scheduleOf(task)} onChange={change} disabled={task.done} />
+          {task.day && !task.done && (
+            <button
+              type="button"
+              aria-label={t("Убрать дату")}
+              title={t("Убрать дату")}
+              onClick={() => change({ day: null, time: null, remind: null, repeat: null })}
+              className={round}
+            >
+              <Icon path={ICONS.cross} className="size-4" />
+            </button>
+          )}
           {task.focusMinutes > 0 && (
             <span title={t("Время в фокусе")} className="ml-auto text-sm text-muted tabular-nums">
               {t("{0} в фокусе", formatDuration(task.focusMinutes))}

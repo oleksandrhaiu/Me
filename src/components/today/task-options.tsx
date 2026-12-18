@@ -6,10 +6,11 @@ import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
 import { withList } from "@/lib/rules/optimistic";
 import { monthGrid, shiftMonth, weekStart } from "@/lib/rules/progress";
-import { MAX_DAYS_AHEAD } from "@/lib/rules/tasks";
-import { addDays, isWeekend } from "@/lib/rules/time";
+import { REMINDS, REPEATS, type Remind, type Repeat } from "@/lib/rules/repeat";
+import { MAX_DAYS_AHEAD, MAX_DAYS_BACK } from "@/lib/rules/tasks";
+import { addDays } from "@/lib/rules/time";
 import type { TodayTask } from "@/lib/today/types";
-import { formatDay } from "./format";
+import { formatDay, formatDuration } from "./format";
 import { tagsOf } from "./lists";
 import { useToday } from "./today-provider";
 
@@ -18,48 +19,80 @@ const format = (day: string, options: Intl.DateTimeFormatOptions) =>
     new Date(`${day}T00:00:00Z`),
   );
 
-/** Частые варианты одним нажатием, остальные дни в календаре. */
+/** Когда: день, время, напоминание и повтор. */
+export interface Schedule {
+  day: string | null;
+  time?: string | null;
+  remind?: Remind | null;
+  repeat?: Repeat | null;
+}
+
+export const scheduleOf = (task: TodayTask): Schedule => ({
+  day: task.day,
+  time: task.time ?? null,
+  remind: task.remind ?? null,
+  repeat: task.repeat ?? null,
+});
+
+const remindLabel = (minutes: Remind) =>
+  minutes === 0
+    ? t("В момент начала")
+    : minutes === 1440
+      ? t("За день")
+      : t("За {0}", formatDuration(minutes));
+
+const REPEAT_LABELS: Record<Repeat, () => string> = {
+  daily: () => t("Каждый день"),
+  weekdays: () => t("По будням"),
+  weekly: () => t("Каждую неделю"),
+  monthly: () => t("Каждый месяц"),
+};
+export const repeatLabel = (repeat: Repeat) => REPEAT_LABELS[repeat]();
+
+/**
+ * Календарь и подробности. День выбирается нажатием, а применяется всё вместе по «Готово»:
+ * можно сразу поставить время, напоминание и повтор. Прошедшие дни тоже можно, дело станет просроченным.
+ */
 export function DatePicker({
   value,
   onPick,
 }: {
-  value: string | null;
-  onPick: (day: string | null) => void;
+  value: Schedule;
+  onPick: (schedule: Schedule) => void;
 }) {
   const today = useToday().state.dayDate;
-  const [month, setMonth] = useState((value ?? today).slice(0, 7));
-  let weekend = addDays(today, 1);
-  while (!isWeekend(weekend)) weekend = addDays(weekend, 1);
-  const quick: [string, string | null][] = [
+  const [draft, setDraft] = useState<Schedule>({
+    day: value.day,
+    time: value.time ?? null,
+    remind: value.remind ?? null,
+    repeat: value.repeat ?? null,
+  });
+  const [month, setMonth] = useState((value.day ?? today).slice(0, 7));
+  const quick: [string, string][] = [
     [t("Сегодня"), today],
     [t("Завтра"), addDays(today, 1)],
-    [t("Выходные"), weekend],
     [t("Понедельник"), addDays(weekStart(today), 7)],
-    [t("+7 дней"), addDays(today, 7)],
-    [t("Без даты"), null],
   ];
   const arrow =
     "grid size-8 place-items-center rounded-lg text-muted hover:bg-white/7 hover:text-foreground disabled:opacity-30";
+  const first = addDays(today, -MAX_DAYS_BACK);
+  const pickDay = (day: string) => setDraft((current) => ({ ...current, day }));
+  const row = "flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm";
+  const control =
+    "w-32 shrink-0 rounded-lg bg-white/5 px-2 py-1.5 text-[0.8125rem] font-semibold outline-none focus:ring-2 focus:ring-primary disabled:opacity-40";
 
   return (
     <div className="flex flex-col gap-2 p-1">
-      <div className="grid grid-cols-2 gap-1">
+      <div className="flex gap-1">
         {quick.map(([label, day]) => (
           <button
             key={label}
             type="button"
-            aria-pressed={day === value}
-            onClick={() => onPick(day)}
-            className={`flex items-baseline justify-between gap-1 rounded-lg px-2.5 py-2 text-left text-sm font-semibold transition-colors ${
-              day === value ? "bg-primary/25" : "bg-white/4 hover:bg-white/10"
-            }`}
+            aria-pressed={day === draft.day}
+            onClick={() => pickDay(day)}
+            className="flex-1 rounded-lg bg-white/4 px-2 py-1.5 text-xs font-semibold transition-colors hover:bg-white/10 aria-pressed:bg-primary/25"
           >
             {label}
-            {day && (
-              <span className="text-xs font-normal text-muted">
-                {format(day, { weekday: "short" })}
-              </span>
-            )}
           </button>
         ))}
       </div>
@@ -67,7 +100,7 @@ export function DatePicker({
         <button
           type="button"
           aria-label={t("Предыдущий месяц")}
-          disabled={month <= today.slice(0, 7)}
+          disabled={month <= first.slice(0, 7)}
           onClick={() => setMonth(shiftMonth(month, -1))}
           className={arrow}
         >
@@ -97,15 +130,17 @@ export function DatePicker({
               key={day}
               type="button"
               aria-label={formatDay(day)}
-              aria-pressed={day === value}
-              disabled={day < today || day > addDays(today, MAX_DAYS_AHEAD)}
-              onClick={() => onPick(day)}
+              aria-pressed={day === draft.day}
+              disabled={day < first || day > addDays(today, MAX_DAYS_AHEAD)}
+              onClick={() => pickDay(day)}
               className={`grid h-8 place-items-center rounded-lg font-mono text-sm tabular-nums transition-colors disabled:opacity-25 ${
-                day === value
-                  ? "bg-primary font-bold text-background"
+                day === draft.day
+                  ? `font-bold text-background ${day < today ? "bg-danger" : "bg-primary"}`
                   : day === today
                     ? "font-bold text-primary hover:bg-white/10"
-                    : "hover:bg-white/10"
+                    : day < today
+                      ? "text-muted/70 hover:bg-white/10"
+                      : "hover:bg-white/10"
               }`}
             >
               {Number(day.slice(8))}
@@ -114,6 +149,85 @@ export function DatePicker({
             <span key={`empty-${index}`} />
           ),
         )}
+      </div>
+      <div className="flex flex-col border-t border-white/8 pt-1.5">
+        <label className={row}>
+          <Icon path={ICONS.focus} className="size-4 text-muted" />
+          <span className="min-w-0 flex-1 truncate text-muted">{t("Время")}</span>
+          <input
+            type="time"
+            value={draft.time ?? ""}
+            disabled={!draft.day}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                time: event.target.value || null,
+                remind: event.target.value ? current.remind : null,
+              }))
+            }
+            className={`${control} font-mono`}
+          />
+        </label>
+        <label className={row}>
+          <Icon path={ICONS.bell} className="size-4 text-muted" />
+          <span className="min-w-0 flex-1 truncate text-muted">{t("Напомнить")}</span>
+          <select
+            value={draft.remind ?? ""}
+            disabled={!draft.time}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                remind: event.target.value === "" ? null : (Number(event.target.value) as Remind),
+              }))
+            }
+            className={control}
+          >
+            <option value="">{draft.time ? t("Не напоминать") : t("Сначала время")}</option>
+            {REMINDS.map((minutes) => (
+              <option key={minutes} value={minutes}>
+                {remindLabel(minutes)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={row}>
+          <Icon path={ICONS.repeat} className="size-4 text-muted" />
+          <span className="min-w-0 flex-1 truncate text-muted">{t("Повтор")}</span>
+          <select
+            value={draft.repeat ?? ""}
+            disabled={!draft.day}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                repeat: (event.target.value || null) as Repeat | null,
+              }))
+            }
+            className={control}
+          >
+            <option value="">{t("Не повторять")}</option>
+            {REPEATS.map((repeat) => (
+              <option key={repeat} value={repeat}>
+                {repeatLabel(repeat)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => onPick({ day: null, time: null, remind: null, repeat: null })}
+          className="btn flex-1 py-2 text-sm"
+        >
+          {t("Убрать")}
+        </button>
+        <button
+          type="button"
+          onClick={() => onPick(draft)}
+          className="btn btn-primary flex-1 py-2 text-sm"
+        >
+          {t("Готово")}
+        </button>
       </div>
     </div>
   );

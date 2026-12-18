@@ -67,6 +67,19 @@ export async function startFocus(
   if (error) throw error;
 }
 
+/** Дело можно выбрать и во время фокуса: начал работать, а потом понял над чем. */
+export async function setFocusTask(context: TodayContext, taskId: string | null) {
+  const session = await requireActive(context);
+  if (taskId) await assertCanFocus(context, taskId);
+  unwrap(
+    await context.db
+      .from("focus_sessions")
+      // Без дела — и без названия: иначе осталось бы имя своего таймера.
+      .update({ task_id: taskId, ...(taskId === null && { title: null }) })
+      .match({ id: session.id, user_id: context.userId }),
+  );
+}
+
 export async function pauseFocus(context: TodayContext) {
   const session = await requireActive(context);
   if (!session.resumed_at) return;

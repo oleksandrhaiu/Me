@@ -8,6 +8,7 @@ import {
   noteDistraction,
   pauseFocus,
   resumeFocus,
+  setFocusTask,
   startFocus,
 } from "@/lib/today/focus";
 
@@ -27,6 +28,8 @@ export async function POST(request: Request) {
           plannedMinutes,
         });
       }
+      case "task":
+        return setFocusTask(context, readNewId(body.taskId ?? undefined) ?? null);
       case "pause":
         return pauseFocus(context);
       case "resume":

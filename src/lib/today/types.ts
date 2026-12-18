@@ -3,6 +3,7 @@ import type { FocusTimer } from "@/lib/rules/focus";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import type { Difficulty, Points } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
+import type { Remind, Repeat } from "@/lib/rules/repeat";
 import type { Sidebar } from "@/lib/rules/sidebar";
 import type { SleepKind, SleepMark, SleepStatus } from "@/lib/rules/sleep";
 
@@ -19,6 +20,17 @@ export interface TodayTask {
   done: boolean;
   note: string | null;
   carryCount: number;
+  /** Время «18:30» в часовом поясе профиля. */
+  time?: string | null;
+  /** За сколько минут напомнить. */
+  remind?: Remind | null;
+  repeat?: Repeat | null;
+  /** Когда сделано. */
+  doneAt?: string | null;
+  /** Где дело лежало до отметки: день или null без даты. Только у сделанных. */
+  doneFrom?: string | null;
+  /** С какого дня перенесено на сегодня. */
+  carriedFrom?: string | null;
   keepReason: string | null;
   needsDecision: boolean;
   archived: boolean;
@@ -118,6 +130,8 @@ export interface TodayState {
   };
   /** Названия недавних игр, последняя первой. */
   recentGames: string[];
+  /** Избранные игры: на полке первыми. */
+  favoriteGames: string[];
   sleep: {
     status: SleepStatus;
     bedtimeAt: string | null;

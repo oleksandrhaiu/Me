@@ -12,6 +12,8 @@ export interface Game {
   color: string;
   /** Контур 24×24. */
   icon?: string;
+  /** Значок нарисован линией, а не заливкой. */
+  outline?: boolean;
   /** Номер игры в Steam: оттуда обложка и широкая картинка. */
   steam?: number;
   /** Игры не из Steam: обложка раздела на Twitch. */
@@ -20,7 +22,19 @@ export interface Game {
   matchMinutes?: number;
 }
 
+/** Не конкретная игра, а просто время на игры. */
+export const ANY_GAME = "Игровое время";
+
 export const GAMES: Game[] = [
+  {
+    name: ANY_GAME,
+    get title() {
+      return t("Игровое время");
+    },
+    color: "#6d4bd1",
+    outline: true,
+    icon: "M6 9h4M8 7v4m7-1h.01M18 8h.01M7.5 4.5h9a5 5 0 0 1 4.87 6.13l-1.06 4.6a2.8 2.8 0 0 1-4.9 1.1L14 14.5h-4l-1.41 1.83a2.8 2.8 0 0 1-4.9-1.1l-1.06-4.6A5 5 0 0 1 7.5 4.5Z",
+  },
   {
     name: "Dota 2",
     steam: 570,

@@ -24,14 +24,18 @@ export function Shelf({
 
   useEffect(() => {
     const shelf = ref.current;
-    const item = shelf?.querySelector<HTMLElement>("[aria-checked=true]");
-    if (!shelf || !item) return;
+    const index = names.indexOf(selected);
+    if (!shelf || index < 0) return;
+    // Цель считаем по итоговой раскладке, а не по текущей: ширины ещё меняются, и прокрутка
+    // к промежуточному месту в конце дёргалась. Шаг обложки — 7rem ширины, 0.75rem полей и 0.25rem
+    // зазора; отступ слева ставит выбранную по центру.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     shelf.scrollTo({
-      left: item.offsetLeft + item.offsetWidth / 2 - shelf.clientWidth / 2,
+      left: index * 8 * rem,
       behavior: moved.current ? "smooth" : "instant",
     });
     moved.current = true;
-  }, [selected]);
+  }, [selected, names]);
 
   return (
     <div
@@ -49,7 +53,7 @@ export function Shelf({
         items[names.indexOf(next)]?.focus({ preventScroll: true });
       }}
       // Отступы по краям: первую и последнюю обложку тоже видно по центру.
-      className="relative flex w-full items-center gap-1 overflow-x-auto px-[calc(50%-5.5rem)] py-6 [mask-image:linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)] [scrollbar-width:none]"
+      className="relative flex w-full items-center gap-1 overflow-x-auto px-[calc(50%-5.5rem)] pt-6 pb-8 [mask-image:linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)] [scrollbar-width:none]"
     >
       {names.map((name, index) => {
         const current = name === selected;
@@ -63,9 +67,9 @@ export function Shelf({
             title={gameTitle(name)}
             tabIndex={current || (!names.includes(selected) && index === 0) ? 0 : -1}
             onClick={() => onPick(name)}
-            className={`relative isolate shrink-0 rounded-2xl transition-[width,opacity,filter] duration-300 ease-out ${
+            className={`relative isolate shrink-0 rounded-2xl transition-[width,margin,opacity,filter,box-shadow] duration-300 ease-out ${
               current
-                ? "w-44 shadow-2xl shadow-black/60"
+                ? "w-44 shadow-[0_16px_32px_-14px_rgb(0_0_0/0.75)]"
                 : "mx-1.5 w-28 opacity-55 saturate-75 hover:opacity-100 hover:saturate-100"
             }`}
           >

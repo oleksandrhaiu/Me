@@ -1,8 +1,10 @@
 import "server-only";
 import { CARRY_LIMIT, evaluateGate } from "@/lib/rules/gate";
 import { isFocusOver } from "@/lib/rules/focus";
+import { addDays } from "@/lib/rules/time";
 import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
+import type { Remind, Repeat } from "@/lib/rules/repeat";
 import { readSidebar } from "@/lib/rules/sidebar";
 import { isOpen, nextSleepWindow, sleepMark, type SleepKind } from "@/lib/rules/sleep";
 import { unwrap, type TodayContext } from "./context";
@@ -17,6 +19,9 @@ const EXPIRED_VISIBLE_MINUTES = 10;
 const RECENT_SESSIONS = 30;
 const RECENT_GAMES = 5;
 const MAX_OLD_SUBTASKS = 200;
+/** Сделанное раньше в блоке «Выполнено» своего раздела: за столько дней и не больше стольких. */
+const DONE_DAYS = 30;
+const MAX_OLD_DONE = 150;
 /** Сколько минут уведомление показывается внутри приложения. */
 const NOTICE_VISIBLE_MINUTES = 5;
 
@@ -32,7 +37,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
 
   const month = dayDate.slice(0, 7);
   const monthStart = `${month}-01`;
-  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult, presetsResult, subtasksResult, listsResult, foldersResult] =
+  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult, presetsResult, subtasksResult, oldDoneResult, listsResult, foldersResult] =
     await Promise.all([
       loadDay(context, now),
       db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
@@ -74,7 +79,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         .select()
         .match({ user_id: userId, status: "open" })
         .is("archived_at", null)
-        .or(`day_date.is.null,day_date.gt.${dayDate}`)
+        .or(`day_date.is.null,day_date.gt.${dayDate},day_date.lt.${dayDate}`)
         .order("day_date")
         .order("created_at"),
       db
@@ -92,6 +97,17 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         .lt("day_date", dayDate)
         .order("day_date", { ascending: false })
         .limit(MAX_OLD_SUBTASKS),
+      // Сделанное в прошлые дни: каждый раздел показывает своё внизу, как сделанное сегодня.
+      db
+        .from("focus_tasks")
+        .select()
+        .match({ user_id: userId, status: "done" })
+        .is("parent_id", null)
+        .is("archived_at", null)
+        .lt("day_date", dayDate)
+        .gte("day_date", addDays(dayDate, -DONE_DAYS))
+        .order("done_at", { ascending: false })
+        .limit(MAX_OLD_DONE),
       db
         .from("task_lists")
         .select("id, title, emoji, folderId:folder_id")
@@ -130,6 +146,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
   const current = [...tasks, ...(unwrap(plannedResult) ?? [])];
   const currentIds = new Set(current.map(({ id }) => id));
   const oldSubtasks = (unwrap(subtasksResult) ?? []).filter((task) => currentIds.has(task.parent_id!));
+  const oldDone = unwrap(oldDoneResult) ?? [];
   const expired = unwrap(expiredResult);
   const sleep = day.gate.sleep;
   const next = nextSleepWindow(dayDate, logs, settings, timeZone, now);
@@ -195,6 +212,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       presets: unwrap(presetsResult) ?? [],
       records: toRecords(day.sessions),
     },
+    favoriteGames: settings.favorite_games ?? [],
     recentGames: [...new Set(recent.flatMap(({ game }) => game ?? []))].slice(0, RECENT_GAMES),
     sleep: {
       status: sleep,
@@ -210,7 +228,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       isOpen: isOpen(next, now),
     },
     sleepMarks: { bed: markOf("bed"), wake: markOf("wake") },
-    tasks: [...current, ...oldSubtasks].map((task) => ({
+    tasks: [...current, ...oldSubtasks, ...oldDone].map((task) => ({
       id: task.id,
       title: task.title,
       day: task.day_date,
@@ -229,6 +247,17 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       listId: task.list_id,
       parentId: task.parent_id,
       nodeId: task.node_id ?? null,
+      carriedFrom: task.carried_from_date,
+      doneAt: task.done_at,
+      doneFrom:
+        task.status !== "done"
+          ? undefined
+          : task.done_from === "none"
+            ? null
+            : (task.done_from ?? task.day_date),
+      time: task.due_time?.slice(0, 5) ?? null,
+      remind: task.remind_minutes as Remind | null,
+      repeat: task.repeat as Repeat | null,
       carryCount: task.carry_count,
       keepReason: task.keep_reason,
       needsDecision: task.status === "open" && task.carry_count >= CARRY_LIMIT && !task.keep_reason,

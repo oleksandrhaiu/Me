@@ -10,8 +10,17 @@ import { EntryDialog } from "./entry-dialog";
 
 const NEW = { title: "", minutes: 25 };
 
-/** Свои таймеры: одно нажатие, и фокус пошёл. Изменить можно правой кнопкой или карандашом. */
-export function Presets({ onStart }: { onStart: ((preset: FocusPreset) => void) | null }) {
+/**
+ * Свои таймеры: нажатие подставляет время и название, старт — общей кнопкой, чтобы успеть
+ * выбрать дело. Изменить можно правой кнопкой или карандашом.
+ */
+export function Presets({
+  selected,
+  onPick,
+}: {
+  selected: string | null;
+  onPick: (preset: FocusPreset) => void;
+}) {
   const { presets } = useToday().state.focus;
   const [editing, setEditing] = useState<FocusPreset | "new" | null>(null);
 
@@ -24,14 +33,17 @@ export function Presets({ onStart }: { onStart: ((preset: FocusPreset) => void) 
             event.preventDefault();
             setEditing(preset);
           }}
-          className="group flex max-w-full items-center rounded-full bg-white/5 transition-colors hover:bg-white/10"
+          className={`group flex max-w-full items-center rounded-full transition-colors ${
+            selected === preset.id
+              ? "bg-primary/25 ring-1 ring-primary/60"
+              : "bg-white/5 hover:bg-white/10"
+          }`}
         >
           <button
             type="button"
-            disabled={!onStart}
-            aria-label={t("Начать: {0}", preset.title)}
-            onClick={() => onStart?.(preset)}
-            className="flex min-w-0 items-center gap-2 py-2 pl-4 text-sm font-semibold disabled:opacity-50"
+            aria-pressed={selected === preset.id}
+            onClick={() => onPick(preset)}
+            className="flex min-w-0 items-center gap-2 py-2 pl-4 text-sm font-semibold"
           >
             <span className="truncate">{preset.title}</span>
             <span className="shrink-0 text-muted tabular-nums">

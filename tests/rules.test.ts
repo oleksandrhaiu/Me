@@ -203,7 +203,8 @@ describe("дела", () => {
     expect(readTaskDay(null, "2026-03-04")).toBeNull();
     expect(readTaskDay("2026-03-04", "2026-03-04")).toBe("2026-03-04");
     expect(readTaskDay("2026-12-31", "2026-03-04")).toBe("2026-12-31");
-    expect(() => readTaskDay("2026-03-03", "2026-03-04")).toThrow(/прошла/);
+    expect(readTaskDay("2026-03-03", "2026-03-04")).toBe("2026-03-03");
+    expect(() => readTaskDay("2024-03-03", "2026-03-04")).toThrow(/давняя/);
     expect(() => readTaskDay("2036-03-03", "2026-03-04")).toThrow(/далёкая/);
     for (const value of ["2026-02-30", "завтра", 5, undefined]) {
       expect(() => readTaskDay(value, "2026-02-01")).toThrow(/Неверная дата/);

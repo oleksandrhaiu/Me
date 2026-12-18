@@ -6,6 +6,24 @@ import { dueNotifications } from "@/lib/rules/notifications";
 import { zonedInstant } from "@/lib/rules/time";
 import { loadContext, unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
+import type { TodayState } from "./types";
+import { formatShortDay } from "@/components/today/format";
+
+/** Напоминание опоздало больше чем на столько — уже не шлём. */
+const LATE_MS = 30 * 60_000;
+
+/** Дела со временем и напоминанием, которым пора напомнить. */
+function taskReminders(state: TodayState) {
+  const now = Date.parse(state.serverTime);
+  return state.tasks.flatMap((task) => {
+    if (task.done || task.archived || !task.day || !task.time || task.remind == null) return [];
+    const at = zonedInstant(task.day, task.time, state.timeZone).getTime();
+    const sendAt = at - task.remind * 60_000;
+    if (now < sendAt || now - sendAt > LATE_MS) return [];
+    const when = `${formatShortDay(task.day, state.dayDate)}, ${task.time}`;
+    return [{ kind: `task:${task.id}`, title: task.title, body: when, sessionId: null }];
+  });
+}
 
 const REMINDERS = {
   tasks: ["17:00:00", "20:00:00"],
@@ -36,7 +54,7 @@ async function send(context: TodayContext) {
     habits: period(REMINDERS.habits),
   });
 
-  for (const { kind, title, body, sessionId } of due) {
+  for (const { kind, title, body, sessionId } of [...due, ...taskReminders(state)]) {
     const inserted = unwrap(
       await db
         .from("notification_log")

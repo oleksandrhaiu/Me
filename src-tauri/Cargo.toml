@@ -10,6 +10,7 @@ tauri-build = "2.8"
 [dependencies]
 # Нужен макросу generate_context.
 serde_json = "1"
+serde = { version = "1", features = ["derive"] }
 tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
 tauri-plugin-deep-link = "2.6"
 tauri-plugin-notification = "2.8"

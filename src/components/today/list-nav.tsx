@@ -124,9 +124,9 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
 
   const { builtIn, own, tags } = tabsOf(state);
   const isPast = (key: TabKey) => key === "done" || key === "archive";
-  // Сделанное и архив нужны редко: они стоят внизу, под списками.
+  // Архив нужен редко: он стоит внизу, под списками. Сделанное лежит внизу каждого списка.
   const past = builtIn.map(
-    ({ key, label, icon }) => isPast(key) && isShown(key) && row(key, label, icon),
+    ({ key, label, icon }) => key === "archive" && isShown(key) && row(key, label, icon),
   );
   const main = builtIn.map(({ key, label, icon }) => {
     if (isPast(key)) return null;

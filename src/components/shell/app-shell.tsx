@@ -8,6 +8,8 @@ import { Alerts } from "@/components/today/alerts";
 import { ListNav } from "@/components/today/list-nav";
 import { TaskDrag } from "@/components/today/task-drag";
 import { NowCards } from "./now-cards";
+import { DesktopMenu } from "./desktop-menu";
+import { SleepNudge } from "./sleep-nudge";
 import { UpdateBanner } from "./update-banner";
 import { isTaskPath } from "./task-paths";
 
@@ -24,7 +26,7 @@ export function AppBody({ children }: { children: ReactNode }) {
         {onTasks && (
           <aside
             aria-label={t("Списки и что сейчас")}
-            className="pane hidden w-72 shrink-0 flex-col gap-4 rounded-tr-card bg-pane p-5 md:flex"
+            className="pane hidden w-72 shrink-0 flex-col gap-4 rounded-tr-card border-t border-r border-white/6 bg-pane p-5 md:flex"
           >
             <ListNav />
             <NowCards />
@@ -34,6 +36,8 @@ export function AppBody({ children }: { children: ReactNode }) {
       </TaskDrag>
       <OfflineBanner />
       <UpdateBanner />
+      <SleepNudge />
+      <DesktopMenu />
       <Alerts />
     </>
   );

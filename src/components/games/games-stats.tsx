@@ -1,6 +1,7 @@
 "use client";
 
 import { t } from "@/lib/i18n";
+import Link from "next/link";
 import { GameIcon } from "@/components/game-icon";
 import { Icon, ICONS } from "@/components/icon";
 import { Overview } from "@/components/overview";
@@ -70,12 +71,14 @@ export function GamesStats() {
                       : t("без цели")
             }`;
             return (
-              <span
+              <Link
                 key={cell.day}
-                role="img"
+                href={`/progress?day=${cell.day}`}
                 aria-label={text}
                 title={text}
-                className={`grid size-9 place-items-center rounded-control text-sm tabular-nums ${
+                aria-disabled={cell.day > dayDate || undefined}
+                tabIndex={cell.day > dayDate ? -1 : undefined}
+                className={`grid size-9 place-items-center rounded-control text-sm tabular-nums transition hover:brightness-125 active:scale-95 aria-disabled:pointer-events-none ${
                   cell.good
                     ? "bg-success text-background"
                     : cell.day > dayDate
@@ -90,7 +93,7 @@ export function GamesStats() {
                 ) : (
                   Number(cell.day.slice(8))
                 )}
-              </span>
+              </Link>
             );
           })}
         </div>

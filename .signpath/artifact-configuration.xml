@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Настройка подписи в SignPath (Projects → Artifact configurations). Сборка отдаёт архив с одним
+     установщиком, подписывается только он, название и версия в файле должны совпадать. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Kunzite-Setup.exe" product-name="Kunzite" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

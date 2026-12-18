@@ -3,11 +3,13 @@
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Icon, ICONS } from "@/components/icon";
 import { LightBorder } from "@/components/light-border";
 import { withTask } from "@/lib/rules/optimistic";
 import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import { DayMenu, DifficultyMenu, PriorityMenu } from "./task-menus";
+import type { Schedule } from "./task-options";
 import { useToday } from "./today-provider";
 
 /** Плавно раздвигает место. Пока едет, лишнее обрезано, потом видны выпадающие списки. */
@@ -43,7 +45,8 @@ export function TaskAdd({
   const { act } = useToday();
   const ref = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
-  const [day, setDay] = useState(defaultDay);
+  const [schedule, setSchedule] = useState<Schedule>({ day: defaultDay });
+  const { day } = schedule;
   const [priority, setPriority] = useState<Priority>(0);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
 
@@ -69,13 +72,22 @@ export function TaskAdd({
     const input = form.querySelector("input");
     const title = input?.value.trim();
     if (!title) return;
-    const task = { id: crypto.randomUUID(), title, difficulty, priority, day, listId, tags };
+    const task = {
+      id: crypto.randomUUID(),
+      title,
+      difficulty,
+      priority,
+      ...schedule,
+      day,
+      listId,
+      tags,
+    };
     act("POST", "/api/tasks", task, withTask(task));
     form.reset();
     input?.focus();
     setPriority(0);
     setDifficulty("medium");
-    setDay(defaultDay);
+    setSchedule({ day: defaultDay });
   }
 
   return (
@@ -93,22 +105,29 @@ export function TaskAdd({
       {/* В покое рамка едва видна, при фокусе по ней бежит свет. */}
       <LightBorder className="bg-white/10" light="opacity-0 group-focus-within/add:opacity-100" />
       <span aria-hidden className="absolute inset-0 -z-10 rounded-card bg-surface" />
-      <input
-        name="title"
-        aria-label={t("Новая задача")}
-        placeholder={t("+ Добавить задачу")}
-        maxLength={200}
-        autoComplete="off"
-        enterKeyHint="done"
-        onFocus={() => setOpen(true)}
-        onInput={() => setOpen(true)}
-        className="w-full bg-transparent px-2.5 py-1.5 outline-none"
-      />
+      <label className="flex items-center gap-2 px-2.5">
+        {/* Плюс отдельно от поля: курсор мигает после него, а не поверх. */}
+        <Icon
+          path={ICONS.plus}
+          className="size-4 text-muted transition-colors group-focus-within/add:text-primary"
+        />
+        <input
+          name="title"
+          aria-label={t("Новая задача")}
+          placeholder={t("Добавить задачу")}
+          maxLength={200}
+          autoComplete="off"
+          enterKeyHint="done"
+          onFocus={() => setOpen(true)}
+          onInput={() => setOpen(true)}
+          className="w-full bg-transparent py-1.5 caret-primary outline-none"
+        />
+      </label>
       <AnimatePresence initial={false}>
         {open && (
           <Reveal>
             <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
-              <DayMenu value={day} onChange={setDay} />
+              <DayMenu value={schedule} onChange={setSchedule} />
               <PriorityMenu value={priority} onChange={setPriority} />
               <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />
               <button type="submit" className="btn btn-primary ml-auto px-3 py-2 text-sm">

@@ -21,12 +21,18 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   if (!userId) redirect("/login");
 
   const { db, dayDate } = await loadContext(userId);
-  const { month: requested } = await searchParams;
+  const { month: asked, day: askedDay } = await searchParams;
+  // День можно открыть ссылкой, например из «Двух недель» на экране игр.
+  const day =
+    typeof askedDay === "string" && /^20\d\d-\d\d-\d\d$/.test(askedDay) && askedDay <= dayDate
+      ? askedDay
+      : null;
+  const requested = day ? day.slice(0, 7) : asked;
   const currentMonth = dayDate.slice(0, 7);
   const month =
     typeof requested === "string" &&
     /^20\d\d-(0[1-9]|1[0-2])$/.test(requested) &&
-    requested < currentMonth
+    requested <= currentMonth
       ? requested
       : currentMonth;
 
@@ -94,6 +100,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
     <Screen title={t("Прогресс")} head={<MeTabs />}>
       <ProgressScreen
         month={month}
+        day={day}
         days={unwrap(daysResult) ?? []}
         week={week}
         weeks={byWeeks(focus, games, dayDate, WEEKS)}

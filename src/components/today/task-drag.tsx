@@ -70,6 +70,7 @@ export function TaskDrag({ children }: { children: ReactNode }) {
     if (task.done) {
       return showToast({ id: "moved", title: t("Дело уже сделано"), tone: "error" });
     }
+    if (kind === "all") return;
     if (kind === "today") move({ day: state.dayDate });
     else if (kind === "upcoming") move({ day: addDays(state.dayDate, 1) });
     else move({ day: null, listId: null });

@@ -68,8 +68,11 @@ export function ProgressScreen({
   days,
   week,
   weeks,
+  day = null,
 }: {
   month: string;
+  /** Открытый ссылкой день. */
+  day?: string | null;
   days: Day[];
   week: WeekReview;
   weeks: Week[];
@@ -79,7 +82,7 @@ export function ProgressScreen({
     .map((day) => day.day_date)
     .toSorted()
     .at(-1);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(day);
   // В другом месяце прежний выбор не виден, поэтому показываем последний день этого.
   const selected = picked?.startsWith(month) ? picked : dayDate.startsWith(month) ? dayDate : last;
 

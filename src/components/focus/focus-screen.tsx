@@ -22,9 +22,10 @@ import {
   withFocusPaused,
   withFocusResumed,
   withFocusStarted,
+  withFocusTask,
   withoutFocus,
 } from "@/lib/rules/optimistic";
-import type { TodayTask } from "@/lib/today/types";
+import type { FocusPreset, TodayTask } from "@/lib/today/types";
 import { BreakTimer } from "./break-timer";
 import { FocusHistory } from "./focus-history";
 import { Presets } from "./presets";
@@ -55,6 +56,8 @@ export function FocusScreen() {
   const [mode, setMode] = useState<"pomodoro" | "stopwatch">("pomodoro");
   const [minutes, setMinutes] = useState(25);
   const [taskId, setTaskId] = useState<string | null>(null);
+  // Свой таймер сначала только подставляет время и название, запускает «Начать».
+  const [preset, setPreset] = useState<FocusPreset | null>(null);
 
   const current = active ? active.taskId : taskId;
   const task = state.tasks.find((item) => item.id === current);
@@ -77,7 +80,17 @@ export function FocusScreen() {
     );
   };
   // Задачу могли закрыть после выбора.
-  const start = () => begin(open.some((item) => item.id === taskId) ? taskId : null, planned);
+  const start = () =>
+    begin(open.some((item) => item.id === taskId) ? taskId : null, planned, preset?.title ?? null);
+  // Во время фокуса дело можно сменить: если начал, а над чем — понял потом.
+  // «Без задачи» — действительно без: и без названия своего таймера, время остаётся.
+  const pickTask = (id: string | null) => {
+    if (active) return act("POST", "/api/focus", { action: "task", taskId: id }, withFocusTask(id));
+    setTaskId(id);
+    if (id === null) setPreset(null);
+  };
+  const choices =
+    active?.taskId && task && !open.some(({ id }) => id === task.id) ? [task, ...open] : open;
 
   return (
     <SplitScreen title={t("Фокус")} side={<FocusHistory />}>
@@ -91,14 +104,13 @@ export function FocusScreen() {
         />
       )}
 
-      {!active && (
-        <TaskPicker
-          tasks={open}
-          value={open.some((item) => item.id === taskId) ? taskId : null}
-          today={state.dayDate}
-          onChange={setTaskId}
-        />
-      )}
+      <TaskPicker
+        tasks={choices}
+        value={choices.some((item) => item.id === current) ? (current ?? null) : null}
+        free={(active ? active.title : preset?.title) ?? null}
+        today={state.dayDate}
+        onChange={pickTask}
+      />
 
       <Dial
         length={arc}
@@ -111,9 +123,12 @@ export function FocusScreen() {
                 text: formatDuration(minutes),
                 value: minutes,
                 min: STEP,
-                max: DIAL_MINUTES,
+                max: Math.max(DIAL_MINUTES, minutes),
                 step: STEP,
-                onChange: setMinutes,
+                onChange: (value) => {
+                  setMinutes(value);
+                  setPreset(null);
+                },
               }
         }
       >
@@ -141,9 +156,6 @@ export function FocusScreen() {
 
       {active ? (
         <div className="relative flex w-full max-w-sm flex-col items-center gap-5">
-          <p className="max-w-full truncate text-lg font-bold">
-            {task?.title ?? active.title ?? t("Без задачи")}
-          </p>
           <div className="flex w-full gap-2">
             <button
               type="button"
@@ -189,7 +201,14 @@ export function FocusScreen() {
           </button>
           {pomodoros > 0 && <BreakTimer key={pomodoros} minutes={breakMinutes(pomodoros)} />}
           <Presets
-            onStart={state.session ? null : (preset) => begin(null, preset.minutes, preset.title)}
+            selected={preset?.id ?? null}
+            onPick={(picked) => {
+              const same = preset?.id === picked.id;
+              setPreset(same ? null : picked);
+              if (same) return;
+              setMode("pomodoro");
+              setMinutes(picked.minutes);
+            }}
           />
         </div>
       )}
@@ -201,11 +220,14 @@ export function FocusScreen() {
 function TaskPicker({
   tasks,
   value,
+  free,
   today,
   onChange,
 }: {
   tasks: TodayTask[];
   value: string | null;
+  /** Название без дела: от своего таймера. */
+  free: string | null;
   today: string;
   onChange: (id: string | null) => void;
 }) {
@@ -213,11 +235,11 @@ function TaskPicker({
   return (
     <Menu
       wide
-      label={t("Над чем работать: {0}", selected?.title ?? t("без задачи"))}
+      label={t("Над чем работать: {0}", selected?.title ?? free ?? t("без задачи"))}
       trigger={
         <>
           <span className="max-w-64 truncate text-base text-foreground">
-            {selected?.title ?? t("Над чем работать")}
+            {selected?.title ?? free ?? t("Над чем работать")}
           </span>
           <Icon path={ICONS.next} className="size-3.5 rotate-90" />
         </>

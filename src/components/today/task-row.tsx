@@ -22,6 +22,7 @@ export const TaskRow = memo(function TaskRow({
   task,
   nested,
   details,
+  late,
   subtasks,
   selected,
   order,
@@ -36,6 +37,8 @@ export const TaskRow = memo(function TaskRow({
   nested: boolean;
   /** Где ещё лежит дело: день, список, главное дело. */
   details: string;
+  /** Просрочено: с какого дня, красным. */
+  late: string | null;
   /** Счёт подзадач, например «1/3». */
   subtasks: string | null;
   selected: boolean;
@@ -50,9 +53,11 @@ export const TaskRow = memo(function TaskRow({
     <motion.li
       layout={order ? "position" : false}
       layoutDependency={order}
-      initial={{ opacity: 0, y: -12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }}
+      // Новое раскрывается, ушедшее сворачивается: соседи съезжают плавно, а не прыгают.
+      initial={{ opacity: 0, height: 0, overflow: "hidden" }}
+      animate={{ opacity: 1, height: "auto", transitionEnd: { overflow: "visible" } }}
+      exit={{ opacity: 0, height: 0, overflow: "hidden" }}
+      transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
       onPointerDown={(event) => onGrab(event, { kind: "task", id: task.id, label: task.title })}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -80,12 +85,19 @@ export const TaskRow = memo(function TaskRow({
         type="button"
         aria-pressed={selected}
         onClick={() => onSelect(task.id)}
-        className={`flex min-w-0 flex-1 items-center gap-3 rounded-control pr-3.5 text-left select-none ${nested ? "py-1.5 text-[0.9375rem]" : "py-3"}`}
+        className={`flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-control pr-3 text-left select-none ${nested ? "py-1.5 text-[0.9375rem]" : "py-3"}`}
       >
         <span data-done={task.done} className="strike min-w-0 flex-initial break-words">
           {task.title}
         </span>
-        <span className="ml-auto flex max-w-[45%] shrink-0 items-center gap-2.5 text-xs text-muted">
+      </button>
+      {/* Подписи и очки тоже открывают дело, но стоят на месте. */}
+      <span
+        onClick={() => onSelect(task.id)}
+        // Под мышью подписи плавно отходят влево и освобождают место кнопкам у края.
+        className={`flex max-w-[50%] min-w-0 cursor-pointer items-center gap-3 pr-3.5 transition-[padding] duration-200 ease-out select-none ${onFocus ? "pointer-fine:group-hover:pr-21 pointer-fine:group-focus-within:pr-21" : "pointer-fine:group-hover:pr-12 pointer-fine:group-focus-within:pr-12"} ${nested ? "py-1.5" : "py-3"}`}
+      >
+        <span className="flex min-w-0 items-center gap-2.5 text-xs text-muted">
           {task.needsDecision && <span className="font-bold text-danger">{t("Что с ним?")}</span>}
           {task.carryCount > 0 && (
             <span title={t("Сколько раз перенесена")} className="font-bold text-glow">
@@ -93,6 +105,23 @@ export const TaskRow = memo(function TaskRow({
             </span>
           )}
           {details && <span className="truncate">{details}</span>}
+          {task.time && task.day && (
+            <span className="flex items-center gap-1 font-mono whitespace-nowrap tabular-nums">
+              {task.remind != null && <Icon path={ICONS.bell} className="size-3" />}
+              {task.time}
+            </span>
+          )}
+          {task.repeat && (
+            <span title={t("Повторяется")}>
+              <Icon path={ICONS.repeat} className="size-3.5" />
+              <span className="sr-only">{t("Повторяется")}</span>
+            </span>
+          )}
+          {late && (
+            <span title={t("Просрочено")} className="font-semibold whitespace-nowrap text-danger">
+              {late}
+            </span>
+          )}
           {task.tags.length > 0 && (
             <span className="truncate text-primary max-md:hidden">
               {task.tags.map((tag) => `#${tag}`).join(" ")}
@@ -127,9 +156,9 @@ export const TaskRow = memo(function TaskRow({
           {task.priority > 0 && <Flag priority={task.priority} />}
         </span>
         <DifficultyMark difficulty={task.difficulty} done={task.done} />
-      </button>
-      {/* Кнопки ложатся поверх подписей и видны только под мышью: список остаётся спокойным. */}
-      <span className="absolute right-12 flex rounded-lg bg-raised opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:hidden">
+      </span>
+      {/* Кнопки у правого края поверх свободного места, которое подписи освобождают под мышью. */}
+      <span className="pointer-events-none absolute inset-y-0 right-1 flex items-center opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden">
         {onFocus && (
           <button
             type="button"

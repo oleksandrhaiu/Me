@@ -81,7 +81,7 @@ export function SplitScreen({
       </div>
       <aside
         aria-label={t("Статистика")}
-        className="flex flex-col gap-8 border-white/5 bg-pane p-4 [scrollbar-width:thin] max-lg:border-t md:p-6 lg:h-full lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-l"
+        className="flex flex-col gap-8 border-white/5 bg-pane p-4 [scrollbar-width:thin] max-lg:border-t md:p-6 lg:h-full lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:rounded-tl-card lg:border-t lg:border-l lg:border-white/8"
       >
         {side}
       </aside>

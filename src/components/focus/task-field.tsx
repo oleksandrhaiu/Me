@@ -1,6 +1,7 @@
 "use client";
 
 import { t } from "@/lib/i18n";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { useRemote } from "@/components/people/remote";
@@ -26,7 +27,8 @@ export function TaskField({
   const { state } = useToday();
   const { data } = useRemote<DayDetails>(`/api/day/${day}`);
   const [text, setText] = useState(title);
-  const [open, setOpen] = useState(!title);
+  // Список открывается сам только по нажатию на поле или по набору, не при открытии окна.
+  const [open, setOpen] = useState(false);
 
   const tasks = new Map(
     [...(data?.tasks ?? []), ...focusable(state.tasks, state.dayDate)].map((task) => [
@@ -43,7 +45,7 @@ export function TaskField({
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
-      className="flex flex-col gap-1.5"
+      className="flex flex-col"
     >
       <div className="relative">
         <input
@@ -56,7 +58,14 @@ export function TaskField({
             onTask(null);
             setOpen(true);
           }}
-          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") setOpen(true);
+            if (event.key === "Escape" && open) {
+              event.stopPropagation();
+              setOpen(false);
+            }
+          }}
           maxLength={MAX_TITLE}
           autoComplete="off"
           autoFocus={!title}
@@ -70,34 +79,41 @@ export function TaskField({
           </span>
         )}
       </div>
-      {open && found.length > 0 && (
-        <ul
-          aria-label={t("Дела")}
-          className="flex max-h-44 flex-col overflow-y-auto overscroll-contain rounded-control bg-white/4 p-1 [scrollbar-width:thin]"
-        >
-          {found.map(([id, name]) => (
-            <li key={id}>
-              <button
-                type="button"
-                aria-pressed={id === taskId}
-                // Иначе Safari уводит фокус раньше нажатия, и список закрывается.
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  setText(name.slice(0, MAX_TITLE));
-                  onTask(id);
-                  setOpen(false);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold transition-colors hover:bg-white/8 aria-pressed:bg-primary/20 pointer-coarse:py-3"
-              >
-                <span className="min-w-0 flex-1 truncate">{name}</span>
-                {done.has(id) && (
-                  <span className="text-xs font-normal text-muted">{t("сделано")}</span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AnimatePresence initial={false}>
+        {open && found.length > 0 && (
+          <motion.ul
+            aria-label={t("Дела")}
+            // Внутри окна, а раскрывается плавно: поля ниже съезжают мягко, а не прыгают.
+            initial={{ height: 0, opacity: 0, marginTop: 0 }}
+            animate={{ height: "auto", opacity: 1, marginTop: 6 }}
+            exit={{ height: 0, opacity: 0, marginTop: 0 }}
+            transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+            className="flex max-h-48 flex-col overflow-y-auto overscroll-contain rounded-control bg-white/4 p-1 [scrollbar-width:thin]"
+          >
+            {found.map(([id, name]) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  aria-pressed={id === taskId}
+                  // Иначе Safari уводит фокус раньше нажатия, и список закрывается.
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setText(name.slice(0, MAX_TITLE));
+                    onTask(id);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold transition-colors hover:bg-white/8 aria-pressed:bg-primary/20 pointer-coarse:py-3"
+                >
+                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  {done.has(id) && (
+                    <span className="text-xs font-normal text-muted">{t("сделано")}</span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -31,3 +31,24 @@ export function notifyDesktop(title: string, body?: string) {
 export function setDesktopTimer(timer: { seconds: number; down: boolean } | null) {
   call("set_timer", { seconds: timer && Math.round(timer.seconds), down: timer?.down ?? true });
 }
+
+export interface DesktopMenuItem {
+  /** «-» — черта. open, reload и quit приложение обрабатывает само. */
+  id: string;
+  label: string;
+  enabled?: boolean;
+}
+
+/** Меню значка в строке меню. Старые приложения (до 0.4.0) его не знают, там ничего не меняется. */
+export function setDesktopMenu(items: DesktopMenuItem[]) {
+  shell()
+    ?.core.invoke("set_menu", { items })
+    .catch(() => undefined);
+}
+
+/** Нажатие на пункт меню значка. Возвращает отписку. */
+export function onDesktopMenu(listener: (id: string) => void): () => void {
+  const handle = (event: Event) => listener(String((event as CustomEvent).detail));
+  window.addEventListener("kunzite-menu", handle);
+  return () => window.removeEventListener("kunzite-menu", handle);
+}

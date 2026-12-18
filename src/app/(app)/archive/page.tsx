@@ -1,6 +1,7 @@
 import { loadLanguage, pageTitle } from "@/lib/i18n/server";
 import { t } from "@/lib/i18n";
 import { redirect } from "next/navigation";
+import { ArchivedHabits } from "@/components/history/archived-habits";
 import { TaskHistory } from "@/components/history/task-history";
 import { Screen } from "@/components/shell/screen";
 import type { Difficulty } from "@/lib/rules/points";
@@ -43,6 +44,7 @@ export default async function ArchivePage() {
           done: task.status === "done",
         }))}
       />
+      <ArchivedHabits />
     </Screen>
   );
 }

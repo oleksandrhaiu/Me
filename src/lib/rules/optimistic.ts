@@ -117,6 +117,9 @@ const withFocus =
       ? { ...state, focus: { ...state.focus, active: change(state.focus.active) } }
       : state;
 
+export const withFocusTask = (taskId: string | null): Optimistic =>
+  withFocus((active) => ({ ...active, taskId, title: taskId ? active.title : null }));
+
 export const withFocusPaused = (now: number): Optimistic =>
   withFocus((active) => ({ ...active, activeSeconds: focusSeconds(active, now), resumedAt: null }));
 
@@ -127,6 +130,10 @@ export const withoutFocus: Optimistic = withFocus(() => null);
 
 export const withDistraction = (text: string): Optimistic =>
   withFocus((active) => ({ ...active, distractions: [...active.distractions, text] }));
+
+export const withFavorites =
+  (favoriteGames: string[]): Optimistic =>
+  (state) => ({ ...state, favoriteGames });
 
 export const withHabit =
   (id: string, name: string): Optimistic =>

@@ -5,7 +5,7 @@ import { byPriority } from "@/lib/rules/tasks";
 import type { ListFolder, TaskList, TodayState, TodayTask } from "@/lib/today/types";
 
 /** Встроенный список, свой список или метка. */
-export type ListKey = "today" | "upcoming" | "inbox" | `list:${string}` | `tag:${string}`;
+export type ListKey = "today" | "upcoming" | "inbox" | "all" | `list:${string}` | `tag:${string}`;
 
 /** Всё, что стоит в колонке: ещё папки и два отдельных экрана. */
 export type TabKey = ListKey | "done" | "archive" | `folder:${string}`;
@@ -50,6 +50,19 @@ export const LISTS: { key: ListKey; label: string; note: string; empty: string; 
     },
     icon: "M2 9.5h3.5l1 2h3l1-2H14M4 3h8l2 6.5V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9.5L4 3Z",
   },
+  {
+    key: "all",
+    get label() {
+      return t("Все");
+    },
+    get note() {
+      return t("Все открытые дела");
+    },
+    get empty() {
+      return t("Открытых дел нет");
+    },
+    icon: "M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z",
+  },
 ];
 
 export const PAGES: { key: "done" | "archive"; label: string; note: string; icon: string }[] = [
@@ -59,7 +72,7 @@ export const PAGES: { key: "done" | "archive"; label: string; note: string; icon
       return t("Выполненные");
     },
     get note() {
-      return t("Сделанное по дням");
+      return t("Блок внизу каждого списка");
     },
     icon: ICONS.done,
   },
@@ -97,6 +110,12 @@ export function listInfo(
   return { label: own ? withEmoji(own) : t("Список"), empty: t("В списке пусто") };
 }
 
+/** С какого дня дело просрочено: дата прошла или его перенесли с прошлого дня. */
+export function overdueSince(task: TodayTask, today: string): string | null {
+  if (task.done || task.day === null || task.day > today) return null;
+  return task.day < today ? task.day : (task.carriedFrom ?? null);
+}
+
 /** Список, в котором дело точно видно. */
 export function homeOf(task: TodayTask, today: string): ListKey {
   if (task.day !== null) return task.day > today ? "upcoming" : "today";
@@ -113,17 +132,47 @@ export function focusable(all: TodayTask[], today: string): TodayTask[] {
   ];
 }
 
+/** Раздел дела по дате: сделанное — по дню, где оно лежало до отметки. */
+const placeOf = (task: TodayTask) =>
+  task.done && task.doneFrom !== undefined ? task.doneFrom : task.day;
+
+/**
+ * Дела раздела. Сделанное, как в TickTick, остаётся в своём разделе: во «Входящих», списке,
+ * по метке и во «Всех» — за последние дни, в «Сегодня» — только сделанное сегодня.
+ */
 export function tasksOf(list: ListKey, all: TodayTask[], today: string): TodayTask[] {
-  // Подзадачи, сделанные в прошлые дни, нужны только для счёта у главного дела.
   const tasks = byPriority(
-    all.filter((task) => !task.archived && (task.day === null || task.day >= today)),
+    all.filter(
+      (task) =>
+        !task.archived &&
+        (task.day === null ||
+          task.day >= today ||
+          !task.done ||
+          // Подзадачи, сделанные в прошлые дни, нужны только для счёта у главного дела.
+          task.parentId === null),
+    ),
   );
-  if (list === "today") return tasks.filter((task) => task.day === today);
-  if (list === "inbox") return tasks.filter((task) => task.day === null && task.listId === null);
+  // Не localeCompare: он ставит знаки раньше цифр.
+  const byText = (a: string, b: string) => Number(a > b) - Number(a < b);
+  const doneToday = (task: TodayTask) => !task.done || task.day === today;
+  if (list === "today") {
+    // Просроченное — сверху, самое давнее первым.
+    const since = (task: TodayTask) => overdueSince(task, today) ?? "9999";
+    return tasks
+      .filter((task) => doneToday(task) && placeOf(task) !== null && placeOf(task)! <= today)
+      .toSorted((a, b) => byText(since(a), since(b)));
+  }
+  if (list === "all") {
+    // Сегодня, потом по датам, без даты в конце.
+    return tasks.toSorted((a, b) => byText(placeOf(a) ?? "9999", placeOf(b) ?? "9999"));
+  }
+  if (list === "inbox") {
+    return tasks.filter((task) => placeOf(task) === null && task.listId === null);
+  }
   if (list === "upcoming") {
     return tasks
-      .filter((task) => task.day !== null && task.day > today)
-      .toSorted((a, b) => a.day!.localeCompare(b.day!));
+      .filter((task) => doneToday(task) && placeOf(task) !== null && placeOf(task)! > today)
+      .toSorted((a, b) => byText(placeOf(a)!, placeOf(b)!));
   }
   if (list.startsWith("tag:")) return tasks.filter((task) => task.tags.includes(list.slice(4)));
   return tasks.filter((task) => `list:${task.listId}` === list);

@@ -2,6 +2,7 @@ import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import type { Difficulty } from "@/lib/rules/points";
+import { isRepeat, nextRepeat, type Remind, type Repeat } from "@/lib/rules/repeat";
 import { assertCanRate, assertHardTask, assertParent, type Priority } from "@/lib/rules/tasks";
 import { markNode } from "@/lib/roadmap-tasks";
 import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
@@ -17,6 +18,9 @@ export interface NewTask {
   tags?: string[];
   listId?: string | null;
   parentId?: string | null;
+  time?: string | null;
+  remind?: Remind | null;
+  repeat?: Repeat | null;
 }
 
 export interface TaskPatch extends OfflineStamp {
@@ -29,20 +33,23 @@ export interface TaskPatch extends OfflineStamp {
   difficulty?: Difficulty;
   priority?: Priority;
   day?: string | null;
+  time?: string | null;
+  remind?: Remind | null;
+  repeat?: Repeat | null;
   pinned?: boolean;
   tags?: string[];
   listId?: string | null;
   parentId?: string | null;
 }
 
-// Прошлые дни закрыты: менять можно дела на сегодня, на будущее и без даты.
+// Прошлые дни закрыты: менять можно дела на сегодня, на будущее, без даты и открытые просроченные.
 export async function findTask({ db, userId, dayDate }: TodayContext, id: string) {
   const task = unwrap(
     await db
       .from("focus_tasks")
       .select()
       .match({ id, user_id: userId })
-      .or(`day_date.is.null,day_date.gte.${dayDate}`)
+      .or(`day_date.is.null,day_date.gte.${dayDate},status.eq.open`)
       .maybeSingle(),
   );
   if (!task) throw new RuleError(t("Задача не найдена"), 404);
@@ -123,7 +130,10 @@ async function assertPlace(
   }
 }
 
-export async function addTask(context: TodayContext, { day, listId, parentId, ...task }: NewTask) {
+export async function addTask(
+  context: TodayContext,
+  { day, listId, parentId, time, remind, repeat, ...task }: NewTask,
+) {
   await Promise.all([
     assertHardFits(context, task.difficulty, day),
     assertPlace(context, { id: task.id, listId, parentId }),
@@ -135,8 +145,24 @@ export async function addTask(context: TodayContext, { day, listId, parentId, ..
       day_date: day,
       list_id: listId,
       parent_id: parentId,
+      ...schedule(day, time ?? null, remind ?? null, repeat ?? null),
     }),
   );
+}
+
+/** Без даты нет ни времени, ни повтора, без времени нет напоминания. */
+function schedule(
+  day: string | null,
+  time: string | null,
+  remind: number | null,
+  repeat: string | null,
+) {
+  const at = day === null ? null : time;
+  return {
+    due_time: at,
+    remind_minutes: at === null ? null : remind,
+    repeat: day === null ? null : repeat,
+  };
 }
 
 export async function updateTask(context: TodayContext, id: string, patch: TaskPatch) {
@@ -150,8 +176,19 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
   const justDone = done && !wasDone;
   const difficulty = patch.difficulty ?? (task.difficulty as Difficulty);
   if (patch.day !== undefined && done) throw new RuleError(t("Дело уже сделано"));
-  // Сделанное раньше срока засчитывается сегодня.
-  const day = done ? dayDate : patch.day === undefined ? task.day_date : patch.day;
+  // Сделанное раньше срока засчитывается сегодня, а прежний день помним: в списке дело
+  // остаётся в своём разделе. Снял отметку — дело возвращается туда же.
+  const before = task.done_from === "none" ? null : (task.done_from ?? task.day_date);
+  const day = done
+    ? dayDate
+    : patch.day !== undefined
+      ? patch.day
+      : wasDone && before !== null && before < dayDate
+        ? dayDate
+        : wasDone
+          ? before
+          : task.day_date;
+  const doneFrom = justDone ? (task.day_date ?? "none") : done ? task.done_from : null;
 
   if (difficulty !== task.difficulty) {
     const sessions =
@@ -177,6 +214,7 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
       .update({
         status: done ? "done" : "open",
         done_at: justDone ? now.toISOString() : done ? task.done_at : null,
+        done_from: doneFrom,
         client_done_at: justDone ? (patch.clientAt ?? null) : done ? task.client_done_at : null,
         title: patch.title ?? task.title,
         note: patch.note === undefined ? task.note : patch.note || null,
@@ -186,6 +224,12 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
         priority: patch.priority ?? task.priority,
         difficulty,
         day_date: day,
+        ...schedule(
+          day,
+          patch.time === undefined ? (task.due_time?.slice(0, 5) ?? null) : patch.time,
+          patch.remind === undefined ? task.remind_minutes : patch.remind,
+          patch.repeat === undefined ? task.repeat : patch.repeat,
+        ),
         pinned: patch.pinned,
         tags: patch.tags,
         list_id: patch.listId,
@@ -194,6 +238,25 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
       .match({ id, user_id: userId }),
   );
   if (task.node_id && done !== wasDone) await markNode(context, task.node_id, done);
+  // Повторяющееся дело: сделал — следующее уже стоит на свой день.
+  const repeat = patch.repeat === undefined ? task.repeat : patch.repeat;
+  if (justDone && isRepeat(repeat)) {
+    unwrap(
+      await db.from("focus_tasks").insert({
+        user_id: userId,
+        title: patch.title ?? task.title,
+        difficulty,
+        priority: patch.priority ?? task.priority,
+        note: task.note,
+        tags: patch.tags ?? task.tags,
+        list_id: patch.listId === undefined ? task.list_id : patch.listId,
+        day_date: nextRepeat(task.day_date ?? dayDate, repeat, dayDate),
+        due_time: task.due_time,
+        remind_minutes: task.remind_minutes,
+        repeat,
+      }),
+    );
+  }
 }
 
 export async function deleteTask(context: TodayContext, id: string) {

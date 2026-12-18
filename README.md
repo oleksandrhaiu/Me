@@ -6,7 +6,7 @@
 
 **Games for getting things done.** Tasks, focus and habits give points, and one point is up to 3 minutes of games. You choose the rate.
 
-[Open in the browser](https://me-ivory-rho.vercel.app) · [Download for Mac or Windows](https://github.com/oleksandrhaiu/Me/releases/latest) · [Run your own](#run-your-own)
+[Open in the browser](https://me-ivory-rho.vercel.app) · [Download for Mac or Windows](https://github.com/oleksandrhaiu/Me/releases/latest) · [Code signing policy](#code-signing-policy) · [Run your own](#run-your-own)
 
 <img src="docs/today.webp" alt="The Today screen: tasks, subtasks and the daily goal">
 
@@ -92,6 +92,21 @@ New features of the website appear in both apps by themselves.
 
 On iPhone open the website in Safari and tap **Share → Add to Home Screen**. On Android choose
 **Install app** in the browser menu.
+
+## Code signing policy
+
+Windows releases are signed with free code signing provided by [SignPath.io](https://signpath.io),
+certificate by [SignPath Foundation](https://signpath.org). Signing is being set up: until it is
+approved, Windows may warn about an unknown publisher.
+
+- Committers and reviewers: [repository collaborators](https://github.com/oleksandrhaiu/Me/graphs/contributors)
+- Approvers: [oleksandrhaiu](https://github.com/oleksandrhaiu)
+
+Every release is built from this repository by [GitHub Actions](.github/workflows/desktop.yml) and
+approved by hand before signing. The Mac app is not signed with an Apple Developer ID yet.
+
+Privacy policy: [me-ivory-rho.vercel.app/privacy](https://me-ivory-rho.vercel.app/privacy). In short, the apps only open the website, and the website
+stores only what you enter, with no ads, analytics or tracking.
 
 ## Run your own
 

@@ -7,11 +7,12 @@ import type { Point } from "@/components/popover";
 import type { TodayTask } from "@/lib/today/types";
 import { useGrab } from "./drag";
 import { formatShortDay } from "./format";
-import { doneLast, listInfo, nest, tasksOf } from "./lists";
+import { listInfo, nest, overdueSince, tasksOf } from "./lists";
 import { SectionHead, useSection } from "./section-head";
 import { useStartFocus } from "./start-focus";
 import { TaskRow } from "./task-row";
-import { useToday } from "./today-provider";
+import Link from "next/link";
+import { useToday, type Toast } from "./today-provider";
 
 /** Длиннее этого списки меняются без анимации переезда. */
 const MAX_ANIMATED = 60;
@@ -24,22 +25,27 @@ export function TaskList({
   /** Стоит между открытыми и выполненными делами. */
   children?: ReactNode;
 }) {
-  const { state, list, act, selectedId, select } = useToday();
+  const { state, list, act, selectedId, select, showToast, hideToast } = useToday();
   const startFocus = useStartFocus();
   const grab = useGrab();
   const { dayDate } = state;
   const [openClosed, toggleOpen] = useSection("tasks");
-  const [doneClosed, toggleDone] = useSection("done");
   const tasks = tasksOf(list, state.tasks, dayDate);
-  // Сегодня сделанное остаётся внизу списка, перечёркнутое. Завтра его здесь уже нет, оно в «Выполненных».
-  const keepDone = list === "today";
+  // Сделанное уходит вниз, в свёрнутый блок «Выполнено». Его можно скрыть в настройках вкладок.
   const open = nest(
-    keepDone ? doneLast(tasks) : tasks.filter((task) => !task.done),
+    tasks.filter((task) => !task.done),
     list === "upcoming",
   );
-  const done = keepDone ? [] : tasks.filter((task) => task.done);
+  const showDone = state.sidebar.show.done !== "never";
+  // Свежее сделанное сверху.
+  const done = showDone
+    ? tasks
+        .filter((task) => task.done)
+        .toSorted((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""))
+    : [];
+  const [doneClosed, toggleDone] = useSection("done");
   // В своём списке и по метке дела на разные дни лежат вместе.
-  const mixed = list.startsWith("list:") || list.startsWith("tag:");
+  const mixed = list === "all" || list.startsWith("list:") || list.startsWith("tag:");
   const byId = new Map(state.tasks.map((task) => [task.id, task]));
   const subtasks = Map.groupBy(
     state.tasks.filter((task) => task.parentId && !task.archived),
@@ -52,16 +58,30 @@ export function TaskList({
       : [...open.map(({ task }) => task.id), "|", ...done.map(({ id }) => id)].join();
 
   const toggle = useCallback(
-    (task: TodayTask) => act("PATCH", `/api/tasks/${task.id}`, { done: !task.done }),
-    [act],
+    (task: TodayTask) => {
+      act("PATCH", `/api/tasks/${task.id}`, { done: !task.done });
+      if (task.done) return;
+      const toast: Toast = {
+        id: `done-${task.id}`,
+        title: t("Сделано"),
+        body: task.title,
+        undo: () => {
+          act("PATCH", `/api/tasks/${task.id}`, { done: false });
+          hideToast(toast.id);
+        },
+      };
+      showToast(toast);
+    },
+    [act, showToast, hideToast],
   );
 
   const row = (task: TodayTask, nested = false) => {
     const parts = subtasks.get(task.id);
     const parent = !nested && task.parentId ? byId.get(task.parentId) : undefined;
+    const late = overdueSince(task, dayDate);
     const details = [
       parent && `↳ ${parent.title}`,
-      mixed && !nested && task.day !== null && formatShortDay(task.day, dayDate),
+      mixed && !nested && task.day !== null && !late && formatShortDay(task.day, dayDate),
       !list.startsWith("list:") &&
         !nested &&
         state.lists.find(({ id }) => id === task.listId)?.title,
@@ -72,6 +92,7 @@ export function TaskList({
         task={task}
         nested={nested}
         details={details.filter(Boolean).join(" · ")}
+        late={late && formatShortDay(late, dayDate)}
         subtasks={parts ? `${parts.filter((item) => item.done).length}/${parts.length}` : null}
         selected={task.id === selectedId}
         order={order}
@@ -137,9 +158,16 @@ export function TaskList({
             count={done.length}
             closed={doneClosed}
             onToggle={toggleDone}
-          />
+          >
+            <Link
+              href="/done"
+              className="rounded-md px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+            >
+              {t("Вся история")}
+            </Link>
+          </SectionHead>
           {!doneClosed && (
-            <ul key={list}>
+            <ul key={list} className="opacity-70">
               <AnimatePresence initial={false}>{done.map((task) => row(task))}</AnimatePresence>
             </ul>
           )}

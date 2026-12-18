@@ -16,7 +16,7 @@ export const EMPTY_SIDEBAR: Sidebar = { order: [], show: {}, notes: {} };
 export const MAX_TAB_NOTE = 120;
 const MAX_TABS = 400;
 const KEY =
-  /^(today|upcoming|inbox|done|archive|(list|folder):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tag:.{1,30})$/i;
+  /^(today|upcoming|inbox|all|done|archive|(list|folder):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tag:.{1,30})$/i;
 
 const isKey = (value: unknown): value is string => typeof value === "string" && KEY.test(value);
 

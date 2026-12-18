@@ -3,20 +3,43 @@
   "productName": "Kunzite",
   "version": "0.3.2",
   "identifier": "com.oleksandrhaiu.me",
-  "build": { "frontendDist": "./dist" },
+  "build": {
+    "frontendDist": "./dist"
+  },
   "app": {
     "withGlobalTauri": true,
     "windows": [],
-    "security": { "csp": "default-src 'none'", "capabilities": [] }
+    "security": {
+      "csp": "default-src 'none'",
+      "capabilities": []
+    }
   },
   "plugins": {
-    "deep-link": { "desktop": { "schemes": ["me-balance"] } }
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "me-balance"
+        ]
+      }
+    }
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg"],
+    "publisher": "Kunzite",
+    "copyright": "Copyright (c) 2026 Oleksandr Haiu",
+    "shortDescription": "Games for getting things done",
+    "targets": [
+      "app",
+      "dmg"
+    ],
     "category": "Productivity",
-    "icon": ["icons/icon.png", "icons/icon.icns"],
-    "macOS": { "minimumSystemVersion": "12.0", "signingIdentity": "-" }
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.icns"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-"
+    }
   }
 }

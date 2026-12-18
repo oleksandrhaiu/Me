@@ -1,6 +1,7 @@
 import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
+import { dayDateAt, zonedClock } from "@/lib/rules/time";
 import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
 
 export async function addHabit({ db, userId }: TodayContext, name: string, id?: string) {
@@ -37,5 +38,90 @@ export async function checkHabit(
         { ...key, done_at: now.toISOString(), client_done_at: stamp.clientAt ?? null },
         { onConflict: "habit_id,day_date", ignoreDuplicates: true },
       ),
+  );
+}
+
+export interface HabitDetails {
+  id: string;
+  name: string;
+  active: boolean;
+  /** День, когда привычку завели. */
+  since: string;
+  /** Дни с отметкой. */
+  days: string[];
+  /** Рекорд из закрытых дней: после сброса начинается заново. */
+  best: number;
+}
+
+async function ownHabit({ db, userId }: TodayContext, id: string) {
+  const habit = unwrap(
+    await db
+      .from("habits")
+      .select("id, name, active, created_at, restarted_at")
+      .match({ id, user_id: userId })
+      .maybeSingle(),
+  );
+  if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
+  return habit;
+}
+
+/** Всё о привычке для её карточки: когда завели, по каким дням отмечали, рекорд. */
+export async function loadHabit(context: TodayContext, id: string): Promise<HabitDetails> {
+  const { db, userId, timeZone, closesAt } = context;
+  const habit = await ownHabit(context, id);
+  const [logs, streak] = await Promise.all([
+    db.from("habit_logs").select("day_date").match({ habit_id: id, user_id: userId }),
+    db.from("streaks").select("best").match({ user_id: userId, kind: "habit", habit_id: id }),
+  ]);
+  return {
+    id,
+    name: habit.name,
+    active: habit.active,
+    since: dayDateAt(
+      new Date(habit.restarted_at ?? habit.created_at),
+      timeZone,
+      zonedClock(closesAt, timeZone),
+    ),
+    days: (unwrap(logs) ?? []).map(({ day_date }) => day_date).toSorted(),
+    best: unwrap(streak)?.[0]?.best ?? 0,
+  };
+}
+
+export async function renameHabit(context: TodayContext, id: string, name: string) {
+  await ownHabit(context, id);
+  unwrap(await context.db.from("habits").update({ name }).match({ id, user_id: context.userId }));
+}
+
+/** Начать заново: история отметок, стрик и рекорд стираются. Привычка остаётся в списке. */
+export async function resetHabit(context: TodayContext, id: string) {
+  const { db, userId } = context;
+  await ownHabit(context, id);
+  unwrap(await db.from("habit_logs").delete().match({ habit_id: id, user_id: userId }));
+  unwrap(await db.from("streaks").delete().match({ user_id: userId, kind: "habit", habit_id: id }));
+  unwrap(
+    await db
+      .from("habits")
+      .update({ restarted_at: context.now.toISOString() })
+      .match({ id, user_id: userId }),
+  );
+}
+
+export async function restoreHabit(context: TodayContext, id: string) {
+  await ownHabit(context, id);
+  unwrap(
+    await context.db.from("habits").update({ active: true }).match({ id, user_id: context.userId }),
+  );
+}
+
+/** Привычки в архиве: их можно вернуть. */
+export async function listArchivedHabits({ db, userId }: TodayContext) {
+  return (
+    unwrap(
+      await db
+        .from("habits")
+        .select("id, name")
+        .match({ user_id: userId, active: false })
+        .order("created_at", { ascending: false }),
+    ) ?? []
   );
 }

@@ -31,9 +31,17 @@ function Art({ src, className = "" }: { src: string; className?: string }) {
 }
 
 function Mark({ name, className }: { name: string; className: string }) {
-  const { icon } = findGame(name);
+  const { icon, outline } = findGame(name);
   return icon ? (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill={outline ? "none" : "currentColor"}
+      stroke={outline ? "currentColor" : "none"}
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d={icon} />
     </svg>
   ) : (

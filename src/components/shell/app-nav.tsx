@@ -7,6 +7,7 @@ import { Avatar } from "@/components/account/avatar";
 import { Highlight } from "@/components/highlight";
 import { Logo } from "@/components/brand/logo";
 import type { Person } from "@/lib/people/types";
+import { FriendsRace } from "./friends-race";
 import { isMePath } from "./me-tabs";
 import { isTaskPath } from "./task-paths";
 
@@ -117,18 +118,21 @@ export function AppNav({ person }: { person: Pick<Person, "name" | "emoji" | "ph
           );
         })}
       </ul>
-      <Link
-        href="/progress"
-        prefetch
-        aria-label={t("Я: прогресс, друзья и настройки")}
-        title={t("Прогресс, друзья и настройки")}
-        aria-current={onMe ? "page" : undefined}
-        className={`hidden justify-self-end rounded-full p-1 transition md:block ${
-          onMe ? "bg-primary/20 ring-2 ring-primary" : "hover:bg-white/8"
-        }`}
-      >
-        <Avatar person={person} className="size-8 text-base" />
-      </Link>
+      <div className="hidden items-center gap-2 justify-self-end md:flex">
+        <FriendsRace />
+        <Link
+          href="/progress"
+          prefetch
+          aria-label={t("Я: прогресс, друзья и настройки")}
+          title={t("Прогресс, друзья и настройки")}
+          aria-current={onMe ? "page" : undefined}
+          className={`block rounded-full p-1 transition ${
+            onMe ? "bg-primary/20 ring-2 ring-primary" : "hover:bg-white/8"
+          }`}
+        >
+          <Avatar person={person} className="size-8 text-base" />
+        </Link>
+      </div>
     </nav>
   );
 }

@@ -117,7 +117,7 @@ export function FocusHistory() {
           entry={{ title: record?.title ?? "", minutes: record?.minutes ?? NEW_MINUTES }}
           id={record?.id}
           day={entry.day}
-          taskId={measured ? undefined : (record?.taskId ?? null)}
+          taskId={record?.taskId ?? null}
           // Когда шёл таймер, известно точно, это время не правится.
           start={
             measured

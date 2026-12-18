@@ -11,8 +11,10 @@ export const isPriority = (value: unknown): value is Priority =>
   PRIORITIES.includes(value as Priority);
 
 export const MAX_DAYS_AHEAD = 730;
+/** Прошедшую дату можно поставить, дело будет просроченным. */
+export const MAX_DAYS_BACK = 365;
 
-/** Дело можно запланировать на сегодня, на будущее или оставить без даты. */
+/** Дело можно запланировать на любой день, кроме очень далёких, или оставить без даты. */
 export function readTaskDay(value: unknown, today: string): string | null {
   if (value === null) return null;
   const isDate =
@@ -21,7 +23,7 @@ export function readTaskDay(value: unknown, today: string): string | null {
     !Number.isNaN(Date.parse(value)) &&
     new Date(value).toISOString().startsWith(value);
   if (!isDate) throw new RuleError(t("Неверная дата"), 400);
-  if (value < today) throw new RuleError(t("Эта дата уже прошла"), 422);
+  if (value < addDays(today, -MAX_DAYS_BACK)) throw new RuleError(t("Слишком давняя дата"), 422);
   if (value > addDays(today, MAX_DAYS_AHEAD)) throw new RuleError(t("Слишком далёкая дата"), 422);
   return value;
 }
