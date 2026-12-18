@@ -1,5 +1,7 @@
 "use server";
 
+import { t } from "@/lib/i18n";
+import { enterLanguage, loadLanguage } from "@/lib/i18n/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { MIN_PASSWORD, RESET_COOKIE } from "@/lib/rules/settings";
@@ -12,13 +14,14 @@ export async function resetPassword(
   _previous: { error: string } | null,
   formData: FormData,
 ): Promise<{ error: string }> {
+  enterLanguage(await loadLanguage());
   const store = await cookies();
   const userId = await currentUserId();
   if (!userId || store.get(RESET_COOKIE)?.value !== userId) {
-    return { error: "Ссылка устарела. Запроси новое письмо на странице входа" };
+    return { error: t("Ссылка устарела. Запроси новое письмо на странице входа") };
   }
   const password = String(formData.get("password") ?? "");
-  if (password.length < MIN_PASSWORD) return { error: `Минимум ${MIN_PASSWORD} символов` };
+  if (password.length < MIN_PASSWORD) return { error: t("Минимум {0} символов", MIN_PASSWORD) };
 
   const { auth } = await createClient();
   const { error } = await auth.updateUser({ password });

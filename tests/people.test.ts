@@ -42,7 +42,8 @@ beforeAll(async () => {
   await add(CLARA, { name: "Клара" });
   await add(DENYS, { name: "Денис" });
   await add(NONAME, null);
-  for (let number = 10; number < 35; number++) await add(person(number), { name: `Гость ${number}` });
+  for (let number = 10; number < 35; number++)
+    await add(person(number), { name: `Гость ${number}` });
 }, 60_000);
 
 describe("регистрация", () => {
@@ -95,7 +96,8 @@ describe("доступ", () => {
 describe("лента", () => {
   it("без имени писать нельзя, десять записей в час — предел", async () => {
     expect((await post(NONAME, "Привет")).status).toBe("name");
-    for (let count = 0; count < 10; count++) expect((await post(DENYS, `${count}`)).status).toBe("ok");
+    for (let count = 0; count < 10; count++)
+      expect((await post(DENYS, `${count}`)).status).toBe("ok");
     expect((await post(DENYS, "ещё")).status).toBe("often");
     await db.query("delete from posts");
   });
@@ -108,9 +110,9 @@ describe("лента", () => {
     expect(await comment(BORYS)).toBe("ok");
     expect(await comment(CLARA)).toBe("ok");
     await db.query("insert into post_likes values ($1, $2)", [id, CLARA]);
-    expect(await rows("select likes, liked, comments from feed($1, null, null, $2)", [CLARA, id])).toEqual([
-      { likes: 1, liked: true, comments: 2 },
-    ]);
+    expect(
+      await rows("select likes, liked, comments from feed($1, null, null, $2)", [CLARA, id]),
+    ).toEqual([{ likes: 1, liked: true, comments: 2 }]);
 
     await db.query("insert into blocks values ($1, $2)", [ANNA, BORYS]);
     expect(await feed(ANNA)).toEqual(["Пробежка"]);
@@ -122,7 +124,7 @@ describe("лента", () => {
     expect(await rows("select * from comments_of($1, $2)", [BORYS, id])).toEqual([]);
 
     const found = async (viewer: string, query: string) =>
-      (await rows("select name, blocked from people($1, $2)", [viewer, query]));
+      await rows("select name, blocked from people($1, $2)", [viewer, query]);
     expect(await found(ANNA, "бор")).toEqual([{ name: "Борис", blocked: true }]);
     expect(await found(BORYS, "анна")).toEqual([]);
     await db.query("delete from blocks");
@@ -152,7 +154,8 @@ describe("лента", () => {
 });
 
 describe("друзья и рейтинг", () => {
-  const friend = (user: string, other: string) => one<string>("select add_friend($1, $2)", [user, other]);
+  const friend = (user: string, other: string) =>
+    one<string>("select add_friend($1, $2)", [user, other]);
   const status = (user: string, other: string) =>
     one<string>("select friend_status($1, $2)", [user, other]);
 
@@ -196,6 +199,58 @@ describe("друзья и рейтинг", () => {
   });
 });
 
+describe("совместные привычки", () => {
+  const habit = async (user: string, name: string) => {
+    const id = crypto.randomUUID();
+    await db.query("insert into habits (id, user_id, name) values ($1, $2, $3)", [id, user, name]);
+    return id;
+  };
+  const invite = (user: string, id: string, friend: string) =>
+    one<string>("select invite_to_habit($1, $2, $3)", [user, id, friend]);
+  const answer = (user: string, id: string, accept: boolean) =>
+    one<string>("select answer_habit_invite($1, $2, $3, null)", [user, id, accept]);
+  const partners = (user: string) =>
+    rows("select name, done, streak from habit_partners($1, current_date)", [user]);
+
+  it("зовут только друзей, принявший получает свою такую же привычку", async () => {
+    await one("select add_friend($1, $2)", [CLARA, DENYS]);
+    await one("select add_friend($1, $2)", [DENYS, CLARA]);
+    const water = await habit(CLARA, "Вода");
+    expect(await invite(CLARA, water, person(10))).toBe("missing");
+    expect(await invite(DENYS, water, CLARA)).toBe("missing");
+    expect(await invite(CLARA, water, DENYS)).toBe("ok");
+    expect(await rows("select habit, name from habit_invites_of($1)", [DENYS])).toEqual([
+      { habit: "Вода", name: "Клара" },
+    ]);
+    expect(await partners(CLARA)).toEqual([]);
+    expect(await answer(DENYS, water, true)).toBe("ok");
+    expect(await answer(DENYS, water, true)).toBe("missing");
+    const own = await one<string>("select id from habits where user_id = $1 and name = 'Вода'", [
+      DENYS,
+    ]);
+    await db.query(
+      "insert into habit_logs (user_id, habit_id, day_date) values ($1, $2, current_date)",
+      [DENYS, own],
+    );
+    expect(await partners(CLARA)).toEqual([{ name: "Денис", done: true, streak: 0 }]);
+    expect(await partners(DENYS)).toEqual([{ name: "Клара", done: false, streak: 0 }]);
+    expect(await invite(CLARA, water, DENYS)).toBe("ok");
+    expect(await rows("select * from habit_invites_of($1)", [DENYS])).toEqual([]);
+  });
+
+  it("отказ ничего не создаёт, а без дружбы друг друга не видно", async () => {
+    const run = await habit(CLARA, "Бег");
+    await invite(CLARA, run, DENYS);
+    expect(await answer(DENYS, run, false)).toBe("ok");
+    expect(
+      await one("select count(*)::int from habits where user_id = $1 and name = 'Бег'", [DENYS]),
+    ).toBe(0);
+    await db.query("delete from friendships where user_id = any($1)", [[CLARA, DENYS]]);
+    expect(await partners(CLARA)).toEqual([]);
+    expect(await partners(DENYS)).toEqual([]);
+  });
+});
+
 describe("удаление", () => {
   it("аккаунт удаляется вместе со всем, что у него было", async () => {
     const id = () => crypto.randomUUID();
@@ -217,7 +272,9 @@ describe("удаление", () => {
     );
     expect(tables.length).toBeGreaterThan(20);
     for (const { table_name } of tables) {
-      const left = await one(`select count(*)::int from "${table_name}" where user_id = $1`, [ANNA]);
+      const left = await one(`select count(*)::int from "${table_name}" where user_id = $1`, [
+        ANNA,
+      ]);
       expect([table_name, left]).toEqual([table_name, 0]);
     }
     expect(await one("select count(*)::int from friendships where friend_id = $1", [ANNA])).toBe(0);

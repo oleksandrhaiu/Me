@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import type { GraceTarget } from "@/lib/rules/gate";
 import type { TodayState } from "@/lib/today/types";
 
@@ -15,45 +17,85 @@ interface Effects {
 }
 
 export const CHOICES: Record<Choice, Effects> = {
-  usual: { icon: "🙂", label: "Обычный день" },
+  usual: {
+    icon: "🙂",
+    get label() {
+      return t("Обычный день");
+    },
+  },
   sick: {
     icon: "🤒",
-    label: "Болею",
-    sleep: "Отмечать не нужно",
-    tasks: "Не обязательны",
-    habits: "Не обязательны",
-    streaks: "Все на паузе",
-    games: "Немного, если это включено в аккаунте",
+    get label() {
+      return t("Болею");
+    },
+    get sleep() {
+      return t("Отмечать не нужно");
+    },
+    get tasks() {
+      return t("Не обязательны");
+    },
+    get habits() {
+      return t("Не обязательны");
+    },
+    get streaks() {
+      return t("Все на паузе");
+    },
+    get games() {
+      return t("Немного, если это включено в аккаунте");
+    },
   },
   sleep: {
     icon: "🥱",
-    label: "Плохая ночь",
-    sleep: "Прошлая ночь не считается",
-    streaks: "Стрик сна на паузе",
-    games: "Лимит не урезается",
+    get label() {
+      return t("Плохая ночь");
+    },
+    get sleep() {
+      return t("Прошлая ночь не считается");
+    },
+    get streaks() {
+      return t("Стрик сна на паузе");
+    },
+    get games() {
+      return t("Лимит не урезается");
+    },
   },
   slots: {
     icon: "🪫",
-    label: "Нет сил на дела",
-    tasks: "30 очков набирать не нужно",
-    streaks: "Стрик дел на паузе",
-    games: "Открывает любое дело",
+    get label() {
+      return t("Нет сил на дела");
+    },
+    get tasks() {
+      return t("{0} очков набирать не нужно", DAY_GOAL_POINTS);
+    },
+    get streaks() {
+      return t("Стрик дел на паузе");
+    },
+    get games() {
+      return t("Открывает любое дело");
+    },
   },
   habit: {
     icon: "🍃",
-    label: "Не до привычек",
-    habits: "Не обязательны",
-    streaks: "Стрики привычек на паузе",
+    get label() {
+      return t("Не до привычек");
+    },
+    get habits() {
+      return t("Не обязательны");
+    },
+    get streaks() {
+      return t("Стрики привычек на паузе");
+    },
   },
 };
 
-export const EFFECTS = [
-  ["sleep", "Сон", "По графику"],
-  ["tasks", "Дела", "30 очков — цель дня"],
-  ["habits", "Привычки", "По 5 очков"],
-  ["streaks", "Стрики", "Растут, если день удался"],
-  ["games", "Игры", "Открывают очки"],
-] as const;
+export const effects = () =>
+  [
+    ["sleep", t("Сон"), t("По графику")],
+    ["tasks", t("Дела"), t("{0} очков — цель дня", DAY_GOAL_POINTS)],
+    ["habits", t("Привычки"), t("По 5 очков")],
+    ["streaks", t("Стрики"), t("Растут, если день удался")],
+    ["games", t("Игры"), t("Открывают очки")],
+  ] as const;
 
 export const currentChoice = ({ mode, grace }: TodayState): Choice =>
   mode === "sick" ? "sick" : (grace.target ?? "usual");

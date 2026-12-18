@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { TodayState } from "@/lib/today/types";
 import { formatDuration } from "./duration";
 import { DAY_GOAL_POINTS } from "./points";
@@ -43,47 +44,52 @@ export function dueNotifications(
   reminders: { tasks: Period; habits: Period },
 ): DueNotification[] {
   const due: DueNotification[] = [];
-  const add = (kind: NotificationKind, title: string, body: string, sessionId: string | null = null) =>
-    due.push({ kind, title, body, sessionId });
+  const add = (
+    kind: NotificationKind,
+    title: string,
+    body: string,
+    sessionId: string | null = null,
+  ) => due.push({ kind, title, body, sessionId });
 
   const { nextSleep, session, expiredSession, gate, points, habits, mode } = state;
   const isNow = ({ from, to }: Period) => from <= now && now < to;
 
   if (nextSleep.isOpen && nextSleep.kind === "wake") {
     // На больничном окна сна не действуют, будить незачем.
-    if (mode !== "sick") add("wake_open", "Доброе утро", "Отметь подъём");
+    if (mode !== "sick") add("wake_open", t("Доброе утро"), t("Отметь подъём"));
   } else if (nextSleep.isOpen) {
     const left = Math.ceil((Date.parse(nextSleep.closesAt) - now.getTime()) / MINUTE);
-    if (left > 30) add("bed_open", "Скоро спать", "Отметь отбой, когда ляжешь");
-    else add("bed_closing", "Пора спать", `Отметить отбой можно ещё ${formatDuration(left)}`);
+    if (left > 30) add("bed_open", t("Скоро спать"), t("Отметь отбой, когда ляжешь"));
+    else
+      add("bed_closing", t("Пора спать"), t("Отметить отбой можно ещё {0}", formatDuration(left)));
   }
 
   if (gate.status === "LOCKED_TASKS" && mode === "normal") {
     const left = DAY_GOAL_POINTS - points.total;
     if (left > 0 && isNow(reminders.tasks)) {
-      add("tasks_left", "До игр осталось немного", `Очков не хватает: ${left}`);
+      add("tasks_left", t("До игр осталось немного"), t("Очков не хватает: {0}", left));
     }
   }
 
   const habitsLeft = habits.filter((habit) => !habit.done).length;
   if (habitsLeft > 0 && isNow(reminders.habits)) {
-    add("habits_left", "Привычки", `Осталось отметить: ${habitsLeft}`);
+    add("habits_left", t("Привычки"), t("Осталось отметить: {0}", habitsLeft));
   }
 
   if (gate.status === "UNLOCKED" && gate.remainingMinutes === gate.limitMinutes) {
-    add("gate_open", "Можно поиграть", `Доступно ${formatDuration(gate.limitMinutes)}`);
+    add("gate_open", t("Можно поиграть"), t("Доступно {0}", formatDuration(gate.limitMinutes)));
   }
 
   if (session) {
     const left = (Date.parse(session.endsAt) - now.getTime()) / MINUTE;
     if (left > 0 && left <= 2 && session.plannedMinutes > 2) {
-      add("session_2", "Осталось 2 минуты", "Пора закругляться", session.id);
+      add("session_2", t("Осталось 2 минуты"), t("Пора закругляться"), session.id);
     } else if (left > 2 && left <= 10 && session.plannedMinutes > 10) {
-      add("session_10", "Осталось 10 минут", "Новый матч уже не успеть", session.id);
+      add("session_10", t("Осталось 10 минут"), t("Новый матч уже не успеть"), session.id);
     }
   }
   if (expiredSession) {
-    add("session_end", "Время вышло", "Запланированное время закончилось", expiredSession.id);
+    add("session_end", t("Время вышло"), t("Запланированное время закончилось"), expiredSession.id);
   }
 
   return due;

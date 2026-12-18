@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { RuleError } from "@/lib/rules/error";
@@ -48,7 +49,7 @@ export async function loadContext(userId: string): Promise<TodayContext> {
   if (profileResult.error) throw profileResult.error;
   if (settingsResult.error) throw settingsResult.error;
   // Токен ещё действует, а аккаунт уже удалён на другом устройстве.
-  if (!profileResult.data || !settingsResult.data) throw new RuleError("Нужно войти", 401);
+  if (!profileResult.data || !settingsResult.data) throw new RuleError(t("Нужно войти"), 401);
 
   const { timezone: timeZone, day_close_time: closeTime, created_at } = profileResult.data;
   const settings = settingsResult.data;
@@ -91,6 +92,6 @@ export interface OfflineStamp {
 /** Отметка, дошедшая после закрытия своего дня, не должна попасть в новый. */
 export function assertSameDay(context: TodayContext, { dayDate }: OfflineStamp) {
   if (dayDate !== undefined && dayDate !== context.dayDate) {
-    throw new RuleError("Отметка не засчитана: тот день уже закрыт");
+    throw new RuleError(t("Отметка не засчитана: тот день уже закрыт"));
   }
 }

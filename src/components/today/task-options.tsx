@@ -1,5 +1,6 @@
 "use client";
 
+import { dateLocale, t } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
@@ -13,7 +14,7 @@ import { tagsOf } from "./lists";
 import { useToday } from "./today-provider";
 
 const format = (day: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("ru", { timeZone: "UTC", ...options }).format(
+  new Intl.DateTimeFormat(dateLocale(), { timeZone: "UTC", ...options }).format(
     new Date(`${day}T00:00:00Z`),
   );
 
@@ -30,12 +31,12 @@ export function DatePicker({
   let weekend = addDays(today, 1);
   while (!isWeekend(weekend)) weekend = addDays(weekend, 1);
   const quick: [string, string | null][] = [
-    ["Сегодня", today],
-    ["Завтра", addDays(today, 1)],
-    ["Выходные", weekend],
-    ["Понедельник", addDays(weekStart(today), 7)],
-    ["+7 дней", addDays(today, 7)],
-    ["Без даты", null],
+    [t("Сегодня"), today],
+    [t("Завтра"), addDays(today, 1)],
+    [t("Выходные"), weekend],
+    [t("Понедельник"), addDays(weekStart(today), 7)],
+    [t("+7 дней"), addDays(today, 7)],
+    [t("Без даты"), null],
   ];
   const arrow =
     "grid size-8 place-items-center rounded-lg text-muted hover:bg-white/7 hover:text-foreground disabled:opacity-30";
@@ -55,7 +56,9 @@ export function DatePicker({
           >
             {label}
             {day && (
-              <span className="text-xs font-normal text-muted">{format(day, { weekday: "short" })}</span>
+              <span className="text-xs font-normal text-muted">
+                {format(day, { weekday: "short" })}
+              </span>
             )}
           </button>
         ))}
@@ -63,7 +66,7 @@ export function DatePicker({
       <div className="flex items-center justify-between">
         <button
           type="button"
-          aria-label="Предыдущий месяц"
+          aria-label={t("Предыдущий месяц")}
           disabled={month <= today.slice(0, 7)}
           onClick={() => setMonth(shiftMonth(month, -1))}
           className={arrow}
@@ -75,7 +78,7 @@ export function DatePicker({
         </p>
         <button
           type="button"
-          aria-label="Следующий месяц"
+          aria-label={t("Следующий месяц")}
           onClick={() => setMonth(shiftMonth(month, 1))}
           className={arrow}
         >
@@ -83,7 +86,7 @@ export function DatePicker({
         </button>
       </div>
       <div className="grid grid-cols-7 gap-0.5 text-center">
-        {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((name) => (
+        {[t("Пн"), t("Вт"), t("Ср"), t("Чт"), t("Пт"), t("Сб"), t("Вс")].map((name) => (
           <span key={name} aria-hidden className="pb-1 text-xs text-muted">
             {name}
           </span>
@@ -159,15 +162,17 @@ export function ListOptions({
   return (
     <>
       <div className={SCROLL}>
-        {[{ id: null, title: "Без списка", emoji: null }, ...state.lists].map(({ id, title, emoji }) => (
-          <MenuItem key={id ?? "none"} selected={id === value} onSelect={() => onPick(id)}>
-            {emoji && <span aria-hidden>{emoji}</span>}
-            <span className="min-w-0 truncate">{title}</span>
-          </MenuItem>
-        ))}
+        {[{ id: null, title: t("Без списка"), emoji: null }, ...state.lists].map(
+          ({ id, title, emoji }) => (
+            <MenuItem key={id ?? "none"} selected={id === value} onSelect={() => onPick(id)}>
+              {emoji && <span aria-hidden>{emoji}</span>}
+              <span className="min-w-0 truncate">{title}</span>
+            </MenuItem>
+          ),
+        )}
       </div>
       <AddRow
-        label="Новый список"
+        label={t("Новый список")}
         maxLength={60}
         onAdd={(title) => {
           const list = { id: crypto.randomUUID(), title, emoji: null, folderId: null };
@@ -205,7 +210,7 @@ export function TagOptions({
         ))}
       </div>
       <AddRow
-        label="Новая метка"
+        label={t("Новая метка")}
         maxLength={30}
         onAdd={(text) => {
           const tag = text.replace(/^#+/, "").trim();
@@ -238,8 +243,8 @@ export function ParentOptions({
   return (
     <>
       <input
-        aria-label="Найти дело"
-        placeholder="Найти дело"
+        aria-label={t("Найти дело")}
+        placeholder={t("Найти дело")}
         value={query}
         onInput={(event: FormEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
         className="mb-1 w-full rounded-lg bg-background/60 px-3 py-2 text-base outline-none placeholder:text-muted focus:ring-2 focus:ring-primary md:text-sm"
@@ -247,7 +252,7 @@ export function ParentOptions({
       <div className={SCROLL}>
         {task.parentId && (
           <MenuItem selected={false} onSelect={() => onPick(null)}>
-            Сделать отдельным делом
+            {t("Сделать отдельным делом")}
           </MenuItem>
         )}
         {found.map((item) => (
@@ -259,7 +264,9 @@ export function ParentOptions({
             <span className="min-w-0 truncate">{item.title}</span>
           </MenuItem>
         ))}
-        {found.length === 0 && <p className="px-3 py-2 text-sm text-muted">Ничего не нашлось</p>}
+        {found.length === 0 && (
+          <p className="px-3 py-2 text-sm text-muted">{t("Ничего не нашлось")}</p>
+        )}
       </div>
     </>
   );

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { branchOf, type RoadmapItem } from "@/lib/rules/roadmaps";
@@ -82,14 +83,14 @@ export async function addNodeTask(
 ) {
   const { nodes, listId } = await getRoadmap(context, roadmapId);
   const node = nodes.find(({ id }) => id === nodeId);
-  if (!node) throw new RuleError("Блок не найден", 404);
-  if (isLearned(nodes, nodeId)) throw new RuleError("Это уже изучено");
+  if (!node) throw new RuleError(t("Блок не найден"), 404);
+  if (isLearned(nodes, nodeId)) throw new RuleError(t("Это уже изучено"));
   const linked = await linkedTasks(
     context,
     branchOf(nodes, nodeId).map(({ id }) => id),
   );
   if (linked.some((task) => task.node_id === nodeId && task.status === "open")) {
-    throw new RuleError("Уже в делах");
+    throw new RuleError(t("Уже в делах"));
   }
   // Закрытое раньше дело взять заново можно: значит, блок решили повторить.
   const tasks = plan(
@@ -104,7 +105,7 @@ export async function addNodeTask(
 /** Вкладка в делах из карты: этап — дело, темы — подзадачи. Повторный вызов добавит недостающее. */
 export async function fillList(context: TodayContext, roadmapId: string) {
   const map = await getRoadmap(context, roadmapId);
-  if (map.nodes.length === 0) throw new RuleError("Сначала добавь этап");
+  if (map.nodes.length === 0) throw new RuleError(t("Сначала добавь этап"));
   let { listId } = map;
   if (!listId) {
     listId = crypto.randomUUID();

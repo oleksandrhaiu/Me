@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { ReactNode } from "react";
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -9,7 +10,7 @@ export function Loading({ error }: { error?: string }) {
   return (
     <div className="flex flex-col gap-4">
       <p role="status" className="sr-only">
-        Загрузка
+        {t("Загрузка")}
       </p>
       {[0, 1, 2].map((index) => (
         <div key={index} aria-hidden className="skeleton-in">

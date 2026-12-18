@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { RuleError } from "./error";
 
 export const MAX_ROADMAPS = 50;
@@ -16,7 +17,7 @@ const childrenOf = <T extends RoadmapNode>(nodes: T[], id: string | null) =>
 
 function findNode<T extends RoadmapNode>(nodes: T[], id: string): T {
   const node = nodes.find((item) => item.id === id);
-  if (!node) throw new RuleError("Блок не найден", 404);
+  if (!node) throw new RuleError(t("Блок не найден"), 404);
   return node;
 }
 
@@ -28,17 +29,17 @@ export function nodeDepth(nodes: RoadmapNode[], id: string): number {
 
 export function assertCanAddNode(nodes: RoadmapNode[], parentId: string | null) {
   if (nodes.length >= MAX_ROADMAP_NODES) {
-    throw new RuleError(`В карте не больше ${MAX_ROADMAP_NODES} блоков`);
+    throw new RuleError(t("В карте не больше {0} блоков", MAX_ROADMAP_NODES));
   }
   if (parentId !== null && nodeDepth(nodes, parentId) >= MAX_ROADMAP_DEPTH) {
-    throw new RuleError("Глубже вложить нельзя");
+    throw new RuleError(t("Глубже вложить нельзя"));
   }
 }
 
 /** Блок с вложенными считается сам, отмечают только то, что внутри. */
 export function assertCanMarkNode(nodes: RoadmapNode[], id: string) {
   findNode(nodes, id);
-  if (childrenOf(nodes, id).length > 0) throw new RuleError("Отметь то, что внутри");
+  if (childrenOf(nodes, id).length > 0) throw new RuleError(t("Отметь то, что внутри"));
 }
 
 /** Сколько уровней занимает блок вместе со вложенными. */
@@ -63,7 +64,7 @@ export function assertNodeOrder(nodes: RoadmapNode[], parentId: string | null, i
     ids.length === siblings.size &&
     new Set(ids).size === ids.length &&
     ids.every((id) => siblings.has(id));
-  if (!same) throw new RuleError("Карта изменилась. Обнови страницу");
+  if (!same) throw new RuleError(t("Карта изменилась. Обнови страницу"));
 }
 
 /** Считаем только блоки без вложенных. С id — внутри одного блока, иначе по всей карте. */
@@ -90,7 +91,7 @@ export function readLevel(value: unknown): RoadmapLevel | null {
   if (value === null || ROADMAP_LEVELS.includes(value as RoadmapLevel)) {
     return value as RoadmapLevel | null;
   }
-  throw new RuleError("Неверный запрос", 400);
+  throw new RuleError(t("Неверный запрос"), 400);
 }
 
 export interface RoadmapItem extends RoadmapNode {
@@ -127,7 +128,7 @@ export function stageRows<T extends { pairId: string | null }>(stages: T[]): T[]
 export function assertCanPair(nodes: RoadmapNode[], id: string, otherId: string) {
   const stages = [findNode(nodes, id), findNode(nodes, otherId)];
   if (id === otherId || stages.some(({ parentId }) => parentId !== null)) {
-    throw new RuleError("Рядом можно поставить только два этапа");
+    throw new RuleError(t("Рядом можно поставить только два этапа"));
   }
 }
 
@@ -227,7 +228,7 @@ const MAX_PLACE = 100_000;
 export function readPlace(x: unknown, y: unknown): { x: number; y: number } | null {
   if (x == null && y == null) return null;
   if (![x, y].every((value) => typeof value === "number" && Math.abs(value) <= MAX_PLACE)) {
-    throw new RuleError("Неверный запрос", 400);
+    throw new RuleError(t("Неверный запрос"), 400);
   }
   return { x: Math.round(x as number), y: Math.round(y as number) };
 }

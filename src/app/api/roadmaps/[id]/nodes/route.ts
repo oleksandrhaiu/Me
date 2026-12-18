@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { readFlag, readId, readJson, readLink, readNewId, respond } from "@/lib/api";
 import { addNode, orderNodes, readNodeTitle, roadmapOwner } from "@/lib/roadmaps";
 import { RuleError } from "@/lib/rules/error";
@@ -26,7 +27,7 @@ export async function PATCH(request: Request, { params }: Context) {
     const owner = await roadmapOwner();
     const { parentId, ids } = await readJson(request);
     if (!Array.isArray(ids) || ids.length > MAX_ROADMAP_NODES) {
-      throw new RuleError("Неверный запрос", 400);
+      throw new RuleError(t("Неверный запрос"), 400);
     }
     await orderNodes(owner, await readId(params), readLink(parentId) ?? null, ids);
     return { ok: true };

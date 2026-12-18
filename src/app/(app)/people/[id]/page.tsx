@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { PersonScreen } from "@/components/people/person";
 import { currentUserId } from "@/lib/supabase/user";
 
-export const metadata: Metadata = { title: "Профиль" };
+export const generateMetadata = pageTitle("Профиль");
 
 export default async function PersonRoute({ params }: PageProps<"/people/[id]">) {
   const [{ id }, me] = await Promise.all([params, currentUserId()]);

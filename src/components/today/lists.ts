@@ -1,3 +1,4 @@
+import { currentLocale, t } from "@/lib/i18n";
 import { ICONS } from "@/components/icon";
 import { inOrder } from "@/lib/rules/sidebar";
 import { byPriority } from "@/lib/rules/tasks";
@@ -12,30 +13,66 @@ export type TabKey = ListKey | "done" | "archive" | `folder:${string}`;
 export const LISTS: { key: ListKey; label: string; note: string; empty: string; icon: string }[] = [
   {
     key: "today",
-    label: "Сегодня",
-    note: "Дела на этот день",
-    empty: "На сегодня пусто",
+    get label() {
+      return t("Сегодня");
+    },
+    get note() {
+      return t("Дела на этот день");
+    },
+    get empty() {
+      return t("На сегодня пусто");
+    },
     icon: "M5 1.5v2m6-2v2M2.5 6.5h11M4 3h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 12 14H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 3Zm4 5.5v2",
   },
   {
     key: "upcoming",
-    label: "Предстоящие",
-    note: "Всё, у чего дата впереди",
-    empty: "Ничего не запланировано",
+    get label() {
+      return t("Предстоящие");
+    },
+    get note() {
+      return t("Всё, у чего дата впереди");
+    },
+    get empty() {
+      return t("Ничего не запланировано");
+    },
     icon: "M2.5 4h8M2.5 8h11m-11 4h6m3-1.5 2 1.5-2 1.5",
   },
   {
     key: "inbox",
-    label: "Входящие",
-    note: "Дела без даты и списка",
-    empty: "Дела без даты и списка появятся здесь",
+    get label() {
+      return t("Входящие");
+    },
+    get note() {
+      return t("Дела без даты и списка");
+    },
+    get empty() {
+      return t("Дела без даты и списка появятся здесь");
+    },
     icon: "M2 9.5h3.5l1 2h3l1-2H14M4 3h8l2 6.5V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9.5L4 3Z",
   },
 ];
 
 export const PAGES: { key: "done" | "archive"; label: string; note: string; icon: string }[] = [
-  { key: "done", label: "Выполненные", note: "Сделанное по дням", icon: ICONS.done },
-  { key: "archive", label: "Архив", note: "Убранное с глаз", icon: ICONS.archive },
+  {
+    key: "done",
+    get label() {
+      return t("Выполненные");
+    },
+    get note() {
+      return t("Сделанное по дням");
+    },
+    icon: ICONS.done,
+  },
+  {
+    key: "archive",
+    get label() {
+      return t("Архив");
+    },
+    get note() {
+      return t("Убранное с глаз");
+    },
+    icon: ICONS.archive,
+  },
 ];
 export const BUILT_IN: { key: TabKey; label: string; note: string; icon: string }[] = [
   ...LISTS,
@@ -45,15 +82,19 @@ export const BUILT_IN: { key: TabKey; label: string; note: string; icon: string 
 export const withEmoji = ({ title, emoji }: { title: string; emoji: string | null }) =>
   emoji ? `${emoji} ${title}` : title;
 
-export function listInfo(key: ListKey, lists: TaskList[]): {
+export function listInfo(
+  key: ListKey,
+  lists: TaskList[],
+): {
   label: string;
   empty: string;
 } {
   const builtIn = LISTS.find((list) => list.key === key);
   if (builtIn) return builtIn;
-  if (key.startsWith("tag:")) return { label: `#${key.slice(4)}`, empty: "С этой меткой дел нет" };
+  if (key.startsWith("tag:"))
+    return { label: `#${key.slice(4)}`, empty: t("С этой меткой дел нет") };
   const own = lists.find(({ id }) => key === `list:${id}`);
-  return { label: own ? withEmoji(own) : "Список", empty: "В списке пусто" };
+  return { label: own ? withEmoji(own) : t("Список"), empty: t("В списке пусто") };
 }
 
 /** Список, в котором дело точно видно. */
@@ -96,10 +137,7 @@ export const doneLast = (tasks: TodayTask[]) =>
  * Ставит подзадачи сразу под главным делом, если оба видны рядом. Открытая подзадача за сделанным
  * главным делом вниз не уходит, а встаёт сама по себе.
  */
-export function nest(
-  tasks: TodayTask[],
-  sameDay: boolean,
-): { task: TodayTask; nested: boolean }[] {
+export function nest(tasks: TodayTask[], sameDay: boolean): { task: TodayTask; nested: boolean }[] {
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const parentOf = (task: TodayTask) => {
     const parent = task.parentId ? byId.get(task.parentId) : undefined;
@@ -116,7 +154,9 @@ export function nest(
 /** Метки открытых дел по алфавиту. */
 export function tagsOf(tasks: TodayTask[]): string[] {
   const open = tasks.filter((task) => !task.done && !task.archived);
-  return [...new Set(open.flatMap((task) => task.tags))].toSorted((a, b) => a.localeCompare(b, "ru"));
+  return [...new Set(open.flatMap((task) => task.tags))].toSorted((a, b) =>
+    a.localeCompare(b, currentLocale()),
+  );
 }
 
 type Own = { key: TabKey; list: TaskList } | { key: TabKey; folder: ListFolder; lists: TaskList[] };

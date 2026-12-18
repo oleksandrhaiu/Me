@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -45,7 +46,7 @@ export function TodayScreen() {
     window.history.replaceState(null, "", "/");
     const task = tasks.find((item) => item.id === id && !item.archived);
     if (!task) {
-      showToast({ id: "link", title: "Дела уже нет в списках", tone: "error" });
+      showToast({ id: "link", title: t("Дела уже нет в списках"), tone: "error" });
       return;
     }
     setList(homeOf(task, dayDate));
@@ -96,8 +97,8 @@ export function TodayScreen() {
               {own && (
                 <button
                   type="button"
-                  aria-label="Изменить список"
-                  title="Изменить список"
+                  aria-label={t("Изменить список")}
+                  title={t("Изменить список")}
                   onClick={() => setEditing(true)}
                   className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
                 >
@@ -110,7 +111,7 @@ export function TodayScreen() {
                 <span className="inline-block first-letter:uppercase">{formatDay(dayDate)}</span>
                 <Link
                   href="/state"
-                  title="Как ты сегодня: болезнь и поблажки"
+                  title={t("Как ты сегодня: болезнь и поблажки")}
                   className="flex items-center gap-1.5 rounded-full bg-white/6 px-3 py-1 font-semibold transition-colors hover:bg-white/12 hover:text-foreground pointer-coarse:py-2"
                 >
                   <span aria-hidden>{mood.icon}</span>

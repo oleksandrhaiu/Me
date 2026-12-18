@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -79,7 +80,7 @@ export function SplitScreen({
         </div>
       </div>
       <aside
-        aria-label="Статистика"
+        aria-label={t("Статистика")}
         className="flex flex-col gap-8 border-white/5 bg-pane p-4 [scrollbar-width:thin] max-lg:border-t md:p-6 lg:h-full lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-l"
       >
         {side}

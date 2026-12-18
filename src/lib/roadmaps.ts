@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { readFlag, readText, requireUserId } from "@/lib/api";
 import { readEmoji } from "@/lib/rules/emoji";
@@ -43,7 +44,7 @@ export async function roadmapOwner(): Promise<Owner> {
 
 function readTitle(value: unknown, maxLength: number): string {
   const title = readText(value, maxLength);
-  if (!title) throw new RuleError("Напиши название", 422);
+  if (!title) throw new RuleError(t("Напиши название"), 422);
   return title;
 }
 
@@ -113,7 +114,7 @@ export async function getRoadmap({ db, userId }: Owner, id: string): Promise<Roa
       .order("created_at"),
   ]);
   const found = unwrap(map);
-  if (!found) throw new RuleError("Карта не найдена", 404);
+  if (!found) throw new RuleError(t("Карта не найдена"), 404);
   return {
     id: found.id,
     title: found.title,
@@ -144,7 +145,7 @@ export async function addRoadmap(
     .select("*", { count: "exact", head: true })
     .eq("user_id", userId);
   if (error) throw error;
-  if ((count ?? 0) >= MAX_ROADMAPS) throw new RuleError(`Не больше ${MAX_ROADMAPS} карт`);
+  if ((count ?? 0) >= MAX_ROADMAPS) throw new RuleError(t("Не больше {0} карт", MAX_ROADMAPS));
   unwrap(await db.from("roadmaps").insert({ id, user_id: userId, ...map }));
 }
 
@@ -277,7 +278,7 @@ export async function moveNode(
   ids: string[],
 ) {
   const { nodes } = await getRoadmap(owner, roadmapId);
-  if (!canMoveNode(nodes, id, parentId)) throw new RuleError("Сюда блок не перенести");
+  if (!canMoveNode(nodes, id, parentId)) throw new RuleError(t("Сюда блок не перенести"));
   const moved = nodes.map((node) => (node.id === id ? { ...node, parentId } : node));
   assertNodeOrder(moved, parentId, ids);
   unwrap(
@@ -344,9 +345,9 @@ export async function addUpdates(
   const chosen = new Set(keys);
   for (const { key, parentKey } of updates) if (chosen.has(key) && parentKey) chosen.add(parentKey);
   const rows = updates.filter(({ key }) => chosen.has(key));
-  if (rows.length === 0) throw new RuleError("Выбери, что добавить");
+  if (rows.length === 0) throw new RuleError(t("Выбери, что добавить"));
   if (nodes.length + rows.length > MAX_ROADMAP_NODES) {
-    throw new RuleError(`В карте не больше ${MAX_ROADMAP_NODES} блоков`);
+    throw new RuleError(t("В карте не больше {0} блоков", MAX_ROADMAP_NODES));
   }
   const last = unwrap(
     await owner.db

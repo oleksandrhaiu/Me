@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { withTaskPatch } from "@/lib/rules/optimistic";
 import { useToday } from "./today-provider";
@@ -28,7 +29,11 @@ export function useArchive() {
     }
     showToast({
       id: "archive",
-      title: archived ? "В архиве" : done ? "Вернулось в «Выполненные»" : "Вернулось в дела",
+      title: archived
+        ? t("В архиве")
+        : done
+          ? t("Вернулось в «Выполненные»")
+          : t("Вернулось в дела"),
       body: title,
     });
     // Экраны «Выполненные» и «Архив» приходят с сервера.

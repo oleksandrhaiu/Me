@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { RECORD_DAYS, recordStart, trimSeconds } from "@/lib/rules/focus-record";
@@ -23,7 +24,7 @@ export async function addPreset(
     .select("*", { count: "exact", head: true })
     .eq("user_id", userId);
   if (error) throw error;
-  if ((count ?? 0) >= MAX_PRESETS) throw new RuleError(`Не больше ${MAX_PRESETS} таймеров`);
+  if ((count ?? 0) >= MAX_PRESETS) throw new RuleError(t("Не больше {0} таймеров", MAX_PRESETS));
   unwrap(await db.from("focus_presets").insert({ id, user_id: userId, ...entry }));
 }
 
@@ -79,7 +80,7 @@ async function assertOwnTask({ db, userId }: TodayContext, taskId: string) {
   const task = unwrap(
     await db.from("focus_tasks").select("id").match({ id: taskId, user_id: userId }).maybeSingle(),
   );
-  if (!task) throw new RuleError("Задача не найдена", 404);
+  if (!task) throw new RuleError(t("Задача не найдена"), 404);
 }
 
 /** Запись вручную остаётся в истории, но очков и доступа к играм не даёт. */
@@ -93,7 +94,7 @@ export async function addRecord(
 ) {
   const { db, userId } = context;
   if (dayDate < addDays(context.dayDate, -RECORD_DAYS)) {
-    throw new RuleError("Записать можно только за последнюю неделю", 422);
+    throw new RuleError(t("Записать можно только за последнюю неделю"), 422);
   }
   if (taskId) await assertOwnTask(context, taskId);
   const { count, error } = await db
@@ -101,7 +102,7 @@ export async function addRecord(
     .select("*", { count: "exact", head: true })
     .match({ user_id: userId, day_date: dayDate, manual: true });
   if (error) throw error;
-  if ((count ?? 0) >= MAX_RECORDS) throw new RuleError("Слишком много записей за день");
+  if ((count ?? 0) >= MAX_RECORDS) throw new RuleError(t("Слишком много записей за день"));
   unwrap(
     await db.from("focus_sessions").insert({
       id,
@@ -127,9 +128,9 @@ async function findRecord({ db, userId, dayDate }: TodayContext, id: string) {
       .not("ended_at", "is", null)
       .maybeSingle(),
   );
-  if (!record) throw new RuleError("Запись не найдена", 404);
+  if (!record) throw new RuleError(t("Запись не найдена"), 404);
   if (record.day_date !== dayDate && !record.manual) {
-    throw new RuleError("Тот день уже закрыт, время таймера не меняется");
+    throw new RuleError(t("Тот день уже закрыт, время таймера не меняется"));
   }
   return record;
 }

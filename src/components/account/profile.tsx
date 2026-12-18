@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useActionState, useState } from "react";
 import { changePassword, saveProfile, type FormState } from "@/app/(app)/settings/actions";
 import { EmojiPicker } from "@/components/emoji-picker";
@@ -37,11 +38,15 @@ export function Profile({
   const [photo, setPhoto] = useState(savedPhoto);
 
   return (
-    <section aria-label="Профиль" className="flex flex-col gap-4">
-      <Photo person={{ name: name || "Без имени", emoji, photo }} email={email} onChange={setPhoto} />
+    <section aria-label={t("Профиль")} className="flex flex-col gap-4">
+      <Photo
+        person={{ name: name || t("Без имени"), emoji, photo }}
+        email={email}
+        onChange={setPhoto}
+      />
       <form action={submitProfile} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm text-muted">
-          Имя
+          {t("Имя")}
           <input
             // После сохранения поле берёт новое имя.
             key={name}
@@ -54,7 +59,7 @@ export function Profile({
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm text-muted">
-          О себе
+          {t("О себе")}
           <textarea
             key={bio}
             name="bio"
@@ -65,29 +70,29 @@ export function Profile({
           />
         </label>
         <details>
-          <summary className="text-sm font-bold text-muted">Эмодзи вместо фото</summary>
+          <summary className="text-sm font-bold text-muted">{t("Эмодзи вместо фото")}</summary>
           <div className="mt-3">
             <EmojiPicker value={emoji} onChange={setEmoji} />
           </div>
         </details>
         <input type="hidden" name="emoji" value={emoji ?? ""} />
         <p className="text-sm text-muted">
-          Имя, аватар и «О себе» видят все, очки и стрик — только друзья, почту — никто
+          {t("Имя, аватар и «О себе» видят все, очки и стрик — только друзья, почту — никто")}
         </p>
-        <Result state={profileState} saved="Сохранено" />
+        <Result state={profileState} saved={t("Сохранено")} />
         <button type="submit" disabled={saving} className="btn self-start px-6">
-          Сохранить
+          {t("Сохранить")}
         </button>
       </form>
       {hasPassword && (
         <details>
-          <summary className="text-sm font-bold text-muted">Сменить пароль</summary>
+          <summary className="text-sm font-bold text-muted">{t("Сменить пароль")}</summary>
           <form action={submitPassword} className="mt-3 flex flex-col gap-3">
             <input
               type="password"
               name="current"
-              aria-label="Текущий пароль"
-              placeholder="Текущий пароль"
+              aria-label={t("Текущий пароль")}
+              placeholder={t("Текущий пароль")}
               autoComplete="current-password"
               required
               className="field"
@@ -95,16 +100,19 @@ export function Profile({
             <input
               type="password"
               name="password"
-              aria-label="Новый пароль"
-              placeholder="Новый, от 8 символов"
+              aria-label={t("Новый пароль")}
+              placeholder={t("Новый, от 8 символов")}
               autoComplete="new-password"
               minLength={8}
               required
               className="field"
             />
-            <Result state={passwordState} saved="Пароль изменён. На других устройствах нужно войти заново" />
+            <Result
+              state={passwordState}
+              saved={t("Пароль изменён. На других устройствах нужно войти заново")}
+            />
             <button type="submit" disabled={savingPassword} className="btn">
-              {savingPassword ? "Меняем…" : "Сменить"}
+              {savingPassword ? t("Меняем…") : t("Сменить")}
             </button>
           </form>
         </details>

@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { Icon, ICONS } from "@/components/icon";
 import { roadmapProgress, type RoadmapItem } from "@/lib/rules/roadmaps";
 import { AddNode } from "./add-node";
@@ -50,7 +51,7 @@ export function Outline({
                   type="button"
                   role="checkbox"
                   aria-checked={node.done}
-                  aria-label={`Изучено: ${node.title}`}
+                  aria-label={t("Изучено: {0}", node.title)}
                   onClick={() => onMark(node)}
                   className="grid size-11 shrink-0 place-items-center"
                 >
@@ -95,7 +96,7 @@ export function Outline({
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 pb-8">
       <ul>{rows(null, 0)}</ul>
-      {editing && <AddNode label="Этап" onAdd={onAdd} />}
+      {editing && <AddNode label={t("Этап")} onAdd={onAdd} />}
     </div>
   );
 }

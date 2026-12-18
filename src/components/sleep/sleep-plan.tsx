@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -10,8 +11,18 @@ import { MARK_MARGIN, scheduleGap, shiftBed, type SleepSchedule } from "@/lib/ru
 import { SleepQuiz } from "./sleep-quiz";
 
 const ROWS = [
-  { key: "weekday", label: "Будни" },
-  { key: "weekend", label: "Выходные" },
+  {
+    key: "weekday",
+    get label() {
+      return t("Будни");
+    },
+  },
+  {
+    key: "weekend",
+    get label() {
+      return t("Выходные");
+    },
+  },
 ] as const;
 /**
  * График прямо под временем: нажал и поменял. Пока его не подбирали, здесь приглашение
@@ -40,11 +51,11 @@ export function SleepSettings({
       {tuned ? (
         <button
           type="button"
-          title="График сна"
+          title={t("График сна")}
           onClick={() => setDialog("edit")}
           className="flex min-h-11 items-center gap-2 rounded-full bg-white/8 px-5 font-semibold tabular-nums transition hover:bg-white/14 active:scale-97"
         >
-          <span className="sr-only">График сна: </span>
+          <span className="sr-only">{t("График сна:")} </span>
           {tonight.bed} – {tonight.wake}
           <Icon path={ICONS.edit} className="size-4 text-muted" />
         </button>
@@ -54,7 +65,7 @@ export function SleepSettings({
           onClick={() => setDialog("quiz")}
           className="btn btn-primary min-h-11 rounded-full px-6"
         >
-          Подобрать график под себя
+          {t("Подобрать график под себя")}
         </button>
       )}
       {dialog === "quiz" && (
@@ -81,7 +92,7 @@ export function SleepGap({ schedule }: { schedule: SleepSchedule }) {
 
   return (
     <p className="text-center text-sm text-muted">
-      По графику до цели не хватает {formatDuration(gap)}.{" "}
+      {t("По графику до цели не хватает {0}.", formatDuration(gap))}{" "}
       <button
         type="button"
         disabled={pending}
@@ -90,7 +101,7 @@ export function SleepGap({ schedule }: { schedule: SleepSchedule }) {
         }}
         className="py-2 font-bold text-primary"
       >
-        Лечь раньше на {formatDuration(Math.min(15, gap))}
+        {t("Лечь раньше на {0}", formatDuration(Math.min(15, gap)))}
       </button>
       {error && (
         <span role="alert" className="block text-danger">
@@ -124,12 +135,12 @@ function EditSchedule({
   }
 
   return (
-    <Modal title="График сна" onClose={onClose}>
+    <Modal title={t("График сна")} onClose={onClose}>
       <form onSubmit={save} className="mt-4 flex flex-col gap-4">
         <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-x-3 gap-y-2">
           <span />
-          <span className="text-center text-sm text-muted">Отбой</span>
-          <span className="text-center text-sm text-muted">Подъём</span>
+          <span className="text-center text-sm text-muted">{t("Отбой")}</span>
+          <span className="text-center text-sm text-muted">{t("Подъём")}</span>
           {ROWS.map(({ key, label }) => (
             <div key={key} className="contents">
               <span className="text-sm font-bold">{label}</span>
@@ -138,7 +149,7 @@ function EditSchedule({
                   key={kind}
                   type="time"
                   name={`${key}-${kind}`}
-                  aria-label={`${label}: ${kind === "bed" ? "отбой" : "подъём"}`}
+                  aria-label={`${label}: ${kind === "bed" ? t("отбой") : t("подъём")}`}
                   defaultValue={schedule[key][kind]}
                   required
                   className="field px-2 text-center font-mono"
@@ -148,11 +159,11 @@ function EditSchedule({
           ))}
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-sm font-bold">Цель</span>
+          <span className="text-sm font-bold">{t("Цель")}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              aria-label="Меньше"
+              aria-label={t("Меньше")}
               disabled={goalMinutes <= 360}
               onClick={() => setGoal(goalMinutes - 15)}
               className="btn size-10 p-0"
@@ -164,7 +175,7 @@ function EditSchedule({
             </output>
             <button
               type="button"
-              aria-label="Больше"
+              aria-label={t("Больше")}
               disabled={goalMinutes >= 660}
               onClick={() => setGoal(goalMinutes + 15)}
               className="btn size-10 p-0"
@@ -174,7 +185,10 @@ function EditSchedule({
           </div>
         </div>
         <p className="text-sm text-muted">
-          Отметить сон можно в пределах {formatDuration(MARK_MARGIN)} до и после этого времени.
+          {t(
+            "Отметить сон можно в пределах {0} до и после этого времени.",
+            formatDuration(MARK_MARGIN),
+          )}
         </p>
         {error && (
           <p role="alert" className="text-sm text-danger">
@@ -182,14 +196,14 @@ function EditSchedule({
           </p>
         )}
         <button type="submit" disabled={pending} className="btn btn-primary py-3">
-          {pending ? "Сохраняем…" : "Сохранить"}
+          {pending ? t("Сохраняем…") : t("Сохранить")}
         </button>
         <button
           type="button"
           onClick={onQuiz}
           className="text-sm font-bold text-muted hover:text-foreground"
         >
-          Подобрать по вопросам
+          {t("Подобрать по вопросам")}
         </button>
       </form>
     </Modal>

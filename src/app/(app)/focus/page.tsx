@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/lib/i18n/server";
 import { FocusScreen } from "@/components/focus/focus-screen";
 
-export const metadata: Metadata = { title: "Фокус" };
+export const generateMetadata = pageTitle("Фокус");
 
 export default function FocusPage() {
   return <FocusScreen />;

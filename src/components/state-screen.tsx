@@ -1,8 +1,9 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState } from "react";
 import { BackHead, Screen } from "@/components/shell/screen";
-import { CHOICES, EFFECTS, currentChoice, type Choice } from "@/components/state-choices";
+import { CHOICES, effects, currentChoice, type Choice } from "@/components/state-choices";
 import { useAction, useToday } from "@/components/today/today-provider";
 import type { GraceTarget } from "@/lib/rules/gate";
 
@@ -40,20 +41,23 @@ export function StateScreen() {
   }
 
   const changesOf = (choice: Choice) =>
-    EFFECTS.flatMap(([key, name]) => {
+    effects().flatMap(([key, name]) => {
       const text = CHOICES[choice][key];
       return text ? [{ name, text }] : [];
     });
 
   return (
-    <Screen title="Состояние" head={<BackHead href="/" to="К делам" title="Состояние" />}>
+    <Screen
+      title={t("Состояние")}
+      head={<BackHead href="/" to={t("К делам")} title={t("Состояние")} />}
+    >
       <div className="flex max-w-2xl flex-col gap-8">
         <p className="text-muted">
-          Если день не обычный, отметь это: стрики не сгорят, а требования станут мягче
+          {t("Если день не обычный, отметь это: стрики не сгорят, а требования станут мягче")}
         </p>
         <div
           role="radiogroup"
-          aria-label="Как ты сегодня"
+          aria-label={t("Как ты сегодня")}
           className="-mx-1 grid auto-cols-fr grid-flow-col gap-1 sm:gap-2"
         >
           {choices.map((choice, index) => {
@@ -99,7 +103,7 @@ export function StateScreen() {
                   } ${selected ? "hidden" : ""}`}
                 >
                   {changes.length === 0 ? (
-                    "Всё как всегда"
+                    t("Всё как всегда")
                   ) : (
                     <ul className="flex flex-col gap-1.5">
                       {changes.map(({ name, text }) => (
@@ -115,17 +119,19 @@ export function StateScreen() {
           })}
         </div>
 
-        <section aria-label="Что это меняет" className="flex flex-col gap-5">
+        <section aria-label={t("Что это меняет")} className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-extrabold">{CHOICES[shown].label}</h2>
-            {shown === current && <p className="text-sm font-bold text-primary">Сейчас так</p>}
+            {shown === current && (
+              <p className="text-sm font-bold text-primary">{t("Сейчас так")}</p>
+            )}
           </div>
           <dl key={shown} className="screen-in">
-            {EFFECTS.map(([key, name, usual]) => (
+            {effects().map(([key, name, usual]) => (
               <div key={key} className="flex gap-4 py-2.5">
                 <dt className="w-24 shrink-0 text-muted">{name}</dt>
                 <dd className={CHOICES[shown][key] ? "font-bold" : "text-muted"}>
-                  {CHOICES[shown][key] ?? (shown === "usual" ? usual : "Как обычно")}
+                  {CHOICES[shown][key] ?? (shown === "usual" ? usual : t("Как обычно"))}
                 </dd>
               </div>
             ))}
@@ -138,15 +144,18 @@ export function StateScreen() {
                 onClick={apply}
                 className="btn btn-primary rounded-full px-8 py-3"
               >
-                {isGrace ? "Взять поблажку" : "Выбрать"}
+                {isGrace ? t("Взять поблажку") : t("Выбрать")}
               </button>
               {isGrace && (
                 <p className="text-sm text-muted">
                   {blocked(shown)
                     ? taken
-                      ? "Поблажка на сегодня уже взята"
-                      : "Поблажки в этом месяце закончились"
-                    : `Только на сегодня, отменить нельзя. Осталось в этом месяце: ${grace.left}`}
+                      ? t("Поблажка на сегодня уже взята")
+                      : t("Поблажки в этом месяце закончились")
+                    : t(
+                        "Только на сегодня, отменить нельзя. Осталось в этом месяце: {0}",
+                        grace.left,
+                      )}
                 </p>
               )}
             </div>

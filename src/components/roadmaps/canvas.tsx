@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import "@xyflow/react/dist/base.css";
 import {
   Background,
@@ -109,8 +110,8 @@ function Block({ data, selected }: NodeProps<BlockNode>) {
             type="button"
             role="checkbox"
             aria-checked={item.done}
-            aria-label={`Изучено: ${item.title}`}
-            title={item.done ? "Снять отметку" : "Изучено"}
+            aria-label={t("Изучено: {0}", item.title)}
+            title={item.done ? t("Снять отметку") : t("Изучено")}
             onClick={(event) => {
               event.stopPropagation();
               mark(item);
@@ -144,7 +145,7 @@ function Block({ data, selected }: NodeProps<BlockNode>) {
       )}
       {!full && inTasks && (
         <span
-          title="Есть в делах"
+          title={t("Есть в делах")}
           className="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-foreground text-background"
         >
           <Icon path={ICONS.list} className="size-3 [stroke-width:2.2]" />
@@ -162,8 +163,8 @@ function Block({ data, selected }: NodeProps<BlockNode>) {
       {editing && depth < NODE_SIZE.length - 1 && (
         <button
           type="button"
-          aria-label={`Добавить внутрь: ${item.title}`}
-          title={depth === 0 ? "Добавить тему" : "Добавить пункт"}
+          aria-label={t("Добавить внутрь: {0}", item.title)}
+          title={depth === 0 ? t("Добавить тему") : t("Добавить пункт")}
           onClick={(event) => {
             event.stopPropagation();
             add(item.id, onLeft);
@@ -537,10 +538,18 @@ function Flow({
         </ReactFlow>
       </div>
       <div className="absolute right-4 bottom-4 z-10 flex rounded-full border border-white/8 bg-surface shadow-xl shadow-black/50 md:right-6 md:bottom-6">
-        <Tool label="Отдалить" path="M3 8h10" onClick={() => void zoomOut({ duration: 160 })} />
-        <Tool label="Приблизить" path={ICONS.plus} onClick={() => void zoomIn({ duration: 160 })} />
         <Tool
-          label="Показать всё"
+          label={t("Отдалить")}
+          path="M3 8h10"
+          onClick={() => void zoomOut({ duration: 160 })}
+        />
+        <Tool
+          label={t("Приблизить")}
+          path={ICONS.plus}
+          onClick={() => void zoomIn({ duration: 160 })}
+        />
+        <Tool
+          label={t("Показать всё")}
           path="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"
           onClick={() => void fitView({ ...FIT, minZoom: 0.15, duration: 320 })}
         />
@@ -553,14 +562,14 @@ function Flow({
             className="btn btn-primary flex items-center gap-1.5 rounded-full px-4"
           >
             <Icon path={ICONS.plus} className="size-4 [stroke-width:2.2]" />
-            Этап
+            {t("Этап")}
           </button>
           <Menu
-            label="Раскладка"
+            label={t("Раскладка")}
             trigger={
               <>
                 <Icon path={LAYOUT} className="size-4.5" />
-                Раскладка
+                {t("Раскладка")}
               </>
             }
           >
@@ -568,8 +577,8 @@ function Flow({
               <>
                 {(
                   [
-                    [false, "Просторно", "Этапы сверху вниз"],
-                    [true, "Компактно", "Змейкой, рядами"],
+                    [false, t("Просторно"), t("Этапы сверху вниз")],
+                    [true, t("Компактно"), t("Змейкой, рядами")],
                   ] as const
                 ).map(([value, name, note]) => (
                   <MenuItem
@@ -596,12 +605,12 @@ function Flow({
                       onReset();
                     }}
                   >
-                    Вернуть всё на места
+                    {t("Вернуть всё на места")}
                   </MenuItem>
                 )}
                 <span aria-hidden className="mx-3 my-1 h-px bg-white/8" />
                 <MenuItem selected={magnet} onSelect={() => setMagnet(!magnet)}>
-                  <span className="flex-1">Магнит</span>
+                  <span className="flex-1">{t("Магнит")}</span>
                   {magnet && <Icon path={ICONS.check} className="size-4 [stroke-width:2.2]" />}
                 </MenuItem>
               </>

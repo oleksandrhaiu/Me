@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { toCsv } from "@/lib/rules/csv";
@@ -8,7 +9,10 @@ const PAGE = 1000;
 
 // Supabase отдаёт не больше 1000 строк за запрос.
 async function fetchAll<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: PostgrestError | null }>,
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: PostgrestError | null }>,
 ): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE) {
@@ -54,7 +58,19 @@ const exporters = {
       played.set(bank.day_date, (played.get(bank.day_date) ?? 0) + bank.used_minutes);
     }
     return toCsv(
-      ["день", "режим", "сон", "отбой", "подъём", "сон, мин", "задач", "закрыто", "очки", "доступ к играм", "игры, мин"],
+      [
+        t("день"),
+        t("режим"),
+        t("сон"),
+        t("отбой"),
+        t("подъём"),
+        t("сон, мин"),
+        t("задач"),
+        t("закрыто"),
+        t("очки"),
+        t("доступ к играм"),
+        t("игры, мин"),
+      ],
       days.map((day) => {
         const log = sleepByDay.get(day.day_date);
         return [
@@ -85,7 +101,20 @@ const exporters = {
         .range(from, to),
     );
     return toCsv(
-      ["день", "задача", "приоритет", "сложность", "было на деле", "статус", "закрыта", "заметка", "переносов", "почему оставлена", "список", "метки"],
+      [
+        t("день"),
+        t("задача"),
+        t("приоритет"),
+        t("сложность"),
+        t("было на деле"),
+        t("статус"),
+        t("закрыта"),
+        t("заметка"),
+        t("переносов"),
+        t("почему оставлена"),
+        t("список"),
+        t("метки"),
+      ],
       tasks.map((task) => [
         task.day_date,
         task.title,
@@ -120,22 +149,17 @@ const exporters = {
     ]);
     const names = new Map(habits.map((habit) => [habit.id, habit.name]));
     return toCsv(
-      ["день", "привычка", "отмечена"],
+      [t("день"), t("привычка"), t("отмечена")],
       logs.map((log) => [log.day_date, names.get(log.habit_id), time(log.done_at)]),
     );
   },
 
   async sessions(db, userId, time) {
     const sessions = await fetchAll((from, to) =>
-      db
-        .from("game_sessions")
-        .select()
-        .eq("user_id", userId)
-        .order("started_at")
-        .range(from, to),
+      db.from("game_sessions").select().eq("user_id", userId).order("started_at").range(from, to),
     );
     return toCsv(
-      ["начало", "конец", "план, мин", "чем закончилась", "игра"],
+      [t("начало"), t("конец"), t("план, мин"), t("чем закончилась"), t("игра")],
       sessions.map((session) => [
         time(session.started_at),
         time(session.ended_at),
@@ -149,15 +173,33 @@ const exporters = {
   async focus(db, userId, time) {
     const [sessions, tasks] = await Promise.all([
       fetchAll((from, to) =>
-        db.from("focus_sessions").select().eq("user_id", userId).order("started_at").range(from, to),
+        db
+          .from("focus_sessions")
+          .select()
+          .eq("user_id", userId)
+          .order("started_at")
+          .range(from, to),
       ),
       fetchAll((from, to) =>
-        db.from("focus_tasks").select("id, title").eq("user_id", userId).order("id").range(from, to),
+        db
+          .from("focus_tasks")
+          .select("id, title")
+          .eq("user_id", userId)
+          .order("id")
+          .range(from, to),
       ),
     ]);
     const titles = new Map(tasks.map((task) => [task.id, task.title]));
     return toCsv(
-      ["день", "начало", "конец", "фокус, мин", "задача", "отвлечения", "вручную"],
+      [
+        t("день"),
+        t("начало"),
+        t("конец"),
+        t("фокус, мин"),
+        t("задача"),
+        t("отвлечения"),
+        t("вручную"),
+      ],
       sessions.map((session) => [
         session.day_date,
         time(session.started_at),
@@ -175,7 +217,7 @@ const exporters = {
       db.from("emergency_unlocks").select().eq("user_id", userId).order("at").range(from, to),
     );
     return toCsv(
-      ["когда", "зачем", "выдано, мин", "сгорел стрик", "списано из банка, мин"],
+      [t("когда"), t("зачем"), t("выдано, мин"), t("сгорел стрик"), t("списано из банка, мин")],
       unlocks.map((unlock) => [
         time(unlock.at),
         unlock.reason,

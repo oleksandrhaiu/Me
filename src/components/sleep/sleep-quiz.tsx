@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState, type ReactNode } from "react";
 import { Modal } from "@/components/modal";
 import { formatDuration } from "@/components/today/format";
@@ -55,14 +56,14 @@ export function SleepQuiz({
   );
   const hours = (key: "usual" | "free") =>
     chips(
-      HOURS.map((hour) => ({ key: hour * 60, label: hour === 10 ? "10+ ч" : `${hour} ч` })),
+      HOURS.map((hour) => ({ key: hour * 60, label: hour === 10 ? t("10+ ч") : t("{0} ч", hour) })),
       answers[key],
       (minutes) => answer({ [key]: minutes }),
     );
 
   const questions: [string, ReactNode][] = [
     [
-      "Сколько тебе лет?",
+      t("Сколько тебе лет?"),
       chips(
         (Object.keys(AGES) as Age[]).map((key) => ({ key, label: AGES[key].label })),
         answers.age,
@@ -70,7 +71,8 @@ export function SleepQuiz({
       ),
     ],
     [
-      "Во сколько встаёшь в будни?",
+      t("Во сколько встаёшь в будни?"),
+
       <form
         key="wake"
         onSubmit={(event) => {
@@ -82,20 +84,20 @@ export function SleepQuiz({
         <input
           type="time"
           name="wake"
-          aria-label="Время подъёма"
+          aria-label={t("Время подъёма")}
           defaultValue={answers.wake}
           required
           className="field text-center font-mono text-xl"
         />
         <button type="submit" className="btn btn-primary px-6">
-          Дальше
+          {t("Дальше")}
         </button>
       </form>,
     ],
-    ["Сколько спишь в будни?", hours("usual")],
-    ["А без будильника?", hours("free")],
+    [t("Сколько спишь в будни?"), hours("usual")],
+    [t("А без будильника?"), hours("free")],
     [
-      "Как чувствуешь себя утром?",
+      t("Как чувствуешь себя утром?"),
       chips(
         (Object.keys(MORNINGS) as Morning[]).map((key) => ({ key, label: MORNINGS[key].label })),
         answers.morning,
@@ -107,14 +109,14 @@ export function SleepQuiz({
   const advice = step === STEPS ? recommendSleep(answers as SleepAnswers) : null;
 
   return (
-    <Modal title={advice ? "Твой график" : questions[step][0]} onClose={onClose}>
+    <Modal title={advice ? t("Твой график") : questions[step][0]} onClose={onClose}>
       {advice ? (
         <div className="mt-4 flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              ["Отбой", advice.schedule.weekday.bed],
-              ["Подъём", advice.schedule.weekday.wake],
-              ["Цель", formatDuration(advice.schedule.goalMinutes)],
+              [t("Отбой"), advice.schedule.weekday.bed],
+              [t("Подъём"), advice.schedule.weekday.wake],
+              [t("Цель"), formatDuration(advice.schedule.goalMinutes)],
             ].map(([name, value]) => (
               <div key={name} className="px-2 py-4">
                 <p className="font-mono text-xl font-bold tabular-nums">{value}</p>
@@ -123,14 +125,17 @@ export function SleepQuiz({
             ))}
           </div>
           <p className="text-sm text-muted">
-            {advice.targetBed === advice.schedule.weekday.bed
-              ? "С запасом 15 минут на то, чтобы уснуть. "
-              : `Лучше ложиться в ${advice.targetBed}, но придём к этому постепенно. `}
-            В выходные всё на час позже.
+            {t(
+              "{0}В выходные всё на час позже.",
+              advice.targetBed === advice.schedule.weekday.bed
+                ? t("С запасом 15 минут на то, чтобы уснуть. ")
+                : t("Лучше ложиться в {0}, но придём к этому постепенно. ", advice.targetBed),
+            )}
           </p>
           <p className="text-xs text-muted">
-            Это ориентир по нормам для возраста, а не медицинский совет. Если неделями не
-            высыпаешься, поговори с врачом.
+            {t(
+              "Это ориентир по нормам для возраста, а не медицинский совет. Если неделями не высыпаешься, поговори с врачом.",
+            )}
           </p>
           {error && (
             <p role="alert" className="text-sm text-danger">
@@ -145,7 +150,7 @@ export function SleepQuiz({
             }}
             className="btn btn-primary py-3"
           >
-            {pending ? "Сохраняем…" : "Поставить"}
+            {pending ? t("Сохраняем…") : t("Поставить")}
           </button>
         </div>
       ) : (
@@ -157,7 +162,7 @@ export function SleepQuiz({
           onClick={() => (step > 0 ? setStep(step - 1) : onClose())}
           className="-ml-3 rounded-lg px-3 py-2 text-sm font-bold text-muted hover:text-foreground"
         >
-          {step > 0 ? "Назад" : "Закрыть"}
+          {step > 0 ? t("Назад") : t("Закрыть")}
         </button>
         {!advice && (
           <p className="font-mono text-sm text-muted tabular-nums">

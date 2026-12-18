@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { readJson, respondWithToday } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { setSickDay, spendGraceDay } from "@/lib/today/modes";
@@ -9,6 +10,6 @@ export async function POST(request: Request) {
     if (mode === "grace" && (target === "sleep" || target === "slots" || target === "habit")) {
       return spendGraceDay(context, target);
     }
-    throw new RuleError("Неверный запрос", 400);
+    throw new RuleError(t("Неверный запрос"), 400);
   });
 }

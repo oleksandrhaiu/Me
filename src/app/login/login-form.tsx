@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useActionState, useEffect, useState } from "react";
 import { clearDevice } from "@/components/offline/queue";
 import { forgetRemote } from "@/components/people/remote";
@@ -7,7 +8,17 @@ import { EMAIL_SIGNUP, MIN_PASSWORD } from "@/lib/rules/settings";
 import { login, requestReset, signup } from "./actions";
 import { GoogleButton } from "./google-button";
 
-const MODES = { login: "Войти", signup: "Создать аккаунт", reset: "Отправить письмо" };
+const MODES = {
+  get login() {
+    return t("Войти");
+  },
+  get signup() {
+    return t("Создать аккаунт");
+  },
+  get reset() {
+    return t("Отправить письмо");
+  },
+};
 const ACTIONS = { login, signup, reset: requestReset };
 
 export function LoginForm({ note, forget = false }: { note?: string; forget?: boolean }) {
@@ -26,13 +37,19 @@ export function LoginForm({ note, forget = false }: { note?: string; forget?: bo
       {note && mode === "login" && <p className="text-sm text-success">{note}</p>}
       <GoogleButton />
       <p className="text-center text-sm text-muted">
-        Другим видно только то, чем ты поделишься, и твоё имя с аватаром
+        {t("Другим видно только то, чем ты поделишься, и твоё имя с аватаром")}
       </p>
       <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-        <summary className="text-center text-sm font-semibold text-muted">По почте и паролю</summary>
+        <summary className="text-center text-sm font-semibold text-muted">
+          {t("По почте и паролю")}
+        </summary>
         <div className="mt-5 flex flex-col gap-5">
           {EMAIL_SIGNUP && (
-            <div role="group" aria-label="Вход" className="flex gap-1 rounded-control bg-white/5 p-1">
+            <div
+              role="group"
+              aria-label={t("Вход")}
+              className="flex gap-1 rounded-control bg-white/5 p-1"
+            >
               {(["login", "signup"] as const).map((option) => (
                 <button
                   key={option}
@@ -53,7 +70,7 @@ export function LoginForm({ note, forget = false }: { note?: string; forget?: bo
               onClick={() => setMode("reset")}
               className="self-center rounded-lg px-3 py-1 text-sm font-semibold text-muted transition-colors hover:text-foreground"
             >
-              Не помню пароль
+              {t("Не помню пароль")}
             </button>
           )}
         </div>
@@ -69,9 +86,12 @@ function Fields({ mode }: { mode: keyof typeof MODES }) {
   if (state?.sent) {
     return (
       <p role="status">
-        {signingUp ? "Отправили письмо на " : "Если аккаунт есть, письмо придёт на "}
-        <b className="break-words">{state.email}</b>. Открой ссылку из него
-        {signingUp ? ", чтобы войти." : " в этом же браузере."}
+        {signingUp ? t("Отправили письмо на ") : t("Если аккаунт есть, письмо придёт на ")}
+        <b className="break-words">{state.email}</b>
+        {t(
+          ". Открой ссылку из него{0}",
+          signingUp ? t(", чтобы войти.") : t(" в этом же браузере."),
+        )}
       </p>
     );
   }
@@ -85,7 +105,7 @@ function Fields({ mode }: { mode: keyof typeof MODES }) {
     >
       {signingUp && (
         <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
-          Имя
+          {t("Имя")}
           <input
             className="field text-base"
             name="name"
@@ -97,7 +117,7 @@ function Fields({ mode }: { mode: keyof typeof MODES }) {
         </label>
       )}
       <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
-        Почта
+        {t("Почта")}
         <input
           className="field text-base"
           type="email"
@@ -109,14 +129,14 @@ function Fields({ mode }: { mode: keyof typeof MODES }) {
       </label>
       {mode !== "reset" && (
         <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
-          Пароль
+          {t("Пароль")}
           <input
             className="field text-base"
             type="password"
             name="password"
             autoComplete={signingUp ? "new-password" : "current-password"}
             minLength={signingUp ? MIN_PASSWORD : undefined}
-            placeholder={signingUp ? `От ${MIN_PASSWORD} символов` : undefined}
+            placeholder={signingUp ? t("От {0} символов", MIN_PASSWORD) : undefined}
             required
           />
         </label>
@@ -127,7 +147,7 @@ function Fields({ mode }: { mode: keyof typeof MODES }) {
         </p>
       )}
       <button type="submit" disabled={pending} className="btn btn-primary py-3">
-        {pending ? "Секунду…" : MODES[mode]}
+        {pending ? t("Секунду…") : MODES[mode]}
       </button>
     </form>
   );

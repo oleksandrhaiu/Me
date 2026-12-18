@@ -1,9 +1,14 @@
+import { t } from "@/lib/i18n";
+
 /**
  * Каталог игр. Контуры иконок взяты из Simple Icons (CC0), товарные знаки принадлежат
  * владельцам. Где иконки нет, показываем первую букву. Обложки не храним, а берём по ссылке.
  */
 export interface Game {
+  /** Под этим именем игра лежит в базе. */
   name: string;
+  /** Название на языке приложения, если оно отличается. */
+  title?: string;
   color: string;
   /** Контур 24×24. */
   icon?: string;
@@ -155,6 +160,9 @@ export const GAMES: Game[] = [
   },
   {
     name: "Шахматы",
+    get title() {
+      return t("Шахматы");
+    },
     twitch: "743",
     color: "#739552",
     matchMinutes: 10,
@@ -193,6 +201,9 @@ export const GAMES: Game[] = [
   },
   {
     name: "Ведьмак 3",
+    get title() {
+      return t("Ведьмак 3");
+    },
     steam: 292030,
     color: "#8c2f2f",
   },
@@ -222,6 +233,8 @@ export const GAMES: Game[] = [
 export function findGame(name: string): Game {
   return GAMES.find((game) => game.name === name) ?? { name, color: "#6b5a8e" };
 }
+
+export const gameTitle = (name: string) => findGame(name).title ?? name;
 
 export const steamArt = (id: number, file: "library_600x900.jpg" | "library_hero.jpg") =>
   `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/${file}`;

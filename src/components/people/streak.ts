@@ -1,5 +1,4 @@
-const DAYS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "день", few: "дня" };
+import { plural } from "@/lib/i18n";
 
 /** «12 дней». */
-export const formatDays = (days: number) =>
-  `${days} ${DAYS[new Intl.PluralRules("ru").select(days)] ?? "дней"}`;
+export const formatDays = (days: number) => plural(days, "день|дня|дней");

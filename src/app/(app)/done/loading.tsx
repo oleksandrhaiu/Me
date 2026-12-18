@@ -1,9 +1,12 @@
+import { loadLanguage } from "@/lib/i18n/server";
+import { t } from "@/lib/i18n";
 import { Screen } from "@/components/shell/screen";
 import { ListSkeleton } from "@/components/shell/skeletons";
 
-export default function DoneLoading() {
+export default async function DoneLoading() {
+  await loadLanguage();
   return (
-    <Screen title="Выполненные" animated={false}>
+    <Screen title={t("Выполненные")} animated={false}>
       <ListSkeleton />
     </Screen>
   );

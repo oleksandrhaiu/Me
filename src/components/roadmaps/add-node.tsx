@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import type { FormEvent } from "react";
 
 const QUIET =
@@ -31,7 +32,7 @@ export function AddNode({
     <form onSubmit={add}>
       <input
         name="title"
-        aria-label={`Добавить: ${label.toLowerCase()}${to ? `, ${to}` : ""}`}
+        aria-label={t("Добавить: {0}{1}", label.toLowerCase(), to ? `, ${to}` : "")}
         placeholder={`+ ${label}`}
         maxLength={80}
         autoComplete="off"

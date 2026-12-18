@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import type { FormEvent } from "react";
 import { Modal } from "@/components/modal";
 import { formatDuration } from "@/components/today/format";
@@ -17,19 +18,19 @@ export function EarlyDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title={`Открыть на ${formatDuration(grantsMinutes)}`} onClose={onClose}>
+    <Modal title={t("Открыть на {0}", formatDuration(grantsMinutes))} onClose={onClose}>
       <form onSubmit={unlock} className="mt-3 flex flex-col gap-4">
         <ul className="flex flex-col gap-1 text-sm text-muted">
-          <li>Осталось в этом месяце: {left}</li>
+          <li>{t("Осталось в этом месяце: {0}", left)}</li>
           {costBankMinutes > 0 && (
-            <li>Спишется из банка выходных: {formatDuration(costBankMinutes)}</li>
+            <li>{t("Спишется из банка выходных: {0}", formatDuration(costBankMinutes))}</li>
           )}
-          {costStreak > 0 && <li>Стрик дел сбросится: {costStreak}</li>}
+          {costStreak > 0 && <li>{t("Стрик дел сбросится: {0}", costStreak)}</li>}
         </ul>
         <input
           name="reason"
-          aria-label="Причина"
-          placeholder="Зачем?"
+          aria-label={t("Причина")}
+          placeholder={t("Зачем?")}
           maxLength={500}
           required
           className="field"
@@ -41,10 +42,10 @@ export function EarlyDialog({ onClose }: { onClose: () => void }) {
         )}
         <div className="flex gap-2">
           <button type="button" onClick={onClose} className="btn flex-1 py-3">
-            Отмена
+            {t("Отмена")}
           </button>
           <button type="submit" disabled={pending} className="btn btn-primary flex-1 py-3">
-            Открыть
+            {t("Открыть")}
           </button>
         </div>
       </form>

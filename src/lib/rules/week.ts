@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { REWARD, type Difficulty } from "./points";
 import { weekStart } from "./progress";
 import { addDays } from "./time";
@@ -41,7 +42,7 @@ export function reviewWeek(input: WeekInput, today: string): WeekReview {
     focusBefore: focus(past(input.focus)),
     playedMinutes: played(games),
     playedBefore: played(past(input.games)),
-    games: tally(games.map((item) => [item.game ?? "Без названия", item.minutes])).map(
+    games: tally(games.map((item) => [item.game ?? t("Без названия"), item.minutes])).map(
       ([name, minutes]) => ({ name, minutes }),
     ),
     overrated: now(input.tasks).filter(
@@ -54,10 +55,10 @@ export function reviewWeek(input: WeekInput, today: string): WeekReview {
 export function weekAdvice(week: WeekReview): string[] {
   const advice: string[] = [];
   if (week.overrated >= 3) {
-    advice.push("Дела выходят легче, чем кажется. Ставь сложность на ступень ниже.");
+    advice.push(t("Дела выходят легче, чем кажется. Ставь сложность на ступень ниже."));
   }
   if (week.playedBefore > 0 && week.playedMinutes > week.playedBefore * 1.25) {
-    advice.push("Игр заметно больше, чем на прошлой неделе. Попробуй лимит на 15 минут меньше.");
+    advice.push(t("Игр заметно больше, чем на прошлой неделе. Попробуй лимит на 15 минут меньше."));
   }
   return advice.slice(0, 2);
 }

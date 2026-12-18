@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -6,15 +7,15 @@ import { loadContext, unwrap } from "@/lib/today/context";
 import { loadDay } from "@/lib/today/day";
 import type { Friend, FriendStatus, Profile, Standing } from "./types";
 
-const REFUSALS: Record<string, [message: string, status: number]> = {
-  name: ["Сначала укажи имя в аккаунте", 409],
-  often: ["Слишком часто. Попробуй позже", 429],
-  missing: ["Этого уже нет", 404],
-};
+const refusals = (): Record<string, [message: string, status: number]> => ({
+  name: [t("Сначала укажи имя в аккаунте"), 409],
+  often: [t("Слишком часто. Попробуй позже"), 429],
+  missing: [t("Этого уже нет"), 404],
+});
 
 /** Отказ базы превращает в понятный ответ. */
 function assertAccepted(status: string | null) {
-  const refusal = status && REFUSALS[status];
+  const refusal = status && refusals()[status];
   if (refusal) throw new RuleError(...refusal);
 }
 
@@ -30,7 +31,7 @@ export async function findPeople(
 
 export async function getPerson(viewer: string, id: string): Promise<Profile> {
   const [person] = await findPeople(viewer, { id });
-  if (!person) throw new RuleError("Человек не найден", 404);
+  if (!person) throw new RuleError(t("Человек не найден"), 404);
   return person;
 }
 
@@ -41,7 +42,7 @@ export async function setBlocked(userId: string, id: string, blocked: boolean) {
     unwrap(await blocks.delete().match(key));
     return;
   }
-  if (id === userId) throw new RuleError("Себя заблокировать нельзя", 422);
+  if (id === userId) throw new RuleError(t("Себя заблокировать нельзя"), 422);
   await getPerson(userId, id);
   unwrap(await blocks.upsert(key, { ignoreDuplicates: true }));
   await removeFriend(userId, id);
@@ -53,7 +54,9 @@ export async function listFriends(viewer: string): Promise<Friend[]> {
 }
 
 /** Очки одного человека: закрытые дни и то, что набрано сегодня. */
-async function standing(userId: string): Promise<Pick<Standing, "week" | "total" | "streak">> {
+async function standing(
+  userId: string,
+): Promise<Pick<Standing, "today" | "week" | "total" | "streak">> {
   const context = await loadContext(userId);
   const [today, days, streak] = await Promise.all([
     loadDay(context, context.now),
@@ -74,6 +77,7 @@ async function standing(userId: string): Promise<Pick<Standing, "week" | "total"
   const sum = (items: typeof closed) =>
     items.reduce((all, { points }) => all + points, today.points.total);
   return {
+    today: today.points.total,
     week: sum(closed.filter(({ day_date }) => day_date >= monday)),
     total: sum(closed),
     streak: unwrap(streak)?.current ?? 0,

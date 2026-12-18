@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -61,7 +62,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
 
   return (
     <aside
-      aria-label="Цель дня"
+      aria-label={t("Цель дня")}
       onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
       onPointerEnter={(event) => {
         clearTimeout(leaving.current);
@@ -93,11 +94,13 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
             {cheer && <Magma heat={1} />}
             {cheer ? (
               <div role="status">
-                <p className="text-lg leading-tight font-bold">Поздравляю, база на сегодня есть</p>
+                <p className="text-lg leading-tight font-bold">
+                  {t("Поздравляю, база на сегодня есть")}
+                </p>
                 <p className="mt-2 text-sm text-white/85">
-                  Можно играть {formatDuration(gate.remainingMinutes)}.
+                  {t("Можно играть {0}.", formatDuration(gate.remainingMinutes))}
                   {gate.limitMinutes < gate.capMinutes &&
-                    " Сделаешь ещё дело — времени станет больше."}
+                    t(" Сделаешь ещё дело — времени станет больше.")}
                 </p>
                 <div className="mt-4 flex gap-2">
                   <Link
@@ -105,24 +108,27 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                     onClick={carryOn}
                     className="btn flex-1 bg-white text-center text-background text-shadow-none hover:bg-white/90"
                   >
-                    Играть
+                    {t("Играть")}
                   </Link>
                   <button
                     type="button"
                     onClick={carryOn}
                     className="btn flex-1 bg-black/35 hover:bg-black/45"
                   >
-                    Продолжить
+                    {t("Продолжить")}
                   </button>
                 </div>
               </div>
             ) : (
               <>
                 <motion.p variants={LINE} className="flex items-baseline justify-between font-bold">
-                  Очки за сегодня
+                  {t("Очки за сегодня")}
                   <span className="text-xl tabular-nums">
                     {points.total}
-                    <span className="text-base font-normal text-muted"> из {DAY_GOAL_POINTS}</span>
+                    <span className="text-base font-normal text-muted">
+                      {" "}
+                      {t("из {0}", DAY_GOAL_POINTS)}
+                    </span>
                   </span>
                 </motion.p>
                 <motion.div
@@ -140,9 +146,9 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                 <dl className="mt-4 flex flex-col gap-2.5 text-sm">
                   {(
                     [
-                      ["Дела", points.tasks],
-                      ["Фокус", points.focus],
-                      ["Привычки", points.habits],
+                      [t("Дела"), points.tasks],
+                      [t("Фокус"), points.focus],
+                      [t("Привычки"), points.habits],
                     ] as const
                   ).map(([name, value]) => (
                     <motion.div key={name} variants={LINE} className="flex justify-between">
@@ -151,31 +157,38 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                     </motion.div>
                   ))}
                   <motion.div variants={LINE} className="flex justify-between">
-                    <dt className="text-muted">Подъём</dt>
+                    <dt className="text-muted">{t("Подъём")}</dt>
                     <dd className="font-bold">
                       {sleep.status === "pending" ? (
                         <Link href="/sleep" className="text-primary hover:underline">
-                          Отметить
+                          {t("Отметить")}
                         </Link>
                       ) : sleep.status === "ok" ? (
-                        "вовремя"
+                        t("вовремя")
                       ) : (
-                        "не по графику"
+                        t("не по графику")
                       )}
                     </dd>
                   </motion.div>
                 </dl>
                 <motion.p variants={LINE} className="mt-4 text-xs leading-relaxed text-muted">
                   {points.untimedCapped
-                    ? `За дела без таймера больше ${MAX_UNTIMED_POINTS} не дают. Дальше очки даёт фокус.`
+                    ? t(
+                        "За дела без таймера больше {0} не дают. Дальше очки даёт фокус.",
+                        MAX_UNTIMED_POINTS,
+                      )
                     : gate.capMinutes > 0
-                      ? `Одно очко — ${formatDuration(minutesPerPoint)} игры, сегодня до ${formatDuration(gate.capMinutes)}.`
-                      : "Сегодня без игр, но стрик продлится."}
+                      ? t(
+                          "Одно очко — {0} игры, сегодня до {1}.",
+                          formatDuration(minutesPerPoint),
+                          formatDuration(gate.capMinutes),
+                        )
+                      : t("Сегодня без игр, но стрик продлится.")}
                 </motion.p>
                 {canPlay && (
                   <motion.div variants={LINE}>
                     <Link href="/games" className="btn btn-primary mt-4 block text-center">
-                      Играть
+                      {t("Играть")}
                     </Link>
                   </motion.div>
                 )}

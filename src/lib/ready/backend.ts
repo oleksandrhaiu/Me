@@ -11,7 +11,7 @@ export const BACKEND = `# Основа | Что нужно до первого �
 - !Аннотации типов | Редактор находит ошибки раньше запуска | https://docs.python.org/3/library/typing.html
 - Классы и dataclass | Когда объект удобнее словаря | https://docs.python.org/3/library/dataclasses.html
 - Асинхронность | async и await: когда они помогают, а когда мешают | https://docs.python.org/3/library/asyncio.html
-- !Практика: утилита в терминале | Разбирает файл расходов и показывает итоги по месяцам
+- *Практика: утилита в терминале | Разбирает файл расходов и показывает итоги по месяцам
 # API | Договор между сервером и клиентом | @learn-about-apis@EwvLPSI6AlZ4TnNIJTZA4
 - !Первый сервер | Маршруты, параметры, ответы | https://fastapi.tiangolo.com/ru/tutorial/
 - !REST | Ресурсы, методы, правильные коды ошибок | https://developer.mozilla.org/en-US/docs/Glossary/REST @rest@lfNFDZZNdrB0lbEaMtU71
@@ -20,7 +20,7 @@ export const BACKEND = `# Основа | Что нужно до первого �
 - +Страницы, фильтры, версии | Как не сломать старых клиентов | https://fastapi.tiangolo.com/ru/tutorial/query-params/
 - ?GraphQL | Клиент сам выбирает поля | https://graphql.org/learn/ @graphql@zp3bq38tMnutT2N0tktOW
 - ?gRPC | Быстрые вызовы между сервисами | https://grpc.io/docs/what-is-grpc/introduction/ @grpc@J-TOE2lT4At1mSdNoxPS1
-- !Практика: API заметок | Создать, прочитать, изменить, удалить. Данные пока в памяти
+- *Практика: API заметок | Создать, прочитать, изменить, удалить. Данные пока в памяти
 # База данных | Самая долгая жизнь у данных, а не у кода | @relational-databases@r45b461NxLN6wBODJ5CNP
 - !SQL | Пиши запросы руками
   - !SELECT, WHERE, ORDER BY | Пройди все уроки подряд | https://sqlbolt.com/
@@ -32,14 +32,14 @@ export const BACKEND = `# Основа | Что нужно до первого �
 - !Индексы | Прочитай план через EXPLAIN до и после | https://use-the-index-luke.com/ @database-indexes@y-xkHFE9YzhNIX3EiWspL
 - !Миграции | Схема меняется кодом, а не руками | https://alembic.sqlalchemy.org/en/latest/tutorial.html @migrations@MOLAXgs0CMCT7o84L0EaK
 - ORM и лишние запросы | SQLAlchemy и ловушка N+1 | https://docs.sqlalchemy.org/en/20/orm/quickstart.html @orms@Z7jp_Juj5PffSxV7UZcBb
-- !Практика: заметки в базе | Перенеси API на PostgreSQL, добавь теги и поиск
+- *Практика: заметки в базе | Перенеси API на PostgreSQL, добавь теги и поиск
 # Вход и права | Кто это и что ему можно | @authentication@PY9G7KQy8bF6eIdr1ydHf
 - !Пароли | Только медленный хеш с солью: argon2 или bcrypt | https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html @bcrypt@dlG1bVkDmjI3PEGpkm1xH
 - !Сессии и cookie | HttpOnly, Secure, SameSite | https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html @cookie-based-auth@ffzsh8_5yRq85trFt9Xhk
 - JWT | Где удобен и почему его трудно отозвать | https://jwt.io/introduction @jwt@UxS_mzVUjLigEwKrXnEeB
 - OAuth | Вход через Google без чужих паролей | https://www.oauth.com/ @oauth@vp-muizdICcmU0gN8zmkS
 - !Права доступа | Проверяй на сервере в каждом запросе, чья это запись | https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
-- !Практика: аккаунты | Регистрация, вход, и каждый видит только свои заметки
+- *Практика: аккаунты | Регистрация, вход, и каждый видит только свои заметки
 # Безопасность | Думай как тот, кто ломает | @web-security@RBrIP5KbVQ2F0ly7kMfTo
 - !OWASP Top 10 | Десять самых частых дыр | https://owasp.org/projects/top-ten @owasp-risks@AAgciyxuDvS2B_c6FRMvT
 - !SQL-инъекции | Только параметры, никогда не склеивай строки | https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
@@ -51,13 +51,13 @@ export const BACKEND = `# Основа | Что нужно до первого �
 - !Модульные | Правила и расчёты, pytest | https://docs.pytest.org/en/stable/getting-started.html @unit-testing@3OYm6b9f6WOrKi4KTOZYK
 - !Интеграционные | API вместе с настоящей базой | https://fastapi.tiangolo.com/ru/tutorial/testing/ @integration-testing@381Kw1IMRv7CJp-Uf--qd
 - +Нагрузка | Сколько запросов выдержит сервер | https://grafana.com/docs/k6/latest/ @profiling-performance@SYXJhanu0lFmGj2m2XXhS
-- !Практика: проверка прав | Тест, который доказывает, что чужую заметку не открыть
+- *Практика: проверка прав | Тест, который доказывает, что чужую заметку не открыть
 # Запуск | Работает не только у тебя | @learn-about-web-servers@fekyMpEnaGqjh1Cu4Nyc4
 - !Docker | Образ, контейнер, compose с базой | https://docs.docker.com/get-started/introduction/
 - Nginx | Прокси, статика, сертификаты | https://nginx.org/ru/docs/beginners_guide.html @nginx@z5AdThp9ByulmM9uekgm-
 - !CI/CD | Тесты на каждый push, выкладка после них | https://docs.github.com/ru/actions/get-started/quickstart @ci-cd@mGfD7HfuP184lFkXZzGjG
 - !Двенадцать факторов | Короткие правила хорошего сервиса | https://12factor.net/ru/ @twelve-factor-apps@8DmabQJXlrT__COZrDVTV
-- !Практика: живой адрес | Сервис в интернете, обновляется сам, база с копиями
+- *Практика: живой адрес | Сервис в интернете, обновляется сам, база с копиями
 # Скорость | Сначала измерь | @caching@uPjCrDGA2MHylWXbZvMBM
 - !Кэш HTTP | Cache-Control и ETag, самый дешёвый кэш | https://developer.mozilla.org/ru/docs/Web/HTTP/Guides/Caching @http-caching@KWTbEVX_WxS8jmSaAX3Fe
 - !Redis | Кэш, счётчики, срок жизни ключа | https://redis.io/docs/latest/develop/get-started/ @redis@g8GjkJAhvnSxXTZks0V1g
@@ -80,4 +80,4 @@ export const BACKEND = `# Основа | Что нужно до первого �
 - !Вызов модели | Ключ на сервере, таймаут, предел расходов | https://platform.claude.com/docs/en/get-started @anthropic@Lw2nR7x8PYgq1P5CxPAxi
 - Ответ по схеме | Модель возвращает данные, а не текст | https://json-schema.org/learn/getting-started-step-by-step @structured-outputs@GMxPmyatxYmIPRFHfRAnr
 - +Поиск по смыслу | Эмбеддинги и pgvector | https://github.com/pgvector/pgvector @embeddings@Ofv__kXuBk-Vv2jVhaFss
-- !Практика: свой сервис | Вход, база, фоновая задача, тесты, живой адрес и описание в README`;
+- *Практика: свой сервис | Вход, база, фоновая задача, тесты, живой адрес и описание в README`;

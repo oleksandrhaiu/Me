@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import { addDays } from "@/lib/rules/time";
@@ -120,7 +121,7 @@ export async function getGamesHistory({
     sessions: (unwrap(sessions) ?? []).map((row) => ({
       id: row.id,
       day: row.game_bank.day_date,
-      name: row.game ?? "Без названия",
+      name: row.game ?? t("Без названия"),
       startedAt: row.started_at,
       minutes: Math.ceil((Date.parse(row.ended_at!) - Date.parse(row.started_at)) / 60_000),
     })),

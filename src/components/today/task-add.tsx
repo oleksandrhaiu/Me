@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { LightBorder } from "@/components/light-border";
@@ -94,8 +95,8 @@ export function TaskAdd({
       <span aria-hidden className="absolute inset-0 -z-10 rounded-card bg-surface" />
       <input
         name="title"
-        aria-label="Новая задача"
-        placeholder="+ Добавить задачу"
+        aria-label={t("Новая задача")}
+        placeholder={t("+ Добавить задачу")}
         maxLength={200}
         autoComplete="off"
         enterKeyHint="done"
@@ -111,7 +112,7 @@ export function TaskAdd({
               <PriorityMenu value={priority} onChange={setPriority} />
               <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />
               <button type="submit" className="btn btn-primary ml-auto px-3 py-2 text-sm">
-                Добавить
+                {t("Добавить")}
               </button>
             </div>
           </Reveal>

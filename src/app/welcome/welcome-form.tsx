@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useActionState } from "react";
 import { introduce } from "./actions";
 
@@ -14,7 +15,7 @@ export function WelcomeForm({ name }: { name: string }) {
       className="flex flex-col gap-4"
     >
       <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
-        Как тебя зовут?
+        {t("Как тебя зовут?")}
         <input
           className="field text-base"
           name="name"
@@ -26,7 +27,7 @@ export function WelcomeForm({ name }: { name: string }) {
         />
       </label>
       <p className="text-sm text-muted">
-        Имя видят другие. Дела, сон и очки — только ты, пока не решишь показать.
+        {t("Имя видят другие. Дела, сон и очки — только ты, пока не решишь показать.")}
       </p>
       {state && (
         <p role="alert" className="text-sm text-danger">
@@ -34,7 +35,7 @@ export function WelcomeForm({ name }: { name: string }) {
         </p>
       )}
       <button type="submit" disabled={pending} className="btn btn-primary py-3">
-        {pending ? "Секунду…" : "Дальше"}
+        {pending ? t("Секунду…") : t("Дальше")}
       </button>
     </form>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { motion } from "motion/react";
 import { memo } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -85,9 +86,9 @@ export const TaskRow = memo(function TaskRow({
           {task.title}
         </span>
         <span className="ml-auto flex max-w-[45%] shrink-0 items-center gap-2.5 text-xs text-muted">
-          {task.needsDecision && <span className="font-bold text-danger">Что с ним?</span>}
+          {task.needsDecision && <span className="font-bold text-danger">{t("Что с ним?")}</span>}
           {task.carryCount > 0 && (
-            <span title="Сколько раз перенесена" className="font-bold text-glow">
+            <span title={t("Сколько раз перенесена")} className="font-bold text-glow">
               ↻ {task.carryCount}
             </span>
           )}
@@ -98,26 +99,29 @@ export const TaskRow = memo(function TaskRow({
             </span>
           )}
           {task.note && (
-            <span title="Есть заметка" className="max-md:hidden">
+            <span title={t("Есть заметка")} className="max-md:hidden">
               <Icon path={ICONS.note} className="size-3.5" />
-              <span className="sr-only">Есть заметка</span>
+              <span className="sr-only">{t("Есть заметка")}</span>
             </span>
           )}
           {subtasks && (
-            <span title="Подзадачи" className="flex items-center gap-1 tabular-nums">
+            <span title={t("Подзадачи")} className="flex items-center gap-1 tabular-nums">
               <Icon path={ICONS.subtask} className="size-3.5" />
               {subtasks}
             </span>
           )}
           {task.focusMinutes > 0 && (
-            <span title="Время в фокусе" className="whitespace-nowrap tabular-nums max-md:hidden">
+            <span
+              title={t("Время в фокусе")}
+              className="whitespace-nowrap tabular-nums max-md:hidden"
+            >
               {formatDuration(task.focusMinutes)}
             </span>
           )}
           {task.pinned && (
-            <span title="Закреплено" className="text-primary">
+            <span title={t("Закреплено")} className="text-primary">
               <Icon path={ICONS.pin} />
-              <span className="sr-only">Закреплено</span>
+              <span className="sr-only">{t("Закреплено")}</span>
             </span>
           )}
           {task.priority > 0 && <Flag priority={task.priority} />}
@@ -129,8 +133,8 @@ export const TaskRow = memo(function TaskRow({
         {onFocus && (
           <button
             type="button"
-            aria-label={`Начать фокус: ${task.title}`}
-            title="Начать фокус"
+            aria-label={t("Начать фокус: {0}", task.title)}
+            title={t("Начать фокус")}
             onClick={() => onFocus(task.id)}
             className={`${ACTION} text-primary`}
           >
@@ -141,8 +145,8 @@ export const TaskRow = memo(function TaskRow({
         )}
         <button
           type="button"
-          aria-label={`Действия: ${task.title}`}
-          title="Действия"
+          aria-label={t("Действия: {0}", task.title)}
+          title={t("Действия")}
           onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
             onMenu(task.id, { x: box.right - 264, y: box.bottom + 4 });

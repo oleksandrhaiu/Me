@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { readText, requireUserId, respond } from "@/lib/api";
 import { steamArt, twitchArt } from "@/lib/games";
 import { RuleError } from "@/lib/rules/error";
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
   return respond(async () => {
     await requireUserId();
     const name = readText(new URL(request.url).searchParams.get("name"), 60);
-    if (!name) throw new RuleError("Неверный запрос", 400);
+    if (!name) throw new RuleError(t("Неверный запрос"), 400);
     const url =
       (await fromSteam(name).catch(() => null)) ?? (await fromTwitch(name).catch(() => null));
     return new Response(null, {

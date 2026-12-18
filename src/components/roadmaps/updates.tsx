@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
@@ -39,7 +40,7 @@ export function NewTopics({ id, onOpen }: { id: string; onOpen: () => void }) {
       onClick={onOpen}
       className="min-h-9 rounded-full bg-glow/15 px-3.5 text-sm font-bold text-glow transition-colors hover:bg-glow/25"
     >
-      Новое: {fresh.length}
+      {t("Новое: {0}", fresh.length)}
     </button>
   );
 }
@@ -62,7 +63,7 @@ export function UpdatesDialog({
   // Сначала то, что встанет в этапы карты, новые этапы в конце.
   const places = Map.groupBy(
     (data ?? []).toSorted((a, b) => Number(a.place === null) - Number(b.place === null)),
-    ({ place }) => place ?? "Новые этапы",
+    ({ place }) => place ?? t("Новые этапы"),
   );
 
   function close() {
@@ -90,12 +91,14 @@ export function UpdatesDialog({
     });
 
   return (
-    <Modal title="Есть на roadmap.sh" onClose={close}>
-      {!data && <p className="mt-4 text-muted">{error ?? "Сверяю…"}</p>}
-      {data?.length === 0 && <p className="mt-4 text-muted">В карте уже всё есть</p>}
+    <Modal title={t("Есть на roadmap.sh")} onClose={close}>
+      {!data && <p className="mt-4 text-muted">{error ?? t("Сверяю…")}</p>}
+      {data?.length === 0 && <p className="mt-4 text-muted">{t("В карте уже всё есть")}</p>}
       {data && data.length > 0 && (
         <>
-          <p className="mt-2 text-sm text-muted">Твоё не изменится, выбранное добавится в карту</p>
+          <p className="mt-2 text-sm text-muted">
+            {t("Твоё не изменится, выбранное добавится в карту")}
+          </p>
           <div className="-mx-2 mt-3 max-h-[50dvh] overflow-y-auto [scrollbar-width:thin]">
             {[...places].map(([place, updates]) => (
               <section key={place}>
@@ -134,7 +137,7 @@ export function UpdatesDialog({
             onClick={() => void add()}
             className="btn btn-primary mt-4 w-full py-3"
           >
-            {chosen.size > 0 ? `Добавить: ${chosen.size}` : "Выбери темы"}
+            {chosen.size > 0 ? t("Добавить: {0}", chosen.size) : t("Выбери темы")}
           </button>
         </>
       )}

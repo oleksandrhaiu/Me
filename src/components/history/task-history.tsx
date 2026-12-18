@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState } from "react";
 import { DifficultyMark } from "@/components/today/difficulty";
 import { formatShortDay } from "@/components/today/format";
@@ -57,13 +58,13 @@ export function TaskHistory({
       day: state.dayDate,
     };
     act("POST", "/api/tasks", task, withTask(task));
-    showToast({ id: `repeat-${task.id}`, title: "Добавлено на сегодня", body: title });
+    showToast({ id: `repeat-${task.id}`, title: t("Добавлено на сегодня"), body: title });
   }
 
   if (left.length === 0) {
     return (
       <p className="py-12 text-center text-muted">
-        {kind === "done" ? "Здесь появятся выполненные дела" : "В архиве пусто"}
+        {kind === "done" ? t("Здесь появятся выполненные дела") : t("В архиве пусто")}
       </p>
     );
   }
@@ -73,11 +74,11 @@ export function TaskHistory({
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        aria-label="Найти"
-        placeholder="Найти"
+        aria-label={t("Найти")}
+        placeholder={t("Найти")}
         className="field"
       />
-      {found.length === 0 && <p className="text-center text-muted">Ничего не нашлось</p>}
+      {found.length === 0 && <p className="text-center text-muted">{t("Ничего не нашлось")}</p>}
       {[...days].map(([day, items]) => (
         <section key={day} aria-label={formatShortDay(day, state.dayDate)}>
           <h2 className="flex items-center gap-2 px-3 pb-1 text-sm font-bold text-muted">
@@ -92,31 +93,35 @@ export function TaskHistory({
               >
                 <DifficultyMark difficulty={task.difficulty} />
                 <div className="min-w-40 flex-1">
-                  <p className={`break-words ${task.done && kind === "archive" ? "text-muted line-through" : ""}`}>
+                  <p
+                    className={`break-words ${task.done && kind === "archive" ? "text-muted line-through" : ""}`}
+                  >
                     {task.title}
                   </p>
                   {task.note && (
-                    <p className="text-sm break-words whitespace-pre-line text-muted">{task.note}</p>
+                    <p className="text-sm break-words whitespace-pre-line text-muted">
+                      {task.note}
+                    </p>
                   )}
                 </div>
                 <div className="ml-auto flex gap-2">
                   {kind === "done" && (
                     <button
                       type="button"
-                      aria-label={`Повторить сегодня: ${task.title}`}
+                      aria-label={t("Повторить сегодня: {0}", task.title)}
                       onClick={() => repeat(task)}
                       className={SMALL}
                     >
-                      Повторить
+                      {t("Повторить")}
                     </button>
                   )}
                   <button
                     type="button"
-                    aria-label={`${kind === "done" ? "В архив" : "Вернуть"}: ${task.title}`}
+                    aria-label={`${kind === "done" ? t("В архив") : t("Вернуть")}: ${task.title}`}
                     onClick={() => move(task)}
                     className={SMALL}
                   >
-                    {kind === "done" ? "В архив" : "Вернуть"}
+                    {kind === "done" ? t("В архив") : t("Вернуть")}
                   </button>
                 </div>
               </li>
@@ -126,7 +131,7 @@ export function TaskHistory({
       ))}
       {tasks.length === limit && (
         <p className="text-center text-sm text-muted">
-          Показаны последние {limit}. Все дела можно скачать в аккаунте
+          {t("Показаны последние {0}. Все дела можно скачать в аккаунте", limit)}
         </p>
       )}
     </div>

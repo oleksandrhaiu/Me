@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -213,7 +214,7 @@ export function TodayProvider({
           return null;
         } catch {
           forget();
-          return "Нужна сеть, попробуй ещё раз";
+          return t("Нужна сеть, попробуй ещё раз");
         }
       });
     },
@@ -246,7 +247,7 @@ export function TodayProvider({
       }, UNDO_MS);
       const toast: Toast = {
         id: `removed-${id}`,
-        title: "Дело удалено",
+        title: t("Дело удалено"),
         body: title,
         undo: () => {
           clearTimeout(timer);

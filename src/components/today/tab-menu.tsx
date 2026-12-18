@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -43,7 +44,9 @@ export function TabMenu({
       {tab && <Items key={tab.key} tab={tab} state={state} onDialog={onDialog} onClose={onClose} />}
       {dialog?.kind === "edit" && <ListDialog target={dialog.target} onClose={close} />}
       {dialog?.kind === "note" && <NoteDialog tab={dialog.tab} onClose={close} />}
-      {dialog?.kind === "delete" && <DeleteDialog tab={dialog.tab} title={dialog.title} onClose={close} />}
+      {dialog?.kind === "delete" && (
+        <DeleteDialog tab={dialog.tab} title={dialog.title} onClose={close} />
+      )}
     </>
   );
 }
@@ -72,7 +75,8 @@ function Items({
   const folder = state.folders.find(({ id }) => key === `folder:${id}`);
   const onlyFilled = state.sidebar.show[key] === "filled";
   const countable = key !== "done" && key !== "archive" && !folder;
-  const title = list?.title ?? folder?.title ?? BUILT_IN.find((item) => item.key === key)?.label ?? key;
+  const title =
+    list?.title ?? folder?.title ?? BUILT_IN.find((item) => item.key === key)?.label ?? key;
 
   const item = (
     icon: keyof typeof ICONS,
@@ -97,10 +101,10 @@ function Items({
 
   function copy(source: TaskList) {
     const listId = crypto.randomUUID();
-    const next = { ...source, id: listId, title: `${source.title.slice(0, 52)}, копия` };
+    const next = { ...source, id: listId, title: t("{0}, копия", source.title.slice(0, 52)) };
     act("POST", `/api/lists/${source.id}/copy`, { listId }, withList(next));
     setList(`list:${listId}`);
-    showToast({ id: "copy", title: "Копия готова", body: source.title });
+    showToast({ id: "copy", title: t("Копия готова"), body: source.title });
   }
 
   function moveTo(source: TaskList, folderId: string | null) {
@@ -111,8 +115,8 @@ function Items({
 
   if (choosing && list) {
     return (
-      <Popover label="Папка" at={at} onClose={onClose}>
-        {[{ id: null, title: "Без папки", emoji: null }, ...state.folders].map((option) => (
+      <Popover label={t("Папка")} at={at} onClose={onClose}>
+        {[{ id: null, title: t("Без папки"), emoji: null }, ...state.folders].map((option) => (
           <MenuItem
             key={option.id ?? "none"}
             selected={option.id === list.folderId}
@@ -129,37 +133,48 @@ function Items({
   }
 
   return (
-    <Popover label={`Вкладка: ${title}`} at={at} onClose={onClose}>
+    <Popover label={t("Вкладка: {0}", title)} at={at} onClose={onClose}>
       {folder &&
-        item("plus", "Добавить сюда список", () =>
+        item("plus", t("Добавить сюда список"), () =>
           onDialog({ kind: "edit", target: { kind: "list", folderId: folder.id } }),
         )}
       {list || folder
-        ? item("edit", "Изменить", () =>
+        ? item("edit", t("Изменить"), () =>
             onDialog({
               kind: "edit",
               target: list ? { kind: "list", item: list } : { kind: "folder", item: folder },
             }),
           )
-        : item("edit", "Описание", () => onDialog({ kind: "note", tab: key }))}
-      {item("up", "Поднять наверх", () => moveToTop(key))}
-      {list && state.folders.length > 0 && item("folder", "В папку", () => setChoosing(true), { opens: true })}
+        : item("edit", t("Описание"), () => onDialog({ kind: "note", tab: key }))}
+      {item("up", t("Поднять наверх"), () => moveToTop(key))}
+      {list &&
+        state.folders.length > 0 &&
+        item("folder", t("В папку"), () => setChoosing(true), { opens: true })}
       {list && (
         <>
           {line}
-          {item("copy", "Сделать копию", () => copy(list))}
+          {item("copy", t("Сделать копию"), () => copy(list))}
         </>
       )}
       {line}
       {countable &&
         key !== "today" &&
-        item("filter", "Прятать, когда пусто", () => setShow(key, onlyFilled ? "always" : "filled"), {
-          on: onlyFilled,
-        })}
+        item(
+          "filter",
+          t("Прятать, когда пусто"),
+          () => setShow(key, onlyFilled ? "always" : "filled"),
+          {
+            on: onlyFilled,
+          },
+        )}
       {key !== "today" &&
-        item("hide", "Скрыть", () => {
+        item("hide", t("Скрыть"), () => {
           setShow(key, "never");
-          showToast({ id: "hidden", title: "Вкладка скрыта", body: "Вернуть можно в настройках" });
+          showToast({
+            id: "hidden",
+            title: t("Вкладка скрыта"),
+            body: t("Вернуть можно в настройках"),
+          });
         })}
       <Link
         href="/settings#tabs"
@@ -167,12 +182,14 @@ function Items({
         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/7"
       >
         <Icon path={ICONS.settings} className="size-4.5 text-muted" />
-        Все вкладки
+        {t("Все вкладки")}
       </Link>
       {(list || folder) && (
         <>
           {line}
-          {item("trash", "Удалить", () => onDialog({ kind: "delete", tab: key, title }), { danger: true })}
+          {item("trash", t("Удалить"), () => onDialog({ kind: "delete", tab: key, title }), {
+            danger: true,
+          })}
         </>
       )}
     </Popover>
@@ -196,8 +213,8 @@ function NoteDialog({ tab, onClose }: { tab: TabKey; onClose: () => void }) {
       <form onSubmit={save} className="mt-4 flex flex-col gap-4">
         <input
           name="note"
-          aria-label="Описание"
-          placeholder="Описание"
+          aria-label={t("Описание")}
+          placeholder={t("Описание")}
           defaultValue={tabNote(tab, state)}
           maxLength={MAX_TAB_NOTE}
           autoComplete="off"
@@ -205,14 +222,22 @@ function NoteDialog({ tab, onClose }: { tab: TabKey; onClose: () => void }) {
           className="field"
         />
         <button type="submit" className="btn btn-primary py-3">
-          Сохранить
+          {t("Сохранить")}
         </button>
       </form>
     </Modal>
   );
 }
 
-function DeleteDialog({ tab, title, onClose }: { tab: TabKey; title: string; onClose: () => void }) {
+function DeleteDialog({
+  tab,
+  title,
+  onClose,
+}: {
+  tab: TabKey;
+  title: string;
+  onClose: () => void;
+}) {
   const { act, list, setList } = useToday();
   const [kind, id] = tab.split(":");
 
@@ -227,16 +252,18 @@ function DeleteDialog({ tab, title, onClose }: { tab: TabKey; title: string; onC
   }
 
   return (
-    <Modal title={`Удалить «${title}»?`} onClose={onClose}>
+    <Modal title={t("Удалить «{0}»?", title)} onClose={onClose}>
       <p className="mt-2 text-muted">
-        {kind === "folder" ? "Списки из папки останутся" : "Дела останутся, но уже без списка"}
+        {kind === "folder"
+          ? t("Списки из папки останутся")
+          : t("Дела останутся, но уже без списка")}
       </p>
       <div className="mt-6 flex gap-2">
         <button type="button" onClick={onClose} className="btn flex-1 py-3">
-          Отмена
+          {t("Отмена")}
         </button>
         <button type="button" onClick={remove} className="btn flex-1 py-3 text-danger">
-          Удалить
+          {t("Удалить")}
         </button>
       </div>
     </Modal>

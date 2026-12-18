@@ -22,8 +22,32 @@ export interface Friend extends Person {
 /** Строка таблицы друзей. */
 export interface Standing extends Person {
   me: boolean;
+  today: number;
   week: number;
   total: number;
   /** Хороших дней подряд. */
   streak: number;
+}
+
+/** Друг в совместной привычке. */
+export interface Partner extends Person {
+  /** Отметил ли сегодня. */
+  done: boolean;
+  streak: number;
+}
+
+export interface HabitInvite {
+  habitId: string;
+  habit: string;
+  from: Person;
+}
+
+export interface Together {
+  /** Друзья по каждой моей совместной привычке. */
+  partners: Record<string, Partner[]>;
+  /** Мои привычки, которые делаю с кем-то или куда уже позвал. */
+  shared: string[];
+  /** Кого я позвал и кто ещё не ответил. */
+  waiting: Record<string, string[]>;
+  invites: HabitInvite[];
 }

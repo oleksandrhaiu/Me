@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { readJson, readLink, readNewId, readText, respondWithToday } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { MAX_NOTE } from "@/lib/rules/note";
@@ -10,9 +11,9 @@ export async function POST(request: Request) {
     const body = await readJson(request);
     const { id, difficulty, priority, day, note, plan, tags } = body;
     const title = readText(body.title, 200);
-    if (!title) throw new RuleError("Напиши название задачи", 400);
+    if (!title) throw new RuleError(t("Напиши название задачи"), 400);
     if (!isDifficulty(difficulty) || !isPriority(priority)) {
-      throw new RuleError("Неверный запрос", 400);
+      throw new RuleError(t("Неверный запрос"), 400);
     }
     await addTask(context, {
       id: readNewId(id),

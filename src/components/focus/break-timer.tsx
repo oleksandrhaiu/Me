@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { formatCountdown, formatDuration } from "@/components/today/format";
 import { playSound } from "@/components/today/sounds";
@@ -31,8 +32,8 @@ export function BreakTimer({ minutes }: { minutes: number }) {
       className="btn w-full max-w-sm py-3"
     >
       {endsAt === null
-        ? `Перерыв ${formatDuration(minutes)}`
-        : `Перерыв ${formatCountdown(left)} · закончить`}
+        ? t("Перерыв {0}", formatDuration(minutes))
+        : t("Перерыв {0} · закончить", formatCountdown(left))}
     </button>
   );
 }

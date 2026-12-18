@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { fromRoadmapSh, type ImportedNode } from "@/lib/rules/roadmap-import";
@@ -12,10 +13,10 @@ async function load(path: string): Promise<unknown> {
     signal: AbortSignal.timeout(WAIT_MS),
     next: { revalidate: DAY },
   }).catch(() => null);
-  if (answer?.status === 404) throw new RuleError("Такой карты на roadmap.sh нет", 404);
-  if (!answer?.ok) throw new RuleError("roadmap.sh не отвечает, попробуй позже", 502);
+  if (answer?.status === 404) throw new RuleError(t("Такой карты на roadmap.sh нет"), 404);
+  if (!answer?.ok) throw new RuleError(t("roadmap.sh не отвечает, попробуй позже"), 502);
   return answer.json().catch(() => {
-    throw new RuleError("Эту карту взять не получится", 422);
+    throw new RuleError(t("Эту карту взять не получится"), 422);
   });
 }
 

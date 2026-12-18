@@ -1,12 +1,16 @@
+import { t } from "@/lib/i18n";
+import { enterLanguage, loadLanguage } from "@/lib/i18n/server";
 import type { MetadataRoute } from "next";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const language = await loadLanguage();
+  enterLanguage(language);
   return {
     id: "/",
     name: "Kunzite",
     short_name: "Kunzite",
-    description: "Сначала дисциплина — потом дофамин",
-    lang: "ru",
+    description: t("Сначала дисциплина — потом дофамин"),
+    lang: language.locale,
     start_url: "/",
     display: "standalone",
     background_color: "#14111a",

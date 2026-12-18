@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { logout } from "@/app/login/actions";
 import { forgetRemote } from "@/components/people/remote";
 import { clearDevice } from "@/components/offline/queue";
@@ -14,7 +15,7 @@ export function LogoutButton() {
   return (
     <form action={leave}>
       <button type="submit" className="btn px-6 text-danger">
-        Выйти
+        {t("Выйти")}
       </button>
     </form>
   );

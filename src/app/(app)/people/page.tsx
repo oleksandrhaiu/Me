@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/lib/i18n/server";
 import { Friends } from "@/components/people/friends";
 
-export const metadata: Metadata = { title: "Друзья" };
+export const generateMetadata = pageTitle("Друзья");
 
 export default function FriendsRoute() {
   return <Friends />;

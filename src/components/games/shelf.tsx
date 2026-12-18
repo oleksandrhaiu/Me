@@ -1,9 +1,11 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useEffect, useRef } from "react";
 import { GameCover } from "@/components/game-icon";
 import { Icon, ICONS } from "@/components/icon";
 import { LightBorder } from "@/components/light-border";
+import { gameTitle } from "@/lib/games";
 
 /** Полка с обложками: выбранная крупнее и по центру, остальные по бокам. */
 export function Shelf({
@@ -35,7 +37,7 @@ export function Shelf({
     <div
       ref={ref}
       role="radiogroup"
-      aria-label="Во что играем"
+      aria-label={t("Во что играем")}
       onKeyDown={(event) => {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
         if (!step) return;
@@ -57,8 +59,8 @@ export function Shelf({
             type="button"
             role="radio"
             aria-checked={current}
-            aria-label={name}
-            title={name}
+            aria-label={gameTitle(name)}
+            title={gameTitle(name)}
             tabIndex={current || (!names.includes(selected) && index === 0) ? 0 : -1}
             onClick={() => onPick(name)}
             className={`relative isolate shrink-0 rounded-2xl transition-[width,opacity,filter] duration-300 ease-out ${
@@ -78,7 +80,7 @@ export function Shelf({
         className="mx-1.5 flex aspect-2/3 w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-2xl bg-white/6 text-sm font-semibold text-muted transition-colors hover:bg-white/10 hover:text-foreground"
       >
         <Icon path={ICONS.plus} className="size-6" />
-        Другая
+        {t("Другая")}
       </button>
     </div>
   );

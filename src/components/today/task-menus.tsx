@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { Icon, ICONS } from "@/components/icon";
 import { Menu, MenuItem } from "@/components/menu";
 import { DIFFICULTIES, MAX_HARD_TASKS, type Difficulty } from "@/lib/rules/points";
@@ -11,17 +12,37 @@ import { DatePicker, ListOptions, TagOptions } from "./task-options";
 import { useToday } from "./today-provider";
 
 export const PRIORITY: Record<Priority, { label: string; tone: string }> = {
-  3: { label: "Высокий", tone: "text-danger" },
-  2: { label: "Средний", tone: "text-amber" },
-  1: { label: "Низкий", tone: "text-primary" },
-  0: { label: "Без приоритета", tone: "text-muted" },
+  3: {
+    get label() {
+      return t("Высокий");
+    },
+    tone: "text-danger",
+  },
+  2: {
+    get label() {
+      return t("Средний");
+    },
+    tone: "text-amber",
+  },
+  1: {
+    get label() {
+      return t("Низкий");
+    },
+    tone: "text-primary",
+  },
+  0: {
+    get label() {
+      return t("Без приоритета");
+    },
+    tone: "text-muted",
+  },
 };
 
 export function Flag({ priority }: { priority: Priority }) {
   return (
     <svg
       role="img"
-      aria-label={`Приоритет: ${PRIORITY[priority].label}`}
+      aria-label={t("Приоритет: {0}", PRIORITY[priority].label)}
       viewBox="0 0 16 16"
       className={`size-4 shrink-0 ${PRIORITY[priority].tone}`}
       fill={priority > 0 ? "currentColor" : "none"}
@@ -47,11 +68,11 @@ export function PriorityMenu({
 }) {
   return (
     <Menu
-      label={`Приоритет: ${PRIORITY[value].label}`}
+      label={t("Приоритет: {0}", PRIORITY[value].label)}
       trigger={
         <>
           <Flag priority={value} />
-          {!compact && (value > 0 ? PRIORITY[value].label : "Приоритет")}
+          {!compact && (value > 0 ? PRIORITY[value].label : t("Приоритет"))}
         </>
       }
     >
@@ -87,7 +108,7 @@ export function DayMenu({
   return (
     <Menu
       wide
-      label={`Дата: ${formatShortDay(value, today)}`}
+      label={t("Дата: {0}", formatShortDay(value, today))}
       disabled={disabled}
       trigger={
         <>
@@ -117,10 +138,10 @@ export function ListMenu({
   onChange: (listId: string | null) => void;
 }) {
   const list = useToday().state.lists.find(({ id }) => id === value);
-  const title = list ? withEmoji(list) : "Без списка";
+  const title = list ? withEmoji(list) : t("Без списка");
   return (
     <Menu
-      label={`Список: ${title}`}
+      label={t("Список: {0}", title)}
       trigger={
         <>
           <Icon path={ICONS.list} />
@@ -150,7 +171,7 @@ export function TagMenu({
 }) {
   return (
     <Menu
-      label={`Метки: ${value.join(", ") || "нет"}`}
+      label={t("Метки: {0}", value.join(", ") || t("нет"))}
       trigger={
         <>
           <Icon path={ICONS.tag} />
@@ -190,7 +211,7 @@ export function DifficultyMenu({
 
   return (
     <Menu
-      label={`Сложность: ${DIFFICULTY[value].label}`}
+      label={t("Сложность: {0}", DIFFICULTY[value].label)}
       disabled={disabled}
       trigger={
         <>
@@ -216,7 +237,7 @@ export function DifficultyMenu({
             </MenuItem>
           ))}
           <p className="px-3 py-2 text-xs text-muted">
-            В кружке — очки за выполнение. Сложных не больше {MAX_HARD_TASKS} в день
+            {t("В кружке — очки за выполнение. Сложных не больше {0} в день", MAX_HARD_TASKS)}
           </p>
         </>
       )}

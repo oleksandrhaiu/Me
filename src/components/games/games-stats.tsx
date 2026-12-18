@@ -1,17 +1,17 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { GameIcon } from "@/components/game-icon";
 import { Icon, ICONS } from "@/components/icon";
 import { Overview } from "@/components/overview";
 import { useRemote } from "@/components/people/remote";
 import { formatDuration, formatShortDay, formatTime } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
+import { gameTitle } from "@/lib/games";
 import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import { weekStart } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import type { GamesHistory } from "@/lib/today/types";
-
-const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
 /** Успешные дни и во что играл. */
 export function GamesStats() {
@@ -38,19 +38,21 @@ export function GamesStats() {
     <>
       <Overview
         items={[
-          ["Успешных дней", data ? data.goodDays + today : "…"],
-          ["Подряд", data ? data.streak + (mode === "sick" ? 0 : today) : "…"],
-          ["Сыграно сегодня", data ? formatDuration(played) : "…"],
-          ["Сыграно всего", data ? formatDuration(data.minutes) : "…"],
+          [t("Успешных дней"), data ? data.goodDays + today : "…"],
+          [t("Подряд"), data ? data.streak + (mode === "sick" ? 0 : today) : "…"],
+          [t("Сыграно сегодня"), data ? formatDuration(played) : "…"],
+          [t("Сыграно всего"), data ? formatDuration(data.minutes) : "…"],
         ]}
       />
-      <section aria-label="Успешные дни" className="flex flex-col gap-3">
+      <section aria-label={t("Успешные дни")} className="flex flex-col gap-3">
         <div>
-          <h2 className="text-lg font-bold">Две недели</h2>
-          <p className="text-sm text-muted">День успешный, если набрал {DAY_GOAL_POINTS} очков</p>
+          <h2 className="text-lg font-bold">{t("Две недели")}</h2>
+          <p className="text-sm text-muted">
+            {t("День успешный, если набрал {0} очков", DAY_GOAL_POINTS)}
+          </p>
         </div>
         <div className="grid grid-cols-7 justify-items-center gap-y-2">
-          {WEEKDAYS.map((name) => (
+          {[t("Пн"), t("Вт"), t("Ср"), t("Чт"), t("Пт"), t("Сб"), t("Вс")].map((name) => (
             <span key={name} aria-hidden className="text-xs text-muted">
               {name}
             </span>
@@ -58,14 +60,14 @@ export function GamesStats() {
           {cells.map((cell) => {
             const text = `${formatShortDay(cell.day, dayDate)}: ${
               cell.good
-                ? "успешный"
+                ? t("успешный")
                 : cell.rest
-                  ? "отдых"
+                  ? t("отдых")
                   : cell.day > dayDate
-                    ? "впереди"
+                    ? t("впереди")
                     : cell.day === dayDate
-                      ? "идёт"
-                      : "без цели"
+                      ? t("идёт")
+                      : t("без цели")
             }`;
             return (
               <span
@@ -94,10 +96,10 @@ export function GamesStats() {
         </div>
       </section>
       {data && (
-        <section aria-label="Во что играл" className="flex flex-col gap-4">
-          <h2 className="text-lg font-bold">История</h2>
+        <section aria-label={t("Во что играл")} className="flex flex-col gap-4">
+          <h2 className="text-lg font-bold">{t("История")}</h2>
           {sessions.length === 0 && (
-            <p className="text-sm text-muted">Появится после первой игры</p>
+            <p className="text-sm text-muted">{t("Появится после первой игры")}</p>
           )}
           {[...days].map(([day, items]) => (
             <section key={day} aria-label={formatShortDay(day, dayDate)}>
@@ -109,9 +111,9 @@ export function GamesStats() {
                   <li key={id} className="flex items-center gap-3 py-2">
                     <GameIcon name={name} className="size-9 text-sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{name}</span>
+                      <span className="block truncate font-semibold">{gameTitle(name)}</span>
                       <span className="block text-xs text-muted tabular-nums">
-                        в {formatTime(startedAt, timeZone)}
+                        {t("в {0}", formatTime(startedAt, timeZone))}
                       </span>
                     </span>
                     <span className="text-sm text-muted tabular-nums">

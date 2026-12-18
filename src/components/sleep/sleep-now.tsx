@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { formatDuration, formatTime } from "@/components/today/format";
 import { useAction, useServerNow, useToday } from "@/components/today/today-provider";
@@ -30,17 +31,23 @@ export function useNextMark() {
     isOpen: nextSleep.isOpen,
     target: time(target),
     left: formatDuration(left),
-    title: nextSleep.isOpen ? (isBed ? "Пора спать" : "Доброе утро") : null,
+    title: nextSleep.isOpen ? (isBed ? t("Пора спать") : t("Доброе утро")) : null,
     hint: nextSleep.isOpen
-      ? `Отметь до ${time(nextSleep.closesAt)}`
-      : `Через ${formatDuration(left)}. Отметить можно с ${time(nextSleep.opensAt)}`,
+      ? t("Отметь до {0}", time(nextSleep.closesAt))
+      : t("Через {0}. Отметить можно с {1}", formatDuration(left), time(nextSleep.opensAt)),
     missed:
       nextSleep.isOpen || sleep.status !== "failed" || state.mode === "sick"
         ? null
         : state.grace.target === "sleep"
-          ? "Прошлая ночь не считается: поблажка"
-          : `${sleep.wakeAt && sleep.bedtimeAt ? "Прошлая ночь не по графику" : "Прошлая ночь не отмечена"}. Сегодня ${gate.capMinutes > 0 ? "игр меньше" : "без игр"}`,
-    action: isBed ? "Ложусь спать" : "Уже встаю",
+          ? t("Прошлая ночь не считается: поблажка")
+          : t(
+              "{0}. Сегодня {1}",
+              sleep.wakeAt && sleep.bedtimeAt
+                ? t("Прошлая ночь не по графику")
+                : t("Прошлая ночь не отмечена"),
+              gate.capMinutes > 0 ? t("игр меньше") : t("без игр"),
+            ),
+    action: isBed ? t("Ложусь спать") : t("Уже встаю"),
     mark,
     pending,
     error,
@@ -53,7 +60,7 @@ export function SleepNow() {
     useNextMark();
 
   return (
-    <section aria-label="Сон сейчас" className="card flex flex-col gap-4 p-4">
+    <section aria-label={t("Сон сейчас")} className="card flex flex-col gap-4 p-4">
       <div className="flex items-center gap-4">
         <span
           aria-hidden
@@ -63,7 +70,7 @@ export function SleepNow() {
         </span>
         <div className="min-w-0">
           <p className="text-lg font-bold">
-            {title ?? `${isBed ? "Отбой" : "Подъём"} в ${target}`}
+            {title ?? t("{0} в {1}", isBed ? t("Отбой") : t("Подъём"), target)}
           </p>
           <p className="text-sm text-muted">{hint}</p>
         </div>

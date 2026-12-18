@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, type MouseEvent, type PointerEvent, type ReactNode } from "react";
@@ -176,8 +177,8 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
           </button>
           <button
             type="button"
-            aria-label={`Добавить список в папку: ${folder.title}`}
-            title="Добавить сюда список"
+            aria-label={t("Добавить список в папку: {0}", folder.title)}
+            title={t("Добавить сюда список")}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => addList(folder.id)}
             className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg transition group-hover/folder:opacity-100 hover:bg-white/7 focus-visible:opacity-100 md:opacity-0"
@@ -192,7 +193,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             onClick={() => addList(folder.id)}
             className="relative rounded-control py-2 pr-3 pl-9 text-left text-sm text-muted transition-colors hover:text-foreground"
           >
-            + Добавить список
+            {t("+ Добавить список")}
           </button>
         )}
       </Fragment>
@@ -213,8 +214,8 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
   const add = (className: string) => (
     <button
       type="button"
-      aria-label="Добавить список или папку"
-      title="Добавить список или папку"
+      aria-label={t("Добавить список или папку")}
+      title={t("Добавить список или папку")}
       onClick={() => addList()}
       className={`relative grid shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground ${className}`}
     >
@@ -223,7 +224,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
   );
 
   return (
-    <nav aria-label="Списки дел" className="flex flex-col gap-1">
+    <nav aria-label={t("Списки дел")} className="flex flex-col gap-1">
       {horizontal ? (
         <>
           <div className="relative flex gap-1">
@@ -237,7 +238,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             {add("size-9")}
             <Link
               href="/settings#tabs"
-              aria-label="Настроить вкладки"
+              aria-label={t("Настроить вкладки")}
               className="grid size-9 shrink-0 place-items-center rounded-lg text-muted"
             >
               <Icon path={ICONS.settings} />
@@ -249,12 +250,12 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
           <Highlight />
           {main}
           <div className="mt-3 flex items-center justify-between pr-1 pl-3 text-sm font-bold text-muted">
-            <h2>Списки</h2>
+            <h2>{t("Списки")}</h2>
             {add("size-7")}
           </div>
           {ownRows}
           {tagRows.some(Boolean) && (
-            <h2 className="mt-3 px-3 pb-1 text-sm font-bold text-muted">Метки</h2>
+            <h2 className="mt-3 px-3 pb-1 text-sm font-bold text-muted">{t("Метки")}</h2>
           )}
           {tagRows}
           {past.some(Boolean) && (

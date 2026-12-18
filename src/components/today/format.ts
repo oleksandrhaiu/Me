@@ -1,21 +1,20 @@
+import { dateLocale, plural, t } from "@/lib/i18n";
 import { addDays } from "@/lib/rules/time";
 
 export { formatDuration } from "@/lib/rules/duration";
 
-const POINTS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "очко", few: "очка" };
-
-export function formatPoints(count: number): string {
-  return `${count} ${POINTS[new Intl.PluralRules("ru").select(count)] ?? "очков"}`;
-}
+export const formatPoints = (count: number) => plural(count, "очко|очка|очков");
 
 export function formatTime(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("ru", { timeZone, hour: "2-digit", minute: "2-digit" }).format(
-    new Date(iso),
-  );
+  return new Intl.DateTimeFormat(dateLocale(), {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
 }
 
 export function formatDay(dayDate: string): string {
-  return new Intl.DateTimeFormat("ru", {
+  return new Intl.DateTimeFormat(dateLocale(), {
     timeZone: "UTC",
     weekday: "long",
     day: "numeric",
@@ -25,10 +24,10 @@ export function formatDay(dayDate: string): string {
 
 /** «Сегодня», «Завтра», «Пт, 18 дек.» или «Без даты». */
 export function formatShortDay(day: string | null, today: string): string {
-  if (day === null) return "Без даты";
-  if (day === today) return "Сегодня";
-  if (day === addDays(today, 1)) return "Завтра";
-  return new Intl.DateTimeFormat("ru", {
+  if (day === null) return t("Без даты");
+  if (day === today) return t("Сегодня");
+  if (day === addDays(today, 1)) return t("Завтра");
+  return new Intl.DateTimeFormat(dateLocale(), {
     timeZone: "UTC",
     weekday: "short",
     day: "numeric",

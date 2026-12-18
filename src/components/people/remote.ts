@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { REQUEST_TIMEOUT_MS } from "@/components/offline/queue";
 import { share } from "@/lib/rules/share";
@@ -40,7 +41,7 @@ export async function request<T>(
     const result = await response.json();
     return response.ok ? { data: result, error: null } : { data: null, error: result.error };
   } catch {
-    return { data: null, error: "Нужна сеть, попробуй ещё раз" };
+    return { data: null, error: t("Нужна сеть, попробуй ещё раз") };
   }
 }
 

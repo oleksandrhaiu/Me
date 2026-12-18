@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { RuleError } from "./error";
 
 const starts = (bytes: Uint8Array, ...expected: number[]) =>
@@ -10,5 +11,5 @@ export function imageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "imag
   if (starts(bytes, 0x52, 0x49, 0x46, 0x46) && starts(bytes.slice(8), 0x57, 0x45, 0x42, 0x50)) {
     return "image/webp";
   }
-  throw new RuleError("Подойдёт картинка JPEG, PNG или WebP", 415);
+  throw new RuleError(t("Подойдёт картинка JPEG, PNG или WebP"), 415);
 }

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { readLink, readText } from "@/lib/api";
 import { readEmoji } from "@/lib/rules/emoji";
@@ -17,7 +18,7 @@ interface List extends Folder {
 
 export function readFolder(body: Record<string, unknown>): Folder {
   const title = readText(body.title, 60);
-  if (!title) throw new RuleError("Напиши название", 422);
+  if (!title) throw new RuleError(t("Напиши название"), 422);
   return { title, emoji: readEmoji(body.emoji) };
 }
 
@@ -44,12 +45,12 @@ async function assertFolder({ db, userId }: TodayContext, id: string | null) {
   const folder = unwrap(
     await db.from("list_folders").select("id").match({ id, user_id: userId }).maybeSingle(),
   );
-  if (!folder) throw new RuleError("Папка не найдена", 404);
+  if (!folder) throw new RuleError(t("Папка не найдена"), 404);
 }
 
 export async function addList(context: TodayContext, id: string | undefined, list: List) {
   await Promise.all([
-    assertRoom(context, "task_lists", `Не больше ${MAX_LISTS} списков`),
+    assertRoom(context, "task_lists", t("Не больше {0} списков", MAX_LISTS)),
     assertFolder(context, list.folder_id),
   ]);
   unwrap(await context.db.from("task_lists").insert({ id, user_id: context.userId, ...list }));
@@ -57,9 +58,7 @@ export async function addList(context: TodayContext, id: string | undefined, lis
 
 export async function updateList(context: TodayContext, id: string, list: List) {
   await assertFolder(context, list.folder_id);
-  unwrap(
-    await context.db.from("task_lists").update(list).match({ id, user_id: context.userId }),
-  );
+  unwrap(await context.db.from("task_lists").update(list).match({ id, user_id: context.userId }));
 }
 
 /** Копия списка с открытыми делами. Дата у копий не ставится, чтобы день не удвоился. */
@@ -79,8 +78,8 @@ export async function duplicateList(context: TodayContext, source: string, id: s
       .order("created_at"),
   ]);
   const list = unwrap(listResult);
-  if (!list) throw new RuleError("Список не найден", 404);
-  await addList(context, id, { ...list, title: `${list.title.slice(0, 52)}, копия` });
+  if (!list) throw new RuleError(t("Список не найден"), 404);
+  await addList(context, id, { ...list, title: t("{0}, копия", list.title.slice(0, 52)) });
   const tasks = unwrap(tasksResult) ?? [];
   if (tasks.length === 0) return;
   const ids = new Map(tasks.map((task) => [task.id, crypto.randomUUID()]));
@@ -104,7 +103,7 @@ export async function deleteList({ db, userId }: TodayContext, id: string) {
 }
 
 export async function addFolder(context: TodayContext, id: string | undefined, folder: Folder) {
-  await assertRoom(context, "list_folders", `Не больше ${MAX_LISTS} папок`);
+  await assertRoom(context, "list_folders", t("Не больше {0} папок", MAX_LISTS));
   unwrap(await context.db.from("list_folders").insert({ id, user_id: context.userId, ...folder }));
 }
 

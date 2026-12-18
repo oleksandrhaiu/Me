@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { loadLanguage, pageTitle } from "@/lib/i18n/server";
+import { t } from "@/lib/i18n";
 import { redirect } from "next/navigation";
 import { TaskHistory } from "@/components/history/task-history";
 import { Screen } from "@/components/shell/screen";
@@ -7,11 +8,12 @@ import { dayDateAt, zonedClock } from "@/lib/rules/time";
 import { currentUserId } from "@/lib/supabase/user";
 import { loadContext, unwrap } from "@/lib/today/context";
 
-export const metadata: Metadata = { title: "Архив" };
+export const generateMetadata = pageTitle("Архив");
 
 const LIMIT = 500;
 
 export default async function ArchivePage() {
+  await loadLanguage();
   const userId = await currentUserId();
   if (!userId) redirect("/login");
 
@@ -28,7 +30,7 @@ export default async function ArchivePage() {
   const closeTime = zonedClock(closesAt, timeZone);
 
   return (
-    <Screen title="Архив">
+    <Screen title={t("Архив")}>
       <TaskHistory
         kind="archive"
         limit={LIMIT}

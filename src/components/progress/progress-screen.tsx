@@ -1,5 +1,6 @@
 "use client";
 
+import { dateLocale, t } from "@/lib/i18n";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { CAPS, Capsules, Legend, PlotTitle } from "@/components/chart";
@@ -9,6 +10,7 @@ import { useRemote } from "@/components/people/remote";
 import { Check } from "@/components/today/check";
 import { formatDay, formatDuration, formatPoints } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
+import { gameTitle } from "@/lib/games";
 import type { DayDetails } from "@/lib/progress/types";
 import {
   dayColor,
@@ -21,21 +23,42 @@ import {
 import { weekAdvice, type WeekReview } from "@/lib/rules/week";
 
 const COLORS: Record<DayColor, { label: string; dot: string }> = {
-  green: { label: "Хороший день", dot: "bg-success" },
-  yellow: { label: "Меньше цели", dot: "bg-amber" },
-  red: { label: "Мимо", dot: "bg-danger" },
-  gray: { label: "Отдых", dot: "bg-white/35" },
+  green: {
+    get label() {
+      return t("Хороший день");
+    },
+    dot: "bg-success",
+  },
+  yellow: {
+    get label() {
+      return t("Меньше цели");
+    },
+    dot: "bg-amber",
+  },
+  red: {
+    get label() {
+      return t("Мимо");
+    },
+    dot: "bg-danger",
+  },
+  gray: {
+    get label() {
+      return t("Отдых");
+    },
+    dot: "bg-white/35",
+  },
 };
 const MAX_TASKS = 6;
 const CHART = 132;
 const LINES = 2;
 
 const date = (day: string) => new Date(`${day}T00:00:00Z`);
-const shortDate = new Intl.DateTimeFormat("ru", {
-  timeZone: "UTC",
-  day: "numeric",
-  month: "short",
-});
+const shortDate = () =>
+  new Intl.DateTimeFormat(dateLocale(), {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  });
 
 type Day = ClosedDay & { day_date: string };
 
@@ -78,7 +101,7 @@ export function ProgressScreen({
             closed={days.find((day) => day.day_date === selected)}
           />
         ) : (
-          <p className="py-12 text-center text-muted">В этом месяце записей нет</p>
+          <p className="py-12 text-center text-muted">{t("В этом месяце записей нет")}</p>
         )}
       </div>
       <Weeks weeks={weeks} />
@@ -90,28 +113,28 @@ export function ProgressScreen({
 function ThisWeek({ week }: { week: WeekReview }) {
   const advice = weekAdvice(week);
   return (
-    <section aria-label="Эта неделя" className="rounded-card bg-white/5 p-5 md:p-7">
-      <h2 className="text-lg font-bold">Эта неделя</h2>
+    <section aria-label={t("Эта неделя")} className="rounded-card bg-white/5 p-5 md:p-7">
+      <h2 className="text-lg font-bold">{t("Эта неделя")}</h2>
       <div
         className={`mt-5 grid grid-cols-1 gap-x-12 gap-y-7 sm:grid-cols-2 ${
           week.games.length > 0 ? "lg:grid-cols-3" : ""
         }`}
       >
         <Compare
-          name="Фокус"
+          name={t("Фокус")}
           now={week.focusMinutes}
           before={week.focusBefore}
           color={CAPS.primary}
         />
         <Compare
-          name="Игры"
+          name={t("Игры")}
           now={week.playedMinutes}
           before={week.playedBefore}
           color={CAPS.glow}
         />
         {week.games.length > 0 && (
           <div className="sm:max-lg:col-span-2">
-            <h3 className="mb-3 text-sm text-muted">Во что играл</h3>
+            <h3 className="mb-3 text-sm text-muted">{t("Во что играл")}</h3>
             <Games games={week.games} />
           </div>
         )}
@@ -157,7 +180,7 @@ function Compare({
         ))}
       </div>
       <p className="mt-2 text-sm text-muted tabular-nums">
-        {before > 0 ? `${formatDuration(before)} за всю прошлую` : "На прошлой не было"}
+        {before > 0 ? t("{0} за всю прошлую", formatDuration(before)) : t("На прошлой не было")}
       </p>
     </div>
   );
@@ -180,18 +203,22 @@ function Calendar({
   onSelect: (day: string) => void;
 }) {
   const byDate = new Map(days.map((day) => [day.day_date, day]));
-  const title = new Intl.DateTimeFormat("ru", { timeZone: "UTC", month: "long", year: "numeric" })
+  const title = new Intl.DateTimeFormat(dateLocale(), {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  })
     .format(date(`${month}-01`))
-    .replace(" г.", "");
+    .replace(t(" г."), "");
 
   return (
-    <section aria-label="Календарь" className="flex min-w-0 flex-col gap-3">
+    <section aria-label={t("Календарь")} className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center gap-1">
         <h2 className="flex-1 text-lg font-bold first-letter:uppercase">{title}</h2>
         <Link
           href={`/progress?month=${shiftMonth(month, -1)}`}
           scroll={false}
-          aria-label="Предыдущий месяц"
+          aria-label={t("Предыдущий месяц")}
           className={ARROW}
         >
           ‹
@@ -200,7 +227,7 @@ function Calendar({
           <Link
             href={`/progress?month=${shiftMonth(month, 1)}`}
             scroll={false}
-            aria-label="Следующий месяц"
+            aria-label={t("Следующий месяц")}
             className={ARROW}
           >
             ›
@@ -212,7 +239,7 @@ function Calendar({
         )}
       </div>
       <div aria-hidden className="grid grid-cols-7 text-center text-xs text-muted">
-        {["пн", "вт", "ср", "чт", "пт", "сб", "вс"].map((name) => (
+        {[t("пн"), t("вт"), t("ср"), t("чт"), t("пт"), t("сб"), t("вс")].map((name) => (
           <span key={name}>{name}</span>
         ))}
       </div>
@@ -229,7 +256,7 @@ function Calendar({
                 disabled={day > today}
                 aria-pressed={day === selected}
                 aria-current={day === today ? "date" : undefined}
-                aria-label={`${shortDate.format(date(day))}${color ? `: ${color.label}` : ""}`}
+                aria-label={`${shortDate().format(date(day))}${color ? `: ${color.label}` : ""}`}
                 title={color?.label}
                 onClick={() => onSelect(day)}
                 className={`flex h-10 w-full max-w-12 flex-col items-center justify-center gap-1 rounded-control text-sm font-semibold tabular-nums transition-colors enabled:hover:bg-white/7 disabled:text-muted/40 aria-pressed:bg-white/12 ${
@@ -266,21 +293,23 @@ function DayPanel({ day, closed }: { day: string; closed: Day | undefined }) {
 
   return (
     <section
-      aria-label="Выбранный день"
+      aria-label={t("Выбранный день")}
       className="flex min-w-0 flex-col gap-4 rounded-card bg-white/5 p-5 md:p-6 lg:min-h-92"
     >
       <div className="flex min-h-9 items-center justify-between gap-4">
         <h2 className="text-lg font-bold first-letter:uppercase">
-          {isToday ? "Сегодня" : formatDay(day)}
+          {isToday ? t("Сегодня") : formatDay(day)}
         </h2>
         {total !== null && <p className="font-bold tabular-nums">{formatPoints(total)}</p>}
       </div>
       {!data && <Loading error={error} />}
-      {empty && <p className="text-muted">{data.rest ? "День отдыха" : "В этот день пусто"}</p>}
+      {empty && (
+        <p className="text-muted">{data.rest ? t("День отдыха") : t("В этот день пусто")}</p>
+      )}
       {data && !empty && (
         <>
           <dl className="grid grid-cols-3 gap-4">
-            <Fact name="Сон">
+            <Fact name={t("Сон")}>
               {data.sleep?.minutes != null ? formatDuration(data.sleep.minutes) : "—"}
               {data.sleep?.bed && data.sleep.wake && (
                 <span className="block text-sm font-normal text-muted">
@@ -288,8 +317,8 @@ function DayPanel({ day, closed }: { day: string; closed: Day | undefined }) {
                 </span>
               )}
             </Fact>
-            <Fact name="Фокус">{focus ? formatDuration(focus) : "—"}</Fact>
-            <Fact name="Игры">{played ? formatDuration(played) : "—"}</Fact>
+            <Fact name={t("Фокус")}>{focus ? formatDuration(focus) : "—"}</Fact>
+            <Fact name={t("Игры")}>{played ? formatDuration(played) : "—"}</Fact>
           </dl>
           {(data.tasks.length > 0 || data.habits.length > 0) && (
             <ul className="flex flex-col">
@@ -298,14 +327,14 @@ function DayPanel({ day, closed }: { day: string; closed: Day | undefined }) {
                 .map(({ id, name }, index) => (
                   <li key={id} className="row-line relative flex items-center gap-3 py-2">
                     <Check done small round={index >= data.tasks.length} />
-                    <span className="min-w-0 flex-1 truncate">{name}</span>
+                    <span className="min-w-0 flex-1 truncate">{gameTitle(name)}</span>
                   </li>
                 ))}
             </ul>
           )}
           {data.tasks.length + data.habits.length > MAX_TASKS && (
             <p className="text-sm text-muted">
-              и ещё {data.tasks.length + data.habits.length - MAX_TASKS}
+              {t("и ещё {0}", data.tasks.length + data.habits.length - MAX_TASKS)}
             </p>
           )}
         </>
@@ -326,7 +355,7 @@ const Games = ({ games }: { games: { name: string; minutes: number }[] }) => (
     {games.slice(0, 4).map(({ name, minutes }) => (
       <li key={name} className="flex items-center gap-3">
         <GameIcon name={name} className="size-8" />
-        <span className="min-w-0 flex-1 truncate">{name}</span>
+        <span className="min-w-0 flex-1 truncate">{gameTitle(name)}</span>
         <span className="font-bold tabular-nums">{formatDuration(minutes)}</span>
       </li>
     ))}
@@ -341,20 +370,25 @@ function Weeks({ weeks }: { weeks: Week[] }) {
   const step = Math.max(60, Math.ceil(longest / 60 / LINES) * 60);
   const top = step * LINES;
   const at = (minutes: number) => 1 - minutes / top;
-  const range = (week: Week) => shortDate.formatRange(date(week.start), date(week.end));
+  const range = (week: Week) => shortDate().formatRange(date(week.start), date(week.end));
   const week = weeks.find(({ start }) => start === picked);
 
   return (
-    <section aria-label="По неделям" className="flex min-w-0 flex-col gap-4">
-      <PlotTitle title="Последние полтора месяца">
+    <section aria-label={t("По неделям")} className="flex min-w-0 flex-col gap-4">
+      <PlotTitle title={t("Последние полтора месяца")}>
         {week && (
           <span className="tabular-nums">
-            {range(week)}: {formatDuration(week.focus)} и {formatDuration(week.games)}
+            {t(
+              "{0}: {1} и {2}",
+              range(week),
+              formatDuration(week.focus),
+              formatDuration(week.games),
+            )}
           </span>
         )}
       </PlotTitle>
       <Capsules
-        label="Фокус и игры по неделям"
+        label={t("Фокус и игры по неделям")}
         height={CHART}
         selected={picked}
         onSelect={setPicked}
@@ -368,7 +402,12 @@ function Weeks({ weeks }: { weeks: Week[] }) {
             key: item.start,
             label: `${Number(item.start.slice(8))}.${item.start.slice(5, 7)}`,
             current: index === weeks.length - 1,
-            title: `${range(item)}: фокус ${formatDuration(item.focus)}, игры ${formatDuration(item.games)}`,
+            title: t(
+              "{0}: фокус {1}, игры {2}",
+              range(item),
+              formatDuration(item.focus),
+              formatDuration(item.games),
+            ),
             bars: (
               [
                 ["focus", item.focus, CAPS.primary],
@@ -384,8 +423,8 @@ function Weeks({ weeks }: { weeks: Week[] }) {
       />
       <Legend
         items={[
-          [CAPS.primary, "фокус"],
-          [CAPS.glow, "игры"],
+          [CAPS.primary, t("фокус")],
+          [CAPS.glow, t("игры")],
         ]}
       />
     </section>

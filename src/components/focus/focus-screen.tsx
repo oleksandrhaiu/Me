@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState } from "react";
 import { Dial, DialValue } from "@/components/dial";
 import { Icon, ICONS } from "@/components/icon";
@@ -29,8 +30,18 @@ import { FocusHistory } from "./focus-history";
 import { Presets } from "./presets";
 
 const MODES = [
-  { key: "pomodoro", label: "Помодоро" },
-  { key: "stopwatch", label: "Секундомер" },
+  {
+    key: "pomodoro",
+    get label() {
+      return t("Помодоро");
+    },
+  },
+  {
+    key: "stopwatch",
+    get label() {
+      return t("Секундомер");
+    },
+  },
 ] as const;
 /** Полный круг и шаг. Для времени длиннее или точнее есть свои таймеры. */
 const DIAL_MINUTES = 120;
@@ -69,10 +80,10 @@ export function FocusScreen() {
   const start = () => begin(open.some((item) => item.id === taskId) ? taskId : null, planned);
 
   return (
-    <SplitScreen title="Фокус" side={<FocusHistory />}>
+    <SplitScreen title={t("Фокус")} side={<FocusHistory />}>
       {!active && (
         <Segments
-          label="Вид таймера"
+          label={t("Вид таймера")}
           options={MODES}
           value={mode}
           onChange={setMode}
@@ -96,7 +107,7 @@ export function FocusScreen() {
           active || mode === "stopwatch"
             ? undefined
             : {
-                label: "Время фокуса",
+                label: t("Время фокуса"),
                 text: formatDuration(minutes),
                 value: minutes,
                 min: STEP,
@@ -110,14 +121,19 @@ export function FocusScreen() {
           <>
             <DialValue>{formatCountdown(Math.max(0, shown) * 1000)}</DialValue>
             {active && (
-              <p className="text-sm text-muted">{active.resumedAt ? "Идёт фокус" : "Пауза"}</p>
+              <p className="text-sm text-muted">
+                {active.resumedAt ? t("Идёт фокус") : t("Пауза")}
+              </p>
             )}
           </>
         ) : (
           <>
             <DialValue>{formatDuration(minutes)}</DialValue>
             <p className="text-sm text-muted tabular-nums">
-              до {formatTime(new Date(now + minutes * 60_000).toISOString(), state.timeZone)}
+              {t(
+                "до {0}",
+                formatTime(new Date(now + minutes * 60_000).toISOString(), state.timeZone),
+              )}
             </p>
           </>
         )}
@@ -126,7 +142,7 @@ export function FocusScreen() {
       {active ? (
         <div className="relative flex w-full max-w-sm flex-col items-center gap-5">
           <p className="max-w-full truncate text-lg font-bold">
-            {task?.title ?? active.title ?? "Без задачи"}
+            {task?.title ?? active.title ?? t("Без задачи")}
           </p>
           <div className="flex w-full gap-2">
             <button
@@ -138,14 +154,14 @@ export function FocusScreen() {
               }
               className="btn btn-primary flex-1 rounded-full py-3"
             >
-              {active.resumedAt ? "Пауза" : "Продолжить"}
+              {active.resumedAt ? t("Пауза") : t("Продолжить")}
             </button>
             <button
               type="button"
               onClick={() => act("POST", "/api/focus", { action: "finish" }, withoutFocus)}
               className="btn flex-1 rounded-full py-3"
             >
-              Завершить
+              {t("Завершить")}
             </button>
           </div>
           <Thought
@@ -169,7 +185,7 @@ export function FocusScreen() {
             onClick={start}
             className="btn btn-primary rounded-full px-14 py-3.5 text-lg shadow-lg shadow-primary/25"
           >
-            {state.session ? "Сначала заверши игру" : "Начать"}
+            {state.session ? t("Сначала заверши игру") : t("Начать")}
           </button>
           {pomodoros > 0 && <BreakTimer key={pomodoros} minutes={breakMinutes(pomodoros)} />}
           <Presets
@@ -197,11 +213,11 @@ function TaskPicker({
   return (
     <Menu
       wide
-      label={`Над чем работать: ${selected?.title ?? "без задачи"}`}
+      label={t("Над чем работать: {0}", selected?.title ?? t("без задачи"))}
       trigger={
         <>
           <span className="max-w-64 truncate text-base text-foreground">
-            {selected?.title ?? "Над чем работать"}
+            {selected?.title ?? t("Над чем работать")}
           </span>
           <Icon path={ICONS.next} className="size-3.5 rotate-90" />
         </>
@@ -219,7 +235,7 @@ function TaskPicker({
               }}
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate">{item?.title ?? "Без задачи"}</span>
+                <span className="block truncate">{item?.title ?? t("Без задачи")}</span>
                 {item && item.day !== today && (
                   <span className="block text-xs font-normal text-muted">
                     {formatShortDay(item.day, today)}
@@ -247,7 +263,7 @@ function Thought({ onSave }: { onSave: (text: string) => void }) {
         className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-white/5 hover:text-foreground"
       >
         <Icon path={ICONS.edit} className="size-4" />
-        Записать мысль
+        {t("Записать мысль")}
       </button>
     );
   }
@@ -263,7 +279,7 @@ function Thought({ onSave }: { onSave: (text: string) => void }) {
     >
       <input
         name="text"
-        aria-label="Отвлекающая мысль"
+        aria-label={t("Отвлекающая мысль")}
         maxLength={200}
         autoComplete="off"
         autoFocus

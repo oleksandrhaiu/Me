@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useCallback } from "react";
 import { withTask, withTaskPatch } from "@/lib/rules/optimistic";
 import type { TodayTask } from "@/lib/today/types";
@@ -29,15 +30,15 @@ export function useTaskActions() {
       parentId: parent && !parent.done ? parent.id : null,
     };
     act("POST", "/api/tasks", copy, withTask(copy));
-    showToast({ id: "duplicate", title: "Копия готова", body: task.title });
+    showToast({ id: "duplicate", title: t("Копия готова"), body: task.title });
   }
 
   async function copyLink(task: TodayTask) {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/?task=${task.id}`);
-      showToast({ id: "link", title: "Ссылка скопирована", body: task.title });
+      showToast({ id: "link", title: t("Ссылка скопирована"), body: task.title });
     } catch {
-      showToast({ id: "link", title: "Браузер не дал скопировать ссылку", tone: "error" });
+      showToast({ id: "link", title: t("Браузер не дал скопировать ссылку"), tone: "error" });
     }
   }
 

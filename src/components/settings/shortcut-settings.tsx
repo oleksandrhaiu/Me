@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState } from "react";
 import { request } from "./request";
 
@@ -20,7 +21,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
       await action();
     } catch (error) {
       console.error(error);
-      setMessage("Не получилось. Проверь сеть и попробуй ещё раз");
+      setMessage(t("Не получилось. Проверь сеть и попробуй ещё раз"));
     } finally {
       setPending(false);
     }
@@ -41,17 +42,18 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
 
   return (
     <details>
-      <summary className="text-lg font-bold">Автоотметка сна на iPhone</summary>
+      <summary className="text-lg font-bold">{t("Автоотметка сна на iPhone")}</summary>
       <div className="mt-3 flex flex-col gap-3">
         <p className="text-sm text-muted">
-          Телефон сам отметит отбой, когда вечером встанет на зарядку. Вне окон сна ничего не
-          произойдёт.
+          {t(
+            "Телефон сам отметит отбой, когда вечером встанет на зарядку. Вне окон сна ничего не произойдёт.",
+          )}
         </p>
 
         {token && (
           <div className="flex flex-col gap-2">
             <p className="text-sm font-semibold text-glow">
-              Скопируй сейчас: второй раз токен не покажем
+              {t("Скопируй сейчас: второй раз токен не покажем")}
             </p>
             <code className={CODE}>Bearer {token}</code>
           </div>
@@ -64,7 +66,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
             onClick={create}
             className={`${BUTTON} ${active ? "" : "btn-primary"}`}
           >
-            {active ? "Новый токен" : "Создать токен"}
+            {active ? t("Новый токен") : t("Создать токен")}
           </button>
           {active && (
             <button
@@ -73,12 +75,12 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
               onClick={revoke}
               className={`${BUTTON} text-danger`}
             >
-              Отозвать
+              {t("Отозвать")}
             </button>
           )}
         </div>
         {active && !token && (
-          <p className="text-sm text-muted">Токен создан. Новый сразу отключит старый.</p>
+          <p className="text-sm text-muted">{t("Токен создан. Новый сразу отключит старый.")}</p>
         )}
         {message && (
           <p role="alert" className="text-sm text-danger">
@@ -87,32 +89,36 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
         )}
 
         <details>
-          <summary className="cursor-pointer text-sm font-bold">Как настроить</summary>
+          <summary className="cursor-pointer text-sm font-bold">{t("Как настроить")}</summary>
           <ol className="mt-3 flex list-decimal flex-col gap-3 pl-5 text-sm text-muted">
             <li>
-              В приложении «Команды» создай команду «Kunzite: чекин сна» с действием «Получить
-              содержимое URL».
+              {t(
+                "В приложении «Команды» создай команду «Kunzite: чекин сна» с действием «Получить содержимое URL».",
+              )}
             </li>
             <li>
-              Адрес:
+              {t("Адрес:")}
               <code className={`${CODE} mt-2 text-foreground`}>{url}</code>
             </li>
             <li>
-              Метод — POST. Добавь заголовок <b>Authorization</b>, значение — строка с токеном
-              целиком, вместе со словом Bearer.
+              {t("Метод — POST. Добавь заголовок")} <b>Authorization</b>
+              {t(", значение — строка с токеном целиком, вместе со словом Bearer.")}
             </li>
             <li>
-              Во вкладке «Автоматизация» добавь «Зарядка» → «Подключено» и выбери «Запускать сразу».
-              Действие — запустить эту команду.
+              {t(
+                "Во вкладке «Автоматизация» добавь «Зарядка» → «Подключено» и выбери «Запускать сразу». Действие — запустить эту команду.",
+              )}
             </li>
             <li>
-              Вечером в окно отбоя поставь телефон на зарядку и проверь, что здесь появилась
-              отметка.
+              {t(
+                "Вечером в окно отбоя поставь телефон на зарядку и проверь, что здесь появилась отметка.",
+              )}
             </li>
           </ol>
           <p className="mt-3 text-sm text-muted">
-            Если заряжаешь телефон и утром, команда в окно подъёма отметит подъём. Чтобы этого не
-            было, запускай её от фокуса «Сон», а не от зарядки.
+            {t(
+              "Если заряжаешь телефон и утром, команда в окно подъёма отметит подъём. Чтобы этого не было, запускай её от фокуса «Сон», а не от зарядки.",
+            )}
           </p>
         </details>
       </div>

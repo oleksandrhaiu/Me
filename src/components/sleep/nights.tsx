@@ -1,5 +1,6 @@
 "use client";
 
+import { dateLocale, t } from "@/lib/i18n";
 import { useState } from "react";
 import { CAPS, Capsules, Legend } from "@/components/chart";
 import { formatDuration, formatShortDay } from "@/components/today/format";
@@ -13,7 +14,7 @@ const NOON = "12:00";
 const STEP = 4 * 60;
 
 const weekday = (day: string) =>
-  new Intl.DateTimeFormat("ru", { timeZone: "UTC", weekday: "short" }).format(
+  new Intl.DateTimeFormat(dateLocale(), { timeZone: "UTC", weekday: "short" }).format(
     new Date(`${day}T00:00:00Z`),
   );
 
@@ -44,7 +45,7 @@ export function Nights({
   if (average === null) {
     return (
       <p className="text-center text-muted">
-        Статистика появится после первой ночи: отметь отбой вечером и подъём утром
+        {t("Статистика появится после первой ночи: отметь отбой вечером и подъём утром")}
       </p>
     );
   }
@@ -55,27 +56,27 @@ export function Nights({
   const at = (minutes: number) => (minutes - top) / (bottom - top);
 
   const night = picked ? byDay.get(picked) : undefined;
-  const caption = picked ? formatShortDay(picked, today) : "В среднем за неделю";
+  const caption = picked ? formatShortDay(picked, today) : t("В среднем за неделю");
   const minutes = picked ? (night?.minutes ?? null) : average;
 
   return (
     <section
-      aria-label="Неделя сна"
+      aria-label={t("Неделя сна")}
       className="grid min-w-0 grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-[18rem_minmax(0,1fr)]"
     >
       <div>
         <p className="text-sm text-muted first-letter:uppercase">{caption}</p>
         <p className="mt-1 text-4xl leading-none font-extrabold tabular-nums">
-          {minutes === null ? "Нет данных" : formatDuration(minutes)}
+          {minutes === null ? t("Нет данных") : formatDuration(minutes)}
         </p>
         <p className="mt-2 text-sm text-muted tabular-nums">
-          {night ? `${night.bed} – ${night.wake}` : `цель ${formatDuration(goalMinutes)}`}
+          {night ? `${night.bed} – ${night.wake}` : t("цель {0}", formatDuration(goalMinutes))}
         </p>
         <p className="mt-6 text-sm text-muted">{nightsAdvice(nights, goalMinutes)}</p>
       </div>
       <div className="flex min-w-0 flex-col gap-6">
         <Capsules
-          label="Ночи по дням"
+          label={t("Ночи по дням")}
           height={HEIGHT}
           selected={picked}
           onSelect={setPicked}
@@ -93,7 +94,9 @@ export function Nights({
               label: weekday(day),
               current: day === today,
               title: `${weekday(day)}: ${
-                item ? `${item.bed} – ${item.wake}, ${formatDuration(item.minutes)}` : "не отмечено"
+                item
+                  ? `${item.bed} – ${item.wake}, ${formatDuration(item.minutes)}`
+                  : t("не отмечено")
               }`,
               bars: item
                 ? [
@@ -110,8 +113,8 @@ export function Nights({
         />
         <Legend
           items={[
-            [CAPS.primary, "цель есть"],
-            [CAPS.glow, "меньше цели"],
+            [CAPS.primary, t("цель есть")],
+            [CAPS.glow, t("меньше цели")],
           ]}
         />
       </div>

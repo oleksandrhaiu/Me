@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import type { Difficulty } from "@/lib/rules/points";
@@ -14,7 +15,7 @@ export function readDay(value: unknown, today: string): string {
     /^20\d\d-\d\d-\d\d$/.test(value) &&
     !Number.isNaN(Date.parse(value)) &&
     addDays(value, 0) === value;
-  if (!valid || value > today) throw new RuleError("Такого дня ещё нет", 400);
+  if (!valid || value > today) throw new RuleError(t("Такого дня ещё нет"), 400);
   return value;
 }
 
@@ -78,7 +79,7 @@ export async function getDay(context: TodayContext, day: string): Promise<DayDet
     })),
     habits: (unwrap(habitsResult) ?? []).flatMap((row) => row.habits ?? []),
     games: (unwrap(gamesResult) ?? []).map((row) => ({
-      name: row.game ?? "Без названия",
+      name: row.game ?? t("Без названия"),
       minutes: Math.ceil((Date.parse(row.ended_at!) - Date.parse(row.started_at)) / 60_000),
     })),
   };

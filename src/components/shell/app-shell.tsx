@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { OfflineBanner } from "@/components/offline/offline-banner";
@@ -21,7 +22,7 @@ export function AppBody({ children }: { children: ReactNode }) {
       <TaskDrag>
         {onTasks && (
           <aside
-            aria-label="Списки и что сейчас"
+            aria-label={t("Списки и что сейчас")}
             className="pane hidden w-72 shrink-0 flex-col gap-4 rounded-tr-card bg-pane p-5 md:flex"
           >
             <ListNav />

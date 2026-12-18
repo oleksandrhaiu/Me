@@ -1,12 +1,28 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { DIFFICULTIES, REWARD, type Difficulty } from "@/lib/rules/points";
 import { formatPoints } from "./format";
 
 export const DIFFICULTY: Record<Difficulty, { label: string; tone: string }> = {
-  easy: { label: "Лёгкое", tone: "text-success" },
-  medium: { label: "Среднее", tone: "text-glow" },
-  hard: { label: "Сложное", tone: "text-danger" },
+  easy: {
+    get label() {
+      return t("Лёгкое");
+    },
+    tone: "text-success",
+  },
+  medium: {
+    get label() {
+      return t("Среднее");
+    },
+    tone: "text-glow",
+  },
+  hard: {
+    get label() {
+      return t("Сложное");
+    },
+    tone: "text-danger",
+  },
 };
 
 /** Кружок с очками: столько даст выполнение. После выполнения он залит. */
@@ -21,7 +37,7 @@ export function PointsMark({
   tone?: string;
   done?: boolean;
 }) {
-  const text = `${label ? `${label}: ` : ""}${formatPoints(points)} за выполнение`;
+  const text = t("{0}{1} за выполнение", label ? `${label}: ` : "", formatPoints(points));
   return (
     <span
       role="img"

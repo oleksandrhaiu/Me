@@ -1,20 +1,34 @@
+import { loadLanguage } from "@/lib/i18n/server";
+import { t } from "@/lib/i18n";
 import { Logo } from "@/components/brand/logo";
+import { LanguagePicker } from "@/components/settings/language-picker";
 import { LoginForm } from "./login-form";
 
 const NOTES: Record<string, string> = {
-  expired: "Ссылка устарела. Запроси письмо ещё раз",
-  failed: "Не получилось войти. Попробуй ещё раз",
-  deleted: "Аккаунт удалён",
+  get expired() {
+    return t("Ссылка устарела. Запроси письмо ещё раз");
+  },
+  get failed() {
+    return t("Не получилось войти. Попробуй ещё раз");
+  },
+  get deleted() {
+    return t("Аккаунт удалён");
+  },
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  await loadLanguage();
   const { mail } = await searchParams;
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-4 py-12">
       <header className="flex justify-center">
         <Logo className="text-6xl" />
       </header>
-      <LoginForm note={typeof mail === "string" ? NOTES[mail] : undefined} forget={mail === "deleted"} />
+      <LanguagePicker signedIn={false} />
+      <LoginForm
+        note={typeof mail === "string" ? NOTES[mail] : undefined}
+        forget={mail === "deleted"}
+      />
     </main>
   );
 }

@@ -1,4 +1,12 @@
-import { readId, readJson, readLink, readOfflineStamp, readText, respondWithToday } from "@/lib/api";
+import { t } from "@/lib/i18n";
+import {
+  readId,
+  readJson,
+  readLink,
+  readOfflineStamp,
+  readText,
+  respondWithToday,
+} from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { MAX_NOTE } from "@/lib/rules/note";
 import { isDifficulty } from "@/lib/rules/points";
@@ -8,7 +16,7 @@ import { deleteTask, updateTask } from "@/lib/today/tasks";
 /** Пропущенное поле остаётся прежним, неверное отклоняет запрос. */
 function optional<T>(value: unknown, isValid: (value: unknown) => value is T): T | undefined {
   if (value === undefined || isValid(value)) return value;
-  throw new RuleError("Неверный запрос", 400);
+  throw new RuleError(t("Неверный запрос"), 400);
 }
 
 const isBoolean = (value: unknown) => typeof value === "boolean";
@@ -20,7 +28,7 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
     const text = (value: unknown, maxLength: number) =>
       value === undefined ? undefined : readText(value, maxLength);
     const title = text(body.title, 200);
-    if (title === "") throw new RuleError("Напиши название задачи", 422);
+    if (title === "") throw new RuleError(t("Напиши название задачи"), 422);
 
     await updateTask(context, id, {
       ...readOfflineStamp(body),

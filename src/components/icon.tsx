@@ -17,6 +17,8 @@ export function Icon({ path, className = "size-4" }: { path: string; className?:
 }
 
 export const ICONS = {
+  people:
+    "M6 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm-4.5 6v-1A2.5 2.5 0 0 1 4 10h4a2.5 2.5 0 0 1 2.5 2.5v1m.5-11a2.5 2.5 0 0 1 0 5m3.5 6v-1a2.5 2.5 0 0 0-2-2.45",
   calendar:
     "M5 1.5v2m6-2v2M2.5 6.5h11M4 3h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 12 14H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 3Z",
   subtask: "M3 2.5v7A1.5 1.5 0 0 0 4.5 11H7m3.5-2.5v5M8 11h5",

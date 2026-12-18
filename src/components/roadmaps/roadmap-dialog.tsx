@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { Modal } from "@/components/modal";
@@ -49,12 +50,16 @@ export function RoadmapDialog({
 
   if (asking && onDelete) {
     return (
-      <Modal key="delete" title={`Удалить «${map?.title}»?`} onClose={() => setAsking(false)}>
-        <p className="mt-2 mb-4 text-muted">Карта исчезнет вместе со всеми блоками.</p>
+      <Modal
+        key="delete"
+        title={t("Удалить «{0}»?", map?.title ?? "")}
+        onClose={() => setAsking(false)}
+      >
+        <p className="mt-2 mb-4 text-muted">{t("Карта исчезнет вместе со всеми блоками.")}</p>
         {alert}
         <div className="mt-6 flex gap-3">
           <button type="button" onClick={() => setAsking(false)} className="btn flex-1 py-3">
-            Оставить
+            {t("Оставить")}
           </button>
           <button
             type="button"
@@ -62,14 +67,14 @@ export function RoadmapDialog({
             onClick={() => void run(onDelete)}
             className="btn flex-1 py-3 text-danger"
           >
-            Удалить
+            {t("Удалить")}
           </button>
         </div>
       </Modal>
     );
   }
   return (
-    <Modal key="edit" title={map ? "Карта" : "Новая карта"} onClose={onClose}>
+    <Modal key="edit" title={map ? t("Карта") : t("Новая карта")} onClose={onClose}>
       <form onSubmit={save} className="mt-5 flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <span
@@ -80,8 +85,8 @@ export function RoadmapDialog({
           </span>
           <input
             name="title"
-            aria-label="Название"
-            placeholder="Например, FastAPI"
+            aria-label={t("Название")}
+            placeholder={t("Например, FastAPI")}
             defaultValue={map?.title}
             maxLength={60}
             autoComplete="off"
@@ -95,11 +100,11 @@ export function RoadmapDialog({
         <div className="flex gap-3">
           {onDelete && (
             <button type="button" onClick={() => setAsking(true)} className="btn py-3 text-danger">
-              Удалить
+              {t("Удалить")}
             </button>
           )}
           <button type="submit" disabled={pending} className="btn btn-primary flex-1 py-3">
-            {map ? "Сохранить" : "Создать"}
+            {map ? t("Сохранить") : t("Создать")}
           </button>
         </div>
       </form>

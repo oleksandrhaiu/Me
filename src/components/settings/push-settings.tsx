@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { inDesktopApp } from "@/lib/desktop";
 import { request } from "./request";
@@ -38,7 +39,7 @@ export function PushSettings() {
       setMessage(await action());
     } catch (error) {
       console.error(error);
-      setMessage("Не получилось. Проверь сеть и попробуй ещё раз");
+      setMessage(t("Не получилось. Проверь сеть и попробуй ещё раз"));
     } finally {
       setStatus(await readStatus());
       setPending(false);
@@ -59,7 +60,7 @@ export function PushSettings() {
       await subscription.unsubscribe();
       throw error;
     }
-    return "Готово, уведомления включены";
+    return t("Готово, уведомления включены");
   }
 
   async function disable() {
@@ -73,23 +74,28 @@ export function PushSettings() {
 
   async function test() {
     const { sent } = await request<{ sent: number }>("POST", "/api/push/test");
-    return sent > 0 ? `Отправлено на устройства: ${sent}` : "Ни одно устройство не приняло уведомление";
+    return sent > 0
+      ? t("Отправлено на устройства: {0}", sent)
+      : t("Ни одно устройство не приняло уведомление");
   }
 
   return (
-    <section aria-label="Уведомления" className="flex flex-col items-start gap-3">
-      <h2 className="text-lg font-bold">Уведомления</h2>
+    <section aria-label={t("Уведомления")} className="flex flex-col items-start gap-3">
+      <h2 className="text-lg font-bold">{t("Уведомления")}</h2>
       {status === "app" && (
-        <p className="text-muted">Приходят, пока Kunzite запущен, даже если окно закрыто.</p>
+        <p className="text-muted">{t("Приходят, пока Kunzite запущен, даже если окно закрыто.")}</p>
       )}
       {status === "unsupported" && (
         <p className="text-muted">
-          Этот браузер их не поддерживает. На iPhone нажми «Поделиться» → «На экран „Домой“» и открой
-          приложение с иконки.
+          {t(
+            "Этот браузер их не поддерживает. На iPhone нажми «Поделиться» → «На экран „Домой“» и открой приложение с иконки.",
+          )}
         </p>
       )}
       {status === "denied" && (
-        <p className="text-muted">Уведомления запрещены. Разреши их в настройках браузера или телефона.</p>
+        <p className="text-muted">
+          {t("Уведомления запрещены. Разреши их в настройках браузера или телефона.")}
+        </p>
       )}
       {status === "off" && (
         <button
@@ -98,7 +104,7 @@ export function PushSettings() {
           onClick={() => run(enable)}
           className={`${BUTTON} btn-primary`}
         >
-          Включить на этом устройстве
+          {t("Включить на этом устройстве")}
         </button>
       )}
       {status === "on" && (
@@ -109,7 +115,7 @@ export function PushSettings() {
             onClick={() => run(test)}
             className={`${BUTTON}`}
           >
-            Проверить
+            {t("Проверить")}
           </button>
           <button
             type="button"
@@ -117,7 +123,7 @@ export function PushSettings() {
             onClick={() => run(disable)}
             className={`${BUTTON} text-muted`}
           >
-            Выключить
+            {t("Выключить")}
           </button>
         </div>
       )}

@@ -1,13 +1,19 @@
+import { loadLanguage } from "@/lib/i18n/server";
+import { t } from "@/lib/i18n";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { OpenApp } from "./open-app";
 
-export const metadata: Metadata = { title: "Вход в приложение", referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  await loadLanguage();
+  return { title: t("Вход в приложение"), referrer: "no-referrer" };
+}
 
 /** Браузер после входа через Google: отдаёт код приложению. */
 export default async function AppLoginPage({ searchParams }: PageProps<"/auth/app">) {
+  await loadLanguage();
   const { code } = await searchParams;
   if (typeof code !== "string" || !/^[\w-]+$/.test(code)) redirect("/login?mail=failed");
   return (
@@ -15,9 +21,9 @@ export default async function AppLoginPage({ searchParams }: PageProps<"/auth/ap
       <Logo className="text-6xl" />
       <OpenApp link={`me-balance://auth?code=${code}`} />
       <p className="text-sm text-muted">
-        Нет приложения?{" "}
+        {t("Нет приложения?")}{" "}
         <Link href="/login" className="font-semibold text-primary">
-          Войти на сайте
+          {t("Войти на сайте")}
         </Link>
       </p>
     </main>

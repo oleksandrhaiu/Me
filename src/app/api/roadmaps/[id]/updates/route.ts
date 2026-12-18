@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { readId, readJson, respond } from "@/lib/api";
 import { loadReady } from "@/lib/roadmap-sh";
 import { addUpdates, getRoadmap, roadmapOwner, type Owner } from "@/lib/roadmaps";
@@ -33,7 +34,7 @@ export async function POST(request: Request, { params }: Context) {
       Array.isArray(keys) &&
       keys.length <= MAX_ROADMAP_NODES &&
       keys.every((key) => typeof key === "string");
-    if (!valid) throw new RuleError("Неверный запрос", 400);
+    if (!valid) throw new RuleError(t("Неверный запрос"), 400);
     await addUpdates(owner, id, await load(owner, id), keys);
     return { ok: true };
   });

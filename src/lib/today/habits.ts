@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
@@ -28,7 +29,7 @@ export async function checkHabit(
   const habit = unwrap(
     await db.from("habits").select("id").match({ id, user_id: userId, active: true }).maybeSingle(),
   );
-  if (!habit) throw new RuleError("Привычка не найдена", 404);
+  if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
   unwrap(
     await db
       .from("habit_logs")

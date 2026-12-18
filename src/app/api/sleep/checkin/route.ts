@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { createHash } from "node:crypto";
 import { respond } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
@@ -9,7 +10,7 @@ import { recordSleep } from "@/lib/today/sleep";
 export async function POST(request: Request) {
   return respond(async () => {
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
-    if (!token) throw new RuleError("Нужен токен", 401);
+    if (!token) throw new RuleError(t("Нужен токен"), 401);
 
     const hash = createHash("sha256").update(token).digest("hex");
     const profile = unwrap(
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
         .eq("api_token_hash", hash)
         .maybeSingle(),
     );
-    if (!profile) throw new RuleError("Токен не подходит", 401);
+    if (!profile) throw new RuleError(t("Токен не подходит"), 401);
 
     return { recorded: await recordSleep(await loadContext(profile.user_id), null, "shortcut") };
   });

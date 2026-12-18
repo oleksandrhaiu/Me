@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { EmojiPicker } from "@/components/emoji-picker";
@@ -13,12 +14,21 @@ import { useSidebar } from "./use-sidebar";
 
 type Target =
   /** folderId — папка, в которой создаём список. */
-  | { kind: "list"; item?: TaskList; folderId?: string }
-  | { kind: "folder"; item?: ListFolder };
+  { kind: "list"; item?: TaskList; folderId?: string } | { kind: "folder"; item?: ListFolder };
 
 const KINDS = [
-  { key: "list", label: "Список" },
-  { key: "folder", label: "Папка" },
+  {
+    key: "list",
+    get label() {
+      return t("Список");
+    },
+  },
+  {
+    key: "folder",
+    get label() {
+      return t("Папка");
+    },
+  },
 ] as const;
 
 /** Новый список или папка, а также правка своих. */
@@ -54,10 +64,21 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
   }
 
   return (
-    <Modal title={item ? (kind === "list" ? "Список" : "Папка") : folderId ? "Новый список" : "Добавить"} onClose={onClose}>
+    <Modal
+      title={
+        item
+          ? kind === "list"
+            ? t("Список")
+            : t("Папка")
+          : folderId
+            ? t("Новый список")
+            : t("Добавить")
+      }
+      onClose={onClose}
+    >
       <form onSubmit={save} className="mt-5 flex flex-col gap-4">
         {!item && !folderId && (
-          <Segments label="Что добавить" options={KINDS} value={kind} onChange={setKind} />
+          <Segments label={t("Что добавить")} options={KINDS} value={kind} onChange={setKind} />
         )}
         <div className="flex items-center gap-3">
           <span
@@ -68,8 +89,8 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
           </span>
           <input
             name="title"
-            aria-label="Название"
-            placeholder="Название"
+            aria-label={t("Название")}
+            placeholder={t("Название")}
             defaultValue={item?.title}
             maxLength={60}
             autoComplete="off"
@@ -81,13 +102,13 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
         <EmojiPicker value={emoji} onChange={setEmoji} />
         {kind === "list" && state.folders.length > 0 && (
           <label className="flex flex-col gap-2 text-sm text-muted">
-            Папка
+            {t("Папка")}
             <select
               name="folder"
               defaultValue={folderId ?? ""}
               className="field text-base text-foreground"
             >
-              <option value="">Без папки</option>
+              <option value="">{t("Без папки")}</option>
               {state.folders.map((folder) => (
                 <option key={folder.id} value={folder.id}>
                   {folder.emoji ?? "📁"} {folder.title}
@@ -98,15 +119,15 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
         )}
         <input
           name="note"
-          aria-label="Описание"
-          placeholder="Описание"
+          aria-label={t("Описание")}
+          placeholder={t("Описание")}
           defaultValue={item && state.sidebar.notes[`${kind}:${item.id}`]}
           maxLength={MAX_TAB_NOTE}
           autoComplete="off"
           className="field"
         />
         <button type="submit" className="btn btn-primary py-3">
-          Сохранить
+          {t("Сохранить")}
         </button>
       </form>
     </Modal>

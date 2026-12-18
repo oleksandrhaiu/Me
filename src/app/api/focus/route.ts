@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { readJson, readNewId, readText, respondWithToday } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { MAX_FOCUS_MINUTES } from "@/lib/rules/focus";
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
       case "start": {
         const { plannedMinutes } = body;
         if (plannedMinutes !== null && !isScore(plannedMinutes, 1, MAX_FOCUS_MINUTES)) {
-          throw new RuleError("Фокус — от 1 минуты до 3 часов", 422);
+          throw new RuleError(t("Фокус — от 1 минуты до 3 часов"), 422);
         }
         return startFocus(context, {
           id: readNewId(body.id),
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
         return text ? noteDistraction(context, text) : undefined;
       }
       default:
-        throw new RuleError("Неверный запрос", 400);
+        throw new RuleError(t("Неверный запрос"), 400);
     }
   });
 }

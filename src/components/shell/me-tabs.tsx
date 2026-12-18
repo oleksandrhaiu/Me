@@ -1,13 +1,29 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Highlight } from "@/components/highlight";
 
 const TABS = [
-  { href: "/progress", label: "Прогресс" },
-  { href: "/people", label: "Друзья" },
-  { href: "/settings", label: "Настройки" },
+  {
+    href: "/progress",
+    get label() {
+      return t("Прогресс");
+    },
+  },
+  {
+    href: "/people",
+    get label() {
+      return t("Друзья");
+    },
+  },
+  {
+    href: "/settings",
+    get label() {
+      return t("Настройки");
+    },
+  },
 ];
 
 const isIn = (href: string, path: string) => path === href || path.startsWith(`${href}/`);
@@ -18,7 +34,7 @@ export const isMePath = (path: string) => TABS.some(({ href }) => isIn(href, pat
 export function MeTabs() {
   const path = usePathname();
   return (
-    <nav aria-label="Я" className="relative -ml-3 flex">
+    <nav aria-label={t("Я")} className="relative -ml-3 flex">
       <Highlight className="rounded-full bg-white/8" />
       {TABS.map(({ href, label }) => {
         const active = isIn(href, path);

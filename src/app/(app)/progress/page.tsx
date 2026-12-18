@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { loadLanguage, pageTitle } from "@/lib/i18n/server";
+import { t } from "@/lib/i18n";
 import { redirect } from "next/navigation";
 import { ProgressScreen } from "@/components/progress/progress-screen";
 import { MeTabs } from "@/components/shell/me-tabs";
@@ -12,9 +13,10 @@ import { loadContext, unwrap } from "@/lib/today/context";
 
 const WEEKS = 6;
 
-export const metadata: Metadata = { title: "Прогресс" };
+export const generateMetadata = pageTitle("Прогресс");
 
 export default async function ProgressPage({ searchParams }: PageProps<"/progress">) {
+  await loadLanguage();
   const userId = await currentUserId();
   if (!userId) redirect("/login");
 
@@ -89,7 +91,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   }));
 
   return (
-    <Screen title="Прогресс" head={<MeTabs />}>
+    <Screen title={t("Прогресс")} head={<MeTabs />}>
       <ProgressScreen
         month={month}
         days={unwrap(daysResult) ?? []}

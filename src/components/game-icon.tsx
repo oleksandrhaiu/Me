@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { findGame, gameCover } from "@/lib/games";
+import { findGame, gameCover, gameTitle } from "@/lib/games";
 
 /** Картинка по ссылке. Пока грузится или если её нет, видно то, что под ней. */
 function Art({ src, className = "" }: { src: string; className?: string }) {
@@ -37,7 +37,7 @@ function Mark({ name, className }: { name: string; className: string }) {
       <path d={icon} />
     </svg>
   ) : (
-    <span className="text-lg font-bold">{name.slice(0, 1).toUpperCase()}</span>
+    <span className="text-lg font-bold">{gameTitle(name).slice(0, 1).toUpperCase()}</span>
   );
 }
 
@@ -65,7 +65,9 @@ export function GameCover({ name, className = "" }: { name: string; className?: 
       className={`relative flex aspect-2/3 flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl p-3 text-center text-white ${className}`}
     >
       <Mark name={name} className="size-2/5" />
-      <span className="line-clamp-2 max-w-full text-sm font-bold break-words">{name}</span>
+      <span className="line-clamp-2 max-w-full text-sm font-bold break-words">
+        {gameTitle(name)}
+      </span>
       <Art key={name} src={gameCover(name)} />
       <span className="absolute inset-0 rounded-[inherit] ring-1 ring-white/10 ring-inset" />
     </span>

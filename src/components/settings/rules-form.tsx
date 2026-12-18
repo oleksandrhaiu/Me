@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { DurationInput } from "@/components/duration-input";
@@ -14,20 +15,54 @@ type NumberField = { [K in keyof Values]: Values[K] extends number ? K : never }
 type FlagField = { [K in keyof Values]: Values[K] extends boolean ? K : never }[keyof Values];
 
 const LIMITS: { name: NumberField; label: string }[] = [
-  { name: "weekday_limit_minutes", label: "Не больше в будни" },
-  { name: "weekend_limit_minutes", label: "Не больше в выходные" },
+  {
+    name: "weekday_limit_minutes",
+    get label() {
+      return t("Не больше в будни");
+    },
+  },
+  {
+    name: "weekend_limit_minutes",
+    get label() {
+      return t("Не больше в выходные");
+    },
+  },
 ];
 const DETAILS: { name: NumberField; label: string }[] = [
-  { name: "penalty_limit_minutes", label: "Если сон не отмечен или болеешь" },
-  { name: "emergency_limit_minutes", label: "Если открыть раньше" },
-  { name: "habit_bonus_minutes", label: "Бонус за все привычки" },
+  {
+    name: "penalty_limit_minutes",
+    get label() {
+      return t("Если сон не отмечен или болеешь");
+    },
+  },
+  {
+    name: "emergency_limit_minutes",
+    get label() {
+      return t("Если открыть раньше");
+    },
+  },
+  {
+    name: "habit_bonus_minutes",
+    get label() {
+      return t("Бонус за все привычки");
+    },
+  },
 ];
 const FLAGS: { name: FlagField; label: string }[] = [
-  { name: "penalty_enabled", label: "Играть, даже если сон не отмечен" },
-  { name: "sick_day_grants_bank", label: "Играть, когда болеешь" },
+  {
+    name: "penalty_enabled",
+    get label() {
+      return t("Играть, даже если сон не отмечен");
+    },
+  },
+  {
+    name: "sick_day_grants_bank",
+    get label() {
+      return t("Играть, когда болеешь");
+    },
+  },
 ];
 const HARD = REWARD.hard.bonus;
-const RATES = PLAY_RATES.map((rate) => ({ key: `${rate}`, label: formatDuration(rate * HARD) }));
 const ROW = "flex items-center justify-between gap-4 text-sm";
 
 export function RulesForm({ initial }: { initial: Values }) {
@@ -68,15 +103,18 @@ export function RulesForm({ initial }: { initial: Values }) {
     <form
       onSubmit={save}
       onChange={() => setStatus("changed")}
-      aria-label="Время игр"
+      aria-label={t("Время игр")}
       className="flex flex-col gap-3"
     >
-      <h2 className="text-lg font-bold">Время игр</h2>
+      <h2 className="text-lg font-bold">{t("Время игр")}</h2>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
-        Дело на {HARD} очков даёт
+        {t("Дело на {0} очков даёт", HARD)}
         <Segments
-          label={`Сколько игры даёт дело на ${HARD} очков`}
-          options={RATES}
+          label={t("Сколько игры даёт дело на {0} очков", HARD)}
+          options={PLAY_RATES.map((item) => ({
+            key: `${item}`,
+            label: formatDuration(item * HARD),
+          }))}
           value={`${rate}`}
           onChange={(key) => {
             setRate(Number(key));
@@ -85,11 +123,15 @@ export function RulesForm({ initial }: { initial: Values }) {
         />
       </div>
       <p className="text-sm text-muted">
-        Цель дня, {DAY_GOAL_POINTS} очков, — это {formatDuration(rate * DAY_GOAL_POINTS)} игры
+        {t(
+          "Цель дня, {0} очков, — это {1} игры",
+          DAY_GOAL_POINTS,
+          formatDuration(rate * DAY_GOAL_POINTS),
+        )}
       </p>
       {LIMITS.map(duration)}
       <details>
-        <summary className="text-sm font-bold text-muted">Ещё настройки</summary>
+        <summary className="text-sm font-bold text-muted">{t("Ещё настройки")}</summary>
         <div className="mt-3 flex flex-col gap-3">
           {FLAGS.map(({ name, label }) => (
             <label key={name} className={ROW}>
@@ -104,7 +146,7 @@ export function RulesForm({ initial }: { initial: Values }) {
           ))}
           {DETAILS.map(duration)}
           <label className={ROW}>
-            Новый день начинается в
+            {t("Новый день начинается в")}
             <input
               type="time"
               name="day_close_time"
@@ -114,7 +156,7 @@ export function RulesForm({ initial }: { initial: Values }) {
             />
           </label>
           <label className={ROW}>
-            Часовой пояс
+            {t("Часовой пояс")}
             <input
               value={timeZone}
               onChange={(event) => setTimeZone(event.target.value)}
@@ -131,7 +173,7 @@ export function RulesForm({ initial }: { initial: Values }) {
             }}
             className="self-end text-sm font-bold text-primary"
           >
-            Как на этом устройстве
+            {t("Как на этом устройстве")}
           </button>
         </div>
       </details>
@@ -146,7 +188,7 @@ export function RulesForm({ initial }: { initial: Values }) {
           disabled={pending || status === "saved"}
           className={`btn self-start px-6 ${status === "changed" ? "btn-primary" : ""}`}
         >
-          {pending ? "Сохраняем…" : status === "saved" ? "Сохранено" : "Сохранить"}
+          {pending ? t("Сохраняем…") : status === "saved" ? t("Сохранено") : t("Сохранить")}
         </button>
       )}
     </form>

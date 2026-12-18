@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { isLocked, type GraceTarget } from "@/lib/rules/gate";
@@ -18,9 +19,9 @@ export async function setSickDay({ db, userId, dayDate }: TodayContext, on: bool
 export async function spendGraceDay(context: TodayContext, target: GraceTarget) {
   const { db, userId, dayDate } = context;
   const { grace, mode } = await getTodayState(context);
-  if (mode === "sick") throw new RuleError("Пока болеешь, поблажка не нужна");
-  if (grace.target) throw new RuleError("Сегодня поблажка уже использована");
-  if (grace.left === 0) throw new RuleError("Поблажки в этом месяце закончились");
+  if (mode === "sick") throw new RuleError(t("Пока болеешь, поблажка не нужна"));
+  if (grace.target) throw new RuleError(t("Сегодня поблажка уже использована"));
+  if (grace.left === 0) throw new RuleError(t("Поблажки в этом месяце закончились"));
 
   unwrap(
     await db.from("grace_days").upsert(
@@ -37,7 +38,7 @@ export async function spendGraceDay(context: TodayContext, target: GraceTarget) 
 
 export async function emergencyUnlock(context: TodayContext, reason: string) {
   const { gate } = await getTodayState(context);
-  if (!isLocked(gate.status)) throw new RuleError("Игры и так открыты");
+  if (!isLocked(gate.status)) throw new RuleError(t("Игры и так открыты"));
 
   const { db, userId, dayDate, settings, now } = context;
   const unlocked = unwrap(
@@ -52,5 +53,5 @@ export async function emergencyUnlock(context: TodayContext, reason: string) {
       p_now: now.toISOString(),
     }),
   );
-  if (!unlocked) throw new RuleError("В этом месяце открыть раньше уже нельзя");
+  if (!unlocked) throw new RuleError(t("В этом месяце открыть раньше уже нельзя"));
 }

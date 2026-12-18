@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/lib/i18n/server";
 import { Logo } from "@/components/brand/logo";
 import { ResetForm } from "./reset-form";
 
-export const metadata: Metadata = { title: "Новый пароль" };
+export const generateMetadata = pageTitle("Новый пароль");
 
 export default function ResetPage() {
   return (

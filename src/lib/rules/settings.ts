@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { formatDuration } from "./duration";
 import { RuleError } from "./error";
 import { PLAY_RATES } from "./points";
@@ -41,16 +42,17 @@ const invalid = (message: string) => new RuleError(message, 422);
 
 function readTime(value: unknown): string {
   if (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
-    throw invalid("Время нужно указать в формате ЧЧ:ММ");
+    throw invalid(t("Время нужно указать в формате ЧЧ:ММ"));
   }
   return value;
 }
 
 function readMinutes(value: unknown, max: number): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
-    throw invalid("Минуты — целое число от 0");
+    throw invalid(t("Минуты — целое число от 0"));
   }
-  if (value > max) throw invalid(`${formatDuration(value)} — много. Здесь можно до ${formatDuration(max)}`);
+  if (value > max)
+    throw invalid(t("{0} — много. Здесь можно до {1}", formatDuration(value), formatDuration(max)));
   return value;
 }
 
@@ -60,7 +62,7 @@ function readTimeZone(value: unknown): string {
     new Intl.DateTimeFormat("en", { timeZone: value });
     return value;
   } catch {
-    throw invalid("Такого часового пояса нет. Пример: Europe/Kyiv");
+    throw invalid(t("Такого часового пояса нет. Пример: Europe/Kyiv"));
   }
 }
 
@@ -73,8 +75,8 @@ function sinceClose(time: string, closeTime: string): number {
 /** Окна сна не должны пересекаться между собой и с закрытием дня. */
 export function assertWindows(settings: SleepSettings, closeTime: string) {
   for (const [prefix, label] of [
-    ["weekday", "В будни"],
-    ["weekend", "В выходные"],
+    ["weekday", t("В будни")],
+    ["weekend", t("В выходные")],
   ] as const) {
     const bedStart = settings[`${prefix}_bed_start`];
     const at = (field: "wake_start" | "wake_end" | "bed_start" | "bed_end") =>
@@ -83,13 +85,21 @@ export function assertWindows(settings: SleepSettings, closeTime: string) {
     const bedEnd = at("bed_end") || 1440;
 
     if (at("wake_start") >= at("wake_end")) {
-      throw invalid(`${label} подъём слишком близко к закрытию дня (${closeTime.slice(0, 5)})`);
+      throw invalid(
+        t("{0} подъём слишком близко к закрытию дня ({1})", label, closeTime.slice(0, 5)),
+      );
     }
     if (at("bed_start") >= bedEnd) {
-      throw invalid(`${label} слишком поздний отбой: он должен быть хотя бы за час до закрытия дня (${closeTime.slice(0, 5)})`);
+      throw invalid(
+        t(
+          "{0} слишком поздний отбой: он должен быть хотя бы за час до закрытия дня ({1})",
+          label,
+          closeTime.slice(0, 5),
+        ),
+      );
     }
     if (at("wake_end") > at("bed_start") || (bedStart < "12:00" && bedStart >= closeTime)) {
-      throw invalid(`${label} отбой должен быть вечером и после подъёма`);
+      throw invalid(t("{0} отбой должен быть вечером и после подъёма", label));
     }
   }
 }
@@ -103,23 +113,23 @@ export function parseSettings(
   settings: RuleSettings;
 } {
   const rate = body.minutes_per_point;
-  if (!PLAY_RATES.some((item) => item === rate)) throw invalid("Такого курса нет");
+  if (!PLAY_RATES.some((item) => item === rate)) throw invalid(t("Такого курса нет"));
   const settings = Object.fromEntries([
     ["minutes_per_point", rate],
     ...NUMBER_FIELDS.map((field) => [field, readMinutes(body[field], MAX_MINUTES[field])]),
     ...FLAG_FIELDS.map((field) => {
-      if (typeof body[field] !== "boolean") throw invalid("Неверное значение переключателя");
+      if (typeof body[field] !== "boolean") throw invalid(t("Неверное значение переключателя"));
       return [field, body[field]];
     }),
   ]) as RuleSettings;
   if (settings.penalty_limit_minutes > settings.weekday_limit_minutes) {
-    throw invalid("Без отметки сна нельзя играть дольше, чем в обычный день");
+    throw invalid(t("Без отметки сна нельзя играть дольше, чем в обычный день"));
   }
   const profile = {
     timezone: readTimeZone(body.timezone),
     day_close_time: readTime(body.day_close_time),
   };
-  if (profile.day_close_time >= "12:00") throw invalid("День должен закрываться до полудня");
+  if (profile.day_close_time >= "12:00") throw invalid(t("День должен закрываться до полудня"));
   assertWindows(windows, profile.day_close_time);
   return { profile, settings };
 }

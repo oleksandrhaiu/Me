@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
@@ -14,7 +15,20 @@ import { useToday } from "./today-provider";
 import { useArchive } from "./use-archive";
 import { useTaskActions } from "./use-task-actions";
 
-const VIEWS = { date: "Дата", parent: "Часть дела", list: "Список", tags: "Метки" };
+const VIEWS = {
+  get date() {
+    return t("Дата");
+  },
+  get parent() {
+    return t("Часть дела");
+  },
+  get list() {
+    return t("Список");
+  },
+  get tags() {
+    return t("Метки");
+  },
+};
 type View = keyof typeof VIEWS;
 
 const CHIP =
@@ -73,8 +87,12 @@ export function TaskMenu({
           {VIEWS[view]}
         </button>
         {view === "date" && <DatePicker value={task.day} onPick={(day) => set({ day })} />}
-        {view === "parent" && <ParentOptions task={task} onPick={(parentId) => set({ parentId })} />}
-        {view === "list" && <ListOptions value={task.listId} onPick={(listId) => set({ listId })} />}
+        {view === "parent" && (
+          <ParentOptions task={task} onPick={(parentId) => set({ parentId })} />
+        )}
+        {view === "list" && (
+          <ListOptions value={task.listId} onPick={(listId) => set({ listId })} />
+        )}
         {view === "tags" && (
           <TagOptions value={task.tags} onChange={(tags) => change(task.id, { tags })} />
         )}
@@ -83,13 +101,13 @@ export function TaskMenu({
   }
 
   return (
-    <Popover label={`Действия: ${task.title}`} at={at} onClose={onClose}>
+    <Popover label={t("Действия: {0}", task.title)} at={at} onClose={onClose}>
       {!task.done && (
-        <div role="group" aria-label="Дата" className="flex gap-1">
+        <div role="group" aria-label={t("Дата")} className="flex gap-1">
           {(
             [
-              ["Сегодня", today],
-              ["Завтра", addDays(today, 1)],
+              [t("Сегодня"), today],
+              [t("Завтра"), addDays(today, 1)],
             ] as const
           ).map(([label, day]) => (
             <button
@@ -108,11 +126,11 @@ export function TaskMenu({
             className={`${CHIP} flex items-center justify-center gap-1.5 bg-white/5 hover:bg-white/10`}
           >
             <Icon path={ICONS.calendar} />
-            Ещё
+            {t("Ещё")}
           </button>
         </div>
       )}
-      <div role="group" aria-label="Приоритет" className="mt-1 flex gap-1">
+      <div role="group" aria-label={t("Приоритет")} className="mt-1 flex gap-1">
         {PRIORITIES.map((priority) => (
           <button
             key={priority}
@@ -129,29 +147,30 @@ export function TaskMenu({
       <hr className="my-1.5 border-white/8" />
       {!task.parentId &&
         !task.done &&
-        item("subtask", "Добавить подзадачу", () => {
+        item("subtask", t("Добавить подзадачу"), () => {
           openTask(task.id);
           // Поле появится вместе с панелью дела.
           setTimeout(() => document.querySelector<HTMLInputElement>("[name=subtask]")?.focus(), 60);
         })}
-      {!hasSubtasks && item("parent", "Сделать частью дела", () => setView("parent"), { opens: true })}
-      {item("pin", task.pinned ? "Открепить" : "Закрепить сверху", () =>
+      {!hasSubtasks &&
+        item("parent", t("Сделать частью дела"), () => setView("parent"), { opens: true })}
+      {item("pin", task.pinned ? t("Открепить") : t("Закрепить сверху"), () =>
         change(task.id, { pinned: !task.pinned }),
       )}
-      {item("list", "Переложить в список", () => setView("list"), { opens: true })}
-      {item("tag", "Метки", () => setView("tags"), { opens: true })}
+      {item("list", t("Переложить в список"), () => setView("list"), { opens: true })}
+      {item("tag", t("Метки"), () => setView("tags"), { opens: true })}
       <hr className="my-1.5 border-white/8" />
-      {startFocus && !task.done && item("focus", "Начать фокус", () => startFocus(task.id))}
-      {item("copy", "Сделать копию", () => duplicate(task))}
-      {item("link", "Скопировать ссылку", () => void copyLink(task))}
+      {startFocus && !task.done && item("focus", t("Начать фокус"), () => startFocus(task.id))}
+      {item("copy", t("Сделать копию"), () => duplicate(task))}
+      {item("link", t("Скопировать ссылку"), () => void copyLink(task))}
       <hr className="my-1.5 border-white/8" />
-      {item("archive", "В архив", () => {
+      {item("archive", t("В архив"), () => {
         void archive(task);
         if (selectedId === task.id) openTask(null);
       })}
       {item(
         "trash",
-        "Удалить",
+        t("Удалить"),
         () => {
           removeTask(task.id, task.title);
           if (selectedId === task.id) openTask(null);

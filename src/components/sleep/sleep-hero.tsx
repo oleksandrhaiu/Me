@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { formatTime } from "@/components/today/format";
 import { useServerNow, useToday } from "@/components/today/today-provider";
@@ -27,8 +28,18 @@ const STARS = [
 const COFFEE_BEFORE = 8 * 60;
 const SCREENS_BEFORE = 60;
 const ACTIONS: { kind: SleepKind; label: string }[] = [
-  { kind: "bed", label: "Ложусь спать" },
-  { kind: "wake", label: "Встаю" },
+  {
+    kind: "bed",
+    get label() {
+      return t("Ложусь спать");
+    },
+  },
+  {
+    kind: "wake",
+    get label() {
+      return t("Встаю");
+    },
+  },
 ];
 
 /**
@@ -59,23 +70,23 @@ export function SleepHero({ bed, children }: { bed: string; children: ReactNode 
 
   const note = ({ state: mark, at, opensAt, closesAt }: SleepMarkState) => {
     const time = (iso: string) => formatTime(iso, state.timeZone);
-    if (mark === "done") return `отмечено в ${time(at!)}`;
-    if (mark === "open") return `вовремя до ${time(closesAt)}`;
-    if (mark === "late") return "запишем, но ночь не засчитается";
-    return `с ${time(opensAt)}`;
+    if (mark === "done") return t("отмечено в {0}", time(at!));
+    if (mark === "open") return t("вовремя до {0}", time(closesAt));
+    if (mark === "late") return t("запишем, но ночь не засчитается");
+    return t("с {0}", time(opensAt));
   };
 
   return (
     <section
-      aria-label="Сон сейчас"
+      aria-label={t("Сон сейчас")}
       className="relative flex flex-col items-center gap-8 pt-4 pb-8 text-center md:pt-8"
     >
       <div className="relative">
         <p className="text-5xl leading-tight font-extrabold tracking-tight tabular-nums md:text-6xl">
           {target}
         </p>
-        <p className="mt-1 text-lg font-bold">{title ?? (isBed ? "Отбой" : "Подъём")}</p>
-        <p className="mt-1 text-muted">{isOpen ? "Отметь внизу" : `через ${left}`}</p>
+        <p className="mt-1 text-lg font-bold">{title ?? (isBed ? t("Отбой") : t("Подъём"))}</p>
+        <p className="mt-1 text-muted">{isOpen ? t("Отметь внизу") : t("через {0}", left)}</p>
         {missed && <p className="mt-2 text-sm text-glow">{missed}</p>}
         <div className="mt-5 flex justify-center">{children}</div>
       </div>
@@ -135,15 +146,15 @@ function Tonight({ bed }: { bed: string }) {
   const start = clock(state.closesAt);
   const passed = minutesBetween(start, clock(new Date(now).toISOString()));
   const steps = [
-    { time: shiftTime(bed, -COFFEE_BEFORE), icon: "☕", text: "Последний кофе" },
-    { time: shiftTime(bed, -SCREENS_BEFORE), icon: "📵", text: "Без экранов" },
-    { time: bed, icon: "🌙", text: "Отбой" },
+    { time: shiftTime(bed, -COFFEE_BEFORE), icon: "☕", text: t("Последний кофе") },
+    { time: shiftTime(bed, -SCREENS_BEFORE), icon: "📵", text: t("Без экранов") },
+    { time: bed, icon: "🌙", text: t("Отбой") },
   ].map((step) => ({ ...step, past: minutesBetween(start, step.time) < passed }));
   const next = steps.findIndex(({ past }) => !past);
 
   return (
     <div className="relative w-full max-w-lg">
-      <h2 className="text-lg font-bold">Сегодня вечером</h2>
+      <h2 className="text-lg font-bold">{t("Сегодня вечером")}</h2>
       <ol className="mt-4 grid grid-cols-3">
         {steps.map(({ time, icon, text, past }, index) => (
           <li

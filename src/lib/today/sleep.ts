@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { durationMinutes, sleepMark, type SleepKind } from "@/lib/rules/sleep";
@@ -38,7 +39,7 @@ export async function recordSleep(
     );
     if (repeated) return repeated.kind;
     const upcoming = marks.find(({ opensAt }) => now < opensAt);
-    throw new RuleError("Сейчас не время для этой отметки", 409, {
+    throw new RuleError(t("Сейчас не время для этой отметки"), 409, {
       opensAt: upcoming?.opensAt.toISOString() ?? null,
     });
   }

@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/lib/i18n";
+import { formatDays } from "@/components/people/streak";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -10,6 +12,7 @@ import { HABIT_POINTS, MAX_HABIT_POINTS } from "@/lib/rules/points";
 import { withHabit, withoutHabit } from "@/lib/rules/optimistic";
 import type { TodayHabit } from "@/lib/today/types";
 import { Check } from "./check";
+import { HabitInvites, PartnerFaces, TogetherDialog, useTogether } from "./habit-together";
 import { PointsMark } from "./difficulty";
 import { SectionHead, useSection } from "./section-head";
 import { useToday } from "./today-provider";
@@ -20,6 +23,8 @@ export function HabitList() {
   const { habits } = state;
   const [menu, setMenu] = useState<{ habit: TodayHabit; at: Point } | null>(null);
   const [removing, setRemoving] = useState<TodayHabit | null>(null);
+  const [inviting, setInviting] = useState<TodayHabit | null>(null);
+  const { data: together } = useTogether();
   const [closed, toggle] = useSection("habits");
   const [adding, setAdding] = useState(false);
   const writing = adding || habits.length === 0;
@@ -36,9 +41,9 @@ export function HabitList() {
   }
 
   return (
-    <section aria-label="Привычки">
+    <section aria-label={t("Привычки")}>
       <SectionHead
-        title="Привычки"
+        title={t("Привычки")}
         count={habits.length > 0 && `${done}/${habits.length}`}
         closed={closed}
         onToggle={toggle}
@@ -46,8 +51,8 @@ export function HabitList() {
         {habits.length > 0 && !closed && (
           <button
             type="button"
-            aria-label="Добавить привычку"
-            title="Добавить привычку"
+            aria-label={t("Добавить привычку")}
+            title={t("Добавить привычку")}
             onClick={() => setAdding(!adding)}
             className="-mr-1 grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
           >
@@ -57,6 +62,7 @@ export function HabitList() {
       </SectionHead>
       {!closed && (
         <ul>
+          {together && <HabitInvites together={together} />}
           <AnimatePresence initial={false}>
             {habits.map((habit) => (
               <motion.li
@@ -85,16 +91,19 @@ export function HabitList() {
                   >
                     {habit.name}
                   </span>
+                  {together?.partners[habit.id] && (
+                    <PartnerFaces partners={together.partners[habit.id]} />
+                  )}
                   {habit.streak > 0 && (
-                    <span title="Дней подряд" className="text-xs text-muted tabular-nums">
-                      {habit.streak} дн.
+                    <span title={t("Дней подряд")} className="text-xs text-muted tabular-nums">
+                      {formatDays(habit.streak)}
                     </span>
                   )}
                 </button>
                 <button
                   type="button"
-                  aria-label={`Действия: ${habit.name}`}
-                  title="Действия"
+                  aria-label={t("Действия: {0}", habit.name)}
+                  title={t("Действия")}
                   onClick={(event) => {
                     const box = event.currentTarget.getBoundingClientRect();
                     setMenu({ habit, at: { x: box.right - 264, y: box.bottom + 4 } });
@@ -105,7 +114,7 @@ export function HabitList() {
                 </button>
                 <span className="pr-3.5">
                   <PointsMark
-                    label={`Привычка, до ${MAX_HABIT_POINTS} в день`}
+                    label={t("Привычка, до {0} в день", MAX_HABIT_POINTS)}
                     points={HABIT_POINTS}
                     done={habit.done}
                   />
@@ -119,8 +128,8 @@ export function HabitList() {
         <form onSubmit={add}>
           <input
             name="habit"
-            aria-label="Новая привычка"
-            placeholder="Например, зарядка"
+            aria-label={t("Новая привычка")}
+            placeholder={t("Например, зарядка")}
             autoFocus={adding}
             onBlur={(event) => !event.target.value.trim() && setAdding(false)}
             onKeyDown={(event) => event.key === "Escape" && setAdding(false)}
@@ -133,10 +142,26 @@ export function HabitList() {
       )}
 
       {menu && (
-        <Popover label={`Действия: ${menu.habit.name}`} at={menu.at} onClose={() => setMenu(null)}>
+        <Popover
+          label={t("Действия: {0}", menu.habit.name)}
+          at={menu.at}
+          onClose={() => setMenu(null)}
+        >
           <p className="px-3 pt-1.5 pb-1 text-sm text-muted">
-            Подряд {menu.habit.streak}, рекорд {menu.habit.best}
+            {t("Подряд {0}, рекорд {1}", menu.habit.streak, menu.habit.best)}
           </p>
+          {together && (
+            <MenuItem
+              selected={false}
+              onSelect={() => {
+                setInviting(menu.habit);
+                setMenu(null);
+              }}
+            >
+              <Icon path={ICONS.people} className="size-4.5 text-muted" />
+              {together.shared.includes(menu.habit.id) ? t("Кто со мной") : t("Делать с друзьями")}
+            </MenuItem>
+          )}
           <MenuItem
             selected={false}
             onSelect={() => {
@@ -145,16 +170,19 @@ export function HabitList() {
             }}
           >
             <Icon path={ICONS.trash} className="size-4.5 text-danger" />
-            <span className="text-danger">Убрать</span>
+            <span className="text-danger">{t("Убрать")}</span>
           </MenuItem>
         </Popover>
       )}
+      {inviting && together && (
+        <TogetherDialog habit={inviting} together={together} onClose={() => setInviting(null)} />
+      )}
       {removing && (
-        <Modal title={`Убрать «${removing.name}»?`} onClose={() => setRemoving(null)}>
-          <p className="mt-2 text-muted">Привычка исчезнет из списка вместе со стриком.</p>
+        <Modal title={t("Убрать «{0}»?", removing.name)} onClose={() => setRemoving(null)}>
+          <p className="mt-2 text-muted">{t("Привычка исчезнет из списка вместе со стриком.")}</p>
           <div className="mt-6 flex gap-3">
             <button type="button" onClick={() => setRemoving(null)} className="btn flex-1 py-3">
-              Оставить
+              {t("Оставить")}
             </button>
             <button
               type="button"
@@ -164,7 +192,7 @@ export function HabitList() {
               }}
               className="btn flex-1 py-3 text-danger"
             >
-              Убрать
+              {t("Убрать")}
             </button>
           </div>
         </Modal>

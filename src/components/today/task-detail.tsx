@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { AutosaveField } from "@/components/autosave-field";
@@ -22,7 +23,7 @@ import { useTaskActions } from "./use-task-actions";
  * остаётся рабочим, нажатие на другое дело меняет содержимое без повторного выезда.
  */
 export function TaskPeek({
-  label = "Дело",
+  label = t("Дело"),
   wide = false,
   children,
   onClose,
@@ -119,8 +120,8 @@ export function TaskDetail({
         <div className="-mx-2 flex items-center gap-1">
           <button
             type="button"
-            aria-label="Закрыть"
-            title="Закрыть"
+            aria-label={t("Закрыть")}
+            title={t("Закрыть")}
             onClick={onClose}
             className={round}
           >
@@ -128,15 +129,15 @@ export function TaskDetail({
           </button>
           <DayMenu value={task.day} onChange={(day) => change({ day })} disabled={task.done} />
           {task.focusMinutes > 0 && (
-            <span title="Время в фокусе" className="ml-auto text-sm text-muted tabular-nums">
-              {formatDuration(task.focusMinutes)} в фокусе
+            <span title={t("Время в фокусе")} className="ml-auto text-sm text-muted tabular-nums">
+              {t("{0} в фокусе", formatDuration(task.focusMinutes))}
             </span>
           )}
           <button
             type="button"
             aria-pressed={wide}
-            aria-label={wide ? "Свернуть" : "Развернуть"}
-            title={wide ? "Свернуть" : "Развернуть"}
+            aria-label={wide ? t("Свернуть") : t("Развернуть")}
+            title={wide ? t("Свернуть") : t("Развернуть")}
             onClick={onWide}
             className={`${round} max-md:hidden ${task.focusMinutes > 0 ? "ml-2" : "ml-auto"}`}
           >
@@ -160,15 +161,15 @@ export function TaskDetail({
               type="button"
               role="checkbox"
               aria-checked={task.done}
-              aria-label={`Выполнено: ${task.title}`}
-              title={`Выполнено +${REWARD[task.difficulty].bonus}`}
+              aria-label={t("Выполнено: {0}", task.title)}
+              title={t("Выполнено +{0}", REWARD[task.difficulty].bonus)}
               onClick={finish}
               className="group/check grid h-12 shrink-0 place-items-center active:scale-90"
             >
               <Check done={task.done} />
             </button>
             <AutosaveField
-              label="Название"
+              label={t("Название")}
               value={task.title}
               onSave={(title) => change({ title })}
               required
@@ -182,30 +183,30 @@ export function TaskDetail({
         {task.needsDecision && (
           <form onSubmit={keep} className="flex flex-col gap-3 rounded-control bg-glow/10 p-4">
             <p className="text-sm">
-              Уже {task.carryCount}-й перенос. Разбить, перенести, удалить или оставить?
+              {t("Уже {0}-й перенос. Разбить, перенести, удалить или оставить?", task.carryCount)}
             </p>
             <input
               name="reason"
-              aria-label="Почему оставляю"
-              placeholder="Почему оставляю"
+              aria-label={t("Почему оставляю")}
+              placeholder={t("Почему оставляю")}
               maxLength={500}
               required
               className="field"
             />
             <button type="submit" className="btn self-start">
-              Оставить
+              {t("Оставить")}
             </button>
           </form>
         )}
         {task.keepReason && (
-          <p className="text-sm break-words text-muted">Оставлено: {task.keepReason}</p>
+          <p className="text-sm break-words text-muted">{t("Оставлено: {0}", task.keepReason)}</p>
         )}
         {task.plan && (
           <AutosaveField
-            label="План, если застрянешь"
+            label={t("План, если застрянешь")}
             value={task.plan}
             onSave={(plan) => change({ plan })}
-            placeholder="Если застряну, то…"
+            placeholder={t("Если застряну, то…")}
             maxLength={300}
             rows={1}
             className="field-sizing-content resize-none border-l-2 border-glow/60 bg-transparent py-1 pl-3 text-muted outline-none"
@@ -218,9 +219,9 @@ export function TaskDetail({
 
         {task.done && (
           <div className="flex flex-col gap-2 text-sm">
-            <p className="text-muted">Как было на деле?</p>
+            <p className="text-muted">{t("Как было на деле?")}</p>
             <DifficultyPicker
-              label="Как было на деле"
+              label={t("Как было на деле")}
               value={task.felt}
               onChange={(felt) => change({ felt })}
             />
@@ -245,8 +246,8 @@ export function TaskDetail({
           {startFocus && !task.done && (
             <button
               type="button"
-              aria-label="Начать фокус"
-              title="Начать фокус"
+              aria-label={t("Начать фокус")}
+              title={t("Начать фокус")}
               onClick={() => startFocus(task.id)}
               className={`${round} text-primary`}
             >
@@ -255,8 +256,8 @@ export function TaskDetail({
           )}
           <button
             type="button"
-            aria-label="Действия с делом"
-            title="Действия"
+            aria-label={t("Действия с делом")}
+            title={t("Действия")}
             onClick={(event) => {
               const box = event.currentTarget.getBoundingClientRect();
               onMenu(task.id, { x: box.right - 264, y: box.top - 4 });
@@ -295,10 +296,10 @@ function Subtasks({ task }: { task: TodayTask }) {
 
   if (task.done && subtasks.length === 0) return null;
   return (
-    <section aria-label="Подзадачи" className="rounded-control bg-white/4 px-3 py-1.5">
+    <section aria-label={t("Подзадачи")} className="rounded-control bg-white/4 px-3 py-1.5">
       {subtasks.length > 0 && (
         <h3 className="flex items-baseline gap-2 pt-1.5 pb-1 text-sm font-bold">
-          Подзадачи
+          {t("Подзадачи")}
           <span className="font-normal text-muted tabular-nums">
             {subtasks.filter(({ done }) => done).length}/{subtasks.length}
           </span>
@@ -342,8 +343,8 @@ function Subtasks({ task }: { task: TodayTask }) {
           </span>
           <input
             name="subtask"
-            aria-label="Новая подзадача"
-            placeholder="Добавить подзадачу"
+            aria-label={t("Новая подзадача")}
+            placeholder={t("Добавить подзадачу")}
             maxLength={200}
             autoComplete="off"
             enterKeyHint="done"

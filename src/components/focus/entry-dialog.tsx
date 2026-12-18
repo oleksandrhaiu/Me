@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { DurationInput } from "@/components/duration-input";
 import { Modal } from "@/components/modal";
@@ -65,8 +66,8 @@ export function EntryDialog({
         {task === undefined || !pickedDay ? (
           <input
             name="title"
-            aria-label="Название"
-            placeholder="Название"
+            aria-label={t("Название")}
+            placeholder={t("Название")}
             defaultValue={entry.title}
             maxLength={100}
             autoComplete="off"
@@ -79,7 +80,7 @@ export function EntryDialog({
         )}
         {days && (
           <select
-            aria-label="День"
+            aria-label={t("День")}
             value={pickedDay}
             onChange={(event) => {
               setPickedDay(event.target.value);
@@ -96,7 +97,7 @@ export function EntryDialog({
         <div className="flex gap-3">
           {start !== undefined && (
             <label className="flex flex-1 flex-col gap-2 text-sm text-muted">
-              Начало
+              {t("Начало")}
               <input
                 type="time"
                 name="start"
@@ -107,7 +108,7 @@ export function EntryDialog({
             </label>
           )}
           <label className="flex flex-1 flex-col gap-2 text-sm text-muted">
-            Сколько
+            {t("Сколько")}
             <DurationInput
               defaultMinutes={entry.minutes}
               onMinutes={setMinutes}
@@ -131,11 +132,11 @@ export function EntryDialog({
               }}
               className="btn py-3 text-danger"
             >
-              Удалить
+              {t("Удалить")}
             </button>
           )}
           <button type="submit" disabled={pending} className="btn btn-primary flex-1 py-3">
-            {pending ? "Сохраняем…" : "Сохранить"}
+            {pending ? t("Сохраняем…") : t("Сохранить")}
           </button>
         </div>
       </form>

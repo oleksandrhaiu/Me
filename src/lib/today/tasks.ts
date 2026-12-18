@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import type { Difficulty } from "@/lib/rules/points";
@@ -44,7 +45,7 @@ export async function findTask({ db, userId, dayDate }: TodayContext, id: string
       .or(`day_date.is.null,day_date.gte.${dayDate}`)
       .maybeSingle(),
   );
-  if (!task) throw new RuleError("Задача не найдена", 404);
+  if (!task) throw new RuleError(t("Задача не найдена"), 404);
   return task;
 }
 
@@ -97,7 +98,7 @@ async function assertPlace(
     const list = unwrap(
       await db.from("task_lists").select("id").match({ id: listId, user_id: userId }).maybeSingle(),
     );
-    if (!list) throw new RuleError("Список не найден", 404);
+    if (!list) throw new RuleError(t("Список не найден"), 404);
   }
   if (parentId) {
     const parent = unwrap(
@@ -107,7 +108,7 @@ async function assertPlace(
         .match({ id: parentId, user_id: userId, status: "open" })
         .maybeSingle(),
     );
-    if (!parent) throw new RuleError("Главное дело не найдено", 404);
+    if (!parent) throw new RuleError(t("Главное дело не найдено"), 404);
     const subtasks = id
       ? unwrap(
           await db
@@ -148,7 +149,7 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
   const done = patch.done ?? wasDone;
   const justDone = done && !wasDone;
   const difficulty = patch.difficulty ?? (task.difficulty as Difficulty);
-  if (patch.day !== undefined && done) throw new RuleError("Дело уже сделано");
+  if (patch.day !== undefined && done) throw new RuleError(t("Дело уже сделано"));
   // Сделанное раньше срока засчитывается сегодня.
   const day = done ? dayDate : patch.day === undefined ? task.day_date : patch.day;
 
@@ -213,7 +214,7 @@ export async function archiveTask(
   const task = unwrap(
     await db.from("focus_tasks").select("status").match(key).neq("status", "carried").maybeSingle(),
   );
-  if (!task) throw new RuleError("Задача не найдена", 404);
+  if (!task) throw new RuleError(t("Задача не найдена"), 404);
   unwrap(
     await db
       .from("focus_tasks")

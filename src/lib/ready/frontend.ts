@@ -9,7 +9,7 @@ export const FRONTEND = `# Как работает веб | Что происх�
 - !Формы | Поля, подписи, проверка без JavaScript, отправка | https://developer.mozilla.org/ru/docs/Learn_web_development/Extensions/Forms
 - Картинки и медиа | alt, srcset, ленивая загрузка, современные форматы | https://developer.mozilla.org/ru/docs/Web/HTML/Guides/Responsive_images
 - Мета-теги и SEO | title, description, Open Graph: как страница выглядит в поиске и в чате | https://developer.mozilla.org/ru/docs/Web/HTML/Reference/Elements/meta
-- !Практика: страница о себе | Без CSS. Проверь её валидатором и пройди с клавиатуры | https://validator.w3.org/
+- *Практика: страница о себе | Без CSS. Проверь её валидатором и пройди с клавиатуры | https://validator.w3.org/
 # CSS | Внешний вид на любом экране | @css@ZhJhf1M2OphYbEmduFq-9
 - !Основа | Без этого остальное кажется магией
   - !Селекторы и специфичность | Почему одно правило побеждает другое | https://developer.mozilla.org/ru/docs/Web/CSS/Guides/Cascade/Specificity
@@ -21,7 +21,7 @@ export const FRONTEND = `# Как работает веб | Что происх�
 - !Адаптивность | Сначала телефон, потом медиазапросы, clamp и контейнерные запросы | https://web.dev/learn/design?hl=ru
 - Переменные и темы | Цвета и отступы в одном месте, тёмная тема | https://developer.mozilla.org/ru/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties
 - Анимации | transition, keyframes. Двигай только transform и opacity | https://web.dev/learn/css/animations?hl=ru
-- !Практика: вёрстка макета | Возьми макет лендинга и собери его без библиотек для телефона и компьютера
+- *Практика: вёрстка макета | Возьми макет лендинга и собери его без библиотек для телефона и компьютера
 # JavaScript | Самый важный этап, не торопись | @javascript@ODcfFEorkfJNupoQygM53
 - !Язык | Пиши руками каждый пример
   - !Типы, условия, циклы | Первые главы учебника с задачами | https://developer.mozilla.org/ru/docs/Web/JavaScript/Guide/Grammar_and_types
@@ -36,7 +36,7 @@ export const FRONTEND = `# Как работает веб | Что происх�
   - !Промисы и async/await | И обязательно обработка ошибок | https://developer.mozilla.org/ru/docs/Web/JavaScript/Guide/Using_promises
   - !fetch | Запрос, загрузка, ошибка, пустой ответ: четыре состояния экрана | https://developer.mozilla.org/ru/docs/Web/API/Fetch_API/Using_Fetch
   - +Цикл событий | В каком порядке выполнится код | https://developer.mozilla.org/ru/docs/Web/JavaScript/Reference/Execution_model
-- !Практика: приложение погоды | Поиск города, запрос к открытому API, история в localStorage | https://open-meteo.com/
+- *Практика: приложение погоды | Поиск города, запрос к открытому API, история в localStorage | https://open-meteo.com/
 # Инструменты | То, чем пользуются каждый день
 - !Git | commit, branch, merge, как отменить ошибку | https://git-scm.com/book/ru/v2 @git@R_I4SGYqLk5zze5I1zS_E
 - !GitHub | Репозиторий, pull request, README | https://docs.github.com/ru/get-started @github@qmTVMJDsEhNIkiwE_UTYu
@@ -49,7 +49,7 @@ export const FRONTEND = `# Как работает веб | Что происх�
 - !Сужение типов | Как TypeScript понимает проверки в коде | https://www.typescriptlang.org/docs/handbook/2/narrowing.html
 - Дженерики | Функции, которые работают с любым типом | https://www.typescriptlang.org/docs/handbook/2/generics.html
 - Утилитарные типы | Partial, Pick, Omit, Record | https://www.typescriptlang.org/docs/handbook/utility-types.html
-- !Практика: перевод проекта | Перепиши приложение погоды на TypeScript в строгом режиме
+- *Практика: перевод проекта | Перепиши приложение погоды на TypeScript в строгом режиме
 # React | Один фреймворк, но хорошо | @learn-a-framework@eXezX7CVNyC1RuyU_I4yP
 - !Основа | Мысли состоянием, а не командами | @react@SGDf_rbfmFSHlxI-Czzlz
   - !Компоненты и props | Разбей экран на части | https://ru.react.dev/learn/your-first-component
@@ -61,7 +61,7 @@ export const FRONTEND = `# Как работает веб | Что происх�
 - Данные с сервера | Кэш, повтор запроса, обновление: TanStack Query | https://tanstack.com/query/latest/docs/framework/react/overview
 - +Общее состояние | Сначала context, отдельная библиотека только когда больно | https://ru.react.dev/learn/passing-data-deeply-with-context
 - ?Vue | Посмотри, если он есть в вакансиях рядом | https://ru.vuejs.org/guide/introduction @vue-js@3TE_iYvbklXK0be-5f2M7
-- !Практика: доска задач | Колонки, перетаскивание, фильтры, сохранение
+- *Практика: доска задач | Колонки, перетаскивание, фильтры, сохранение
 # Стили в проекте | Как не утонуть в CSS | @css-frameworks@XDTD8el6OwuQ55wC-X4iV
 - !Tailwind | Утилиты вместо придумывания классов | https://tailwindcss.com/docs/styling-with-utility-classes @tailwind@eghnfG4p7i-EDWfp3CQXC
 - CSS Modules | Обычный CSS без пересечения имён | https://vite.dev/guide/features.html#css-modules
@@ -71,7 +71,7 @@ export const FRONTEND = `# Как работает веб | Что происх�
 - !Серверные компоненты | Что выполняется на сервере, а что в браузере | https://nextjs.org/docs/app/getting-started/server-and-client-components
 - Данные и кэш | Когда страница обновляется | https://nextjs.org/docs/app/getting-started/fetching-data
 - +Готовые страницы | Когда сайту не нужен сервер на каждый запрос | https://nextjs.org/docs/app/guides/static-exports @ssg@n0q32YhWEIAUwbGXexoqV
-- !Практика: блог | Список, страница записи, поиск, карточка для соцсетей
+- *Практика: блог | Список, страница записи, поиск, карточка для соцсетей
 # Качество | Чем рабочий проект отличается от учебного
 - !Доступность | Клавиатура, контраст, подписи. Пройди свой сайт без мыши | https://web.dev/learn/accessibility?hl=ru @accessibility@e-k6EhoxYG9h0x6vWOrDh
 - !Скорость | LCP, INP, CLS: что это и как исправить | https://web.dev/articles/vitals?hl=ru @performance@6d8cjWZ4BuUjwT0seiuzJ
@@ -87,5 +87,5 @@ export const FRONTEND = `# Как работает веб | Что происх�
 - !Публикация | Сайт обновляется сам после push | https://vercel.com/docs/getting-started-with-vercel @vercel@kPJ0jZo5AbOzvZgv0zwp0
 - Ошибки и счётчики | Узнавай о поломке раньше пользователя | https://docs.sentry.io/platforms/javascript/guides/nextjs/
 - ?PWA | Установка на телефон, работа без сети, уведомления | https://web.dev/learn/pwa?hl=ru @pwas@PoM77O2OtxPELxfrW1wtl
-- !Практика: свой продукт | Одна настоящая проблема, настоящий адрес и три живых пользователя
+- *Практика: свой продукт | Одна настоящая проблема, настоящий адрес и три живых пользователя
 - !Портфолио | Два-три проекта: зачем, что сделал сам, что было трудно`;

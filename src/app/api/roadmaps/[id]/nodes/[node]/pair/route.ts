@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { readId, readJson, readNewId, respond } from "@/lib/api";
 import { pairStages, roadmapOwner, unpairStage } from "@/lib/roadmaps";
 import { RuleError } from "@/lib/rules/error";
@@ -13,7 +14,7 @@ export async function POST(request: Request, { params }: Context) {
     const owner = await roadmapOwner();
     const [map, node] = await readIds(params);
     const other = readNewId((await readJson(request)).with);
-    if (!other) throw new RuleError("Неверный запрос", 400);
+    if (!other) throw new RuleError(t("Неверный запрос"), 400);
     await pairStages(owner, map, node, other);
     return { ok: true };
   });

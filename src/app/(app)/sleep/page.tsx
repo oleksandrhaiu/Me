@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { loadLanguage, pageTitle } from "@/lib/i18n/server";
+import { t } from "@/lib/i18n";
 import { redirect } from "next/navigation";
 import { Screen } from "@/components/shell/screen";
 import { Nights } from "@/components/sleep/nights";
@@ -9,11 +10,12 @@ import { addDays, isWeekend } from "@/lib/rules/time";
 import { currentUserId } from "@/lib/supabase/user";
 import { loadContext, unwrap } from "@/lib/today/context";
 
-export const metadata: Metadata = { title: "Сон" };
+export const generateMetadata = pageTitle("Сон");
 
 const DAYS = 7;
 
 export default async function SleepPage() {
+  await loadLanguage();
   const userId = await currentUserId();
   if (!userId) redirect("/login");
 
@@ -32,7 +34,7 @@ export default async function SleepPage() {
   const tonight = isWeekend(addDays(dayDate, 1)) ? schedule.weekend : schedule.weekday;
 
   return (
-    <Screen title="Сон" head={null} backdrop={<SleepSky />}>
+    <Screen title={t("Сон")} head={null} backdrop={<SleepSky />}>
       <SleepHero bed={tonight.bed}>
         <SleepSettings
           schedule={schedule}

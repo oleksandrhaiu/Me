@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { RuleError } from "./error";
 import { MAX_HARD_TASKS, type Difficulty } from "./points";
 import { addDays } from "./time";
@@ -19,23 +20,23 @@ export function readTaskDay(value: unknown, today: string): string | null {
     /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(Date.parse(value)) &&
     new Date(value).toISOString().startsWith(value);
-  if (!isDate) throw new RuleError("Неверная дата", 400);
-  if (value < today) throw new RuleError("Эта дата уже прошла", 422);
-  if (value > addDays(today, MAX_DAYS_AHEAD)) throw new RuleError("Слишком далёкая дата", 422);
+  if (!isDate) throw new RuleError(t("Неверная дата"), 400);
+  if (value < today) throw new RuleError(t("Эта дата уже прошла"), 422);
+  if (value > addDays(today, MAX_DAYS_AHEAD)) throw new RuleError(t("Слишком далёкая дата"), 422);
   return value;
 }
 
 /** Иначе всё подряд стало бы «сложным». */
 export function assertHardTask(difficulty: Difficulty, hardTotal: number) {
   if (difficulty === "hard" && hardTotal >= MAX_HARD_TASKS) {
-    throw new RuleError(`Сложных дел в день не больше ${MAX_HARD_TASKS}`);
+    throw new RuleError(t("Сложных дел в день не больше {0}", MAX_HARD_TASKS));
   }
 }
 
 /** Сложность нельзя поднять задним числом, когда время уже потрачено. */
 export function assertCanRate(done: boolean, focusSeconds: number) {
   if (done || focusSeconds > 0) {
-    throw new RuleError("Сложность меняется только до начала работы");
+    throw new RuleError(t("Сложность меняется только до начала работы"));
   }
 }
 
@@ -45,17 +46,17 @@ const MAX_TAG_LENGTH = 30;
 /** Метки без решётки и повторов: «Дом» и «дом» — одна метка. */
 export function readTags(value: unknown): string[] {
   if (!Array.isArray(value) || value.some((tag) => typeof tag !== "string")) {
-    throw new RuleError("Неверный запрос", 400);
+    throw new RuleError(t("Неверный запрос"), 400);
   }
   const tags = new Map<string, string>();
   for (const item of value as string[]) {
     const tag = item.trim().replace(/^#+/, "").trim();
     if (tag.length > MAX_TAG_LENGTH) {
-      throw new RuleError(`Метка не длиннее ${MAX_TAG_LENGTH} символов`, 422);
+      throw new RuleError(t("Метка не длиннее {0} символов", MAX_TAG_LENGTH), 422);
     }
     if (tag && !tags.has(tag.toLowerCase())) tags.set(tag.toLowerCase(), tag);
   }
-  if (tags.size > MAX_TAGS) throw new RuleError(`Не больше ${MAX_TAGS} меток`, 422);
+  if (tags.size > MAX_TAGS) throw new RuleError(t("Не больше {0} меток", MAX_TAGS), 422);
   return [...tags.values()];
 }
 
@@ -66,7 +67,7 @@ export function assertParent(
   hasSubtasks: boolean,
 ) {
   if (parent.id === id || parent.parent_id !== null || hasSubtasks) {
-    throw new RuleError("Подзадачу можно вложить только в обычное дело");
+    throw new RuleError(t("Подзадачу можно вложить только в обычное дело"));
   }
 }
 

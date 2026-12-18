@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -36,7 +37,9 @@ export function Photo({
     setPending(false);
   }
   const upload = (file: File) =>
-    change(async () => uploadImage("/api/avatar", await resizeImage(file, { maxSide: SIDE, square: true })));
+    change(async () =>
+      uploadImage("/api/avatar", await resizeImage(file, { maxSide: SIDE, square: true })),
+    );
   const remove = () =>
     change(async () => {
       const response = await fetch("/api/avatar", { method: "DELETE" }).catch(() => null);
@@ -48,23 +51,30 @@ export function Photo({
     <div className="flex items-center gap-4">
       <button
         type="button"
-        aria-label="Загрузить фото"
-        title="Загрузить фото"
+        aria-label={t("Загрузить фото")}
+        title={t("Загрузить фото")}
         disabled={pending}
         onClick={() => input.current?.click()}
         className="group relative rounded-full"
       >
-        <Avatar person={person} className={`size-16 text-3xl transition ${pending ? "opacity-40" : ""}`} />
+        <Avatar
+          person={person}
+          className={`size-16 text-3xl transition ${pending ? "opacity-40" : ""}`}
+        />
         <span className="absolute right-0 bottom-0 grid size-6 place-items-center rounded-full bg-primary text-background ring-4 ring-background transition group-hover:scale-110">
           <Icon path={ICONS.image} className="size-3.5" />
         </span>
       </button>
       <div className="flex min-w-0 flex-1 flex-col items-start text-sm">
         <p className="w-full truncate text-lg font-bold">{person.name}</p>
-        <p className="w-full truncate text-muted">{pending ? "Загружаем…" : email}</p>
+        <p className="w-full truncate text-muted">{pending ? t("Загружаем…") : email}</p>
         {person.photo && !pending && (
-          <button type="button" onClick={() => void remove()} className="font-bold text-muted hover:text-foreground">
-            Убрать фото
+          <button
+            type="button"
+            onClick={() => void remove()}
+            className="font-bold text-muted hover:text-foreground"
+          >
+            {t("Убрать фото")}
           </button>
         )}
         {error && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useAction } from "@/components/today/today-provider";
 
@@ -15,7 +16,7 @@ export function StopButton({ className = "btn" }: { className?: string }) {
   return (
     <>
       <button type="button" disabled={pending} onClick={stop} className={className}>
-        {pending ? "Завершаем…" : "Завершить"}
+        {pending ? t("Завершаем…") : t("Завершить")}
       </button>
       {error && (
         <p role="alert" className="text-sm text-danger">

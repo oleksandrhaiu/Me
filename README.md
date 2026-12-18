@@ -4,169 +4,172 @@
 
 # Kunzite
 
-**Игры за сделанные дела.** Дела, фокус и привычки дают очки, одно очко — до 3 минут игры, курс выбираешь сам.
+**Games for getting things done.** Tasks, focus and habits give points, and one point is up to 3 minutes of games. You choose the rate.
 
-[Открыть в браузере](https://me-ivory-rho.vercel.app) · [Скачать для Mac](https://github.com/oleksandrhaiu/Me/releases/latest) · [Запустить у себя](#запустить-у-себя)
+[Open in the browser](https://me-ivory-rho.vercel.app) · [Download for Mac or Windows](https://github.com/oleksandrhaiu/Me/releases/latest) · [Run your own](#run-your-own)
 
-<img src="docs/today.webp" alt="Экран «Сегодня»: дела, подзадачи и цель дня">
+<img src="docs/today.webp" alt="The Today screen: tasks, subtasks and the daily goal">
 
 </div>
 
-## Как это работает
+## How it works
 
-1. Записываешь дела и делаешь их, с таймером фокуса или без.
-2. За дела, фокус и привычки идут очки.
-3. Набрал 30 очков и выспался — игры открыты. Время считается по курсу, но не больше дневного лимита.
+1. Write down your tasks and do them, with a focus timer or without.
+2. Tasks, focus and habits give points.
+3. Get 30 points and a logged night of sleep, and games are open. Time follows your rate, up to the daily limit.
 
-Жёсткой блокировки нет: приложение считает время и предупреждает, а решаешь ты.
+Nothing is blocked by force: the app keeps time and warns you, the decision is yours.
 
-## Что внутри
+## What’s inside
 
 | | |
 | --- | --- |
-| **Дела** | Списки, подзадачи, даты, метки, заметки с разметкой и картинками |
-| **Фокус** | Помодоро и секундомер, история по дням |
-| **Игры** | Полка с обложками, таймер, предупреждения за 10 и 2 минуты |
-| **Сон** | Отбой и подъём кнопкой, график под тебя |
-| **Карты** | Учебные планы на холсте, готовые «Фронтенд» и «Бэкенд», связь с делами |
-| **Друзья** | Очки и серии только у тех, кого принял сам. Названия дел не видит никто |
+| **Tasks** | Lists, subtasks, dates, tags, notes with formatting and images |
+| **Focus** | Pomodoro and stopwatch, history by day |
+| **Games** | A shelf of covers, a timer, warnings at 10 and 2 minutes |
+| **Sleep** | Bedtime and wake-up with a button, a schedule that suits you |
+| **Maps** | Learning plans on a canvas, ready-made Frontend and Backend, linked to tasks |
+| **Friends** | Points and streaks only for people you accepted. Nobody sees your task names |
+
+The app speaks English, Ukrainian and Russian.
 
 <table>
   <tr>
-    <td><img src="docs/map.webp" alt="Карта «Фронтенд»"></td>
-    <td><img src="docs/maps.webp" alt="Список карт"></td>
+    <td><img src="docs/map.webp" alt="The Frontend map"></td>
+    <td><img src="docs/maps.webp" alt="The list of maps"></td>
   </tr>
   <tr>
-    <td><img src="docs/focus.webp" alt="Фокус"></td>
-    <td><img src="docs/sleep.webp" alt="Сон"></td>
+    <td><img src="docs/focus.webp" alt="Focus"></td>
+    <td><img src="docs/sleep.webp" alt="Sleep"></td>
   </tr>
 </table>
 
-## Приложение
-
-### Mac
-
-То же самое в своём окне, плюс таймер в строке меню и системные уведомления. Подходит для
-Apple Silicon и Intel, macOS 12 и новее. Вставь в Терминал:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.sh | bash
-```
-
-[Скрипт](install.sh) скачает последнюю версию и положит её в «Программы».
-
-<details>
-<summary>Или скачать файлом</summary>
-
-1. Скачай `Kunzite.dmg` со страницы [выпусков](https://github.com/oleksandrhaiu/Me/releases/latest)
-   и перетащи Kunzite в «Программы».
-2. Приложение не подписано платным ключом Apple, поэтому в первый раз macOS его не откроет. Зайди в
-   «Системные настройки → Конфиденциальность и безопасность» и нажми «Всё равно открыть».
-
-</details>
-
-Крестик прячет окно, таймер остаётся в строке меню. Выйти совсем — <kbd>⌘Q</kbd>.
+## The app
 
 ### Windows
 
-Windows 10 и 11. Таймер виден в названии окна на панели задач. Вставь в PowerShell:
+Windows 10 and 11. The timer shows in the window title on the taskbar. Paste into PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.ps1 | iex
 ```
 
 <details>
-<summary>Или скачать файлом</summary>
+<summary>Or download the file</summary>
 
-1. Скачай `Kunzite-Setup.exe` со страницы [выпусков](https://github.com/oleksandrhaiu/Me/releases/latest)
-   и открой его.
-2. Приложение не подписано платным ключом, поэтому Windows может показать синее окно. Нажми
-   «Подробнее» → «Выполнить в любом случае».
+1. Download [`Kunzite-Setup.exe`](https://github.com/oleksandrhaiu/Me/releases/latest/download/Kunzite-Setup.exe)
+   and open it.
+2. The app isn’t signed with a paid certificate, so Windows may show a blue window. Click
+   **More info → Run anyway**.
 
 </details>
 
-Крестик прячет окно, значок остаётся у часов. Выйти совсем — правой кнопкой по нему.
+The close button hides the window, the icon stays next to the clock. To quit, right-click it.
 
-Новые функции сайта появляются в приложении сами, и на Mac, и на Windows.
+### Mac
 
-### Телефон
+Apple Silicon and Intel, macOS 12 or later. The timer lives in the menu bar. Paste into Terminal:
 
-На iPhone открой сайт в Safari и нажми «Поделиться → На экран „Домой“». На Android —
-«Установить приложение» в меню браузера.
+```bash
+curl -fsSL https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.sh | bash
+```
 
-## Запустить у себя
+<details>
+<summary>Or download the file</summary>
 
-Нужны Node.js 24 и бесплатный проект в [Supabase](https://supabase.com/dashboard).
+1. Download [`Kunzite.dmg`](https://github.com/oleksandrhaiu/Me/releases/latest/download/Kunzite.dmg)
+   and drag Kunzite into Applications.
+2. The app isn’t signed with a paid Apple certificate, so macOS won’t open it the first time. Go to
+   **System Settings → Privacy & Security** and click **Open Anyway**.
+
+</details>
+
+The close button hides the window, the timer stays in the menu bar. To quit, press <kbd>⌘Q</kbd>.
+
+New features of the website appear in both apps by themselves.
+
+### Phone
+
+On iPhone open the website in Safari and tap **Share → Add to Home Screen**. On Android choose
+**Install app** in the browser menu.
+
+## Run your own
+
+You need Node.js 24 and a free [Supabase](https://supabase.com/dashboard) project.
 
 ```bash
 git clone https://github.com/oleksandrhaiu/Me.git && cd Me
 npm install
-cp .env.example .env.local        # вписать ключи, подсказки внутри
+cp .env.example .env.local        # fill in the keys, hints are inside
 
 npx supabase login
-npx supabase link --project-ref <ref проекта>
-npx supabase db push --remote     # создать таблицы
+npx supabase link --project-ref <project ref>
+npx supabase db push --remote     # create the tables
 
 npm run dev                       # http://localhost:3000
 ```
 
-Для входа через Google включи его в Supabase: Authentication → Sign In / Providers. Там же, в URL
-Configuration, добавь адрес `http://localhost:3000/auth/confirm`. Можно и без Google: создай себе
-пользователя с паролем в Authentication → Users, но только после таблиц.
+To sign in with Google, turn it on in Supabase: Authentication → Sign In / Providers. Then add
+`http://localhost:3000/auth/confirm` in URL Configuration. It also works without Google: create a
+user with a password in Authentication → Users, but only after the tables.
 
 <details>
-<summary>Публикация и уведомления по расписанию</summary>
+<summary>Deployment and scheduled notifications</summary>
 
-1. Импортируй репозиторий в [Vercel](https://vercel.com/new) и перенеси туда все переменные из
-   `.env.local`. `VAPID_SUBJECT` — адрес приложения на Vercel.
-2. Добавь `https://адрес-приложения/auth/confirm` в URL Configuration в Supabase.
-3. В Supabase → SQL Editor сохрани адрес и секрет для планировщика, он должен совпадать
-   с `CRON_SECRET`:
+1. Import the repository into [Vercel](https://vercel.com/new) and copy all variables from
+   `.env.local`. `VAPID_SUBJECT` is the address of your app on Vercel.
+2. Add `https://your-app-address/auth/confirm` to URL Configuration in Supabase.
+3. In Supabase → SQL Editor save the address and the secret for the scheduler. The secret must match
+   `CRON_SECRET`:
    ```sql
-   select vault.create_secret('https://адрес-приложения', 'app_url');
-   select vault.create_secret('значение CRON_SECRET', 'cron_secret');
+   select vault.create_secret('https://your-app-address', 'app_url');
+   select vault.create_secret('CRON_SECRET value', 'cron_secret');
    ```
 
 </details>
 
 <details>
-<summary>Своё приложение</summary>
+<summary>Your own desktop app</summary>
 
-Нужен [Rust](https://rustup.rs), на Mac ещё Xcode Command Line Tools, на Windows — Visual Studio
-Build Tools. Адрес сайта задаётся при сборке:
+You need [Rust](https://rustup.rs), plus Xcode Command Line Tools on a Mac or Visual Studio Build
+Tools on Windows. The website address is set at build time:
 
 ```bash
-ME_APP_URL=https://адрес-приложения npx @tauri-apps/cli@2 build
+ME_APP_URL=https://your-app-address npx @tauri-apps/cli@2 build
 ```
 
-На GitHub то же делает [desktop.yml](.github/workflows/desktop.yml): адрес возьмёт из переменной
-репозитория `ME_APP_URL`, а тег `v0.3.0` выпустит версию.
+[desktop.yml](.github/workflows/desktop.yml) does the same on GitHub: it takes the address from the
+`ME_APP_URL` repository variable, and a tag like `v1.2.3` publishes a release.
 
 </details>
 
-## Устройство
+## Under the hood
 
-Next.js и TypeScript, Tailwind, Supabase (Postgres, вход, Row Level Security), Vercel, Tauri для Mac.
+Next.js and TypeScript, Tailwind, Supabase (Postgres, auth, Row Level Security), Vercel, Tauri for
+Mac and Windows.
 
-- Время ставит только сервер, часы устройства на очки не влияют.
-- Строки каждого защищены в самой базе, удаление аккаунта стирает всё.
-- Правила заработка — обычные функции с тестами в [src/lib/rules](src/lib/rules).
+- Only the server sets the time, the device clock doesn’t affect points.
+- Everyone’s rows are protected in the database itself, deleting an account erases everything.
+- Earning rules are plain functions with tests in [src/lib/rules](src/lib/rules).
+- Texts are written in Russian in the code and translated in [src/lib/i18n](src/lib/i18n). A test
+  catches anything left without a translation.
 
 ```
-src/app          экраны и API
-src/components   интерфейс
-src/lib/rules    правила: очки, сон, игры, карты
-src-tauri        приложение для Mac
-supabase         таблицы и доступ
+src/app          screens and API
+src/components   interface
+src/lib/rules    rules: points, sleep, games, maps
+src/lib/i18n     translations
+src-tauri        the app for Mac and Windows
+supabase         tables and access
 ```
 
 ```bash
 npm test && npm run typecheck && npm run lint
 ```
 
-Тесты базы идут на встроенном Postgres, Supabase для них не нужен.
+Database tests run on an embedded Postgres, no Supabase needed.
 
-## Лицензия
+## License
 
-[MIT](LICENSE): пользуйся, меняй, делай своё. Картинки карт — CC0 со StockSnap, rawpixel и Wikimedia
-Commons. Обложки игр не хранятся в репозитории и принадлежат их владельцам.
+[MIT](LICENSE): use it, change it, make it yours. Map pictures are CC0 from StockSnap, rawpixel and
+Wikimedia Commons. Game covers are not stored in the repository and belong to their owners.

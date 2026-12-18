@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Overview } from "@/components/overview";
@@ -46,19 +47,19 @@ export function FocusHistory() {
     <>
       <Overview
         items={[
-          ["Помодоро сегодня", focus.pomodoros],
-          ["Фокус сегодня", formatDuration(today)],
-          ["Всего помодоро", data ? data.pomodoros + focus.pomodoros : "…"],
-          ["Всего в фокусе", data ? formatDuration(data.minutes + today) : "…"],
+          [t("Помодоро сегодня"), focus.pomodoros],
+          [t("Фокус сегодня"), formatDuration(today)],
+          [t("Всего помодоро"), data ? data.pomodoros + focus.pomodoros : "…"],
+          [t("Всего в фокусе"), data ? formatDuration(data.minutes + today) : "…"],
         ]}
       />
-      <section aria-label="Записи" className="flex flex-col gap-4">
+      <section aria-label={t("Записи")} className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Записи</h2>
+          <h2 className="text-lg font-bold">{t("Записи")}</h2>
           <button
             type="button"
-            aria-label="Добавить запись"
-            title="Добавить запись"
+            aria-label={t("Добавить запись")}
+            title={t("Добавить запись")}
             onClick={() => setEntry({ day: dayDate })}
             className="-mr-2 grid size-10 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
           >
@@ -66,7 +67,9 @@ export function FocusHistory() {
           </button>
         </div>
         {data && days.length === 0 && (
-          <p className="text-sm text-muted">Первая запись появится, когда закончится таймер</p>
+          <p className="text-sm text-muted">
+            {t("Первая запись появится, когда закончится таймер")}
+          </p>
         )}
         {days.map(({ day, records }) => (
           <section key={day} aria-label={formatShortDay(day, dayDate)}>
@@ -90,11 +93,11 @@ export function FocusHistory() {
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold break-words">
-                        {item.title ?? "Без задачи"}
+                        {item.title ?? t("Без задачи")}
                       </span>
                       <span className="block text-xs text-muted tabular-nums">
                         {range(item)}
-                        {item.manual && ", вручную"}
+                        {item.manual && t(", вручную")}
                       </span>
                     </span>
                     <span className="mt-0.5 text-sm text-muted tabular-nums">
@@ -109,7 +112,7 @@ export function FocusHistory() {
       </section>
       {entry && (
         <EntryDialog
-          title={record ? "Запись" : "Новая запись"}
+          title={record ? t("Запись") : t("Новая запись")}
           path="/api/focus/records"
           entry={{ title: record?.title ?? "", minutes: record?.minutes ?? NEW_MINUTES }}
           id={record?.id}
@@ -123,8 +126,8 @@ export function FocusHistory() {
           }
           hint={
             measured
-              ? "Время таймера можно только уменьшить"
-              : "Останется в истории, но очков не даст"
+              ? t("Время таймера можно только уменьшить")
+              : t("Останется в истории, но очков не даст")
           }
           days={
             record

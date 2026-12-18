@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { isTaskPath } from "./task-paths";
@@ -16,7 +17,7 @@ function Loading({ className, children }: { className: string; children: ReactNo
   return (
     <>
       <p role="status" className="sr-only">
-        Загрузка
+        {t("Загрузка")}
       </p>
       <div aria-hidden className={`skeleton-in ${className}`}>
         {children}

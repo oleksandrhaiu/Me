@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { loadLanguage, pageTitle } from "@/lib/i18n/server";
+import { t } from "@/lib/i18n";
 import { redirect } from "next/navigation";
 import { TaskHistory } from "@/components/history/task-history";
 import { Screen } from "@/components/shell/screen";
@@ -6,11 +7,12 @@ import type { Difficulty } from "@/lib/rules/points";
 import { currentUserId } from "@/lib/supabase/user";
 import { loadContext, unwrap } from "@/lib/today/context";
 
-export const metadata: Metadata = { title: "Выполненные" };
+export const generateMetadata = pageTitle("Выполненные");
 
 const LIMIT = 500;
 
 export default async function DonePage() {
+  await loadLanguage();
   const userId = await currentUserId();
   if (!userId) redirect("/login");
 
@@ -27,7 +29,7 @@ export default async function DonePage() {
   );
 
   return (
-    <Screen title="Выполненные">
+    <Screen title={t("Выполненные")}>
       <TaskHistory
         kind="done"
         limit={LIMIT}

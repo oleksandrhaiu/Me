@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/modal";
 import { MAX_OUTLINE, readRoadmapSlug } from "@/lib/rules/roadmap-import";
@@ -32,11 +33,11 @@ export function ReadyDialog({
   }
 
   return (
-    <Modal title="Загрузить карту" onClose={onClose}>
+    <Modal title={t("Загрузить карту")} onClose={onClose}>
       <form onSubmit={load} className="mt-4 flex flex-col gap-3">
         <textarea
-          aria-label="Карта текстом или ссылка на roadmap.sh"
-          placeholder={"Основы\n  - Синтаксис\n  - Типы данных\nФункции\n  - Аргументы"}
+          aria-label={t("Карта текстом или ссылка на roadmap.sh")}
+          placeholder={t("Основы\n  - Синтаксис\n  - Типы данных\nФункции\n  - Аргументы")}
           rows={8}
           maxLength={MAX_OUTLINE}
           value={text}
@@ -46,13 +47,13 @@ export function ReadyDialog({
           className="field resize-none"
         />
         <p className="text-sm text-muted">
-          Строка — блок, отступ кладёт его внутрь. Или вставь ссылку на roadmap.sh.
+          {t("Строка — блок, отступ кладёт его внутрь. Или вставь ссылку на roadmap.sh.")}
         </p>
         {!source && (
           <input
             name="title"
-            aria-label="Название"
-            placeholder="Название карты"
+            aria-label={t("Название")}
+            placeholder={t("Название карты")}
             maxLength={60}
             autoComplete="off"
             required
@@ -65,7 +66,7 @@ export function ReadyDialog({
           </p>
         )}
         <button type="submit" disabled={pending} className="btn btn-primary py-3">
-          {pending ? "Загружаю…" : "Создать"}
+          {pending ? t("Загружаю…") : t("Создать")}
         </button>
       </form>
     </Modal>

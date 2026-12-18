@@ -1,9 +1,12 @@
+import { loadLanguage } from "@/lib/i18n/server";
+import { t } from "@/lib/i18n";
 import { Screen } from "@/components/shell/screen";
 import { ListSkeleton } from "@/components/shell/skeletons";
 
-export default function ArchiveLoading() {
+export default async function ArchiveLoading() {
+  await loadLanguage();
   return (
-    <Screen title="Архив" animated={false}>
+    <Screen title={t("Архив")} animated={false}>
       <ListSkeleton />
     </Screen>
   );

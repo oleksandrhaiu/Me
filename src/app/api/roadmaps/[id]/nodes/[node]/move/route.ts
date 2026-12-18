@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { readFlag, readId, readJson, readLink, respond } from "@/lib/api";
 import { moveNode, roadmapOwner } from "@/lib/roadmaps";
 import { RuleError } from "@/lib/rules/error";
@@ -13,7 +14,7 @@ export async function POST(request: Request, { params }: Context) {
     const node = await readId(params.then(({ node }) => ({ id: node })));
     const { parentId, onLeft, ids } = await readJson(request);
     if (!Array.isArray(ids) || ids.length > MAX_ROADMAP_NODES) {
-      throw new RuleError("Неверный запрос", 400);
+      throw new RuleError(t("Неверный запрос"), 400);
     }
     await moveNode(owner, map, node, readLink(parentId) ?? null, readFlag(onLeft), ids);
     return { ok: true };

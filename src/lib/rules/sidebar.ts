@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { RuleError } from "./error";
 
 /** Всегда, только с делами внутри или никогда. */
@@ -47,7 +48,7 @@ export function readSidebar(value: unknown): Sidebar {
 export function parseSidebar(value: unknown): Sidebar {
   const { order, show, notes } = (value ?? {}) as Record<string, unknown>;
   if (!Array.isArray(order) || typeof show !== "object" || typeof notes !== "object") {
-    throw new RuleError("Неверный запрос", 400);
+    throw new RuleError(t("Неверный запрос"), 400);
   }
   return readSidebar(value);
 }

@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { currentUser } from "@/lib/supabase/user";
 import { WelcomeForm } from "./welcome-form";
 
-export const metadata: Metadata = { title: "Знакомство" };
+export const generateMetadata = pageTitle("Знакомство");
 
 /** Первый вход через Google: имя человек выбирает сам, потому что его видят другие. */
 export default async function WelcomePage() {

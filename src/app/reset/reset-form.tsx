@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useActionState } from "react";
 import { MIN_PASSWORD } from "@/lib/rules/settings";
 import { resetPassword } from "./actions";
@@ -9,14 +10,14 @@ export function ResetForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       <label className="flex flex-col gap-2 text-sm font-semibold text-muted">
-        Новый пароль
+        {t("Новый пароль")}
         <input
           className="field text-base"
           type="password"
           name="password"
           autoComplete="new-password"
           minLength={MIN_PASSWORD}
-          placeholder={`От ${MIN_PASSWORD} символов`}
+          placeholder={t("От {0} символов", MIN_PASSWORD)}
           autoFocus
           required
         />
@@ -27,7 +28,7 @@ export function ResetForm() {
         </p>
       )}
       <button type="submit" disabled={pending} className="btn btn-primary py-3">
-        {pending ? "Сохраняем…" : "Сохранить и войти"}
+        {pending ? t("Сохраняем…") : t("Сохранить и войти")}
       </button>
     </form>
   );

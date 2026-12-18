@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/account/avatar";
@@ -14,7 +15,7 @@ import { request, useRemote } from "./remote";
 export function PersonScreen({ id, me }: { id: string; me: string }) {
   const { showToast } = useToday();
   const { data: person, error, reload } = useRemote<Profile>(`/api/people/${id}`);
-  const title = person?.name ?? "Профиль";
+  const title = person?.name ?? t("Профиль");
   const [asking, setAsking] = useState(false);
 
   async function setBlocked(blocked: boolean) {
@@ -25,26 +26,26 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
   }
 
   return (
-    <Screen title={title} head={<BackHead href="/people" to="К друзьям" title={title} />}>
+    <Screen title={title} head={<BackHead href="/people" to={t("К друзьям")} title={title} />}>
       <div className="flex max-w-2xl flex-col gap-4">
         {!person && <Loading error={error} />}
         {person && (
-          <section aria-label="Профиль" className="flex flex-col gap-5 pb-2">
+          <section aria-label={t("Профиль")} className="flex flex-col gap-5 pb-2">
             <div className="flex items-center gap-4">
               <Avatar person={person} className="size-20 text-4xl" />
               <p className={`min-w-0 flex-1 break-words ${person.bio ? "" : "text-muted"}`}>
-                {person.bio ?? "Пока ничего о себе"}
+                {person.bio ?? t("Пока ничего о себе")}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               {id === me && (
                 <Link href="/settings" className="btn">
-                  Изменить
+                  {t("Изменить")}
                 </Link>
               )}
               {id !== me && person.blocked && (
                 <button type="button" onClick={() => void setBlocked(false)} className="btn">
-                  Разблокировать
+                  {t("Разблокировать")}
                 </button>
               )}
               {id !== me && !person.blocked && (
@@ -55,7 +56,7 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
                     onClick={() => setAsking(true)}
                     className="rounded-lg px-3 py-2 text-sm font-bold text-muted transition-colors hover:text-danger"
                   >
-                    Заблокировать
+                    {t("Заблокировать")}
                   </button>
                 </>
               )}
@@ -64,20 +65,20 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
         )}
       </div>
       {asking && person && (
-        <Modal title={`Заблокировать: ${person.name}?`} onClose={() => setAsking(false)}>
+        <Modal title={t("Заблокировать: {0}?", person.name)} onClose={() => setAsking(false)}>
           <p className="mt-2 text-muted">
-            Вы перестанете видеть друг друга и дружить. Блок можно снять.
+            {t("Вы перестанете видеть друг друга и дружить. Блок можно снять.")}
           </p>
           <div className="mt-6 flex gap-3">
             <button type="button" onClick={() => setAsking(false)} className="btn flex-1 py-3">
-              Отмена
+              {t("Отмена")}
             </button>
             <button
               type="button"
               onClick={() => void setBlocked(true)}
               className="btn flex-1 py-3 text-danger"
             >
-              Заблокировать
+              {t("Заблокировать")}
             </button>
           </div>
         </Modal>

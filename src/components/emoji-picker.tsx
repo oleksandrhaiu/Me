@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { EMOJI_SET, isEmoji } from "@/lib/rules/emoji";
 
 /** Сетка частых эмодзи. Любой другой можно вставить в поле под ней. */
@@ -14,7 +15,7 @@ export function EmojiPicker({
     <div className="flex flex-col gap-3">
       <div
         role="group"
-        aria-label="Эмодзи"
+        aria-label={t("Эмодзи")}
         className="grid max-h-44 grid-cols-8 gap-1 overflow-y-auto overscroll-contain rounded-control bg-background/50 p-2"
       >
         {EMOJI_SET.map((emoji) => (
@@ -31,14 +32,14 @@ export function EmojiPicker({
         ))}
       </div>
       <input
-        aria-label="Другой эмодзи"
-        placeholder="Или вставь свой"
+        aria-label={t("Другой эмодзи")}
+        placeholder={t("Или вставь свой")}
         defaultValue={value && !EMOJI_SET.includes(value) ? value : ""}
         autoComplete="off"
         onChange={(event) => {
           const text = event.target.value.trim();
           const valid = text === "" || isEmoji(text);
-          event.target.setCustomValidity(valid ? "" : "Нужен один эмодзи");
+          event.target.setCustomValidity(valid ? "" : t("Нужен один эмодзи"));
           if (valid) onChange(text || null);
         }}
         className="field"

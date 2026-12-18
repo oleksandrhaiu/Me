@@ -30,7 +30,13 @@ export function Check({
             : "border-white/30 group-hover/check:border-white/60"
       }`}
     >
-      <svg viewBox="0 0 16 16" className={small ? "size-3" : "size-3.5"} fill="none" stroke="currentColor" strokeWidth="2.6">
+      <svg
+        viewBox="0 0 16 16"
+        className={small ? "size-3" : "size-3.5"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+      >
         <motion.path
           d="M3 8.5 6.5 12 13 4.5"
           strokeLinecap="round"

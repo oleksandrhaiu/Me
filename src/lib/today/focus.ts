@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { focusSeconds } from "@/lib/rules/focus";
@@ -21,7 +22,7 @@ async function findActive({ db, userId }: TodayContext): Promise<Tables<"focus_s
 
 async function requireActive(context: TodayContext) {
   const session = await findActive(context);
-  if (!session) throw new RuleError("Фокус уже закончился");
+  if (!session) throw new RuleError(t("Фокус уже закончился"));
   return session;
 }
 
@@ -49,7 +50,7 @@ export async function startFocus(
     db.from("game_sessions").select("id").eq("user_id", userId).is("ended_at", null).maybeSingle(),
     taskId && assertCanFocus(context, taskId),
   ]);
-  if (unwrap(game)) throw new RuleError("Сначала заверши игру");
+  if (unwrap(game)) throw new RuleError(t("Сначала заверши игру"));
 
   const startedAt = now.toISOString();
   const { error } = await db.from("focus_sessions").insert({
@@ -62,7 +63,7 @@ export async function startFocus(
     started_at: startedAt,
     resumed_at: startedAt,
   });
-  if (error?.code === UNIQUE_VIOLATION) throw new RuleError("Фокус уже идёт");
+  if (error?.code === UNIQUE_VIOLATION) throw new RuleError(t("Фокус уже идёт"));
   if (error) throw error;
 }
 

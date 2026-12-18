@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { useRemote } from "@/components/people/remote";
@@ -47,8 +48,8 @@ export function TaskField({
       <div className="relative">
         <input
           name="title"
-          aria-label="Над чем работал"
-          placeholder="Над чем работал"
+          aria-label={t("Над чем работал")}
+          placeholder={t("Над чем работал")}
           value={text}
           onChange={(event) => {
             setText(event.target.value);
@@ -63,15 +64,15 @@ export function TaskField({
           className="field pr-10"
         />
         {taskId && (
-          <span title="Дело из списка" className="absolute top-3.5 right-3.5 text-success">
+          <span title={t("Дело из списка")} className="absolute top-3.5 right-3.5 text-success">
             <Icon path={ICONS.check} className="size-4 [stroke-width:2.2]" />
-            <span className="sr-only">Дело из списка</span>
+            <span className="sr-only">{t("Дело из списка")}</span>
           </span>
         )}
       </div>
       {open && found.length > 0 && (
         <ul
-          aria-label="Дела"
+          aria-label={t("Дела")}
           className="flex max-h-44 flex-col overflow-y-auto overscroll-contain rounded-control bg-white/4 p-1 [scrollbar-width:thin]"
         >
           {found.map(([id, name]) => (
@@ -89,7 +90,9 @@ export function TaskField({
                 className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold transition-colors hover:bg-white/8 aria-pressed:bg-primary/20 pointer-coarse:py-3"
               >
                 <span className="min-w-0 flex-1 truncate">{name}</span>
-                {done.has(id) && <span className="text-xs font-normal text-muted">сделано</span>}
+                {done.has(id) && (
+                  <span className="text-xs font-normal text-muted">{t("сделано")}</span>
+                )}
               </button>
             </li>
           ))}

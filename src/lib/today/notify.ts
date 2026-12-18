@@ -1,8 +1,10 @@
 import "server-only";
+import { isLocale } from "@/lib/i18n";
+import { languageOf, withLanguage } from "@/lib/i18n/server";
 import { sendPush } from "@/lib/push/send";
 import { dueNotifications } from "@/lib/rules/notifications";
 import { zonedInstant } from "@/lib/rules/time";
-import { loadContext, unwrap } from "./context";
+import { loadContext, unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
 
 const REMINDERS = {
@@ -13,6 +15,17 @@ const REMINDERS = {
 /** Отправляет всё, что пора отправить. Запись в журнале не даёт сделать это дважды. */
 export async function sendDueNotifications(userId: string) {
   const context = await loadContext(userId);
+  const { data } = await context.db
+    .from("profiles")
+    .select("locale")
+    .eq("user_id", userId)
+    .maybeSingle();
+  // Запрос пришёл от планировщика, поэтому язык берём у получателя.
+  return withLanguage(languageOf(isLocale(data?.locale) ? data.locale : "en"), () => send(context));
+}
+
+async function send(context: TodayContext) {
+  const { db, userId } = context;
   const state = await getTodayState(context);
   const period = ([from, to]: readonly [string, string]) => ({
     from: zonedInstant(state.dayDate, from, state.timeZone),
@@ -23,7 +36,6 @@ export async function sendDueNotifications(userId: string) {
     habits: period(REMINDERS.habits),
   });
 
-  const { db } = context;
   for (const { kind, title, body, sessionId } of due) {
     const inserted = unwrap(
       await db

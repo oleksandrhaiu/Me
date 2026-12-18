@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { READY_CARDS } from "@/components/roadmaps/roadmaps-screen";
-import { READY } from "@/lib/ready";
+import { LOCALES } from "@/lib/i18n";
+import { READY, readyMap } from "@/lib/ready";
 import {
   findUpdates,
   fromRoadmapSh,
@@ -230,28 +231,31 @@ describe("раскладка карты", () => {
 });
 
 describe("наши готовые карты", () => {
-  it.each(Object.entries(READY))(
-    "%s: у каждой темы есть заметка, ссылки и этапы целы",
-    (key, map) => {
-      const nodes = parseReady(map.slug, map.text);
-      const stages = nodes.filter(({ parent }) => parent === null);
-      expect(READY_CARDS.find(({ id }) => id === key)).toMatchObject({
-        title: map.title,
-        emoji: map.emoji,
-        stages: stages.length,
-      });
-      expect(sourceSlug(nodes)).toBe(map.slug);
-      for (const node of nodes) {
-        expect(node.title.length).toBeLessThanOrEqual(80);
-        expect(node.title).not.toMatch(/[|@!+?]/);
-        expect(node.note, node.title).toMatch(/^[А-ЯЁA-Za-zа-яё]/);
-        expect(node.note).not.toMatch(/\||(^|\s)@/);
-        const depth = (at: number | null): number =>
-          at === null ? 0 : 1 + depth(nodes[at].parent);
-        expect(depth(node.parent)).toBeLessThan(3);
-      }
-    },
+  const maps = (["frontend", "backend"] as const).flatMap((key) =>
+    LOCALES.map((locale) => [key, locale] as const),
   );
+  it.each(maps)("%s, %s: у каждой темы есть заметка, ссылки и этапы целы", (key, locale) => {
+    const map = readyMap(key, locale);
+    const lines = (text: string) => text.split("\n").length;
+    expect(lines(READY[key].text[locale])).toBe(lines(READY[key].text.ru));
+    if (locale === "en") expect(map.text).not.toMatch(/[а-яё]/i);
+    if (locale !== "ru") expect(map.text).not.toMatch(/[ыэёъ]|\/ru\/|\/ru\.|hl=ru|#ru/);
+    const nodes = parseReady(map.slug, map.text);
+    const stages = nodes.filter(({ parent }) => parent === null);
+    expect(READY_CARDS.find(({ id }) => id === key)).toMatchObject({
+      emoji: map.emoji,
+      stages: stages.length,
+    });
+    expect(sourceSlug(nodes)).toBe(map.slug);
+    for (const node of nodes) {
+      expect(node.title.length).toBeLessThanOrEqual(80);
+      expect(node.title).not.toMatch(/[|@!+?*]/);
+      expect(node.note, node.title).toMatch(/^[А-ЯЁІЇЄA-Za-zа-яёіїє]/);
+      expect(node.note).not.toMatch(/\||(^|\s)@/);
+      const depth = (at: number | null): number => (at === null ? 0 : 1 + depth(nodes[at].parent));
+      expect(depth(node.parent)).toBeLessThan(3);
+    }
+  });
 
   it("находит новое на roadmap.sh, а переименованное узнаёт по ссылке", () => {
     const link = (key: string) => `https://roadmap.sh/x/t@${key}`;

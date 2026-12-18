@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { imageType } from "@/lib/rules/image";
@@ -10,7 +11,7 @@ const DAY_MS = 86_400_000;
 const PAGE = 1000;
 
 export async function readImage(request: Request, maxBytes: number) {
-  const tooBig = new RuleError("Картинка слишком большая", 413);
+  const tooBig = new RuleError(t("Картинка слишком большая"), 413);
   if (Number(request.headers.get("content-length") ?? 0) > maxBytes) throw tooBig;
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length > maxBytes) throw tooBig;
@@ -27,7 +28,9 @@ async function upload(bucket: "avatars" | "notes", path: string, { bytes, conten
 }
 
 async function listFiles(bucket: "avatars" | "notes", userId: string) {
-  const { data, error } = await createAdminClient().storage.from(bucket).list(userId, { limit: PAGE });
+  const { data, error } = await createAdminClient()
+    .storage.from(bucket)
+    .list(userId, { limit: PAGE });
   if (error) throw error;
   return data;
 }
@@ -47,14 +50,20 @@ export async function setPhoto(userId: string, image: Image | null): Promise<str
   if (image && photo) await upload("avatars", photo, image);
   unwrap(await createAdminClient().from("profiles").update({ photo }).eq("user_id", userId));
   const old = (await listFiles("avatars", userId)).filter((file) => file.name !== name);
-  await removeFiles("avatars", userId, old.map((file) => file.name));
+  await removeFiles(
+    "avatars",
+    userId,
+    old.map((file) => file.name),
+  );
   return photo;
 }
 
 /** Убирает картинки, которых уже день нет ни в одной заметке. Возвращает, сколько осталось. */
 async function sweepImages(userId: string): Promise<number> {
   const files = await listFiles("notes", userId);
-  const stale = files.filter(({ created_at }) => Date.now() - Date.parse(created_at ?? "") > DAY_MS);
+  const stale = files.filter(
+    ({ created_at }) => Date.now() - Date.parse(created_at ?? "") > DAY_MS,
+  );
   if (stale.length === 0) return files.length;
   const used = new Set<string>();
   for (let from = 0; ; from += PAGE) {
@@ -72,13 +81,17 @@ async function sweepImages(userId: string): Promise<number> {
     if (tasks.length < PAGE) break;
   }
   const unused = stale.filter(({ name }) => !used.has(name));
-  await removeFiles("notes", userId, unused.map(({ name }) => name));
+  await removeFiles(
+    "notes",
+    userId,
+    unused.map(({ name }) => name),
+  );
   return files.length - unused.length;
 }
 
 export async function addNoteImage(userId: string, image: Image): Promise<string> {
   if ((await sweepImages(userId)) >= MAX_IMAGES) {
-    throw new RuleError(`В заметках не больше ${MAX_IMAGES} картинок`);
+    throw new RuleError(t("В заметках не больше {0} картинок", MAX_IMAGES));
   }
   const id = crypto.randomUUID();
   await upload("notes", `${userId}/${id}`, image);
@@ -87,8 +100,10 @@ export async function addNoteImage(userId: string, image: Image): Promise<string
 
 /** Картинку из заметки видит только её хозяин: путь начинается с его номера. */
 export async function openNoteImage(userId: string, id: string): Promise<Blob> {
-  const { data, error } = await createAdminClient().storage.from("notes").download(`${userId}/${id}`);
-  if (error) throw new RuleError("Картинки уже нет", 404);
+  const { data, error } = await createAdminClient()
+    .storage.from("notes")
+    .download(`${userId}/${id}`);
+  if (error) throw new RuleError(t("Картинки уже нет"), 404);
   return data;
 }
 
@@ -96,6 +111,10 @@ export async function openNoteImage(userId: string, id: string): Promise<Blob> {
 export async function deleteFiles(userId: string) {
   for (const bucket of ["avatars", "notes"] as const) {
     const files = await listFiles(bucket, userId);
-    await removeFiles(bucket, userId, files.map(({ name }) => name));
+    await removeFiles(
+      bucket,
+      userId,
+      files.map(({ name }) => name),
+    );
   }
 }

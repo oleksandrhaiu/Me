@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { RuleError } from "./error";
 import type { SleepSettings } from "./sleep";
 import { zonedClock } from "./time";
@@ -41,7 +42,9 @@ const middle = (start: string, end: string) =>
   shiftTime(start, Math.round(minutesBetween(start, end) / 2));
 
 /** В базе лежат окна отметок, человеку показываем их середину: время отбоя и подъёма. */
-export function readSchedule(settings: SleepSettings & { min_sleep_minutes: number }): SleepSchedule {
+export function readSchedule(
+  settings: SleepSettings & { min_sleep_minutes: number },
+): SleepSchedule {
   return {
     weekday: {
       bed: middle(settings.weekday_bed_start, settings.weekday_bed_end),
@@ -80,14 +83,18 @@ export function parseSchedule(body: Record<string, unknown>): SleepSchedule {
     const { bed, wake } = (value ?? {}) as Record<string, unknown>;
     for (const time of [bed, wake]) {
       if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
-        throw new RuleError("Укажи время отбоя и подъёма", 422);
+        throw new RuleError(t("Укажи время отбоя и подъёма"), 422);
       }
     }
     return { bed, wake } as SleepTimes;
   };
   const { goalMinutes } = body;
-  if (!Number.isInteger(goalMinutes) || (goalMinutes as number) < 360 || (goalMinutes as number) > 660) {
-    throw new RuleError("Цель сна — от 6 до 11 часов", 422);
+  if (
+    !Number.isInteger(goalMinutes) ||
+    (goalMinutes as number) < 360 ||
+    (goalMinutes as number) > 660
+  ) {
+    throw new RuleError(t("Цель сна — от 6 до 11 часов"), 422);
   }
   return {
     weekday: times(body.weekday),
@@ -105,9 +112,24 @@ export const AGES = {
 export type Age = keyof typeof AGES;
 
 export const MORNINGS = {
-  fresh: { label: "Бодро", extra: 0 },
-  okay: { label: "Так себе", extra: 15 },
-  tired: { label: "Разбито", extra: 30 },
+  fresh: {
+    get label() {
+      return t("Бодро");
+    },
+    extra: 0,
+  },
+  okay: {
+    get label() {
+      return t("Так себе");
+    },
+    extra: 15,
+  },
+  tired: {
+    get label() {
+      return t("Разбито");
+    },
+    extra: 30,
+  },
 } as const;
 export type Morning = keyof typeof MORNINGS;
 
@@ -175,7 +197,12 @@ export interface Night {
 }
 
 export function toNight(
-  log: { day_date: string; bedtime_at: string | null; wake_at: string | null; duration_minutes: number | null },
+  log: {
+    day_date: string;
+    bedtime_at: string | null;
+    wake_at: string | null;
+    duration_minutes: number | null;
+  },
   timeZone: string,
 ): Night {
   const clock = (iso: string | null) => iso && zonedClock(new Date(iso), timeZone).slice(0, 5);
@@ -193,19 +220,19 @@ const MIN_NIGHTS = 3;
 export function nightsAdvice(nights: Night[], goalMinutes: number): string {
   const full = nights.filter((night) => night.minutes !== null);
   if (full.length < MIN_NIGHTS) {
-    return `Подсказки появятся после ${MIN_NIGHTS} отмеченных ночей. Сейчас: ${full.length}`;
+    return t("Подсказки появятся после {0} отмеченных ночей. Сейчас: {1}", MIN_NIGHTS, full.length);
   }
   const average = full.reduce((sum, night) => sum + night.minutes!, 0) / full.length;
   // От полудня: так 23:00 и 01:00 стоят рядом.
   const beds = full.map((night) => minutesBetween("12:00", night.bed!));
   if (average < goalMinutes - 30) {
-    return "Сна не хватает. Начни ложиться на 15 минут раньше и держись этого несколько дней";
+    return t("Сна не хватает. Начни ложиться на 15 минут раньше и держись этого несколько дней");
   }
   if (Math.max(...beds) - Math.min(...beds) > 90) {
-    return "Время отбоя скачет. Ложись в одно и то же время, и вставать станет легче";
+    return t("Время отбоя скачет. Ложись в одно и то же время, и вставать станет легче");
   }
   if (average > goalMinutes + 60) {
-    return "Спишь заметно дольше цели. Похоже, тебе нужно больше: подбери сон заново";
+    return t("Спишь заметно дольше цели. Похоже, тебе нужно больше: подбери сон заново");
   }
-  return "Ритм ровный, сна хватает. Так держать";
+  return t("Ритм ровный, сна хватает. Так держать");
 }

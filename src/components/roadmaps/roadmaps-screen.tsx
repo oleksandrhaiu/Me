@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,8 +16,22 @@ import { RoadmapDialog, type RoadmapName } from "./roadmap-dialog";
 
 /** Наши готовые карты. Число этапов сверяет тест. */
 export const READY_CARDS = [
-  { id: "frontend", title: "Фронтенд", emoji: "🎨", stages: 12 },
-  { id: "backend", title: "Бэкенд", emoji: "⚙️", stages: 12 },
+  {
+    id: "frontend",
+    get title() {
+      return t("Фронтенд");
+    },
+    emoji: "🎨",
+    stages: 12,
+  },
+  {
+    id: "backend",
+    get title() {
+      return t("Бэкенд");
+    },
+    emoji: "⚙️",
+    stages: 12,
+  },
 ];
 
 const TILE =
@@ -54,7 +69,7 @@ export function RoadmapsScreen() {
   const offered = READY_CARDS.filter(({ title }) => !maps?.some((map) => map.title === title));
 
   return (
-    <Screen title="Карты">
+    <Screen title={t("Карты")}>
       {!maps && <Loading error={error} />}
       {maps && (
         <div className="flex flex-col gap-10">
@@ -67,20 +82,26 @@ export function RoadmapsScreen() {
                     <MapCard
                       title={map.title}
                       emoji={map.emoji}
-                      note={next ? `Дальше: ${next.title}` : map.total ? "Пройдена" : "Пока пусто"}
+                      note={
+                        next
+                          ? t("Дальше: {0}", next.title)
+                          : map.total
+                            ? t("Пройдена")
+                            : t("Пока пусто")
+                      }
                       stages={map.stages.map(({ part }) => part)}
                     >
                       {map.total > 0 && (
                         <span className="shrink-0 tabular-nums">
-                          {map.done} из {map.total}
+                          {t("{0} из {1}", map.done, map.total)}
                         </span>
                       )}
                     </MapCard>
                   </Link>
                   <button
                     type="button"
-                    aria-label={`Изменить или удалить: ${map.title}`}
-                    title="Изменить или удалить"
+                    aria-label={t("Изменить или удалить: {0}", map.title)}
+                    title={t("Изменить или удалить")}
                     onClick={() => setChanging(map)}
                     className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-background/50 transition-colors hover:bg-background/80"
                   >
@@ -93,7 +114,7 @@ export function RoadmapsScreen() {
           {offered.length > 0 && (
             <section aria-labelledby="ready">
               <h2 id="ready" className="mb-4 text-lg font-bold">
-                Готовые
+                {t("Готовые")}
               </h2>
               <ul className="grid gap-4 sm:grid-cols-2">
                 {offered.map(({ id, title, emoji, stages }) => (
@@ -107,11 +128,11 @@ export function RoadmapsScreen() {
                       <MapCard
                         title={title}
                         emoji={emoji}
-                        note={`${stages} этапов с практикой`}
+                        note={t("{0} этапов с практикой", stages)}
                         stages={Array.from({ length: stages }, () => 0)}
                       >
                         <span className="shrink-0 font-bold text-foreground">
-                          {taking === id ? "Беру…" : "Взять"}
+                          {taking === id ? t("Беру…") : t("Взять")}
                         </span>
                       </MapCard>
                     </button>
@@ -124,15 +145,15 @@ export function RoadmapsScreen() {
             <button type="button" onClick={() => setAdding("own")} className={TILE}>
               <Icon path={ICONS.plus} className="size-6 shrink-0 text-primary" />
               <span>
-                <span className="block font-bold">Своя карта</span>
-                <span className="text-sm text-muted">С чистого листа</span>
+                <span className="block font-bold">{t("Своя карта")}</span>
+                <span className="text-sm text-muted">{t("С чистого листа")}</span>
               </span>
             </button>
             <button type="button" onClick={() => setAdding("ready")} className={TILE}>
               <Icon path={ICONS.share} className="size-6 shrink-0 rotate-180 text-primary" />
               <span>
-                <span className="block font-bold">Загрузить</span>
-                <span className="text-sm text-muted">Из текста или по ссылке</span>
+                <span className="block font-bold">{t("Загрузить")}</span>
+                <span className="text-sm text-muted">{t("Из текста или по ссылке")}</span>
               </span>
             </button>
           </div>

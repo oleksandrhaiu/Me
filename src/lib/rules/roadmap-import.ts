@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { RuleError } from "./error";
 import { MAX_ROADMAP_DEPTH, MAX_ROADMAP_NODES, type RoadmapLevel } from "./roadmaps";
 
@@ -18,9 +19,9 @@ const cut = (title: string) =>
   title.length > MAX_TITLE ? `${title.slice(0, MAX_TITLE - 1).trimEnd()}…` : title;
 
 function checked(nodes: ImportedNode[]): ImportedNode[] {
-  if (nodes.length === 0) throw new RuleError("Не нашлось ни одного этапа", 422);
+  if (nodes.length === 0) throw new RuleError(t("Не нашлось ни одного этапа"), 422);
   if (nodes.length > MAX_ROADMAP_NODES) {
-    throw new RuleError(`В карте не больше ${MAX_ROADMAP_NODES} блоков`, 422);
+    throw new RuleError(t("В карте не больше {0} блоков", MAX_ROADMAP_NODES), 422);
   }
   return nodes;
 }
@@ -149,7 +150,7 @@ export function fromRoadmapSh(slug: string, source: unknown): ImportedNode[] {
     .toSorted((a, b) => a.y - b.y || a.x - b.x);
   const subtopics = all.filter(({ type, title }) => type === "subtopic" && title);
   const sections = all.filter(({ type }) => type === "section");
-  if (topics.length === 0) throw new RuleError("В этой карте нет этапов", 422);
+  if (topics.length === 0) throw new RuleError(t("В этой карте нет этапов"), 422);
 
   const topicById = new Map(topics.map((topic) => [topic.id, topic]));
   const links = new Map<string, Set<string>>();
@@ -236,11 +237,11 @@ export function readRoadmapSlug(value: string): string | null {
   return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length <= 60 ? slug : null;
 }
 
-const MARKS: Record<string, RoadmapLevel> = { "+": "later", "?": "optional" };
+const MARKS: Record<string, RoadmapLevel> = { "*": "core", "+": "later", "?": "optional" };
 
 /**
  * Наша готовая карта. Строка: «# этап», «- тема» или с отступом «- пункт», дальше через черту
- * заметка и ссылки. Перед названием «!» — нужно всем, «+» — можно позже, «?» — по желанию.
+ * заметка и ссылки. Перед названием «!» — нужно всем, «*» — практика, «+» — можно позже, «?» — по желанию.
  * «@имя@номер» — та же тема на roadmap.sh: по ней карта сверяется с их обновлениями.
  */
 export function parseReady(slug: string, text: string): ImportedNode[] {
@@ -249,7 +250,7 @@ export function parseReady(slug: string, text: string): ImportedNode[] {
   for (const line of text.split("\n")) {
     const depth = line.startsWith("#") ? 0 : line.startsWith(" ") ? 2 : 1;
     const [head, about = "", links = ""] = line.split(" | ");
-    const [, mark, title] = /^\s*[#-]\s*([!+?]?)(.+)$/.exec(head)!;
+    const [, mark, title] = /^\s*[#-]\s*([!+?*]?)(.+)$/.exec(head)!;
     // У этапа ссылок нет, метка roadmap.sh стоит сразу после заметки или вместо неё.
     const parts = [about, links].flatMap((part) =>
       /^(https?:|@)/.test(part) ? part.split(" ") : [],
@@ -265,7 +266,7 @@ export function parseReady(slug: string, text: string): ImportedNode[] {
       title: title.trim(),
       parent,
       note: [note, urls.join("\n")].filter(Boolean).join("\n\n") || null,
-      level: title.startsWith("Практика") ? "core" : (MARKS[mark] ?? null),
+      level: MARKS[mark] ?? null,
       onLeft: depth === 1 && place % 2 === 1,
       done: false,
     });

@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Modal } from "@/components/modal";
@@ -65,8 +66,8 @@ export function Alerts() {
         show(
           {
             id: `${session.id}-${minutes}`,
-            title: `Осталось ${formatDuration(minutes)}`,
-            body: "Пора закругляться",
+            title: t("Осталось {0}", formatDuration(minutes)),
+            body: t("Пора закругляться"),
           },
           "short",
         );
@@ -87,7 +88,7 @@ export function Alerts() {
       active && focusLeft !== null ? { id: active.id, left: focusLeft } : null;
     if (!active || focusLeft === null || before?.id !== active.id) return;
     if (before.left > 0 && focusLeft <= 0) {
-      show({ id: active.id, title: "Фокус завершён", body: "Сделай перерыв" }, "victory");
+      show({ id: active.id, title: t("Фокус завершён"), body: t("Сделай перерыв") }, "victory");
       refresh();
     }
   }, [active, focusLeft, refresh, show]);
@@ -124,7 +125,7 @@ export function Alerts() {
 
   useEffect(() => {
     if (!ringing) return;
-    notifyDesktop("Время вышло", "Если идёт матч, доиграй и закрывай");
+    notifyDesktop(t("Время вышло"), t("Если идёт матч, доиграй и закрывай"));
     return playSound("alarm", true);
   }, [ringing]);
 
@@ -165,7 +166,7 @@ export function Alerts() {
                   onClick={toast.undo}
                   className="btn pointer-events-auto shrink-0 px-3 py-2 text-sm"
                 >
-                  Отменить
+                  {t("Отменить")}
                 </button>
               )}
             </motion.div>
@@ -173,14 +174,14 @@ export function Alerts() {
         </AnimatePresence>
       </div>
       {ringing && (
-        <Modal title="Время вышло">
-          <p className="mt-2 text-muted">Если идёт матч, доиграй и закрывай.</p>
+        <Modal title={t("Время вышло")}>
+          <p className="mt-2 text-muted">{t("Если идёт матч, доиграй и закрывай.")}</p>
           <button
             type="button"
             onClick={() => acknowledge(ringing)}
             className="btn btn-primary mt-6 w-full py-4 text-lg"
           >
-            Ок
+            {t("Ок")}
           </button>
         </Modal>
       )}

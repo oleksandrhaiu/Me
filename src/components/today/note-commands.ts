@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { BlockType } from "@/lib/rules/note";
 
 export interface Command {
@@ -15,7 +16,9 @@ export interface Command {
 const heading = (level: 1 | 2 | 3 | 4 | 5 | 6): Command => ({
   type: `h${level}`,
   mark: `H${level}`,
-  label: `Заголовок ${level}`,
+  get label() {
+    return t("Заголовок {0}", level);
+  },
   hint: "#".repeat(level),
   // «р1» — это «h1» в русской раскладке.
   keys: [`h${level}`, `р${level}`, `заголовок${level}`, `heading${level}`, `${level}`],
@@ -23,20 +26,68 @@ const heading = (level: 1 | 2 | 3 | 4 | 5 | 6): Command => ({
 });
 
 export const COMMANDS: Command[] = [
-  { type: "text", mark: "Aa", label: "Текст", keys: ["text", "текст"] },
+  {
+    type: "text",
+    mark: "Aa",
+    get label() {
+      return t("Текст");
+    },
+    keys: ["text", "текст"],
+  },
   ...([1, 2, 3, 4, 5, 6] as const).map(heading),
-  { type: "bullet", mark: "•", label: "Список", hint: "-", keys: ["list", "список", "bullet"] },
-  { type: "number", mark: "1.", label: "Нумерованный", hint: "1.", keys: ["num", "нумерованный"] },
+  {
+    type: "bullet",
+    mark: "•",
+    get label() {
+      return t("Список");
+    },
+    hint: "-",
+    keys: ["list", "список", "bullet", "перелік"],
+  },
+  {
+    type: "number",
+    mark: "1.",
+    get label() {
+      return t("Нумерованный");
+    },
+    hint: "1.",
+    keys: ["num", "нумерованный", "нумерований"],
+  },
   {
     type: "check",
     mark: "☑",
-    label: "С галочками",
+    get label() {
+      return t("С галочками");
+    },
     hint: "[]",
-    keys: ["todo", "check", "галочки"],
+    keys: ["todo", "check", "галочки", "позначки"],
   },
-  { type: "quote", mark: "❝", label: "Цитата", hint: ">", keys: ["quote", "цитата"] },
-  { type: "line", mark: "—", label: "Линия", hint: "---", keys: ["line", "линия", "hr"] },
-  { type: "image", mark: "▣", label: "Картинка", keys: ["image", "картинка", "фото"] },
+  {
+    type: "quote",
+    mark: "❝",
+    get label() {
+      return t("Цитата");
+    },
+    hint: ">",
+    keys: ["quote", "цитата"],
+  },
+  {
+    type: "line",
+    mark: "—",
+    get label() {
+      return t("Линия");
+    },
+    hint: "---",
+    keys: ["line", "линия", "лінія", "hr"],
+  },
+  {
+    type: "image",
+    mark: "▣",
+    get label() {
+      return t("Картинка");
+    },
+    keys: ["image", "картинка", "фото", "зображення"],
+  },
 ];
 
 export function findCommands(query: string): Command[] {

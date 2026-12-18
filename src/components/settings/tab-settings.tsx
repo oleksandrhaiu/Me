@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { Reorder, useDragControls } from "motion/react";
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -10,9 +11,15 @@ import { useSidebar } from "@/components/today/use-sidebar";
 import { MAX_TAB_NOTE, SHOWS, inOrder, type Show } from "@/lib/rules/sidebar";
 
 const SHOW_LABELS: Record<Show, string> = {
-  always: "Видна",
-  filled: "Если не пусто",
-  never: "Скрыта",
+  get always() {
+    return t("Видна");
+  },
+  get filled() {
+    return t("Если не пусто");
+  },
+  get never() {
+    return t("Скрыта");
+  },
 };
 
 interface Tab {
@@ -29,9 +36,9 @@ export function TabSettings() {
   const { setOrder } = useSidebar();
   const { builtIn, own, tags } = tabsOf(state);
   const groups: { title: string; tabs: Tab[] }[] = [
-    { title: "Основные", tabs: builtIn.map((tab) => ({ ...tab, emoji: null })) },
+    { title: t("Основные"), tabs: builtIn.map((tab) => ({ ...tab, emoji: null })) },
     {
-      title: "Списки и папки",
+      title: t("Списки и папки"),
       tabs: own.map((item) =>
         "lists" in item
           ? {
@@ -47,7 +54,7 @@ export function TabSettings() {
       "lists" in item && item.lists.length > 0
         ? [
             {
-              title: `Папка «${item.folder.title}»`,
+              title: t("Папка «{0}»", item.folder.title),
               tabs: item.lists.map(({ id, title, emoji }) => ({
                 key: `list:${id}` as const,
                 label: title,
@@ -59,14 +66,14 @@ export function TabSettings() {
         : [],
     ),
     {
-      title: "Метки",
+      title: t("Метки"),
       tabs: tags.map((tag) => ({ key: `tag:${tag}`, label: tag, emoji: null, icon: ICONS.tag })),
     },
   ];
 
   return (
-    <section id="tabs" aria-label="Вкладки" className="flex scroll-mt-6 flex-col gap-3">
-      <h2 className="text-lg font-bold">Вкладки в делах</h2>
+    <section id="tabs" aria-label={t("Вкладки")} className="flex scroll-mt-6 flex-col gap-3">
+      <h2 className="text-lg font-bold">{t("Вкладки в делах")}</h2>
       {groups
         .filter(({ tabs }) => tabs.length > 0)
         .map(({ title, tabs }) => (
@@ -149,7 +156,7 @@ function TabRow({
     >
       <button
         type="button"
-        aria-label={`Переставить: ${label}. Стрелки вверх и вниз`}
+        aria-label={t("Переставить: {0}. Стрелки вверх и вниз", label)}
         onPointerDown={(event) => controls.start(event)}
         onKeyDown={(event) => {
           const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
@@ -170,8 +177,8 @@ function TabRow({
         <span className="max-w-[60%] shrink-0 truncate font-semibold">{label}</span>
         <input
           key={note}
-          aria-label={`Описание: ${label}`}
-          placeholder="Описание"
+          aria-label={t("Описание: {0}", label)}
+          placeholder={t("Описание")}
           defaultValue={note}
           maxLength={MAX_TAB_NOTE}
           autoComplete="off"
@@ -185,10 +192,12 @@ function TabRow({
       </div>
       {key !== "today" && (
         <Menu
-          label={`Видимость: ${label}. ${SHOW_LABELS[show]}`}
+          label={t("Видимость: {0}. {1}", label, SHOW_LABELS[show])}
           trigger={
             <>
-              {show === "filled" && <span className="text-xs font-normal">если не пусто</span>}
+              {show === "filled" && (
+                <span className="text-xs font-normal">{t("если не пусто")}</span>
+              )}
               <Icon path={show === "never" ? ICONS.hide : ICONS.show} />
             </>
           }

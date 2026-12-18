@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { StopButton } from "@/components/games/stop-button";
@@ -23,9 +24,9 @@ export function NowCards() {
 function PlayingCard({ endsAt }: { endsAt: string }) {
   const left = Math.max(0, Date.parse(endsAt) - useServerNow());
   return (
-    <section aria-label="Идёт игра" className="card flex flex-col gap-3 p-4">
+    <section aria-label={t("Идёт игра")} className="card flex flex-col gap-3 p-4">
       <Link href="/games" className="flex items-baseline justify-between gap-3 font-bold">
-        Идёт игра
+        {t("Идёт игра")}
         <span className="font-mono text-xl text-glow tabular-nums">{formatCountdown(left)}</span>
       </Link>
       <StopButton />

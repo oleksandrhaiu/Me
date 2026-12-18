@@ -176,9 +176,9 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn create_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Открыть Kunzite", true, None::<&str>)?;
-    let reload = MenuItem::with_id(app, "reload", "Обновить", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Выйти", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Kunzite", true, None::<&str>)?;
+    let reload = MenuItem::with_id(app, "reload", "Reload", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let tray = TrayIconBuilder::with_id(TRAY);
     #[cfg(target_os = "macos")]
     let tray = tray.icon_templated(tauri::include_image!("icons/tray.png"));

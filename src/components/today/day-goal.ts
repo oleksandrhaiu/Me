@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { isLocked } from "@/lib/rules/gate";
 import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import type { TodayState } from "@/lib/today/types";
@@ -11,16 +12,19 @@ export function dayGoal({ points, gate, sleep, grace }: TodayState) {
   const onlyWake = earned && sleep.status === "pending";
   const [title, note] = canPlay
     ? [
-        `Можно играть ${formatDuration(gate.remainingMinutes)}`,
-        left > 0 ? `до цели ${formatPoints(left)}` : "цель дня есть",
+        t("Можно играть {0}", formatDuration(gate.remainingMinutes)),
+        left > 0 ? t("до цели {0}", formatPoints(left)) : t("цель дня есть"),
       ]
     : !earned
-      ? [`Ещё ${formatPoints(left)}`, gate.capMinutes > 0 ? "и можно играть" : "до цели дня"]
+      ? [
+          t("Ещё {0}", formatPoints(left)),
+          gate.capMinutes > 0 ? t("и можно играть") : t("до цели дня"),
+        ]
       : onlyWake
-        ? ["Отметь подъём", "и можно играть"]
+        ? [t("Отметь подъём"), t("и можно играть")]
         : gate.limitMinutes === 0 && gate.capMinutes > 0
-          ? ["Сделай любое дело", "и можно играть"]
-          : ["Цель дня есть", gate.limitMinutes > 0 ? "время сыграно" : "сегодня без игр"];
+          ? [t("Сделай любое дело"), t("и можно играть")]
+          : [t("Цель дня есть"), gate.limitMinutes > 0 ? t("время сыграно") : t("сегодня без игр")];
   return {
     left,
     canPlay,

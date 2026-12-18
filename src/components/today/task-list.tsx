@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, type ReactNode } from "react";
 import type { Point } from "@/components/popover";
@@ -99,13 +100,18 @@ export function TaskList({
   const titled = list === "today" && open.length > 0;
   return (
     <>
-      <section aria-label="Задачи">
+      <section aria-label={t("Задачи")}>
         {tasks.length === 0 && (
           <p className="px-3.5 py-6 text-center text-muted">{listInfo(list, state.lists).empty}</p>
         )}
         {titled && (
-          <SectionHead title="Дела" count={open.filter(({ task }) => !task.done).length} closed={openClosed} onToggle={toggleOpen}>
-            {!openClosed && <span className="text-xs text-muted">очки</span>}
+          <SectionHead
+            title={t("Дела")}
+            count={open.filter(({ task }) => !task.done).length}
+            closed={openClosed}
+            onToggle={toggleOpen}
+          >
+            {!openClosed && <span className="text-xs text-muted">{t("очки")}</span>}
           </SectionHead>
         )}
         {!(titled && openClosed) && (
@@ -125,9 +131,9 @@ export function TaskList({
       </section>
       {children}
       {done.length > 0 && (
-        <section aria-label="Выполнено">
+        <section aria-label={t("Выполнено")}>
           <SectionHead
-            title="Выполнено"
+            title={t("Выполнено")}
             count={done.length}
             closed={doneClosed}
             onToggle={toggleDone}

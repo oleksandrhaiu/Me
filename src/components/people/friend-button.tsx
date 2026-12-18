@@ -1,15 +1,24 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState } from "react";
 import { useToday } from "@/components/today/today-provider";
 import type { FriendStatus } from "@/lib/people/types";
 import { request } from "./remote";
 
 const LABELS: Record<FriendStatus, string> = {
-  none: "Добавить в друзья",
-  received: "Принять заявку",
-  sent: "Отменить заявку",
-  friends: "Убрать из друзей",
+  get none() {
+    return t("Добавить в друзья");
+  },
+  get received() {
+    return t("Принять заявку");
+  },
+  get sent() {
+    return t("Отменить заявку");
+  },
+  get friends() {
+    return t("Убрать из друзей");
+  },
 };
 
 /** Одна кнопка на все случаи: позвать, принять, отменить или убрать. */

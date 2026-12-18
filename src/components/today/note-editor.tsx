@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -44,11 +45,21 @@ const STYLE: Partial<Record<BlockType, string>> = {
   quote: "border-l-2 border-primary/60 pl-3 text-muted",
 };
 const PLACEHOLDER: Partial<Record<BlockType, string>> = {
-  text: "/ для блоков",
-  bullet: "Список",
-  number: "Список",
-  check: "Пункт",
-  quote: "Цитата",
+  get text() {
+    return t("/ для блоков");
+  },
+  get bullet() {
+    return t("Список");
+  },
+  get number() {
+    return t("Список");
+  },
+  get check() {
+    return t("Пункт");
+  },
+  get quote() {
+    return t("Цитата");
+  },
 };
 /** Эти блоки продолжаются по Enter. */
 const CONTINUES: BlockType[] = ["bullet", "number", "check"];
@@ -307,7 +318,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
   return (
     <div
       ref={root}
-      aria-label="Заметка"
+      aria-label={t("Заметка")}
       role="group"
       onClick={(event) => {
         // Нажатие под текстом ставит курсор в последнюю строку.
@@ -328,8 +339,8 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
         <div key={row.id} className="group/block relative flex items-start pl-5 md:pl-8">
           <button
             type="button"
-            aria-label="Добавить блок"
-            title="Добавить блок"
+            aria-label={t("Добавить блок")}
+            title={t("Добавить блок")}
             onClick={(event) => {
               const box = event.currentTarget.getBoundingClientRect();
               setMenu({ id: row.id, at: { x: box.left, y: box.bottom + 4 } });
@@ -356,7 +367,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
               type="button"
               role="checkbox"
               aria-checked={row.done ?? false}
-              aria-label={row.text || "Пункт"}
+              aria-label={row.text || t("Пункт")}
               onClick={() => patch(row.id, { done: !row.done })}
               className="group/check mt-1.5 mr-2 shrink-0"
             >
@@ -364,29 +375,29 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
             </button>
           )}
           {row.type === "line" ? (
-            <RemovableBlock label="линию" onRemove={() => remove(row.id)}>
+            <RemovableBlock label={t("линию")} onRemove={() => remove(row.id)}>
               <hr className="my-3 border-white/15" />
             </RemovableBlock>
           ) : row.type === "image" ? (
-            <RemovableBlock label="картинку" onRemove={() => remove(row.id)}>
+            <RemovableBlock label={t("картинку")} onRemove={() => remove(row.id)}>
               {/* Картинка закрыта входом в аккаунт, готовый загрузчик Next её не откроет. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={row.preview ?? `/api/images/${row.text}`}
-                alt="Картинка из заметки"
+                alt={t("Картинка из заметки")}
                 className={`my-1.5 max-h-96 max-w-full rounded-control transition-opacity ${row.preview ? "opacity-50" : ""}`}
               />
             </RemovableBlock>
           ) : (
             <textarea
               data-block={row.id}
-              aria-label="Строка заметки"
+              aria-label={t("Строка заметки")}
               rows={1}
               value={row.text}
               placeholder={
                 rows.length === 1 && row.type === "text"
-                  ? "Пиши здесь. / — заголовки, списки, картинки"
-                  : (PLACEHOLDER[row.type] ?? `Заголовок ${row.type[1]}`)
+                  ? t("Пиши здесь. / — заголовки, списки, картинки")
+                  : (PLACEHOLDER[row.type] ?? t("Заголовок {0}", row.type[1]))
               }
               onChange={(event) => onChange(row, event.target.value, event.target)}
               onKeyDown={(event) => onKeyDown(event, row, index)}
@@ -404,7 +415,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
       ))}
       {size > MAX_NOTE && (
         <p role="alert" className="pl-5 md:pl-8 text-sm text-danger">
-          Заметка слишком длинная: последнее не сохранится
+          {t("Заметка слишком длинная: последнее не сохранится")}
         </p>
       )}
       <input
@@ -421,7 +432,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
       {slash && slashRow && (
         <Popover
           passive
-          label="Блоки"
+          label={t("Блоки")}
           at={slash.at}
           above={slash.above}
           onClose={() => {
@@ -437,7 +448,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
         </Popover>
       )}
       {menu && menuRow && (
-        <Popover label="Блок" at={menu.at} onClose={() => setMenu(null)}>
+        <Popover label={t("Блок")} at={menu.at} onClose={() => setMenu(null)}>
           <CommandList
             commands={findCommands("")}
             selected={menuRow.type}
@@ -452,7 +463,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
               }}
             >
               <Icon path={ICONS.trash} className="size-5 text-danger" />
-              <span className="text-danger">Удалить строку</span>
+              <span className="text-danger">{t("Удалить строку")}</span>
             </MenuItem>
           )}
         </Popover>
@@ -511,8 +522,8 @@ function RemovableBlock({
       {children}
       <button
         type="button"
-        aria-label={`Убрать ${label}`}
-        title="Убрать"
+        aria-label={t("Убрать {0}", label)}
+        title={t("Убрать")}
         onClick={onRemove}
         className="absolute top-0 right-0 grid size-8 place-items-center rounded-lg bg-raised/90 text-muted opacity-0 transition group-hover/block:opacity-100 hover:text-danger focus-visible:opacity-100 pointer-coarse:opacity-100"
       >

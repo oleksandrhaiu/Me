@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { isLocked } from "@/lib/rules/gate";
@@ -14,23 +15,26 @@ export interface PlayPlan {
 export async function startSession(context: TodayContext, plan: PlayPlan) {
   const { gate, focus, dayDate, serverTime, closesAt } = await getTodayState(context);
   if (gate.status === "IN_SESSION") return;
-  if (gate.status === "EXHAUSTED") throw new RuleError("Заработанное время уже сыграно");
-  if (isLocked(gate.status)) throw new RuleError("Игровое время ещё не заработано");
-  if (focus.active) throw new RuleError("Сначала заверши фокус");
-  if (gate.remainingMinutes === 0) throw new RuleError("Пока болеешь, игр нет");
+  if (gate.status === "EXHAUSTED") throw new RuleError(t("Заработанное время уже сыграно"));
+  if (isLocked(gate.status)) throw new RuleError(t("Игровое время ещё не заработано"));
+  if (focus.active) throw new RuleError(t("Сначала заверши фокус"));
+  if (gate.remainingMinutes === 0) throw new RuleError(t("Пока болеешь, игр нет"));
 
   // Сессия не переходит в следующий день: там уже другой банк.
   const untilClose = Math.floor((Date.parse(closesAt) - Date.parse(serverTime)) / 60_000);
   const available = Math.min(gate.remainingMinutes, untilClose);
   if (plan.minutes > available) {
-    throw new RuleError(`Сейчас доступно ${formatDuration(Math.max(0, available))}`);
+    throw new RuleError(t("Сейчас доступно {0}", formatDuration(Math.max(0, available))));
   }
   if (plan.minutes < Math.min(MIN_PLAY_MINUTES, available) || plan.minutes < 1) {
-    throw new RuleError(`Минимум ${formatDuration(MIN_PLAY_MINUTES)}`, 422);
+    throw new RuleError(t("Минимум {0}", formatDuration(MIN_PLAY_MINUTES)), 422);
   }
 
   // Причину и тягу больше не спрашиваем. Функция принимает null, но типы об этом не знают.
-  const unknown = { p_motive: null, p_urge: null } as unknown as { p_motive: string; p_urge: number };
+  const unknown = { p_motive: null, p_urge: null } as unknown as {
+    p_motive: string;
+    p_urge: number;
+  };
   unwrap(
     await context.db.rpc("start_game_session", {
       ...unknown,

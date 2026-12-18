@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { useDeferredValue, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
@@ -13,14 +14,30 @@ import { useRemote } from "./remote";
 import { formatDays } from "./streak";
 
 const PERIODS = [
-  { key: "week", label: "Неделя" },
-  { key: "total", label: "Всё время" },
+  {
+    key: "today",
+    get label() {
+      return t("Сегодня");
+    },
+  },
+  {
+    key: "week",
+    get label() {
+      return t("Неделя");
+    },
+  },
+  {
+    key: "total",
+    get label() {
+      return t("Всё время");
+    },
+  },
 ] as const;
 
 /** Друзья: таблица по очкам, заявки и поиск по имени. */
 export function Friends() {
   const [query, setQuery] = useState("");
-  const [period, setPeriod] = useState<"week" | "total">("week");
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"]>("today");
   const text = useDeferredValue(query.trim());
   const friends = useRemote<{ people: Friend[]; table: Standing[] }>("/api/friends");
   const found = useRemote<Profile[]>(`/api/people?q=${encodeURIComponent(text)}`);
@@ -35,30 +52,30 @@ export function Friends() {
   };
 
   return (
-    <Screen title="Друзья" head={<MeTabs />}>
+    <Screen title={t("Друзья")} head={<MeTabs />}>
       <div className="flex max-w-2xl flex-col gap-8">
         <div className="flex flex-col gap-2">
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Найти друга по имени"
-            placeholder="Найти друга по имени"
+            aria-label={t("Найти друга по имени")}
+            placeholder={t("Найти друга по имени")}
             maxLength={40}
             className="field"
           />
-          <p className="px-1 text-sm text-muted">Друзья видят очки и стрик друг друга</p>
+          <p className="px-1 text-sm text-muted">{t("Друзья видят очки и стрик друг друга")}</p>
         </div>
 
         {text ? (
           <>
             {!found.data && <Loading error={found.error} />}
-            {found.data?.length === 0 && <Empty>Никого не нашлось</Empty>}
+            {found.data?.length === 0 && <Empty>{t("Никого не нашлось")}</Empty>}
             <ul>
               {found.data?.map((person) => (
                 <Row key={person.id} person={person} text={person.bio}>
                   {person.blocked ? (
-                    <span className="text-sm text-muted">В блоке</span>
+                    <span className="text-sm text-muted">{t("В блоке")}</span>
                   ) : (
                     <FriendButton id={person.id} status={person.friend} onChange={refresh} />
                   )}
@@ -70,14 +87,14 @@ export function Friends() {
           <>
             {!friends.data && <Loading error={friends.error} />}
             {requests.length > 0 && (
-              <section aria-label="Заявки">
-                <h2 className="pb-1 font-bold">Заявки</h2>
+              <section aria-label={t("Заявки")}>
+                <h2 className="pb-1 font-bold">{t("Заявки")}</h2>
                 <ul>
                   {requests.map((person) => (
                     <Row
                       key={person.id}
                       person={person}
-                      text={person.friend === "received" ? "Хочет дружить" : "Ждём ответа"}
+                      text={person.friend === "received" ? t("Хочет дружить") : t("Ждём ответа")}
                     >
                       <FriendButton id={person.id} status={person.friend} onChange={refresh} />
                     </Row>
@@ -86,10 +103,15 @@ export function Friends() {
               </section>
             )}
             {table.length > 0 && (
-              <section aria-label="Таблица" className="flex flex-col gap-3">
+              <section aria-label={t("Таблица")} className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="font-bold">Очки</h2>
-                  <Segments label="Период" options={PERIODS} value={period} onChange={setPeriod} />
+                  <h2 className="font-bold">{t("Очки")}</h2>
+                  <Segments
+                    label={t("Период")}
+                    options={PERIODS}
+                    value={period}
+                    onChange={setPeriod}
+                  />
                 </div>
                 <ol>
                   {table.map((person) => {
@@ -100,7 +122,14 @@ export function Friends() {
                         key={person.id}
                         person={person}
                         mine={person.me}
-                        text={person.streak > 0 ? `${formatDays(person.streak)} подряд` : null}
+                        text={[
+                          period === "today"
+                            ? t("за неделю {0}", person.week)
+                            : t("сегодня {0}", person.today),
+                          person.streak > 0 && t("{0} подряд", formatDays(person.streak)),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                         before={
                           <span
                             className={`w-6 shrink-0 text-center text-lg font-extrabold tabular-nums ${place === 1 ? "text-amber" : "text-muted"}`}
@@ -117,7 +146,9 @@ export function Friends() {
                   })}
                 </ol>
                 {table.length === 1 && (
-                  <p className="py-4 text-center text-muted">Найди друга по имени и позови сюда</p>
+                  <p className="py-4 text-center text-muted">
+                    {t("Найди друга по имени и позови сюда")}
+                  </p>
                 )}
               </section>
             )}
@@ -152,7 +183,7 @@ function Row({
       >
         <Avatar person={person} className="size-11 text-xl" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold">{person.name || "Без имени"}</span>
+          <span className="block truncate font-bold">{person.name || t("Без имени")}</span>
           {text && <span className="block truncate text-sm text-muted">{text}</span>}
         </span>
       </Link>

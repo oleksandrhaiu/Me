@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { withList } from "@/lib/rules/optimistic";
 import { moveTab } from "@/lib/rules/sidebar";
@@ -47,7 +48,7 @@ export function TaskDrag({ children }: { children: ReactNode }) {
       if (task.listId === listId) return;
       move({ listId });
       const list = state.lists.find((item) => item.id === listId);
-      showToast({ id: "moved", title: list ? withEmoji(list) : "В списке", body: task.title });
+      showToast({ id: "moved", title: list ? withEmoji(list) : t("В списке"), body: task.title });
     };
 
     if (kind === "list") return toList(id);
@@ -55,7 +56,7 @@ export function TaskDrag({ children }: { children: ReactNode }) {
       const folder = tabsOf(state).own.find((item) => item.key === key);
       const first = folder && "lists" in folder ? folder.lists[0] : undefined;
       if (first) return toList(first.id);
-      return showToast({ id: "moved", title: "В папке пока нет списков", tone: "error" });
+      return showToast({ id: "moved", title: t("В папке пока нет списков"), tone: "error" });
     }
     if (kind === "tag") {
       if (!task.tags.includes(id)) change(task.id, { tags: [...task.tags, id] });
@@ -67,7 +68,7 @@ export function TaskDrag({ children }: { children: ReactNode }) {
       return;
     }
     if (task.done) {
-      return showToast({ id: "moved", title: "Дело уже сделано", tone: "error" });
+      return showToast({ id: "moved", title: t("Дело уже сделано"), tone: "error" });
     }
     if (kind === "today") move({ day: state.dayDate });
     else if (kind === "upcoming") move({ day: addDays(state.dayDate, 1) });
@@ -80,7 +81,8 @@ export function TaskDrag({ children }: { children: ReactNode }) {
     const list = state.lists.find(({ id }) => key === `list:${id}`);
     if (list) {
       const over = state.lists.find(({ id }) => target.key === `list:${id}`);
-      const folderId = place === "into" ? target.key.slice("folder:".length) : (over?.folderId ?? null);
+      const folderId =
+        place === "into" ? target.key.slice("folder:".length) : (over?.folderId ?? null);
       if (folderId !== list.folderId) {
         const next = { ...list, folderId };
         act("PATCH", `/api/lists/${list.id}`, next, withList(next));

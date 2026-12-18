@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { GameCover, GameGlow } from "@/components/game-icon";
@@ -11,6 +12,7 @@ import { useServerNow, useToday } from "@/components/today/today-provider";
 import { isLocked } from "@/lib/rules/gate";
 import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import { EarlyDialog } from "./early-dialog";
+import { gameTitle } from "@/lib/games";
 import { GamesStats } from "./games-stats";
 import { Launcher } from "./launcher";
 import { StopButton } from "./stop-button";
@@ -21,29 +23,34 @@ export function GamesScreen() {
 
   return (
     // Закончилась игра — статистика загружается заново.
-    <SplitScreen title="Игры" side={<GamesStats key={session?.id ?? "idle"} />}>
+
+    // Закончилась игра — статистика загружается заново.
+    <SplitScreen title={t("Игры")} side={<GamesStats key={session?.id ?? "idle"} />}>
       {session ? (
         <Running />
       ) : gate.status === "LOCKED_SLEEP" && sleep.status === "failed" ? (
         <Message
           emoji="😴"
-          title="Сон не отмечен, сегодня без игр"
-          text="Так выбрано в настройках аккаунта"
+          title={t("Сон не отмечен, сегодня без игр")}
+          text={t("Так выбрано в настройках аккаунта")}
         />
       ) : isLocked(gate.status) ? (
         <Locked />
       ) : gate.remainingMinutes > 0 ? (
         <Launcher />
       ) : gate.status === "REST" ? (
-        <Message emoji="🤒" title="Сегодня отдых" text="Поправляйся" />
+        <Message emoji="🤒" title={t("Сегодня отдых")} text={t("Поправляйся")} />
       ) : (
         <Message
           emoji="🌙"
-          title="На сегодня всё"
+          title={t("На сегодня всё")}
           text={
             gate.capMinutes > gate.limitMinutes
-              ? `Сделай ещё дел, можно добавить до ${formatDuration(gate.capMinutes - gate.limitMinutes)}`
-              : "Лимит сыгран. Завтра начнём заново"
+              ? t(
+                  "Сделай ещё дел, можно добавить до {0}",
+                  formatDuration(gate.capMinutes - gate.limitMinutes),
+                )
+              : t("Лимит сыгран. Завтра начнём заново")
           }
         />
       )}
@@ -71,12 +78,15 @@ function Running() {
   const game = recentGames[0];
 
   return (
-    <section aria-label="Идёт игра" className="flex w-full flex-col items-center gap-6 text-center">
+    <section
+      aria-label={t("Идёт игра")}
+      className="flex w-full flex-col items-center gap-6 text-center"
+    >
       {game && (
         <>
           <GameGlow name={game} />
           <GameCover name={game} className="w-44 shadow-2xl shadow-black/60" />
-          <p className="relative text-xl font-bold">{game}</p>
+          <p className="relative text-xl font-bold">{gameTitle(game)}</p>
         </>
       )}
       <p className="relative text-7xl leading-none font-extrabold tabular-nums">
@@ -84,7 +94,7 @@ function Running() {
       </p>
       <div className="relative w-full max-w-sm">
         <ProgressBar
-          label="Осталось времени"
+          label={t("Осталось времени")}
           value={left / (session.plannedMinutes * 60_000)}
           className="magma-bar"
         />
@@ -103,7 +113,7 @@ function Locked() {
 
   return (
     <section
-      aria-label="Как открыть игры"
+      aria-label={t("Как открыть игры")}
       className="flex w-full max-w-sm flex-col items-center gap-6 text-center"
     >
       <span aria-hidden className="text-7xl">
@@ -112,19 +122,23 @@ function Locked() {
       <div>
         <h2 className="text-3xl leading-tight font-extrabold text-balance">
           {title}
-          {note.startsWith("и ") && ","} {note}
+          {note.startsWith(t("и ")) && ","} {note}
         </h2>
         {!onlyWake && (
           <p className="mt-2 text-muted">
-            Очки дают дела, фокус и привычки. Одно очко — {formatDuration(state.minutesPerPoint)} игры
+            {t(
+              "Очки дают дела, фокус и привычки. Одно очко — {0} игры",
+              formatDuration(state.minutesPerPoint),
+            )}
           </p>
         )}
       </div>
       {!onlyWake && (
         <div className="w-full">
-          <ProgressBar label="Очки за сегодня" value={part} className="magma-bar" />
+          <ProgressBar label={t("Очки за сегодня")} value={part} className="magma-bar" />
           <p className="mt-2 text-sm font-bold tabular-nums">
-            {points.total} <span className="font-normal text-muted">из {DAY_GOAL_POINTS}</span>
+            {points.total}{" "}
+            <span className="font-normal text-muted">{t("из {0}", DAY_GOAL_POINTS)}</span>
           </p>
         </div>
       )}
@@ -133,7 +147,7 @@ function Locked() {
           href={onlyWake ? "/sleep" : "/"}
           className="btn btn-primary rounded-full px-14 py-3.5 text-lg"
         >
-          {onlyWake ? "К отметке" : "К делам"}
+          {onlyWake ? t("К отметке") : t("К делам")}
         </Link>
         {emergency.left > 0 && (
           <button
@@ -141,7 +155,7 @@ function Locked() {
             onClick={() => setEarly(true)}
             className="rounded-lg px-4 py-2.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
           >
-            Открыть раньше
+            {t("Открыть раньше")}
           </button>
         )}
       </div>

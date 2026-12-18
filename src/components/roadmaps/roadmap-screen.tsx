@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { AnimatePresence } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -37,7 +38,7 @@ const Canvas = dynamic(() => import("./canvas").then((module) => module.Canvas),
 
 const ROUND =
   "grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-white/7 hover:text-foreground";
-const NEW_TITLES = ["Новый этап", "Новая тема", "Новый пункт"];
+const newTitles = () => [t("Новый этап"), t("Новая тема"), t("Новый пункт")];
 const WIDE = "(min-width: 48rem)";
 
 const subscribe = (onChange: () => void) => {
@@ -99,7 +100,7 @@ export function RoadmapScreen({ id }: { id: string }) {
     const topics = nodes.filter((node) => node.parentId === parentId);
     const left =
       depth === 1 ? topics.filter((node) => node.onLeft).length * 2 < topics.length : onLeft;
-    const node = add(parentId, NEW_TITLES[depth], left, place);
+    const node = add(parentId, newTitles()[depth], left, place);
     setEditing(true);
     setFreshId(node);
     setSelectedId(node);
@@ -108,7 +109,7 @@ export function RoadmapScreen({ id }: { id: string }) {
   function connect(parentId: string, child: string) {
     if (nodes.find((node) => node.id === child)?.parentId === parentId) return;
     if (!canMoveNode(nodes, child, parentId)) {
-      return showToast({ id: "roadmap", title: "Сюда блок не перенести", tone: "error" });
+      return showToast({ id: "roadmap", title: t("Сюда блок не перенести"), tone: "error" });
     }
     const ids = nodes.filter((node) => node.parentId === parentId).map((node) => node.id);
     ids.push(child);
@@ -135,7 +136,7 @@ export function RoadmapScreen({ id }: { id: string }) {
         ? { id: "roadmap", title: failure, tone: "error" }
         : {
             id: "roadmap",
-            title: "Добавлено на сегодня",
+            title: t("Добавлено на сегодня"),
             body: node.title,
           },
     );
@@ -149,7 +150,11 @@ export function RoadmapScreen({ id }: { id: string }) {
     showToast(
       failure
         ? { id: "roadmap", title: failure, tone: "error" }
-        : { id: "roadmap", title: list ? "Вкладка обновлена" : "Вкладка готова", body: map?.title },
+        : {
+            id: "roadmap",
+            title: list ? t("Вкладка обновлена") : t("Вкладка готова"),
+            body: map?.title,
+          },
     );
   }
 
@@ -168,15 +173,20 @@ export function RoadmapScreen({ id }: { id: string }) {
     <>
       <div className="relative flex h-[calc(100dvh-6rem-env(safe-area-inset-top))] flex-col md:h-full">
         <header className="z-10 flex flex-wrap items-center gap-x-1 gap-y-2 px-2 py-2 md:px-5 md:py-3">
-          <Link href="/roadmaps" aria-label="Все карты" title="Все карты" className={ROUND}>
+          <Link
+            href="/roadmaps"
+            aria-label={t("Все карты")}
+            title={t("Все карты")}
+            className={ROUND}
+          >
             <Icon path={ICONS.back} className="size-5" />
           </Link>
           <h1 className="min-w-0 truncate text-xl leading-tight font-bold">
-            {map ? `${map.emoji ?? ""} ${map.title}`.trim() : "Карта"}
+            {map ? `${map.emoji ?? ""} ${map.title}`.trim() : t("Карта")}
           </h1>
           {map && (
             <Menu
-              label="Ещё"
+              label={t("Ещё")}
               trigger={<Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />}
             >
               {(close) => {
@@ -193,20 +203,23 @@ export function RoadmapScreen({ id }: { id: string }) {
                   </MenuItem>
                 );
                 return [
-                  item(onCanvas ? "Показать списком" : "Показать картой", () =>
+                  item(onCanvas ? t("Показать списком") : t("Показать картой"), () =>
                     setView(onCanvas ? "list" : "canvas"),
                   ),
                   list &&
-                    item("Открыть вкладку в делах", () => {
+                    item(t("Открыть вкладку в делах"), () => {
                       setList(`list:${list.id}`);
                       router.push("/");
                     }),
                   total > 0 &&
-                    item(list ? "Дополнить вкладку в делах" : "Сделать вкладкой в делах", () => {
-                      if (!filling) void fill();
-                    }),
-                  fromSource && item("Сверить с roadmap.sh", () => setComparing(true)),
-                  item("Название и удаление", () => setNaming(true)),
+                    item(
+                      list ? t("Дополнить вкладку в делах") : t("Сделать вкладкой в делах"),
+                      () => {
+                        if (!filling) void fill();
+                      },
+                    ),
+                  fromSource && item(t("Сверить с roadmap.sh"), () => setComparing(true)),
+                  item(t("Название и удаление"), () => setNaming(true)),
                 ];
               }}
             </Menu>
@@ -218,7 +231,7 @@ export function RoadmapScreen({ id }: { id: string }) {
                 <>
                   <div
                     role="progressbar"
-                    aria-label="Изучено"
+                    aria-label={t("Изучено")}
                     aria-valuenow={done}
                     aria-valuemin={0}
                     aria-valuemax={total}
@@ -230,7 +243,7 @@ export function RoadmapScreen({ id }: { id: string }) {
                     />
                   </div>
                   <span className="text-sm text-muted tabular-nums">
-                    {done} из {total}
+                    {t("{0} из {1}", done, total)}
                   </span>
                 </>
               )}
@@ -239,7 +252,7 @@ export function RoadmapScreen({ id }: { id: string }) {
                 onClick={() => setEditing(!editing)}
                 className={`btn ml-auto px-4 text-sm ${editing ? "btn-primary" : ""}`}
               >
-                {editing ? "Готово" : "Изменить"}
+                {editing ? t("Готово") : t("Изменить")}
               </button>
             </div>
           )}
@@ -267,7 +280,7 @@ export function RoadmapScreen({ id }: { id: string }) {
             />
             {nodes.length === 0 && (
               <p className="pointer-events-none absolute inset-0 grid place-items-center p-8 text-center text-muted">
-                Нажми два раза в любом месте, появится первый этап
+                {t("Нажми два раза в любом месте, появится первый этап")}
               </p>
             )}
           </div>
@@ -288,7 +301,7 @@ export function RoadmapScreen({ id }: { id: string }) {
 
       <AnimatePresence>
         {map && selected && (
-          <TaskPeek key="peek" label="Блок" onClose={close}>
+          <TaskPeek key="peek" label={t("Блок")} onClose={close}>
             <NodePanel
               key={selected.id}
               node={selected}
@@ -310,11 +323,11 @@ export function RoadmapScreen({ id }: { id: string }) {
         <RoadmapDialog map={map} onSave={save} onDelete={remove} onClose={() => setNaming(false)} />
       )}
       {resetting && (
-        <Modal title="Вернуть блоки на места?" onClose={() => setResetting(null)}>
-          <p className="mt-2 text-muted">Всё, что ты сдвинул руками, забудется.</p>
+        <Modal title={t("Вернуть блоки на места?")} onClose={() => setResetting(null)}>
+          <p className="mt-2 text-muted">{t("Всё, что ты сдвинул руками, забудется.")}</p>
           <div className="mt-6 flex gap-3">
             <button type="button" onClick={() => setResetting(null)} className="btn flex-1 py-3">
-              Оставить
+              {t("Оставить")}
             </button>
             <button
               type="button"
@@ -325,7 +338,7 @@ export function RoadmapScreen({ id }: { id: string }) {
               }}
               className="btn btn-primary flex-1 py-3"
             >
-              Вернуть
+              {t("Вернуть")}
             </button>
           </div>
         </Modal>
