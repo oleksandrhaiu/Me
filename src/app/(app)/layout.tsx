@@ -46,7 +46,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Меню и каркас уходят в браузер сразу, данные дня догоняют их в том же ответе.
   return (
     <MotionProvider>
-      <div className="flex flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:overflow-hidden md:p-0">
+      {/* Не ниже экрана: если страница короче, iPhone кончает окно над полоской «Домой»,
+          и под меню остаётся пустая полоса. */}
+      <div className="flex min-h-lvh flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:min-h-0 md:overflow-hidden md:p-0">
         <AppNav
           person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }}
           prefs={prefs}
