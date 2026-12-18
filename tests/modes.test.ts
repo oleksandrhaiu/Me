@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluateGate, FREE_PLAY_MINUTES, type GateInput } from "@/lib/rules/gate";
 import { DEFAULT_PREFS, readPrefs } from "@/lib/rules/prefs";
+import { goalHint } from "@/components/today/day-goal";
 
 const input = (points_mode: string): GateInput => ({
   mode: "normal",
@@ -52,5 +53,25 @@ describe("настройки", () => {
     expect(() => readPrefs({ pointsMode: "chaos" })).toThrow();
     expect(() => readPrefs({})).toThrow();
     expect(DEFAULT_PREFS.mobileTabs).toHaveLength(3);
+  });
+});
+
+describe("цель дня", () => {
+  it("вид и план принимаются только из списка", () => {
+    expect(readPrefs({ goalView: "games", dayPlan: 40 })).toEqual({
+      goal_view: "games",
+      day_plan: 40,
+    });
+    expect(() => readPrefs({ goalView: "big" })).toThrow();
+    expect(() => readPrefs({ dayPlan: 33 })).toThrow();
+    expect(DEFAULT_PREFS.goalView).toBe("plan");
+  });
+
+  it("подсказка: сначала сложные, не больше двух, остаток лёгкими", () => {
+    expect(goalHint(0)).toBe("");
+    expect(goalHint(30)).toBe("≈ 1 сложное и 1 среднее");
+    expect(goalHint(15)).toBe("≈ 1 среднее и 1 лёгкое");
+    expect(goalHint(3)).toBe("≈ 1 лёгкое");
+    expect(goalHint(60)).toBe("≈ 2 сложных и 2 средних");
   });
 });

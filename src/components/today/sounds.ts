@@ -8,25 +8,21 @@ const SOUNDS = {
     [392, 0, 0.6],
     [523, 0.25, 0.8],
   ],
-  short: [
-    [660, 0, 0.18],
-    [660, 0.25, 0.18],
-  ],
+  short: [[587, 0, 0.5]],
   victory: [
-    [523, 0, 0.2],
-    [659, 0.15, 0.2],
-    [784, 0.3, 0.2],
-    [1047, 0.45, 0.7],
+    [523, 0, 0.5],
+    [659, 0.14, 0.5],
+    [784, 0.28, 0.9],
   ],
   warning: [
     [330, 0, 0.25],
     [247, 0.25, 0.45],
   ],
+  // Повторяется, пока не нажмут «Ок»: мягкий перелив и пауза, а не сирена.
   alarm: [
-    [880, 0, 0.25],
-    [880, 0.35, 0.25],
-    [1175, 0.7, 0.45],
-    [0, 1.2, 0.8],
+    [659, 0, 0.7],
+    [784, 0.3, 1],
+    [0, 1.3, 1.7],
   ],
 } satisfies Record<string, Note[]>;
 
@@ -51,7 +47,10 @@ function render(audio: AudioContext, notes: Note[]): AudioBuffer {
       const time = i / audio.sampleRate;
       // Быстрая атака и плавное затухание, чтобы не было щелчков.
       const envelope = Math.min(1, time / 0.01) * (1 - i / count) ** 2;
-      samples[from + i] += Math.sin(2 * Math.PI * frequency * time) * envelope * 0.3;
+      // Тихо и с обертоном потише: звук как у колокольчика, а не писк.
+      const tone =
+        Math.sin(2 * Math.PI * frequency * time) + 0.25 * Math.sin(4 * Math.PI * frequency * time);
+      samples[from + i] += tone * envelope * 0.12;
     }
   }
   return buffer;

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NowCards } from "@/components/shell/now-cards";
 import { t } from "@/lib/i18n";
 import { ListNav } from "./list-nav";
@@ -42,6 +42,7 @@ export function useEdgeSwipe(onOpen: () => void) {
 export function ListDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const still = useReducedMotion();
   const { list } = useToday();
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   // Выбрал вкладку — панель уходит.
   const [shownFor, setShownFor] = useState(list);
   if (shownFor !== list) {
@@ -74,11 +75,23 @@ export function ListDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
             transition={{ duration: still ? 0 : 0.26, ease: [0.2, 0.8, 0.2, 1] }}
-            drag="x"
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={{ left: 0.6, right: 0 }}
-            onDragEnd={(_, info) => (info.offset.x < -60 || info.velocity.x < -400) && onClose()}
-            className="fixed inset-y-0 left-0 z-40 flex w-[min(20rem,84vw)] flex-col gap-4 overflow-y-auto rounded-r-card border-r border-white/8 bg-pane p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black/60 md:hidden"
+            // Не drag из motion: он перехватывает касания, и список внутри не прокручивался.
+            onTouchStart={(event) => {
+              const touch = event.touches[0];
+              swipe.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+            }}
+            onTouchMove={(event) => {
+              const touch = event.touches[0];
+              const start = swipe.current;
+              if (!touch || !start) return;
+              const dx = start.x - touch.clientX;
+              if (Math.abs(touch.clientY - start.y) > Math.abs(dx)) swipe.current = null;
+              else if (dx > PULL) {
+                swipe.current = null;
+                onClose();
+              }
+            }}
+            className="fixed inset-y-0 left-0 z-40 flex w-[min(20rem,84vw)] touch-pan-y flex-col gap-4 overflow-y-auto overscroll-contain [&>*]:shrink-0 rounded-r-card border-r border-white/8 bg-pane p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black/60 md:hidden"
           >
             <ListNav />
             <NowCards />

@@ -13,6 +13,12 @@ export const MOBILE_TABS = ["tasks", "focus", "games", "sleep", "habits", "me"] 
 export type MobileTab = (typeof MOBILE_TABS)[number];
 export const MAX_MOBILE_TABS = 3;
 
+/** Цель дня в «Делах»: plan — строка плана, games — плашка с играми после дела, off — нигде. */
+export const GOAL_VIEWS = ["plan", "games", "off"] as const;
+export type GoalView = (typeof GOAL_VIEWS)[number];
+/** Свой план очков на день: только для показа, правила дня от него не меняются. */
+export const DAY_PLANS = [20, 30, 40, 50, 60] as const;
+
 export interface Prefs {
   pointsMode: PointsMode;
   /** Спрашивать очки при создании дела. */
@@ -20,6 +26,8 @@ export interface Prefs {
   /** Привычки и в «Сегодня». */
   habitsInToday: boolean;
   mobileTabs: MobileTab[];
+  goalView: GoalView;
+  dayPlan: number;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -27,10 +35,14 @@ export const DEFAULT_PREFS: Prefs = {
   askPoints: false,
   habitsInToday: true,
   mobileTabs: ["tasks", "focus", "habits"],
+  goalView: "plan",
+  dayPlan: 30,
 };
 
 const isMode = (value: unknown): value is PointsMode => POINTS_MODES.includes(value as PointsMode);
 const isTab = (value: unknown): value is MobileTab => MOBILE_TABS.includes(value as MobileTab);
+const isView = (value: unknown): value is GoalView => GOAL_VIEWS.includes(value as GoalView);
+const isPlan = (value: unknown): value is number => DAY_PLANS.some((plan) => plan === value);
 
 /** Настройки из базы. Неизвестное значение — как по умолчанию. */
 export function prefsOf(row: {
@@ -38,6 +50,8 @@ export function prefsOf(row: {
   ask_points: boolean;
   habits_in_today: boolean;
   mobile_tabs: string[];
+  goal_view?: string;
+  day_plan?: number;
 }): Prefs {
   const tabs = row.mobile_tabs.filter(isTab);
   return {
@@ -45,6 +59,8 @@ export function prefsOf(row: {
     askPoints: row.ask_points,
     habitsInToday: row.habits_in_today,
     mobileTabs: tabs.length ? tabs : DEFAULT_PREFS.mobileTabs,
+    goalView: isView(row.goal_view) ? row.goal_view : DEFAULT_PREFS.goalView,
+    dayPlan: row.day_plan ?? DEFAULT_PREFS.dayPlan,
   };
 }
 
@@ -56,7 +72,17 @@ export function readPrefs(body: Record<string, unknown>) {
     ask_points?: boolean;
     habits_in_today?: boolean;
     mobile_tabs?: MobileTab[];
+    goal_view?: GoalView;
+    day_plan?: number;
   } = {};
+  if (body.goalView !== undefined) {
+    if (!isView(body.goalView)) throw invalid();
+    row.goal_view = body.goalView;
+  }
+  if (body.dayPlan !== undefined) {
+    if (!isPlan(body.dayPlan)) throw invalid();
+    row.day_plan = body.dayPlan;
+  }
   if (body.pointsMode !== undefined) {
     if (!isMode(body.pointsMode)) throw invalid();
     row.points_mode = body.pointsMode;

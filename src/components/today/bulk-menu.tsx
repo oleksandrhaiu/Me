@@ -11,6 +11,8 @@ import { PRIORITIES } from "@/lib/rules/tasks";
 import { addDays } from "@/lib/rules/time";
 import type { TodayTask } from "@/lib/today/types";
 import { Flag, PRIORITY } from "./task-menus";
+import { DIFFICULTY, DifficultyMark } from "./difficulty";
+import { DIFFICULTIES } from "@/lib/rules/points";
 import { DatePicker, ListOptions } from "./task-options";
 import { useToday } from "./today-provider";
 import { useArchive } from "./use-archive";
@@ -114,6 +116,25 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
           ))}
         </div>
       </section>
+      {state.prefs.pointsMode === "points" && open.length > 0 && (
+        <section aria-label={t("Очки")} className="px-1.5 pt-2 pb-1">
+          <h3 className="mb-2 text-[0.8125rem] font-bold">{t("Очки")}</h3>
+          <div role="group" aria-label={t("Очки")} className="flex rounded-xl bg-white/4 p-0.5">
+            {DIFFICULTIES.map((difficulty) => (
+              <button
+                key={difficulty}
+                type="button"
+                title={DIFFICULTY[difficulty].label}
+                aria-label={DIFFICULTY[difficulty].label}
+                onClick={() => set({ difficulty }, open)}
+                className="grid flex-1 place-items-center rounded-[0.6rem] py-1.5 transition-colors hover:bg-white/8"
+              >
+                <DifficultyMark difficulty={difficulty} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <hr className="my-1.5 border-white/8" />
       {open.length > 0 && (
         <MenuItem

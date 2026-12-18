@@ -3,12 +3,12 @@
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Magma } from "@/components/magma";
 import { DAY_GOAL_POINTS, MAX_UNTIMED_POINTS } from "@/lib/rules/points";
-import { dayGoal } from "./day-goal";
-import { formatDuration } from "./format";
+import { dayGoal, goalHint } from "./day-goal";
+import { formatDuration, formatPoints } from "./format";
 import { useToday } from "./today-provider";
 
 /** День, за который уже поздравили. */
@@ -16,6 +16,8 @@ const SEEN = "me:day-done";
 const RADIUS = 20;
 /** Столько мышь может быть мимо, пока едет от плашки к окошку. */
 const LEAVE_MS = 220;
+/** Столько плашка видна после выполненного дела. */
+const FLASH_MS = 5000;
 
 /** Окошко вырастает из плашки, строки появляются одна за другой. */
 const PANEL: Variants = {
@@ -35,25 +37,75 @@ const subscribe = (onChange: () => void) => {
   return () => window.removeEventListener("storage", onChange);
 };
 
-/** Цель дня в углу. Под мышью, с клавиатуры или по нажатию раскрывается: откуда очки. */
+/**
+ * Цель дня — плавающая плашка-ачивка. Не висит всегда: всплывает, когда очков стало больше
+ * («+10 очков»), и уходит сама. По нажатию раскрывается: откуда очки. В режиме «План» считает
+ * свой план из настроек, в режиме «С играми» — до игр.
+ */
 export function DayWidget({ shifted }: { shifted: boolean }) {
-  const { state } = useToday();
-  const { dayDate, points, minutesPerPoint, gate, sleep, mode, session } = state;
-  const { left, canPlay, title, note, part } = dayGoal(state);
+  const { state, toasts } = useToday();
+  const { dayDate, points, minutesPerPoint, gate, sleep, mode, session, prefs } = state;
+  const goal = dayGoal(state);
+  const plan = prefs.goalView === "plan";
+  const target = plan ? prefs.dayPlan : DAY_GOAL_POINTS;
+  const left = plan ? Math.max(0, target - points.total) : goal.left;
+  const part = plan ? Math.min(1, points.total / target) : goal.part;
+  const { canPlay } = goal;
+  const title = plan
+    ? left > 0
+      ? t("{0} из {1}", points.total, target)
+      : t("План выполнен")
+    : goal.title;
+  // Пока цели нет, вместо общих слов — сколько примерно дел добрать.
+  const note =
+    left > 0 && (plan || !canPlay)
+      ? goalHint(left)
+      : plan
+        ? t("{0} за сегодня", formatPoints(points.total))
+        : goal.note;
   const [open, setOpen] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const [gain, setGain] = useState(0);
+  const [total, setTotal] = useState(points.total);
+  if (total !== points.total) {
+    setTotal(points.total);
+    if (points.total > total) {
+      setGain(points.total - total);
+      setFlash(true);
+    }
+  }
+  useEffect(() => {
+    if (!flash) return;
+    const timer = setTimeout(() => setFlash(false), FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [flash, total]);
   const [closed, setClosed] = useState<string | null>(null);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(leaving.current), []);
+  const box = useRef<HTMLElement>(null);
+  // Чем нажали, видно по pointerdown: у click в Safari касание пальцем тоже «мышь».
+  const pressedBy = useRef("");
+  // Нажатие мимо закрывает: в Safari кнопки не получают фокус, и blur не случается.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open]);
   // На сервере считаем, что поздравили: иначе окошко мигнёт при загрузке.
   const seen = useSyncExternalStore(
     subscribe,
     () => localStorage.getItem(SEEN),
     () => dayDate,
   );
-  if (mode === "sick" || session || state.prefs.pointsMode !== "points") return null;
+  if (mode === "sick" || session || prefs.pointsMode !== "points" || prefs.goalView === "off") {
+    return null;
+  }
 
   const ready = left === 0 && canPlay;
-  const cheer = ready && seen !== dayDate && closed !== dayDate;
+  const cheer = !plan && ready && seen !== dayDate && closed !== dayDate;
 
   function carryOn() {
     localStorage.setItem(SEEN, dayDate);
@@ -62,7 +114,10 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
 
   return (
     <aside
+      ref={box}
       aria-label={t("Цель дня")}
+      // На телефоне уведомления стоят там же, плашка поднимается над ними.
+      style={{ "--lift": toasts.length } as CSSProperties}
       onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
       onPointerEnter={(event) => {
         clearTimeout(leaving.current);
@@ -75,7 +130,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
-      className={`pointer-events-none fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex w-76 flex-col items-end gap-2.5 transition-[right] duration-240 ease-out md:right-6 md:bottom-6 ${
+      className={`pointer-events-none fixed right-4 bottom-[calc(9rem+var(--lift)*3.75rem+env(safe-area-inset-bottom))] z-20 flex w-76 flex-col items-end gap-2.5 transition-[right,bottom] duration-240 ease-out md:right-6 md:bottom-6 ${
         shifted ? "xl:right-[calc(28rem+1.5rem)]" : ""
       }`}
     >
@@ -125,10 +180,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                   {t("Очки за сегодня")}
                   <span className="text-xl tabular-nums">
                     {points.total}
-                    <span className="text-base font-normal text-muted">
-                      {" "}
-                      {t("из {0}", DAY_GOAL_POINTS)}
-                    </span>
+                    <span className="text-base font-normal text-muted"> {t("из {0}", target)}</span>
                   </span>
                 </motion.p>
                 <motion.div
@@ -185,7 +237,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
                         )
                       : t("Сегодня без игр, но стрик продлится.")}
                 </motion.p>
-                {canPlay && (
+                {!plan && canPlay && (
                   <motion.div variants={LINE}>
                     <Link href="/games" className="btn btn-primary mt-4 block text-center">
                       {t("Играть")}
@@ -197,59 +249,79 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
           </motion.div>
         )}
       </AnimatePresence>
-      {!cheer && (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={(event) => {
-            // Мышь уже раскрыла окошко наведением, нажатие его не закрывает.
-            const byMouse = (event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse";
-            setOpen(byMouse || !open);
-          }}
-          aria-label={`${title}. ${note}`}
-          className="pointer-events-auto relative isolate flex items-center gap-3 rounded-full p-1.5 text-left md:py-2 md:pr-6 md:pl-2 text-white shadow-xl shadow-black/45 transition-transform text-shadow-sm/50 hover:scale-102 active:scale-98"
-        >
-          <Magma heat={canPlay ? 1 : part * 0.8} />
-          <span className="relative grid size-11 place-items-center md:size-12">
-            <svg
-              aria-hidden
-              viewBox="0 0 48 48"
-              className="absolute inset-0 -rotate-90"
-              fill="none"
-              strokeWidth="4"
-            >
-              <circle cx="24" cy="24" r={RADIUS} className="stroke-black/35" />
-              <circle
-                cx="24"
-                cy="24"
-                r={RADIUS}
-                pathLength="1"
-                strokeLinecap="round"
-                strokeDasharray={`${part} 1`}
-                opacity={part > 0 ? 1 : 0}
-                className="stroke-[#ffe3b0] transition-[stroke-dasharray] duration-500 ease-out"
-              />
-            </svg>
-            {left === 0 ? (
-              <Icon path={ICONS.check} className="relative size-5 [stroke-width:2.4]" />
-            ) : (
-              <motion.span
-                key={points.total}
-                initial={{ scale: 1.35 }}
-                animate={{ scale: 1 }}
-                className="relative text-sm font-bold tabular-nums"
+      <AnimatePresence>
+        {!cheer && (flash || open) && (
+          <motion.button
+            key="pill"
+            initial={{ opacity: 0, y: 16, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.94, transition: { duration: 0.18 } }}
+            transition={{ type: "spring", stiffness: 420, damping: 30 }}
+            type="button"
+            aria-expanded={open}
+            onPointerDown={(event) => {
+              pressedBy.current = event.pointerType;
+            }}
+            onClick={() => {
+              // Мышь уже раскрыла окошко наведением, нажатие его не закрывает.
+              setOpen(pressedBy.current === "mouse" || !open);
+              pressedBy.current = "";
+            }}
+            aria-label={`${title}. ${note}`}
+            className="pointer-events-auto relative isolate flex items-center gap-3 rounded-full py-2 pr-6 pl-2 text-left text-white shadow-xl shadow-black/45 transition-transform text-shadow-sm/50 hover:scale-102 active:scale-98"
+          >
+            <Magma heat={plan ? part : canPlay ? 1 : part * 0.8} />
+            <span className="relative grid size-11 place-items-center md:size-12">
+              <svg
+                aria-hidden
+                viewBox="0 0 48 48"
+                className="absolute inset-0 -rotate-90"
+                fill="none"
+                strokeWidth="4"
               >
-                {points.total}
+                <circle cx="24" cy="24" r={RADIUS} className="stroke-black/35" />
+                <circle
+                  cx="24"
+                  cy="24"
+                  r={RADIUS}
+                  pathLength="1"
+                  strokeLinecap="round"
+                  strokeDasharray={`${part} 1`}
+                  opacity={part > 0 ? 1 : 0}
+                  className="stroke-[#ffe3b0] transition-[stroke-dasharray] duration-500 ease-out"
+                />
+              </svg>
+              {left === 0 ? (
+                <Icon path={ICONS.check} className="relative size-5 [stroke-width:2.4]" />
+              ) : (
+                <motion.span
+                  key={points.total}
+                  initial={{ scale: 1.35 }}
+                  animate={{ scale: 1 }}
+                  className="relative text-sm font-bold tabular-nums"
+                >
+                  {points.total}
+                </motion.span>
+              )}
+            </span>
+            <span className="relative leading-tight">
+              <span className="block font-bold whitespace-nowrap">{title}</span>
+              <span className="block text-sm whitespace-nowrap text-white/85">{note}</span>
+            </span>
+            {flash && gain > 0 && (
+              // Как ачивка: сколько только что прибавилось.
+              <motion.span
+                key={total}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="relative -mr-2 ml-1 rounded-full bg-black/30 whitespace-nowrap px-2.5 py-1 text-sm font-bold text-[#ffe3b0] tabular-nums"
+              >
+                +{formatPoints(gain)}
               </motion.span>
             )}
-          </span>
-          {/* На телефоне только кольцо с очками: подробности — по нажатию. */}
-          <span className="relative leading-tight max-md:hidden">
-            <span className="block font-bold">{title}</span>
-            <span className="block text-sm text-white/85">{note}</span>
-          </span>
-        </button>
-      )}
+          </motion.button>
+        )}
+      </AnimatePresence>
     </aside>
   );
 }

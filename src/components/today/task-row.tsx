@@ -103,11 +103,13 @@ export const TaskRow = memo(function TaskRow({
       >
         {/* Длинное название — не больше двух строк, целиком оно в карточке дела. */}
         <span
-          data-done={task.done}
           title={task.title.length > 80 ? task.title : undefined}
-          className="strike line-clamp-2 min-w-0 flex-initial break-words"
+          className="line-clamp-2 min-w-0 flex-initial break-words"
         >
-          {task.title}
+          {/* Линия на строчном span: так зачёркнута каждая строка, а не одна посередине. */}
+          <span data-done={task.done} className="strike">
+            {task.title}
+          </span>
         </span>
       </button>
       {/* Подписи и очки тоже открывают дело, но стоят на месте. */}

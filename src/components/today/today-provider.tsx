@@ -29,7 +29,7 @@ import type { ListKey } from "./lists";
 import { playSound, unlockAudio, type Sound } from "./sounds";
 
 const REFRESH_MS = 60_000;
-const TOAST_MS = 7000;
+const TOAST_MS = 4500;
 const UNDO_MS = 5000;
 /** Меньшее расхождение часов — это задержка сети, таймеры из-за него не двигаем. */
 const CLOCK_STEP_MS = 1500;

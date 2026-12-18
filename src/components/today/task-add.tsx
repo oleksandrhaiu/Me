@@ -47,10 +47,15 @@ export function TaskAdd({
   defaultDay,
   listId,
   tags,
+  docked = false,
+  onOpenChange,
 }: {
   defaultDay: string | null;
   listId: string | null;
   tags: string[];
+  /** Внизу экрана телефона: в покое капсула, выбор очков всплывает над полем. */
+  docked?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { state, act } = useToday();
   const [asking, setAsking] = useState(false);
@@ -61,6 +66,7 @@ export function TaskAdd({
   const [priority, setPriority] = useState<Priority>(0);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
 
   // Черновик возвращается после загрузки: на сервере его нет, иначе разметка разошлась бы.
   useEffect(() => {
@@ -131,11 +137,16 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
-      className="group/add relative isolate z-10 rounded-card p-2.5 transition-shadow duration-300 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45"
+      className={`group/add relative isolate z-10 p-2.5 transition-[border-radius,box-shadow] duration-300 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45 ${
+        docked && !open ? "rounded-[1.5rem]" : "rounded-card"
+      }`}
     >
       {/* В покое рамка едва видна, при фокусе по ней бежит свет. */}
       <LightBorder className="bg-white/10" light="opacity-0 group-focus-within/add:opacity-100" />
-      <span aria-hidden className="absolute inset-0 -z-10 rounded-card bg-surface" />
+      <span
+        aria-hidden
+        className={`absolute inset-0 -z-10 rounded-[inherit] ${docked ? "bg-raised/85 backdrop-blur-xl" : "bg-surface"}`}
+      />
       <label className="flex items-start gap-2 px-2.5">
         {/* Плюс отдельно от поля: курсор мигает после него, а не поверх. */}
         <Icon
@@ -171,6 +182,7 @@ export function TaskAdd({
           value={difficulty}
           onChange={setDifficulty}
           onPick={save}
+          above={docked}
           onCancel={() => {
             setAsking(false);
             field.current?.focus();
@@ -204,11 +216,13 @@ function PointsAsk({
   onChange,
   onPick,
   onCancel,
+  above = false,
 }: {
   value: Difficulty;
   onChange: (value: Difficulty) => void;
   onPick: (value: Difficulty) => void;
   onCancel: () => void;
+  above?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
@@ -237,7 +251,7 @@ function PointsAsk({
           onCancel();
         }
       }}
-      className="absolute inset-x-0 top-full z-20 mt-2 flex flex-col gap-2 rounded-card border border-white/10 bg-raised p-3 shadow-2xl shadow-black/50 outline-none"
+      className={`absolute inset-x-0 z-20 flex ${above ? "bottom-full mb-2" : "top-full mt-2"} flex-col gap-2 rounded-card border border-white/10 bg-raised p-3 shadow-2xl shadow-black/50 outline-none`}
     >
       <p className="px-1 text-sm font-bold">{t("Сколько очков?")}</p>
       <div className="grid grid-cols-5 gap-1.5">

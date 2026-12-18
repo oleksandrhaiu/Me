@@ -1,6 +1,6 @@
-import { t } from "@/lib/i18n";
+import { plural, t } from "@/lib/i18n";
 import { isLocked } from "@/lib/rules/gate";
-import { DAY_GOAL_POINTS } from "@/lib/rules/points";
+import { DAY_GOAL_POINTS, MAX_HARD_TASKS, REWARD } from "@/lib/rules/points";
 import type { TodayState } from "@/lib/today/types";
 import { formatDuration, formatPoints } from "./format";
 
@@ -34,4 +34,25 @@ export function dayGoal({ points, gate, sleep, grace }: TodayState) {
     /** Доля цели от 0 до 1. */
     part: Math.min(1, points.total / DAY_GOAL_POINTS),
   };
+}
+
+/**
+ * Сколько дел примерно добрать до цели: «≈ 1 сложное и 1 среднее». Только подсказка — сначала
+ * сложные (их в день не больше двух), потом средние, остаток — лёгкими.
+ */
+export function goalHint(left: number): string {
+  if (left <= 0) return "";
+  const hard = Math.min(MAX_HARD_TASKS, Math.floor(left / REWARD.hard.bonus));
+  let rest = left - hard * REWARD.hard.bonus;
+  const medium = Math.floor(rest / REWARD.medium.bonus);
+  rest -= medium * REWARD.medium.bonus;
+  const easy = Math.ceil(rest / REWARD.easy.bonus);
+  const parts = [
+    hard && plural(hard, "сложное|сложных|сложных"),
+    medium && plural(medium, "среднее|средних|средних"),
+    easy && plural(easy, "лёгкое|лёгких|лёгких"),
+  ].filter((part): part is string => Boolean(part));
+  const words =
+    parts.length > 1 ? t("{0} и {1}", parts.slice(0, -1).join(", "), parts.at(-1) ?? "") : parts[0];
+  return t("≈ {0}", words);
 }

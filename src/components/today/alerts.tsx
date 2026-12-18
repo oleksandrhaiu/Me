@@ -3,6 +3,7 @@
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
 import { notifyDesktop, setDesktopTimer } from "@/lib/desktop";
 import { focusSeconds } from "@/lib/rules/focus";
@@ -15,9 +16,10 @@ const ACKNOWLEDGED = "me:acknowledged-session";
 const LAST_NOTICE = "me:last-notice";
 
 const NOTICE_SOUNDS: Partial<Record<NotificationKind, Sound>> = {
-  tasks_left: "short",
   gate_open: "victory",
 };
+/** Про конец игры здесь скажут точнее: таймер в браузере и окно «Время вышло». */
+const SHOWN_HERE: NotificationKind[] = ["session_10", "session_2", "session_end"];
 
 function subscribeToStorage(onChange: () => void) {
   window.addEventListener("storage", onChange);
@@ -43,7 +45,9 @@ export function Alerts() {
       const fresh = state.notices.filter((notice) => notice.sentAt > last);
       if (fresh.length === 0) return;
       localStorage.setItem(LAST_NOTICE, fresh[fresh.length - 1].sentAt);
-      for (const notice of fresh) show(notice, NOTICE_SOUNDS[notice.kind] ?? "soft");
+      for (const notice of fresh) {
+        if (!SHOWN_HERE.includes(notice.kind)) show(notice, NOTICE_SOUNDS[notice.kind] ?? "soft");
+      }
     });
     return () => clearTimeout(timer);
   }, [state.notices, show]);
@@ -136,35 +140,42 @@ export function Alerts() {
 
   return (
     <>
+      {/* Внизу по центру, над капсулой нового дела на телефоне. Свежее — ниже всех. */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-0 z-40 mx-auto flex max-w-md flex-col gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] md:top-auto md:bottom-24 md:w-88 md:px-0"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-full max-w-sm flex-col items-center gap-2 px-3 md:bottom-6"
       >
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {toasts.map((toast) => (
             <motion.div
               key={toast.id}
               layout
-              initial={{ opacity: 0, y: 16, scale: 0.95 }}
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="flex items-center justify-between gap-4 rounded-control border border-white/10 bg-raised px-4 py-3 shadow-xl shadow-black/50"
+              exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.16 } }}
+              transition={{ type: "spring", stiffness: 480, damping: 34 }}
+              className="flex max-w-full items-center gap-3 rounded-full bg-raised/80 py-2 pr-2 pl-2 shadow-lg shadow-black/40 ring-1 ring-white/8 backdrop-blur-xl"
             >
-              <div className="min-w-0">
-                <p className={`font-bold ${toast.tone === "error" ? "text-danger" : ""}`}>
-                  {toast.title}
-                </p>
-                {toast.body && (
-                  <p className={`text-sm text-muted ${toast.undo ? "truncate" : ""}`}>
-                    {toast.body}
-                  </p>
-                )}
-              </div>
+              <span
+                aria-hidden
+                className={`grid size-7 shrink-0 place-items-center rounded-full ${
+                  toast.tone === "error" ? "bg-danger/15 text-danger" : "bg-success/15 text-success"
+                }`}
+              >
+                <Icon
+                  path={toast.tone === "error" ? ICONS.cross : ICONS.check}
+                  className="size-3.5 [stroke-width:2.4]"
+                />
+              </span>
+              <p className={`min-w-0 text-sm leading-tight ${toast.undo ? "" : "pr-3"}`}>
+                <span className="font-semibold">{toast.title}</span>
+                {toast.body && <span className="block truncate text-muted">{toast.body}</span>}
+              </p>
               {toast.undo && (
                 <button
                   type="button"
                   onClick={toast.undo}
-                  className="btn pointer-events-auto shrink-0 px-3 py-2 text-sm"
+                  className="pointer-events-auto shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-white/8 pointer-coarse:py-3"
                 >
                   {t("Отменить")}
                 </button>

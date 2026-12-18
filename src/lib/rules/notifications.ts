@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n";
+import { plural, t } from "@/lib/i18n";
 import type { TodayState } from "@/lib/today/types";
 import { formatDuration } from "./duration";
 import { DAY_GOAL_POINTS } from "./points";
@@ -61,13 +61,13 @@ export function dueNotifications(
     const left = Math.ceil((Date.parse(nextSleep.closesAt) - now.getTime()) / MINUTE);
     if (left > 30) add("bed_open", t("Скоро спать"), t("Отметь отбой, когда ляжешь"));
     else
-      add("bed_closing", t("Пора спать"), t("Отметить отбой можно ещё {0}", formatDuration(left)));
+      add("bed_closing", t("Пора спать"), t("Отбой можно отметить ещё {0}", formatDuration(left)));
   }
 
   if (gate.status === "LOCKED_TASKS" && mode === "normal") {
     const left = DAY_GOAL_POINTS - points.total;
     if (left > 0 && isNow(reminders.tasks)) {
-      add("tasks_left", t("До игр осталось немного"), t("Очков не хватает: {0}", left));
+      add("tasks_left", t("До игр немного"), t("Ещё {0}", plural(left, "очко|очка|очков")));
     }
   }
 
@@ -89,7 +89,12 @@ export function dueNotifications(
     }
   }
   if (expiredSession) {
-    add("session_end", t("Время вышло"), t("Запланированное время закончилось"), expiredSession.id);
+    add(
+      "session_end",
+      t("Время вышло"),
+      t("Если идёт матч, доиграй и закрывай"),
+      expiredSession.id,
+    );
   }
 
   return due;

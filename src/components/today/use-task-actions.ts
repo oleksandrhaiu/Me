@@ -38,7 +38,7 @@ export function useTaskActions() {
       await navigator.clipboard.writeText(`${window.location.origin}/?task=${task.id}`);
       showToast({ id: "link", title: t("Ссылка скопирована"), body: task.title });
     } catch {
-      showToast({ id: "link", title: t("Браузер не дал скопировать ссылку"), tone: "error" });
+      showToast({ id: "link", title: t("Не вышло скопировать ссылку"), tone: "error" });
     }
   }
 

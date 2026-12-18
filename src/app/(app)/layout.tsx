@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Меню зависит от настроек: режим без игр и разделы в нижнем меню телефона.
   const { data: settings } = await createAdminClient()
     .from("settings")
-    .select("points_mode, ask_points, habits_in_today, mobile_tabs")
+    .select("points_mode, ask_points, habits_in_today, mobile_tabs, goal_view, day_plan")
     .eq("user_id", user.id)
     .maybeSingle();
   const prefs = settings ? prefsOf(settings) : DEFAULT_PREFS;

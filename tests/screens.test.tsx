@@ -105,7 +105,8 @@ const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen /
 describe("игры", () => {
   it("в списке дел их нет, пока ничего не идёт", () => {
     const html = render({});
-    expect(html).toContain("Ещё 16 очков");
+    // Цель дня — ачивка: всплывает после сделанного дела, а не висит с открытия.
+    expect(html).not.toContain("Ещё 16 очков");
     expect(html).toContain("Новая задача");
     expect(html).not.toContain("Идёт игра");
     expect(html).not.toContain(PLAY);

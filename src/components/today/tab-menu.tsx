@@ -173,7 +173,7 @@ function Items({
           showToast({
             id: "hidden",
             title: t("Вкладка скрыта"),
-            body: t("Вернуть можно в настройках"),
+            body: t("Вернуть — в настройках"),
           });
         })}
       <Link

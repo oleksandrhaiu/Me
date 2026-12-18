@@ -16,13 +16,15 @@ export function useSidebar() {
     const next = { ...sidebar, ...patch };
     act("PUT", "/api/sidebar", next, withSidebar(next));
   };
-  const without = <T,>(items: Record<string, T>, key: string) =>
+  const without = <T>(items: Record<string, T>, key: string) =>
     Object.fromEntries(Object.entries(items).filter(([item]) => item !== key));
 
   return {
     setOrder: (order: string[]) => save({ order }),
     setShow(key: TabKey, show: Show) {
-      save({ show: show === "always" ? without(sidebar.show, key) : { ...sidebar.show, [key]: show } });
+      save({
+        show: show === "always" ? without(sidebar.show, key) : { ...sidebar.show, [key]: show },
+      });
       if (show === "never" && key === list) {
         setList("today");
         router.push("/");

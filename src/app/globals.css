@@ -303,6 +303,8 @@ body.dragging * {
 /* Линия, которая зачёркивает выполненную задачу слева направо. */
 @utility strike {
   background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 0 1.5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   transition:
     background-size 220ms ease-out,
     color 220ms;

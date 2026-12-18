@@ -9,7 +9,11 @@ import { BACKDROP_KEY, BACKDROPS, DEFAULT_BACKDROP, type Backdrop } from "@/comp
 import { useToday } from "@/components/today/today-provider";
 import { soundsOn, setSoundsOn, SOUNDS_CHANGED } from "@/components/today/sounds";
 import { t } from "@/lib/i18n";
+import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import {
+  DAY_PLANS,
+  GOAL_VIEWS,
+  type GoalView,
   MAX_MOBILE_TABS,
   MOBILE_TABS,
   type MobileTab,
@@ -211,6 +215,54 @@ export function BackdropPicker() {
           window.dispatchEvent(new Event(BACKDROP_KEY));
         }}
       />
+    </div>
+  );
+}
+
+const GOAL_NAMES: Record<GoalView, () => string> = {
+  plan: () => t("План"),
+  games: () => t("С играми"),
+  off: () => t("Выключить"),
+};
+const GOAL_NOTES: Record<GoalView, () => string> = {
+  plan: () =>
+    t("После каждого дела всплывает плашка: сколько очков из плана и что примерно добрать"),
+  games: () => t("То же, но считает до игр: сколько осталось и сколько можно играть"),
+  off: () => t("Цели дня в делах не видно. Очки и игры считаются как обычно"),
+};
+
+/** Как в «Делах» видна цель дня: строка плана, плашка с играми или никак. */
+export function GoalPicker() {
+  const { prefs, change } = usePrefs();
+  if (prefs.pointsMode !== "points") return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-semibold">{t("Цель дня в делах")}</span>
+        <Segments
+          label={t("Цель дня в делах")}
+          options={GOAL_VIEWS.map((key) => ({ key, label: GOAL_NAMES[key]() }))}
+          value={prefs.goalView}
+          onChange={(goalView) => void change({ goalView })}
+        />
+      </div>
+      <p className="text-sm text-muted">{GOAL_NOTES[prefs.goalView]()}</p>
+      {prefs.goalView === "plan" && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span>
+            <span className="block font-semibold">{t("План на день")}</span>
+            <span className="mt-0.5 block text-sm text-muted">
+              {t("Только для тебя: хороший день и игры — от {0} очков", DAY_GOAL_POINTS)}
+            </span>
+          </span>
+          <Segments
+            label={t("План на день")}
+            options={DAY_PLANS.map((plan) => ({ key: `${plan}`, label: `${plan}` }))}
+            value={`${prefs.dayPlan}`}
+            onChange={(key) => void change({ dayPlan: Number(key) })}
+          />
+        </div>
+      )}
     </div>
   );
 }

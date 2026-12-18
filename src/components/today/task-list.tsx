@@ -238,12 +238,15 @@ export function TaskList({
             closed={doneClosed}
             onToggle={toggleDone}
           >
-            <Link
-              href="/done"
-              className="rounded-md px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-white/7 hover:text-foreground"
-            >
-              {t("Вся история")}
-            </Link>
+            {/* Ссылка на всю историю — только у раскрытого блока: свёрнутый ничего лишнего не показывает. */}
+            {!doneClosed && (
+              <Link
+                href="/done"
+                className="rounded-md px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+              >
+                {t("Вся история")}
+              </Link>
+            )}
           </SectionHead>
           {!doneClosed && (
             <ul key={list} className="opacity-70">

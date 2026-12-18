@@ -850,6 +850,8 @@ export type Database = {
           favorite_games: string[];
           habits_in_today: boolean;
           mobile_tabs: string[];
+          goal_view: string;
+          day_plan: number;
           points_mode: string;
           sidebar: Json;
           sleep_tuned: boolean;
@@ -885,6 +887,8 @@ export type Database = {
           favorite_games?: string[];
           habits_in_today?: boolean;
           mobile_tabs?: string[];
+          goal_view?: string;
+          day_plan?: number;
           points_mode?: string;
           sidebar?: Json;
           sleep_tuned?: boolean;
@@ -919,6 +923,8 @@ export type Database = {
           favorite_games?: string[];
           habits_in_today?: boolean;
           mobile_tabs?: string[];
+          goal_view?: string;
+          day_plan?: number;
           points_mode?: string;
           sidebar?: Json;
           sleep_tuned?: boolean;

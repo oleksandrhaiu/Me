@@ -1,10 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type ComponentProps } from "react";
-import { flushSync } from "react-dom";
-import { Icon, ICONS } from "@/components/icon";
-import { t } from "@/lib/i18n";
+import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { TaskAdd } from "./task-add";
 
 /** Насколько клавиатура телефона закрыла низ экрана. */
@@ -26,31 +23,17 @@ function useKeyboard(active: boolean) {
 }
 
 /**
- * Добавление дела на телефоне: плашка внизу по центру, над меню. Нажатие поднимает поле над
- * клавиатурой. Поле живёт всё время, чтобы фокус ставился прямо в нажатии: иначе iPhone не
- * покажет клавиатуру.
+ * Добавление дела на телефоне — поле внизу, над меню, как строка сообщения в iPhone. В покое это
+ * капсула «Добавить задачу». Нажал — поле раскрывается во
+ * всю ширину над клавиатурой, с датой, приоритетом и очками, как на компьютере.
  */
 export function MobileAdd(props: ComponentProps<typeof TaskAdd>) {
   const [open, setOpen] = useState(false);
-  const sheet = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboard(open);
+  const onOpenChange = useCallback((next: boolean) => setOpen(next), []);
 
-  function show() {
-    flushSync(() => setOpen(true));
-    sheet.current?.querySelector("textarea")?.focus();
-  }
-
-  function hide() {
-    (document.activeElement as HTMLElement | null)?.blur();
-    setOpen(false);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && hide();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  // Нажатие мимо убирает клавиатуру. Пустое поле само свернётся, а начатое останется открытым.
+  const close = () => (document.activeElement as HTMLElement | null)?.blur();
 
   return (
     <>
@@ -61,32 +44,21 @@ export function MobileAdd(props: ComponentProps<typeof TaskAdd>) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={hide}
-            className="fixed inset-0 z-40 bg-black/55 md:hidden"
+            onPointerDown={close}
+            className="fixed inset-0 z-30 bg-black/50 md:hidden"
           />
         )}
       </AnimatePresence>
       <div
-        ref={sheet}
-        role="dialog"
-        aria-label={t("Новое дело")}
-        aria-hidden={!open}
-        inert={!open}
-        style={{ transform: open ? `translateY(-${keyboard}px)` : "translateY(calc(100% + 2rem))" }}
-        className="fixed inset-x-0 bottom-0 z-40 rounded-t-card border-t border-white/8 bg-raised p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black/60 transition-transform duration-240 ease-[cubic-bezier(0.2,0.8,0.2,1)] md:hidden"
+        style={{ transform: `translateY(-${keyboard}px)` }}
+        className={`fixed z-40 transition-[left,right,bottom] duration-240 ease-[cubic-bezier(0.2,0.8,0.2,1)] md:hidden ${
+          open
+            ? "inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))]"
+            : "right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3"
+        }`}
       >
-        <TaskAdd {...props} />
+        <TaskAdd {...props} docked onOpenChange={onOpenChange} />
       </div>
-      {!open && (
-        <button
-          type="button"
-          onClick={show}
-          className="btn btn-primary fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-20 flex h-12 -translate-x-1/2 items-center gap-2 rounded-full pr-5 pl-4 shadow-xl shadow-black/45 md:hidden"
-        >
-          <Icon path={ICONS.plus} className="size-5 [stroke-width:2.2]" />
-          {t("Добавить")}
-        </button>
-      )}
     </>
   );
 }

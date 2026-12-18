@@ -8,6 +8,7 @@ import { ExportSettings } from "@/components/settings/export-settings";
 import { LanguagePicker } from "@/components/settings/language-picker";
 import {
   BackdropPicker,
+  GoalPicker,
   ModePicker,
   MobileTabsPicker,
   SoundSwitch,
@@ -99,6 +100,7 @@ export default async function SettingsPage() {
           </Section>
           <Section id="points" title={title("points")}>
             <ModePicker />
+            <GoalPicker />
             {points_mode === "points" && <RulesForm initial={initial} part="games" />}
           </Section>
           <Section id="day" title={title("day")}>
