@@ -5,6 +5,22 @@ const ORBS = [
   "top-0 left-1/3 animate-[orb-blue_32s_ease-in-out_infinite] bg-[radial-gradient(closest-side,rgb(99_91_240/0.2),rgb(99_91_240/0.07)_55%,transparent)]",
 ];
 
+/** Фон выбирают на устройстве: live — сферы как есть, calm — тише и медленнее, off — без них. */
+export const BACKDROPS = ["live", "calm", "off"] as const;
+export type Backdrop = (typeof BACKDROPS)[number];
+export const BACKDROP_KEY = "me:backdrop";
+export const DEFAULT_BACKDROP: Backdrop = "calm";
+
+// Ставит выбор на <html> до React, чтобы фон не мигал при открытии.
+const READ = `try{document.documentElement.dataset.backdrop=localStorage.getItem("${BACKDROP_KEY}")||"${DEFAULT_BACKDROP}"}catch{}`;
+
 export function Orbs() {
-  return ORBS.map((look) => <span key={look} aria-hidden className={`orb ${look}`} />);
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: READ }} />
+      {ORBS.map((look) => (
+        <span key={look} aria-hidden className={`orb ${look}`} />
+      ))}
+    </>
+  );
 }

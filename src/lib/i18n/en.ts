@@ -934,4 +934,10 @@ export const EN: Words = {
   "Лёг и встал вовремя — отмечается само. Можно делать вместе с другом":
     "In bed and up on time — checks itself. You can do it with a friend",
   "Как отмечать": "How to check",
+  Живой: "Lively",
+  Спокойный: "Calm",
+  "Без фона": "None",
+  Фон: "Background",
+  "Только на этом устройстве": "This device only",
+  "Новое дело": "New task",
 };

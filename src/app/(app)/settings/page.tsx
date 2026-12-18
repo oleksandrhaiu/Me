@@ -7,6 +7,7 @@ import { Profile } from "@/components/account/profile";
 import { ExportSettings } from "@/components/settings/export-settings";
 import { LanguagePicker } from "@/components/settings/language-picker";
 import {
+  BackdropPicker,
   ModePicker,
   MobileTabsPicker,
   SoundSwitch,
@@ -89,6 +90,7 @@ export default async function SettingsPage() {
               <h3 className="font-semibold">{t("Нижнее меню")}</h3>
               <MobileTabsPicker />
             </div>
+            <BackdropPicker />
             <SoundSwitch />
           </Section>
           <Section id="tasks" title={title("tasks")}>

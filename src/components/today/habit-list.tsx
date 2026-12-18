@@ -207,17 +207,26 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
             if (!field.value.trim()) setAdding(false);
           }}
         >
-          <input
-            name="habit"
-            aria-label={t("Новая привычка")}
-            placeholder={t("Например, зарядка")}
-            autoFocus={adding}
-            onKeyDown={(event) => event.key === "Escape" && setAdding(false)}
-            maxLength={60}
-            autoComplete="off"
-            enterKeyHint="done"
-            className="w-full rounded-control bg-transparent px-3.5 py-3 outline-none transition-colors placeholder:text-muted hover:bg-white/5 focus:bg-white/6"
-          />
+          <div className="flex items-center rounded-control transition-colors hover:bg-white/5 focus-within:bg-white/6">
+            {/* Плюс стоит в колонке кружков, текст — в колонке названий. */}
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center pl-0.5 text-muted"
+            >
+              <Icon path={ICONS.plus} className="size-4.5" />
+            </span>
+            <input
+              name="habit"
+              aria-label={t("Новая привычка")}
+              placeholder={t("Например, зарядка")}
+              autoFocus={adding}
+              onKeyDown={(event) => event.key === "Escape" && setAdding(false)}
+              maxLength={60}
+              autoComplete="off"
+              enterKeyHint="done"
+              className="min-w-0 flex-1 bg-transparent py-3 pr-3.5 outline-none placeholder:text-muted"
+            />
+          </div>
           <AnimatePresence initial={false}>
             {typing && (
               <motion.div
@@ -227,7 +236,11 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                 transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
                 className="overflow-hidden"
               >
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 pt-1 pb-3">
+                {/* Safari не даёт кнопкам фокус: без preventDefault поле теряло бы его и дни прятались. */}
+                <div
+                  onMouseDown={(event) => event.preventDefault()}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 pb-3 pl-11"
+                >
                   <WeekdayPicker value={weekdays} onChange={setWeekdays} />
                   <span className="text-sm text-muted">{weekdaysLabel(weekdays)}</span>
                 </div>

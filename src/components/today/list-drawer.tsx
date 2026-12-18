@@ -1,0 +1,90 @@
+"use client";
+
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useState } from "react";
+import { NowCards } from "@/components/shell/now-cards";
+import { t } from "@/lib/i18n";
+import { ListNav } from "./list-nav";
+import { useToday } from "./today-provider";
+
+/** Палец от левого края вправо открывает списки, как в почте и заметках. */
+const EDGE = 28;
+const PULL = 56;
+
+export function useEdgeSwipe(onOpen: () => void) {
+  useEffect(() => {
+    let start: { x: number; y: number } | null = null;
+    const down = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      start = touch && touch.clientX <= EDGE ? { x: touch.clientX, y: touch.clientY } : null;
+    };
+    const move = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!start || !touch) return;
+      const dx = touch.clientX - start.x;
+      const dy = Math.abs(touch.clientY - start.y);
+      if (dy > dx) start = null;
+      else if (dx > PULL) {
+        start = null;
+        onOpen();
+      }
+    };
+    document.addEventListener("touchstart", down, { passive: true });
+    document.addEventListener("touchmove", move, { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", down);
+      document.removeEventListener("touchmove", move);
+    };
+  }, [onOpen]);
+}
+
+/** Списки дел на телефоне: выезжают слева кнопкой или свайпом и прячутся после выбора. */
+export function ListDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const still = useReducedMotion();
+  const { list } = useToday();
+  // Выбрал вкладку — панель уходит.
+  const [shownFor, setShownFor] = useState(list);
+  if (shownFor !== list) {
+    setShownFor(list);
+    if (open) onClose();
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 z-40 bg-black/55 md:hidden"
+          />
+          <motion.aside
+            aria-label={t("Списки дел")}
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            transition={{ duration: still ? 0 : 0.26, ease: [0.2, 0.8, 0.2, 1] }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={{ left: 0.6, right: 0 }}
+            onDragEnd={(_, info) => (info.offset.x < -60 || info.velocity.x < -400) && onClose()}
+            className="fixed inset-y-0 left-0 z-40 flex w-[min(20rem,84vw)] flex-col gap-4 overflow-y-auto rounded-r-card border-r border-white/8 bg-pane p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black/60 md:hidden"
+          >
+            <ListNav />
+            <NowCards />
+          </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}

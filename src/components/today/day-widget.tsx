@@ -206,10 +206,11 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
             const byMouse = (event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse";
             setOpen(byMouse || !open);
           }}
-          className="pointer-events-auto relative isolate flex items-center gap-3 rounded-full py-2 pr-6 pl-2 text-left text-white shadow-xl shadow-black/45 transition-transform text-shadow-sm/50 hover:scale-102 active:scale-98"
+          aria-label={`${title}. ${note}`}
+          className="pointer-events-auto relative isolate flex items-center gap-3 rounded-full p-1.5 text-left md:py-2 md:pr-6 md:pl-2 text-white shadow-xl shadow-black/45 transition-transform text-shadow-sm/50 hover:scale-102 active:scale-98"
         >
           <Magma heat={canPlay ? 1 : part * 0.8} />
-          <span className="relative grid size-12 place-items-center">
+          <span className="relative grid size-11 place-items-center md:size-12">
             <svg
               aria-hidden
               viewBox="0 0 48 48"
@@ -242,7 +243,8 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
               </motion.span>
             )}
           </span>
-          <span className="relative leading-tight">
+          {/* На телефоне только кольцо с очками: подробности — по нажатию. */}
+          <span className="relative leading-tight max-md:hidden">
             <span className="block font-bold">{title}</span>
             <span className="block text-sm text-white/85">{note}</span>
           </span>

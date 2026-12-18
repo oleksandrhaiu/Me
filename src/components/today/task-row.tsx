@@ -14,7 +14,11 @@ import { Flag } from "./task-menus";
 
 /** Cmd или Ctrl добавляет дело к выбранным, Shift — все дела до него. */
 const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =>
-  event.metaKey || event.ctrlKey ? ("add" as const) : event.shiftKey ? ("range" as const) : undefined;
+  event.metaKey || event.ctrlKey
+    ? ("add" as const)
+    : event.shiftKey
+      ? ("range" as const)
+      : undefined;
 
 const ACTION = "grid size-9 place-items-center rounded-lg transition-colors hover:bg-white/10";
 

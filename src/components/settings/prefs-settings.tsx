@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Switch } from "@/components/switch";
+import { Segments } from "@/components/segments";
+import { BACKDROP_KEY, BACKDROPS, DEFAULT_BACKDROP, type Backdrop } from "@/components/orbs";
 import { useToday } from "@/components/today/today-provider";
 import { soundsOn, setSoundsOn, SOUNDS_CHANGED } from "@/components/today/sounds";
 import { t } from "@/lib/i18n";
@@ -174,5 +176,41 @@ export function SoundSwitch() {
       checked={on}
       onChange={setSoundsOn}
     />
+  );
+}
+
+const BACKDROP_NAMES: Record<Backdrop, () => string> = {
+  live: () => t("Живой"),
+  calm: () => t("Спокойный"),
+  off: () => t("Без фона"),
+};
+
+const readBackdrop = () =>
+  (document.documentElement.dataset.backdrop as Backdrop | undefined) ?? DEFAULT_BACKDROP;
+const onBackdrop = (onChange: () => void) => {
+  window.addEventListener(BACKDROP_KEY, onChange);
+  return () => window.removeEventListener(BACKDROP_KEY, onChange);
+};
+
+/** Фон за экранами на этом устройстве: сферы, тише или ничего. */
+export function BackdropPicker() {
+  const value = useSyncExternalStore(onBackdrop, readBackdrop, () => DEFAULT_BACKDROP);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <span>
+        <span className="block font-semibold">{t("Фон")}</span>
+        <span className="mt-0.5 block text-sm text-muted">{t("Только на этом устройстве")}</span>
+      </span>
+      <Segments
+        label={t("Фон")}
+        options={BACKDROPS.map((key) => ({ key, label: BACKDROP_NAMES[key]() }))}
+        value={value}
+        onChange={(next) => {
+          document.documentElement.dataset.backdrop = next;
+          localStorage.setItem(BACKDROP_KEY, next);
+          window.dispatchEvent(new Event(BACKDROP_KEY));
+        }}
+      />
+    </div>
   );
 }

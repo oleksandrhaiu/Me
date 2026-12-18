@@ -6,16 +6,17 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
-import { NowCards } from "@/components/shell/now-cards";
 import { CHOICES, currentChoice } from "@/components/state-choices";
 import { addDays } from "@/lib/rules/time";
 import { DayWidget } from "./day-widget";
 import { formatDay } from "./format";
 import { HabitList } from "./habit-list";
 import { ListDialog } from "./list-dialog";
-import { ListNav } from "./list-nav";
 import { BUILT_IN, homeOf, listInfo, tabNote } from "./lists";
 import { TaskAdd } from "./task-add";
+import { MobileAdd } from "./mobile-add";
+import { ListDrawer, useEdgeSwipe } from "./list-drawer";
+import { PHONE, useMedia } from "@/components/use-media";
 import { TaskDetail, TaskPeek } from "./task-detail";
 import { BulkMenu, PickedBar } from "./bulk-menu";
 import { HabitDetail } from "./habit-detail";
@@ -51,6 +52,12 @@ export function TodayScreen() {
   const menuTask = find(menu?.id);
   const own = state.lists.find(({ id }) => list === `list:${id}`);
   const defaultDay = list === "today" ? dayDate : list === "upcoming" ? addDays(dayDate, 1) : null;
+
+  const phone = useMedia(PHONE, false);
+  const [drawer, setDrawer] = useState(false);
+  const openDrawer = useCallback(() => setDrawer(true), []);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
+  useEdgeSwipe(openDrawer);
 
   const close = useCallback(() => {
     openTask(null);
@@ -98,7 +105,7 @@ export function TodayScreen() {
     <>
       {/* Открытое дело не накрывает список, а отодвигает его. */}
       <div
-        className={`pane p-4 pb-24 transition-[padding] duration-240 ease-out md:h-full md:p-8 md:pb-28 ${
+        className={`pane p-4 pb-40 transition-[padding] duration-240 ease-out md:h-full md:p-8 md:pb-28 ${
           selected || habit ? "xl:pr-[calc(28rem+2rem)]" : ""
         }`}
       >
@@ -119,6 +126,15 @@ export function TodayScreen() {
               )}
             </div>
             <div className="flex items-center gap-1.5 max-md:pr-24">
+              <button
+                type="button"
+                aria-label={t("Списки дел")}
+                aria-expanded={drawer}
+                onClick={() => setDrawer(true)}
+                className="-ml-3 grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors active:bg-white/8 md:hidden"
+              >
+                <Icon path={ICONS.menu} className="size-5.5" />
+              </button>
               <h1 className="min-w-0 truncate text-2xl leading-tight font-bold">
                 {listInfo(list, state.lists).label}
               </h1>
@@ -151,17 +167,22 @@ export function TodayScreen() {
               <p className="text-sm text-muted">{tabNote(list, state)}</p>
             )}
           </header>
-          <div className="flex flex-col gap-4 md:hidden">
-            <ListNav horizontal />
-            <NowCards />
-          </div>
-          {/* Новый ключ возвращает форме дату выбранного списка. */}
-          <TaskAdd
-            key={`${list}-${dayDate}`}
-            defaultDay={defaultDay}
-            listId={own?.id ?? null}
-            tags={list.startsWith("tag:") ? [list.slice(4)] : []}
-          />
+          {/* Новый ключ возвращает форме дату выбранного списка. На телефоне поле — плашка снизу. */}
+          {phone ? (
+            <MobileAdd
+              key={`${list}-${dayDate}`}
+              defaultDay={defaultDay}
+              listId={own?.id ?? null}
+              tags={list.startsWith("tag:") ? [list.slice(4)] : []}
+            />
+          ) : (
+            <TaskAdd
+              key={`${list}-${dayDate}`}
+              defaultDay={defaultDay}
+              listId={own?.id ?? null}
+              tags={list.startsWith("tag:") ? [list.slice(4)] : []}
+            />
+          )}
           <TaskList onMenu={openMenu}>
             {list === "today" && state.prefs.habitsInToday && <HabitList />}
           </TaskList>
@@ -169,6 +190,7 @@ export function TodayScreen() {
       </div>
 
       <DayWidget shifted={Boolean(selected || habit)} />
+      {phone && <ListDrawer open={drawer} onClose={closeDrawer} />}
 
       <AnimatePresence>
         {selected && (

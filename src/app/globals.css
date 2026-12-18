@@ -35,8 +35,8 @@ html {
   overscroll-behavior-y: none;
 }
 
+/* Фон у html, а body прозрачный: иначе он ложится поверх сфер, они стоят за ним (z-index -1). */
 body {
-  background: var(--color-background);
   color: var(--color-foreground);
 }
 
@@ -50,6 +50,16 @@ body {
   border-radius: 50%;
   pointer-events: none;
   will-change: transform;
+}
+
+/* Спокойный фон: сферы вдвое тише и плывут медленнее. Без фона их нет совсем. */
+html[data-backdrop="calm"] .orb {
+  opacity: 0.55;
+  animation-duration: 80s;
+}
+
+html[data-backdrop="off"] .orb {
+  display: none;
 }
 
 /* Под открытым окном страница не прокручивается. */

@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
+import { useMedia } from "@/components/use-media";
 import { plural, t } from "@/lib/i18n";
 import { Icon, ICONS } from "@/components/icon";
 import { HabitDetail } from "@/components/today/habit-detail";
@@ -16,20 +17,9 @@ import { WeekHead } from "./habit-sleep";
  * Раздел привычек: слева список с неделей отметок, справа карточка выбранной. На компьютере
  * карточка стоит рядом всегда, на телефоне выезжает снизу.
  */
-const WIDE = "(min-width: 64rem)";
-const subscribe = (onChange: () => void) => {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-
 export function HabitsScreen() {
   // Карточка одна: на широком экране рядом со списком, на узком — выезжает.
-  const wide = useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(WIDE).matches,
-    () => true,
-  );
+  const wide = useMedia("(min-width: 64rem)");
   const { state, habitId, openHabit } = useToday();
   const { data: together } = useTogether();
   const habit = state.habits.find(({ id }) => id === habitId);
@@ -43,8 +33,8 @@ export function HabitsScreen() {
   return (
     <div className="pane flex min-h-full flex-col md:h-full lg:flex-row lg:overflow-hidden">
       <div className="min-w-0 p-4 pb-24 [scrollbar-width:thin] md:p-8 lg:h-full lg:flex-1 lg:overflow-y-auto">
-        <div className="mx-auto flex max-w-3xl flex-col gap-6">
-          <header className="flex items-end justify-between gap-4 px-3.5 md:px-0">
+        <div className="mx-auto flex max-w-3xl flex-col gap-5">
+          <header className="flex items-end justify-between gap-4 pl-3 md:pl-0">
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl font-bold">{t("Привычки")}</h1>
               {due.length > 0 && (
@@ -107,8 +97,8 @@ function SleepSuggestion() {
   }
 
   return (
-    <div className="flex items-center gap-4 rounded-card border border-white/6 p-4">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/5 text-muted">
+    <div className="flex items-center gap-3 border-t border-white/6 pt-4">
+      <span aria-hidden className="grid size-11 shrink-0 place-items-center pl-0.5 text-muted">
         <Icon path={ICONS.moon} className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
