@@ -41,7 +41,8 @@ export function TaskList({
   const done = showDone
     ? tasks
         .filter((task) => task.done)
-        .toSorted((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""))
+        // Без времени — только что отмеченное, оно самое свежее.
+        .toSorted((a, b) => (b.doneAt ?? "9").localeCompare(a.doneAt ?? "9"))
     : [];
   const [doneClosed, toggleDone] = useSection("done");
   // В своём списке и по метке дела на разные дни лежат вместе.

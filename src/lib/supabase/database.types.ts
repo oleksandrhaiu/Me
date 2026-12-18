@@ -518,6 +518,7 @@ export type Database = {
           restarted_at: string | null;
           sort_order: number;
           user_id: string;
+          weekdays: number[] | null;
         };
         ComputedFields: never;
         Insert: {
@@ -530,6 +531,7 @@ export type Database = {
           restarted_at?: string | null;
           sort_order?: number;
           user_id: string;
+          weekdays?: number[] | null;
         };
         Update: {
           active?: boolean;
@@ -541,6 +543,7 @@ export type Database = {
           restarted_at?: string | null;
           sort_order?: number;
           user_id?: string;
+          weekdays?: number[] | null;
         };
         Relationships: [];
       };

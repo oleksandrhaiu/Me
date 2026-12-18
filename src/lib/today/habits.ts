@@ -1,16 +1,36 @@
 import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
+import { isHabitDay, type Weekdays } from "@/lib/rules/habit-days";
 import { dayDateAt, zonedClock } from "@/lib/rules/time";
 import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
 
-export async function addHabit({ db, userId }: TodayContext, name: string, id?: string) {
-  unwrap(await db.from("habits").insert({ id, user_id: userId, name }));
+export async function addHabit(
+  { db, userId }: TodayContext,
+  name: string,
+  weekdays: Weekdays,
+  id?: string,
+) {
+  unwrap(await db.from("habits").insert({ id, user_id: userId, name, weekdays }));
 }
 
 /** Убирает привычку из списка. Её история и рекорд остаются в базе. */
 export async function archiveHabit({ db, userId }: TodayContext, id: string) {
   unwrap(await db.from("habits").update({ active: false }).match({ id, user_id: userId }));
+}
+
+/** Удаляет привычку насовсем: отметки и стрик уходят вместе с ней, очки прошлых дней остаются. */
+export async function deleteHabit(context: TodayContext, id: string) {
+  await ownHabit(context, id);
+  unwrap(await context.db.from("habits").delete().match({ id, user_id: context.userId }));
+}
+
+/** По каким дням недели нужна привычка. */
+export async function setHabitDays(context: TodayContext, id: string, weekdays: Weekdays) {
+  await ownHabit(context, id);
+  unwrap(
+    await context.db.from("habits").update({ weekdays }).match({ id, user_id: context.userId }),
+  );
 }
 
 export async function checkHabit(
@@ -28,9 +48,16 @@ export async function checkHabit(
   }
 
   const habit = unwrap(
-    await db.from("habits").select("id").match({ id, user_id: userId, active: true }).maybeSingle(),
+    await db
+      .from("habits")
+      .select("id, weekdays")
+      .match({ id, user_id: userId, active: true })
+      .maybeSingle(),
   );
   if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
+  if (!isHabitDay(habit.weekdays, dayDate)) {
+    throw new RuleError(t("Сегодня у привычки выходной"), 409);
+  }
   unwrap(
     await db
       .from("habit_logs")
@@ -51,13 +78,14 @@ export interface HabitDetails {
   days: string[];
   /** Рекорд из закрытых дней: после сброса начинается заново. */
   best: number;
+  weekdays: Weekdays;
 }
 
 async function ownHabit({ db, userId }: TodayContext, id: string) {
   const habit = unwrap(
     await db
       .from("habits")
-      .select("id, name, active, created_at, restarted_at")
+      .select("id, name, active, created_at, restarted_at, weekdays")
       .match({ id, user_id: userId })
       .maybeSingle(),
   );
@@ -84,6 +112,7 @@ export async function loadHabit(context: TodayContext, id: string): Promise<Habi
     ),
     days: (unwrap(logs) ?? []).map(({ day_date }) => day_date).toSorted(),
     best: unwrap(streak)?.[0]?.best ?? 0,
+    weekdays: habit.weekdays,
   };
 }
 

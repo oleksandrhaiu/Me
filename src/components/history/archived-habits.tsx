@@ -2,6 +2,7 @@
 
 import { request, reload, useRemote } from "@/components/people/remote";
 import { useToday } from "@/components/today/today-provider";
+import { Icon, ICONS } from "@/components/icon";
 import { t } from "@/lib/i18n";
 
 const PATH = "/api/habits/archived";
@@ -14,6 +15,13 @@ export function ArchivedHabits() {
 
   async function restore(id: string) {
     const { error } = await request("PATCH", `/api/habits/${id}`, { active: true });
+    if (error) return showToast({ id: "habit", title: error, tone: "error" });
+    await reload(PATH);
+    refresh();
+  }
+
+  async function remove(id: string) {
+    const { error } = await request("DELETE", `/api/habits/${id}`);
     if (error) return showToast({ id: "habit", title: error, tone: "error" });
     await reload(PATH);
     refresh();
@@ -33,6 +41,15 @@ export function ArchivedHabits() {
               className="btn shrink-0 px-3 py-1.5 text-sm"
             >
               {t("Вернуть")}
+            </button>
+            <button
+              type="button"
+              aria-label={`${t("Удалить")}: ${name}`}
+              title={t("Удалить насовсем")}
+              onClick={() => void remove(id)}
+              className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-danger"
+            >
+              <Icon path={ICONS.trash} className="size-4.5" />
             </button>
           </li>
         ))}

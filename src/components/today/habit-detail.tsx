@@ -9,6 +9,7 @@ import { reload, useRemote } from "@/components/people/remote";
 import { CAPS } from "@/components/chart";
 import { dateLocale, t } from "@/lib/i18n";
 import type { Together } from "@/lib/people/types";
+import { isHabitDay } from "@/lib/rules/habit-days";
 import { habitStats } from "@/lib/rules/habit-stats";
 import { withoutHabit } from "@/lib/rules/optimistic";
 import type { HabitDetails } from "@/lib/today/habits";
@@ -16,8 +17,7 @@ import type { TodayHabit } from "@/lib/today/types";
 import { HabitCheck } from "./habit-check";
 import { PartnerFaces, TogetherDialog } from "./habit-together";
 import { useToday } from "./today-provider";
-
-const weekdayNames = () => [t("Пн"), t("Вт"), t("Ср"), t("Чт"), t("Пт"), t("Сб"), t("Вс")];
+import { weekdayNames, weekdaysLabel, WeekdayPicker } from "./weekdays";
 
 /** Карточка привычки: отметка, сила, серии, календарь, дни недели и редкие действия. */
 export function HabitDetail({
@@ -32,7 +32,7 @@ export function HabitDetail({
   const { state, act, send } = useToday();
   const path = `/api/habits/${habit.id}`;
   const { data } = useRemote<HabitDetails>(path);
-  const [asking, setAsking] = useState<"reset" | "together" | null>(null);
+  const [asking, setAsking] = useState<"reset" | "together" | "delete" | null>(null);
   const [name, setName] = useState(habit.name);
 
   // Сегодняшняя отметка уже в состоянии дня, раньше ответа сервера.
@@ -42,7 +42,7 @@ export function HabitDetail({
       : data.days.filter((day) => day !== state.dayDate)
     : [];
   // Пока данные едут — те же графики, только пустые: экран не прыгает.
-  const stats = habitStats(days, state.dayDate, data?.since ?? state.dayDate);
+  const stats = habitStats(days, state.dayDate, data?.since ?? state.dayDate, habit.weekdays);
   const loading = !data;
 
   async function check() {
@@ -57,6 +57,29 @@ export function HabitDetail({
       ...current,
       habits: current.habits.map((item) => (item.id === habit.id ? { ...item, name: next } : item)),
     }));
+  }
+
+  function setDays(weekdays: number[] | null) {
+    act("PATCH", path, { weekdays }, (current) => ({
+      ...current,
+      habits: current.habits.map((item) =>
+        item.id === habit.id
+          ? { ...item, weekdays, rest: !isHabitDay(weekdays, current.dayDate) }
+          : item,
+      ),
+    }));
+  }
+
+  function archive() {
+    act("PATCH", path, { active: false }, withoutHabit(habit.id));
+    void reload("/api/habits/archived");
+    onClose();
+  }
+
+  function remove() {
+    setAsking(null);
+    act("DELETE", path, undefined, withoutHabit(habit.id));
+    onClose();
   }
 
   async function reset() {
@@ -99,8 +122,10 @@ export function HabitDetail({
           type="button"
           aria-pressed={habit.done}
           aria-label={habit.done ? t("Снять отметку") : t("Отметить сегодня")}
+          title={habit.rest ? t("Сегодня у привычки выходной") : undefined}
+          disabled={habit.rest}
           onClick={() => void check()}
-          className="grid size-11 shrink-0 place-items-center rounded-full"
+          className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-35"
         >
           <HabitCheck done={habit.done} />
         </button>
@@ -114,6 +139,11 @@ export function HabitDetail({
           className="min-w-0 flex-1 rounded-control bg-transparent px-2 py-1 text-2xl font-bold outline-none focus:bg-white/6"
         />
       </div>
+
+      <section aria-label={t("Дни недели")} className="-mt-2 flex flex-col gap-2.5">
+        <p className="text-sm text-muted">{weekdaysLabel(habit.weekdays)}</p>
+        <WeekdayPicker value={habit.weekdays} onChange={setDays} />
+      </section>
 
       <div className={`flex flex-col gap-7 transition-opacity ${loading ? "opacity-50" : ""}`}>
         {!loading && stats.total === 0 && (
@@ -232,15 +262,18 @@ export function HabitDetail({
         </button>
         <button
           type="button"
-          onClick={() => {
-            act("DELETE", path, undefined, withoutHabit(habit.id));
-            void reload("/api/habits/archived");
-            onClose();
-          }}
+          onClick={archive}
           className="btn inline-flex items-center gap-2 px-3 py-2 text-sm"
         >
           <Icon path={ICONS.archive} className="size-4.5" />
           {t("В архив")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setAsking("delete")}
+          className="btn inline-flex items-center gap-2 px-3 py-2 text-sm text-danger"
+        >
+          {t("Удалить")}
         </button>
       </div>
 
@@ -259,6 +292,21 @@ export function HabitDetail({
               className="btn flex-1 py-3 text-danger"
             >
               {t("Начать заново")}
+            </button>
+          </div>
+        </Modal>
+      )}
+      {asking === "delete" && (
+        <Modal title={t("Удалить «{0}»?", habit.name)} onClose={() => setAsking(null)}>
+          <p className="mt-2 text-muted">
+            {t("Привычка исчезнет вместе с отметками и стриком. Очки за прошлые дни останутся.")}
+          </p>
+          <div className="mt-6 flex gap-3">
+            <button type="button" onClick={() => setAsking(null)} className="btn flex-1 py-3">
+              {t("Оставить")}
+            </button>
+            <button type="button" onClick={remove} className="btn flex-1 py-3 text-danger">
+              {t("Удалить")}
             </button>
           </div>
         </Modal>

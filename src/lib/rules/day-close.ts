@@ -20,7 +20,8 @@ export interface DayCloseInput {
   dayDate: string;
   gate: Omit<GateInput, "inSession" | "weekendBankMinutes">;
   slots: { total: number; done: number };
-  habits: { id: string; bonusEligible: boolean; done: boolean }[];
+  /** scheduled: false — у привычки сегодня выходной. Без поля — день её. */
+  habits: { id: string; bonusEligible: boolean; done: boolean; scheduled?: boolean }[];
   streaks: Streak[];
   bank: WeekendBank;
   habitBonusMinutes: number;
@@ -63,8 +64,7 @@ function closeBank({ dayDate, gate, habits, bank, habitBonusMinutes }: DayCloseI
   let { minutes, resetDay } = bank;
 
   // Банк тратится последним, после основного лимита выходного дня.
-  const bankWasOpen =
-    gate.mode === "weekend" && (gate.sleep === "ok" || gate.grace === "sleep");
+  const bankWasOpen = gate.mode === "weekend" && (gate.sleep === "ok" || gate.grace === "sleep");
   const { minutes_per_point: rate, weekday_limit_minutes, weekend_limit_minutes } = gate.settings;
   const earned = earnedMinutes(gate.points, gate.grace, rate, weekend_limit_minutes);
   const spent = bankWasOpen ? Math.min(minutes, Math.max(0, gate.usedMinutes - earned)) : 0;
@@ -82,7 +82,7 @@ function closeBank({ dayDate, gate, habits, bank, habitBonusMinutes }: DayCloseI
   if (gate.mode === "normal" && gate.sleep === "ok") {
     add(Math.min(MAX_SURPLUS_MINUTES, gate.points.total * rate - weekday_limit_minutes));
   }
-  const eligible = habits.filter((habit) => habit.bonusEligible);
+  const eligible = habits.filter((habit) => habit.bonusEligible && habit.scheduled !== false);
   if (eligible.length > 0 && eligible.every((habit) => habit.done)) {
     add(habitBonusMinutes);
   }
@@ -121,8 +121,15 @@ export function closeDay(input: DayCloseInput) {
         judge(gate.points.total >= DAY_GOAL_POINTS, mode === "weekend" || grace === "slots"),
         dayDate,
       ),
+      // В выходной привычки стрик ждёт.
       ...habits.map((habit) =>
-        advance(streaks, "habit", habit.id, judge(habit.done, grace === "habit"), dayDate),
+        advance(
+          streaks,
+          "habit",
+          habit.id,
+          judge(habit.done, grace === "habit" || habit.scheduled === false),
+          dayDate,
+        ),
       ),
     ],
     bank: closeBank(input),

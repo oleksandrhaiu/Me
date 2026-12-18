@@ -933,8 +933,8 @@ export const EN: Words = {
   "В избранное: {0}": "Add to favorites: {0}",
   "Найти игру или вписать свою": "Find a game or type your own",
   "Своя игра: «{0}»": "Your own game: “{0}”",
-  "{0}: {1} сегодня": "{0}: {1} today",
-  ты: "you",
+  "{0}: {1} подряд": "{0}: {1} in a row",
+  "{0}: сегодня в деле": "{0}: active today",
   "Заявки в друзья: {0}": "Friend requests: {0}",
   Привычка: "Habit",
   "Отметить сегодня": "Check off today",
@@ -984,4 +984,12 @@ export const EN: Words = {
   "Слишком давняя дата": "That date is too far back",
   "Сначала время": "Set a time first",
   "Фокус на {0}": "Focus for {0}",
+  "Выбери хотя бы один день": "Pick at least one day",
+  "Дни недели": "Days of the week",
+  "По выходным": "On weekends",
+  Поиск: "Search",
+  "Привычка исчезнет вместе с отметками и стриком. Очки за прошлые дни останутся.":
+    "The habit goes away with its check-ins and streak. Points from past days stay.",
+  "Сегодня у привычки выходной": "This habit is off today",
+  "Удалить насовсем": "Delete for good",
 };

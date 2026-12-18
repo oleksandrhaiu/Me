@@ -60,6 +60,10 @@ export interface TodayHabit {
   /** Стрик вместе с сегодняшней отметкой. */
   streak: number;
   best: number;
+  /** Дни недели, 1 — понедельник. null — каждый день. */
+  weekdays: number[] | null;
+  /** Сегодня у привычки выходной: её не отмечают, стрик ждёт. */
+  rest: boolean;
 }
 
 export interface ActiveFocus extends FocusTimer {

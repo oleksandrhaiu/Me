@@ -71,7 +71,7 @@ export function dueNotifications(
     }
   }
 
-  const habitsLeft = habits.filter((habit) => !habit.done).length;
+  const habitsLeft = habits.filter((habit) => !habit.done && !habit.rest).length;
   if (habitsLeft > 0 && isNow(reminders.habits)) {
     add("habits_left", t("Привычки"), t("Осталось отметить: {0}", habitsLeft));
   }

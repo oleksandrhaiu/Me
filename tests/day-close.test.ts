@@ -85,6 +85,14 @@ describe("стрики", () => {
     expect(close({ ...failed, grace: "sleep" }).day.mode).toBe("grace");
   });
 
+  it("в выходной привычки её стрик ждёт, а отметка продлевает", () => {
+    const rest = (done: boolean) => ({
+      habits: [{ id: "h", bonusEligible: true, done, scheduled: false }],
+    });
+    expect(currents(close({}, rest(false)))[2]).toBe(4);
+    expect(currents(close({}, rest(true)))[2]).toBe(5);
+  });
+
   it("выходной без дел стрик не рвёт, с делами продлевает", () => {
     const weekend = { mode: "weekend" as const };
     expect(currents(close({ ...weekend, ...lazy }))[1]).toBe(4);
@@ -140,7 +148,10 @@ describe("банк выходного дня", () => {
 
   it("получает заработанное сверх лимита, но не больше 30 минут", () => {
     const earned = (total: number) => ({ points: { total } });
-    expect(bank("2026-03-04", 0, null, earned(135))).toEqual({ minutes: 15, resetDay: "2026-03-16" });
+    expect(bank("2026-03-04", 0, null, earned(135))).toEqual({
+      minutes: 15,
+      resetDay: "2026-03-16",
+    });
     expect(bank("2026-03-04", 10, "2026-03-16", earned(300)).minutes).toBe(40);
     expect(bank("2026-03-04", 0, null, { ...earned(300), sleep: "failed" }).minutes).toBe(0);
   });

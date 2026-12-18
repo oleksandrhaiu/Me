@@ -47,17 +47,32 @@ export function applyMarks(state: TodayState, marks: Mark[]): TodayState {
     const habitId = path.match(HABIT)?.[1];
     return {
       ...current,
-      tasks: current.tasks.map((task) =>
-        task.id === taskId
-          ? {
-              ...task,
-              done: body.done ?? task.done,
-              note: body.note ?? task.note,
-              // Сделанное раньше срока засчитывается сегодня.
-              day: body.done ? current.dayDate : task.day,
-            }
-          : task,
-      ),
+      tasks: current.tasks.map((task) => {
+        if (task.id !== taskId) return task;
+        const note = body.note ?? task.note;
+        if (body.done === undefined || body.done === task.done) return { ...task, note };
+        // Как на сервере: сделанное засчитывается сегодня, но остаётся в своём разделе,
+        // а снятая отметка возвращает дело на прежний день, прошедший — на сегодня.
+        if (body.done) {
+          return {
+            ...task,
+            note,
+            done: true,
+            day: current.dayDate,
+            doneFrom: task.day,
+            doneAt: body.clientAt,
+          };
+        }
+        const before = task.doneFrom === undefined ? task.day : task.doneFrom;
+        return {
+          ...task,
+          note,
+          done: false,
+          day: before !== null && before < current.dayDate ? current.dayDate : before,
+          doneFrom: undefined,
+          doneAt: null,
+        };
+      }),
       habits: current.habits.map((habit) =>
         habit.id === habitId && body.done !== undefined && body.done !== habit.done
           ? { ...habit, done: body.done, streak: habit.streak + (body.done ? 1 : -1) }

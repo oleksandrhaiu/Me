@@ -1,5 +1,6 @@
 import type { ListFolder, TaskList, TodayState, TodayTask } from "@/lib/today/types";
 import { focusSeconds } from "./focus";
+import { isHabitDay } from "./habit-days";
 import type { Sidebar } from "./sidebar";
 
 /**
@@ -111,7 +112,9 @@ export const withFocusStarted =
   });
 
 const withFocus =
-  (change: (active: NonNullable<TodayState["focus"]["active"]>) => TodayState["focus"]["active"]): Optimistic =>
+  (
+    change: (active: NonNullable<TodayState["focus"]["active"]>) => TodayState["focus"]["active"],
+  ): Optimistic =>
   (state) =>
     state.focus.active
       ? { ...state, focus: { ...state.focus, active: change(state.focus.active) } }
@@ -136,10 +139,21 @@ export const withFavorites =
   (state) => ({ ...state, favoriteGames });
 
 export const withHabit =
-  (id: string, name: string): Optimistic =>
+  (id: string, name: string, weekdays: number[] | null = null): Optimistic =>
   (state) => ({
     ...state,
-    habits: [...state.habits, { id, name, done: false, streak: 0, best: 0 }],
+    habits: [
+      ...state.habits,
+      {
+        id,
+        name,
+        done: false,
+        streak: 0,
+        best: 0,
+        weekdays,
+        rest: !isHabitDay(weekdays, state.dayDate),
+      },
+    ],
   });
 
 export const withoutHabit =

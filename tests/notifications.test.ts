@@ -58,14 +58,27 @@ describe("уведомления", () => {
   });
 
   it("неотмеченные привычки вечером", () => {
-    const habit = { id: "h", name: "Вода", done: false, streak: 0, best: 0 };
+    const habit = {
+      id: "h",
+      name: "Вода",
+      done: false,
+      streak: 0,
+      best: 0,
+      weekdays: null,
+      rest: false,
+    };
     expect(kinds("18:30:00", { habits: [habit] })).toEqual(["habits_left"]);
     expect(kinds("18:30:00", { habits: [{ ...habit, done: true }] })).toEqual([]);
     expect(kinds("18:29:00", { habits: [habit] })).toEqual([]);
   });
 
   it("открытый шлюз, пока не начали играть", () => {
-    const gate = { status: "UNLOCKED" as const, limitMinutes: 120, remainingMinutes: 120, capMinutes: 120 };
+    const gate = {
+      status: "UNLOCKED" as const,
+      limitMinutes: 120,
+      remainingMinutes: 120,
+      capMinutes: 120,
+    };
     expect(kinds("13:00:00", { gate })).toEqual(["gate_open"]);
     expect(kinds("13:00:00", { gate: { ...gate, remainingMinutes: 60 } })).toEqual([]);
   });

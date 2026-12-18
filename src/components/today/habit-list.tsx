@@ -9,6 +9,7 @@ import { MenuItem } from "@/components/menu";
 import { Popover, type Point } from "@/components/popover";
 import { HABIT_POINTS, MAX_HABIT_POINTS } from "@/lib/rules/points";
 import { withHabit, withoutHabit } from "@/lib/rules/optimistic";
+import type { Weekdays } from "@/lib/rules/habit-days";
 import type { TodayHabit } from "@/lib/today/types";
 import { HabitCheck, StreakBadge } from "./habit-check";
 import { HabitDetail } from "./habit-detail";
@@ -17,6 +18,7 @@ import { HabitInvites, PartnerFaces, TogetherDialog, useTogether } from "./habit
 import { PointsMark } from "./difficulty";
 import { SectionHead, useSection } from "./section-head";
 import { useToday } from "./today-provider";
+import { weekdaysLabel, WeekdayPicker } from "./weekdays";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
 export function HabitList() {
@@ -28,14 +30,18 @@ export function HabitList() {
     openTask(null);
     setOpenId(id);
   }
-  const { habits } = state;
+  // Привычки на сегодня сверху, у кого сегодня выходной — ниже и бледнее.
+  const habits = state.habits.toSorted((a, b) => Number(a.rest) - Number(b.rest));
+  const due = habits.filter((habit) => !habit.rest);
   const [menu, setMenu] = useState<{ habit: TodayHabit; at: Point } | null>(null);
   const [inviting, setInviting] = useState<TodayHabit | null>(null);
   const { data: together } = useTogether();
   const [closed, toggle] = useSection("habits");
   const [adding, setAdding] = useState(false);
   const writing = adding || habits.length === 0;
-  const done = habits.filter((habit) => habit.done).length;
+  const done = due.filter((habit) => habit.done).length;
+  const [weekdays, setWeekdays] = useState<Weekdays>(null);
+  const [typing, setTyping] = useState(false);
 
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,15 +49,16 @@ export function HabitList() {
     const name = String(new FormData(form).get("habit")).trim();
     if (!name) return;
     const id = crypto.randomUUID();
-    act("POST", "/api/habits", { id, name }, withHabit(id, name));
+    act("POST", "/api/habits", { id, name, weekdays }, withHabit(id, name, weekdays));
     form.reset();
+    setWeekdays(null);
   }
 
   return (
     <section aria-label={t("Привычки")}>
       <SectionHead
         title={t("Привычки")}
-        count={habits.length > 0 && `${done}/${habits.length}`}
+        count={due.length > 0 && `${done}/${due.length}`}
         closed={closed}
         onToggle={toggle}
       >
@@ -82,7 +89,7 @@ export function HabitList() {
                   event.preventDefault();
                   setMenu({ habit, at: { x: event.clientX, y: event.clientY } });
                 }}
-                className={`row-line group flex items-center rounded-control transition-colors duration-500 hover:bg-white/5 ${habit.done ? "bg-success/4" : ""}`}
+                className={`row-line group flex items-center rounded-control transition-colors duration-500 hover:bg-white/5 ${habit.done ? "bg-success/4" : ""} ${habit.rest ? "text-muted" : ""}`}
               >
                 <button
                   type="button"
@@ -92,10 +99,12 @@ export function HabitList() {
                       ? t("Снять отметку: {0}", habit.name)
                       : t("Отметить: {0}", habit.name)
                   }
+                  title={habit.rest ? t("Сегодня у привычки выходной") : undefined}
+                  disabled={habit.rest}
                   onClick={() =>
                     act("POST", `/api/habits/${habit.id}/check`, { done: !habit.done })
                   }
-                  className="group/check grid size-11 shrink-0 place-items-center rounded-control pl-0.5"
+                  className="group/check grid size-11 shrink-0 place-items-center rounded-control pl-0.5 disabled:opacity-35"
                 >
                   <HabitCheck done={habit.done} />
                 </button>
@@ -109,6 +118,11 @@ export function HabitList() {
                   >
                     {habit.name}
                   </span>
+                  {habit.weekdays && (
+                    <span className="shrink-0 text-xs text-muted">
+                      {weekdaysLabel(habit.weekdays)}
+                    </span>
+                  )}
                   {together?.partners[habit.id] && (
                     <PartnerFaces partners={together.partners[habit.id]} />
                   )}
@@ -144,19 +158,45 @@ export function HabitList() {
         </ul>
       )}
       {writing && !closed && (
-        <form onSubmit={add}>
+        <form
+          onSubmit={add}
+          onFocus={() => setTyping(true)}
+          // Дни выбирают кнопками под полем: уход фокуса на них форму не закрывает.
+          onBlur={(event) => {
+            const form = event.currentTarget;
+            if (form.contains(event.relatedTarget)) return;
+            setTyping(false);
+            const field = form.elements.namedItem("habit") as HTMLInputElement;
+            if (!field.value.trim()) setAdding(false);
+          }}
+        >
           <input
             name="habit"
             aria-label={t("Новая привычка")}
             placeholder={t("Например, зарядка")}
             autoFocus={adding}
-            onBlur={(event) => !event.target.value.trim() && setAdding(false)}
             onKeyDown={(event) => event.key === "Escape" && setAdding(false)}
             maxLength={60}
             autoComplete="off"
             enterKeyHint="done"
             className="w-full rounded-control bg-transparent px-3.5 py-3 outline-none transition-colors placeholder:text-muted hover:bg-white/5 focus:bg-white/6"
           />
+          <AnimatePresence initial={false}>
+            {typing && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+                className="overflow-hidden"
+              >
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 pt-1 pb-3">
+                  <WeekdayPicker value={weekdays} onChange={setWeekdays} />
+                  <span className="text-sm text-muted">{weekdaysLabel(weekdays)}</span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </form>
       )}
 
@@ -194,7 +234,12 @@ export function HabitList() {
           <MenuItem
             selected={false}
             onSelect={() => {
-              act("DELETE", `/api/habits/${menu.habit.id}`, undefined, withoutHabit(menu.habit.id));
+              act(
+                "PATCH",
+                `/api/habits/${menu.habit.id}`,
+                { active: false },
+                withoutHabit(menu.habit.id),
+              );
               setMenu(null);
             }}
           >

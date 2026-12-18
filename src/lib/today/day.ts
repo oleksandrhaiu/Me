@@ -1,5 +1,6 @@
 import "server-only";
 import type { DayMode, GateInput, GraceTarget } from "@/lib/rules/gate";
+import { isHabitDay } from "@/lib/rules/habit-days";
 import { focusSeconds } from "@/lib/rules/focus";
 import { countPoints, type Difficulty } from "@/lib/rules/points";
 import { sleepStatus } from "@/lib/rules/sleep";
@@ -25,7 +26,11 @@ export async function loadDay(context: TodayContext, at: Date) {
     weekendBankResult,
     focusResult,
   ] = await Promise.all([
-    db.from("sleep_logs").select().match(ofUser).in("day_date", [dayDate, addDays(dayDate, 1)]),
+    db
+      .from("sleep_logs")
+      .select()
+      .match(ofUser)
+      .in("day_date", [dayDate, addDays(dayDate, 1)]),
     db.from("focus_tasks").select().match(ofDay).order("created_at").order("id"),
     db.from("game_bank").select("used_minutes").match(ofDay),
     db
@@ -41,7 +46,11 @@ export async function loadDay(context: TodayContext, at: Date) {
     db.from("emergency_unlocks").select("granted_minutes").match(ofDay).maybeSingle(),
     db.from("streaks").select("kind, habit_id, current, best, last_day").match(ofUser),
     db.from("weekend_bank").select().match(ofUser).single(),
-    db.from("focus_sessions").select("*, focus_tasks(title, difficulty)").match(ofDay).order("started_at"),
+    db
+      .from("focus_sessions")
+      .select("*, focus_tasks(title, difficulty)")
+      .match(ofDay)
+      .order("started_at"),
   ]);
   if (weekendBankResult.error) throw weekendBankResult.error;
 
@@ -57,6 +66,9 @@ export async function loadDay(context: TodayContext, at: Date) {
     name: habit.name,
     bonusEligible: habit.bonus_eligible,
     done: doneHabits.has(habit.id),
+    weekdays: habit.weekdays,
+    // В свой выходной привычку не отмечают: стрик ждёт, бонус банка её не требует.
+    scheduled: isHabitDay(habit.weekdays, dayDate),
   }));
   const sessions = (unwrap(focusResult) ?? []).map((session) => {
     const timer = {

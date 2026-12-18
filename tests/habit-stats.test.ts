@@ -29,3 +29,18 @@ describe("статистика привычки", () => {
     expect(last.map(({ done }) => done)).toEqual([null, false, true, true, null, null, null]);
   });
 });
+
+describe("привычка по дням недели", () => {
+  // 2026-12-14 — понедельник, 2026-12-18 — пятница.
+  it("выходные не рвут серию и не считаются в силе", () => {
+    const stats = habitStats(
+      ["2026-12-14", "2026-12-16", "2026-12-18"],
+      "2026-12-18",
+      "2026-12-14",
+      [1, 3, 5],
+    );
+    expect(stats.bestRun).toBe(3);
+    expect(stats.strength).toBe(1);
+    expect(stats.weeks.at(-1)![1].done).toBeNull();
+  });
+});
