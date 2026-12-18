@@ -22,7 +22,6 @@ const task = (id: string, extra: Partial<TodayTask> = {}): TodayTask => ({
   tags: [],
   listId: null,
   parentId: null,
-  nodeId: null,
   ...extra,
 });
 

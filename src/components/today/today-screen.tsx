@@ -17,12 +17,27 @@ import { ListNav } from "./list-nav";
 import { BUILT_IN, homeOf, listInfo, tabNote } from "./lists";
 import { TaskAdd } from "./task-add";
 import { TaskDetail, TaskPeek } from "./task-detail";
+import { BulkMenu, PickedBar } from "./bulk-menu";
+import { HabitDetail } from "./habit-detail";
+import { useTogether } from "./habit-together";
 import { TaskList } from "./task-list";
 import { TaskMenu } from "./task-menu";
 import { useToday } from "./today-provider";
 
 export function TodayScreen() {
-  const { state, list, setList, selectedId, openTask, showToast } = useToday();
+  const {
+    state,
+    list,
+    setList,
+    selectedId,
+    openTask,
+    habitId,
+    openHabit,
+    picked,
+    setPicked,
+    showToast,
+  } = useToday();
+  const [bulk, setBulk] = useState<Point | null>(null);
   const [menu, setMenu] = useState<{ id: string; at: Point } | null>(null);
   const [editing, setEditing] = useState(false);
   const [wide, setWide] = useState(false);
@@ -31,12 +46,25 @@ export function TodayScreen() {
   const find = (id: string | null | undefined) =>
     tasks.find((task) => task.id === id && !task.archived);
   const selected = find(selectedId);
+  const habit = state.habits.find(({ id }) => id === habitId);
+  const { data: together } = useTogether();
   const menuTask = find(menu?.id);
   const own = state.lists.find(({ id }) => list === `list:${id}`);
   const defaultDay = list === "today" ? dayDate : list === "upcoming" ? addDays(dayDate, 1) : null;
 
-  const close = useCallback(() => openTask(null), [openTask]);
-  const openMenu = useCallback((id: string, at: Point) => setMenu({ id, at }), []);
+  const close = useCallback(() => {
+    openTask(null);
+    openHabit(null);
+  }, [openTask, openHabit]);
+  // Правая кнопка по одному из выбранных — меню для всех, по другому делу — выбор снимается.
+  const openMenu = useCallback(
+    (id: string, at: Point) => {
+      if (picked.length > 1 && picked.includes(id)) return setBulk(at);
+      if (picked.length) setPicked([]);
+      setMenu({ id, at });
+    },
+    [picked, setPicked],
+  );
   const closeMenu = useCallback(() => setMenu(null), []);
 
   // Ссылка на дело: /?task=… открывает его сбоку.
@@ -60,7 +88,7 @@ export function TodayScreen() {
       // N — новое дело. По коду клавиши, чтобы работало и в русской раскладке.
       if (event.code !== "KeyN" || typing || event.metaKey || event.ctrlKey || event.altKey) return;
       event.preventDefault();
-      document.querySelector<HTMLInputElement>("[name=title]")?.focus();
+      document.querySelector<HTMLTextAreaElement>("textarea[name=title]")?.focus();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -71,7 +99,7 @@ export function TodayScreen() {
       {/* Открытое дело не накрывает список, а отодвигает его. */}
       <div
         className={`pane p-4 pb-24 transition-[padding] duration-240 ease-out md:h-full md:p-8 md:pb-28 ${
-          selected ? "xl:pr-[calc(28rem+2rem)]" : ""
+          selected || habit ? "xl:pr-[calc(28rem+2rem)]" : ""
         }`}
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -134,11 +162,13 @@ export function TodayScreen() {
             listId={own?.id ?? null}
             tags={list.startsWith("tag:") ? [list.slice(4)] : []}
           />
-          <TaskList onMenu={openMenu}>{list === "today" && <HabitList />}</TaskList>
+          <TaskList onMenu={openMenu}>
+            {list === "today" && state.prefs.habitsInToday && <HabitList />}
+          </TaskList>
         </div>
       </div>
 
-      <DayWidget shifted={Boolean(selected)} />
+      <DayWidget shifted={Boolean(selected || habit)} />
 
       <AnimatePresence>
         {selected && (
@@ -153,7 +183,14 @@ export function TodayScreen() {
             />
           </TaskPeek>
         )}
+        {habit && !selected && (
+          <TaskPeek key="habit" label={t("Привычка")} onClose={close}>
+            <HabitDetail key={habit.id} habit={habit} together={together} onClose={close} />
+          </TaskPeek>
+        )}
       </AnimatePresence>
+      <PickedBar onMenu={setBulk} />
+      {bulk && <BulkMenu at={bulk} onClose={() => setBulk(null)} />}
       {menu && menuTask && (
         <TaskMenu key={menu.id} task={menuTask} at={menu.at} onClose={closeMenu} />
       )}

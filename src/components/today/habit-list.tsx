@@ -12,8 +12,6 @@ import { withHabit, withoutHabit } from "@/lib/rules/optimistic";
 import type { Weekdays } from "@/lib/rules/habit-days";
 import type { TodayHabit } from "@/lib/today/types";
 import { HabitCheck, StreakBadge } from "./habit-check";
-import { HabitDetail } from "./habit-detail";
-import { TaskPeek } from "./task-detail";
 import { HabitInvites, PartnerFaces, TogetherDialog, useTogether } from "./habit-together";
 import { PointsMark } from "./difficulty";
 import { SectionHead, useSection } from "./section-head";
@@ -21,24 +19,20 @@ import { useToday } from "./today-provider";
 import { weekdaysLabel, WeekdayPicker } from "./weekdays";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
-export function HabitList() {
-  const { state, act, openTask } = useToday();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const opened = state.habits.find(({ id }) => id === openId);
-
-  function open(id: string) {
-    openTask(null);
-    setOpenId(id);
-  }
+/** standalone — на своём экране: без сворачиваемого заголовка, поле новой привычки всегда внизу. */
+export function HabitList({ standalone = false }: { standalone?: boolean }) {
+  const { state, act, habitId, openHabit } = useToday();
+  const open = (id: string) => openHabit(habitId === id ? null : id);
   // Привычки на сегодня сверху, у кого сегодня выходной — ниже и бледнее.
   const habits = state.habits.toSorted((a, b) => Number(a.rest) - Number(b.rest));
   const due = habits.filter((habit) => !habit.rest);
   const [menu, setMenu] = useState<{ habit: TodayHabit; at: Point } | null>(null);
   const [inviting, setInviting] = useState<TodayHabit | null>(null);
   const { data: together } = useTogether();
-  const [closed, toggle] = useSection("habits");
+  const [folded, toggle] = useSection("habits");
+  const closed = folded && !standalone;
   const [adding, setAdding] = useState(false);
-  const writing = adding || habits.length === 0;
+  const writing = standalone || adding || habits.length === 0;
   const done = due.filter((habit) => habit.done).length;
   const [weekdays, setWeekdays] = useState<Weekdays>(null);
   const [typing, setTyping] = useState(false);
@@ -56,24 +50,26 @@ export function HabitList() {
 
   return (
     <section aria-label={t("Привычки")}>
-      <SectionHead
-        title={t("Привычки")}
-        count={due.length > 0 && `${done}/${due.length}`}
-        closed={closed}
-        onToggle={toggle}
-      >
-        {habits.length > 0 && !closed && (
-          <button
-            type="button"
-            aria-label={t("Добавить привычку")}
-            title={t("Добавить привычку")}
-            onClick={() => setAdding(!adding)}
-            className="-mr-1 grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
-          >
-            <Icon path={ICONS.plus} />
-          </button>
-        )}
-      </SectionHead>
+      {!standalone && (
+        <SectionHead
+          title={t("Привычки")}
+          count={due.length > 0 && `${done}/${due.length}`}
+          closed={closed}
+          onToggle={toggle}
+        >
+          {habits.length > 0 && !closed && (
+            <button
+              type="button"
+              aria-label={t("Добавить привычку")}
+              title={t("Добавить привычку")}
+              onClick={() => setAdding(!adding)}
+              className="-mr-1 grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+            >
+              <Icon path={ICONS.plus} />
+            </button>
+          )}
+        </SectionHead>
+      )}
       {!closed && (
         <ul>
           {together && <HabitInvites together={together} />}
@@ -89,7 +85,7 @@ export function HabitList() {
                   event.preventDefault();
                   setMenu({ habit, at: { x: event.clientX, y: event.clientY } });
                 }}
-                className={`row-line group flex items-center rounded-control transition-colors duration-500 hover:bg-white/5 ${habit.done ? "bg-success/4" : ""} ${habit.rest ? "text-muted" : ""}`}
+                className={`row-line group flex items-center rounded-control transition-colors duration-500 ${habitId === habit.id ? "bg-primary/15" : habit.done ? "bg-success/4 hover:bg-white/5" : "hover:bg-white/5"} ${habit.rest ? "text-muted" : ""}`}
               >
                 <button
                   type="button"
@@ -99,8 +95,14 @@ export function HabitList() {
                       ? t("Снять отметку: {0}", habit.name)
                       : t("Отметить: {0}", habit.name)
                   }
-                  title={habit.rest ? t("Сегодня у привычки выходной") : undefined}
-                  disabled={habit.rest}
+                  title={
+                    habit.rest
+                      ? t("Сегодня у привычки выходной")
+                      : habit.wake && !habit.done
+                        ? t("Отметится сама, когда нажмёшь «Встаю» вовремя")
+                        : undefined
+                  }
+                  disabled={habit.rest || (habit.wake && !habit.done)}
                   onClick={() =>
                     act("POST", `/api/habits/${habit.id}/check`, { done: !habit.done })
                   }
@@ -145,7 +147,7 @@ export function HabitList() {
                 >
                   <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
                 </button>
-                <span className="pr-3.5">
+                <span className={state.prefs.pointsMode === "points" ? "pr-3.5" : "hidden"}>
                   <PointsMark
                     label={t("Привычка, до {0} в день", MAX_HABIT_POINTS)}
                     points={HABIT_POINTS}
@@ -251,18 +253,6 @@ export function HabitList() {
       {inviting && together && (
         <TogetherDialog habit={inviting} together={together} onClose={() => setInviting(null)} />
       )}
-      <AnimatePresence>
-        {opened && (
-          <TaskPeek key="habit" label={t("Привычка")} onClose={() => setOpenId(null)}>
-            <HabitDetail
-              key={opened.id}
-              habit={opened}
-              together={together}
-              onClose={() => setOpenId(null)}
-            />
-          </TaskPeek>
-        )}
-      </AnimatePresence>
     </section>
   );
 }

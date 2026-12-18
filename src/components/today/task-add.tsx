@@ -6,11 +6,21 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Icon, ICONS } from "@/components/icon";
 import { LightBorder } from "@/components/light-border";
 import { withTask } from "@/lib/rules/optimistic";
-import type { Difficulty } from "@/lib/rules/points";
+import { DIFFICULTIES, type Difficulty } from "@/lib/rules/points";
+import { DIFFICULTY, DifficultyMark } from "./difficulty";
 import type { Priority } from "@/lib/rules/tasks";
 import { DayMenu, DifficultyMenu, PriorityMenu } from "./task-menus";
 import type { Schedule } from "./task-options";
 import { useToday } from "./today-provider";
+
+/** Недописанное дело переживает переход на другой экран и обратно. */
+const DRAFT = "me:task-draft";
+
+/** Поле растёт по тексту: длинное дело видно целиком, в несколько строк. */
+function fit(field: HTMLTextAreaElement) {
+  field.style.height = "auto";
+  field.style.height = `${field.scrollHeight}px`;
+}
 
 /** Плавно раздвигает место. Пока едет, лишнее обрезано, потом видны выпадающие списки. */
 function Reveal({ children }: { children: ReactNode }) {
@@ -42,13 +52,24 @@ export function TaskAdd({
   listId: string | null;
   tags: string[];
 }) {
-  const { act } = useToday();
+  const { state, act } = useToday();
+  const [asking, setAsking] = useState(false);
   const ref = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
   const [schedule, setSchedule] = useState<Schedule>({ day: defaultDay });
   const { day } = schedule;
   const [priority, setPriority] = useState<Priority>(0);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  // Черновик возвращается после загрузки: на сервере его нет, иначе разметка разошлась бы.
+  useEffect(() => {
+    const draft = sessionStorage.getItem(DRAFT);
+    const input = field.current;
+    if (!draft || !input) return;
+    input.value = draft;
+    fit(input);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +77,7 @@ export function TaskAdd({
     const onLeave = (event: Event) => {
       const form = ref.current;
       if (!form || form.contains(event.target as Node)) return;
-      if (!form.querySelector("input")?.value.trim()) setOpen(false);
+      if (!field.current?.value.trim()) setOpen(false);
     };
     document.addEventListener("pointerdown", onLeave);
     document.addEventListener("focusin", onLeave);
@@ -68,14 +89,22 @@ export function TaskAdd({
 
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const input = form.querySelector("input");
-    const title = input?.value.trim();
-    if (!title) return;
+    if (!field.current?.value.trim()) return;
+    // По настройке сначала спрашиваем, сколько очков стоит дело.
+    if (state.prefs.askPoints && state.prefs.pointsMode === "points") return setAsking(true);
+    save(difficulty);
+  }
+
+  function save(points: Difficulty) {
+    const form = ref.current;
+    const input = field.current;
+    const title = input?.value.replace(/\s+/g, " ").trim();
+    if (!form || !title) return;
+    setAsking(false);
     const task = {
       id: crypto.randomUUID(),
       title,
-      difficulty,
+      difficulty: points,
       priority,
       ...schedule,
       day,
@@ -84,6 +113,8 @@ export function TaskAdd({
     };
     act("POST", "/api/tasks", task, withTask(task));
     form.reset();
+    sessionStorage.removeItem(DRAFT);
+    if (input) fit(input);
     input?.focus();
     setPriority(0);
     setDifficulty("medium");
@@ -105,24 +136,47 @@ export function TaskAdd({
       {/* В покое рамка едва видна, при фокусе по ней бежит свет. */}
       <LightBorder className="bg-white/10" light="opacity-0 group-focus-within/add:opacity-100" />
       <span aria-hidden className="absolute inset-0 -z-10 rounded-card bg-surface" />
-      <label className="flex items-center gap-2 px-2.5">
+      <label className="flex items-start gap-2 px-2.5">
         {/* Плюс отдельно от поля: курсор мигает после него, а не поверх. */}
         <Icon
           path={ICONS.plus}
-          className="size-4 text-muted transition-colors group-focus-within/add:text-primary"
+          className="mt-2.5 size-4 shrink-0 text-muted transition-colors group-focus-within/add:text-primary"
         />
-        <input
+        {/* Дело — одна строка текста, но длинное переносится. Enter сохраняет. */}
+        <textarea
+          ref={field}
           name="title"
+          rows={1}
           aria-label={t("Новая задача")}
           placeholder={t("Добавить задачу")}
           maxLength={200}
           autoComplete="off"
           enterKeyHint="done"
           onFocus={() => setOpen(true)}
-          onInput={() => setOpen(true)}
-          className="w-full bg-transparent py-1.5 caret-primary outline-none"
+          onInput={(event) => {
+            setOpen(true);
+            fit(event.currentTarget);
+            sessionStorage.setItem(DRAFT, event.currentTarget.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }}
+          className="w-full resize-none overflow-hidden bg-transparent py-1.5 caret-primary outline-none"
         />
       </label>
+      {asking && (
+        <PointsAsk
+          value={difficulty}
+          onChange={setDifficulty}
+          onPick={save}
+          onCancel={() => {
+            setAsking(false);
+            field.current?.focus();
+          }}
+        />
+      )}
       <AnimatePresence initial={false}>
         {open && (
           <Reveal>
@@ -138,5 +192,75 @@ export function TaskAdd({
         )}
       </AnimatePresence>
     </form>
+  );
+}
+
+/**
+ * Сколько очков стоит дело: всплывает при создании, если так выбрано в настройках.
+ * Стрелки меняют выбор, Enter сохраняет, Esc возвращает к тексту.
+ */
+function PointsAsk({
+  value,
+  onChange,
+  onPick,
+  onCancel,
+}: {
+  value: Difficulty;
+  onChange: (value: Difficulty) => void;
+  onPick: (value: Difficulty) => void;
+  onCancel: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+
+  return (
+    <motion.div
+      ref={ref}
+      role="radiogroup"
+      aria-label={t("Сколько очков")}
+      tabIndex={-1}
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.16 }}
+      onKeyDown={(event) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (step) {
+          event.preventDefault();
+          const index = DIFFICULTIES.indexOf(value) + step;
+          onChange(DIFFICULTIES[Math.min(DIFFICULTIES.length - 1, Math.max(0, index))]);
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          onPick(value);
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          onCancel();
+        }
+      }}
+      className="absolute inset-x-0 top-full z-20 mt-2 flex flex-col gap-2 rounded-card border border-white/10 bg-raised p-3 shadow-2xl shadow-black/50 outline-none"
+    >
+      <p className="px-1 text-sm font-bold">{t("Сколько очков?")}</p>
+      <div className="grid grid-cols-5 gap-1.5">
+        {DIFFICULTIES.map((difficulty) => (
+          <button
+            key={difficulty}
+            type="button"
+            role="radio"
+            aria-checked={difficulty === value}
+            tabIndex={-1}
+            onClick={() => onPick(difficulty)}
+            className={`flex flex-col items-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition-colors ${
+              difficulty === value
+                ? "bg-primary/22 text-foreground ring-1 ring-primary/60"
+                : "bg-white/4 text-muted hover:bg-white/8 hover:text-foreground"
+            }`}
+          >
+            <DifficultyMark difficulty={difficulty} />
+            {DIFFICULTY[difficulty].label}
+          </button>
+        ))}
+      </div>
+      <p className="px-1 text-xs text-muted">{t("← → выбрать, Enter — сохранить")}</p>
+    </motion.div>
   );
 }

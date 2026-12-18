@@ -1,5 +1,8 @@
-export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+/** none — мелочь без очков, light — вполсилы, например дело с ИИ. */
+export const DIFFICULTIES = ["none", "light", "easy", "medium", "hard"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
+/** Как было на деле: тут мелочь и вполсилы не нужны. */
+export const FELT = ["easy", "medium", "hard"] as const satisfies readonly Difficulty[];
 
 /**
  * Основа — измеренное сервером время: одинаковые усилия дают одинаковый результат. Числа общие
@@ -7,6 +10,8 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
  */
 export const REWARD: Record<Difficulty, { rate: number; bonus: number; minFocus: number }> = {
   // minFocus — сколько минут таймера нужно, чтобы бонус за завершение не попал под предел.
+  none: { rate: 0, bonus: 0, minFocus: 0 },
+  light: { rate: 0.25, bonus: 2, minFocus: 2 },
   easy: { rate: 0.5, bonus: 5, minFocus: 5 },
   medium: { rate: 0.75, bonus: 10, minFocus: 15 },
   hard: { rate: 1, bonus: 20, minFocus: 30 },
@@ -43,6 +48,10 @@ export function isDifficulty(value: unknown): value is Difficulty {
   return DIFFICULTIES.includes(value as Difficulty);
 }
 
+export function isFelt(value: unknown): value is (typeof FELT)[number] {
+  return FELT.includes(value as (typeof FELT)[number]);
+}
+
 export function countPoints(
   tasks: { id: string; difficulty: Difficulty; done: boolean }[],
   /** difficulty — сложность дела, над которым работали. null — фокус без дела. */
@@ -52,7 +61,8 @@ export function countPoints(
   const seconds = sessions.reduce((sum, item) => sum + item.seconds, 0);
   const focus = Math.floor(
     sessions.reduce(
-      (sum, item) => sum + item.seconds * (item.difficulty ? REWARD[item.difficulty].rate : FREE_RATE),
+      (sum, item) =>
+        sum + item.seconds * (item.difficulty ? REWARD[item.difficulty].rate : FREE_RATE),
       0,
     ) / 60,
   );

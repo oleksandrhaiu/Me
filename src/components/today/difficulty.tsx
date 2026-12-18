@@ -3,8 +3,21 @@
 import { t } from "@/lib/i18n";
 import { DIFFICULTIES, REWARD, type Difficulty } from "@/lib/rules/points";
 import { formatPoints } from "./format";
+import { usePointsOn } from "./today-provider";
 
 export const DIFFICULTY: Record<Difficulty, { label: string; tone: string }> = {
+  none: {
+    get label() {
+      return t("Без очков");
+    },
+    tone: "text-muted",
+  },
+  light: {
+    get label() {
+      return t("Вполсилы");
+    },
+    tone: "text-sky",
+  },
   easy: {
     get label() {
       return t("Лёгкое");
@@ -53,6 +66,8 @@ export function PointsMark({
 }
 
 export function DifficultyMark({ difficulty, done }: { difficulty: Difficulty; done?: boolean }) {
+  // Без очков в настройках кружков нет.
+  if (!usePointsOn()) return null;
   return <PointsMark points={REWARD[difficulty].bonus} done={done} {...DIFFICULTY[difficulty]} />;
 }
 
@@ -60,14 +75,16 @@ export function DifficultyPicker({
   label,
   value,
   onChange,
+  options = DIFFICULTIES,
 }: {
   label: string;
   value: Difficulty | null;
   onChange: (difficulty: Difficulty) => void;
+  options?: readonly Difficulty[];
 }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1">
-      {DIFFICULTIES.map((difficulty) => (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+      {options.map((difficulty) => (
         <button
           key={difficulty}
           type="button"

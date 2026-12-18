@@ -4,7 +4,6 @@ import { RuleError } from "@/lib/rules/error";
 import type { Difficulty } from "@/lib/rules/points";
 import { isRepeat, nextRepeat, type Remind, type Repeat } from "@/lib/rules/repeat";
 import { assertCanRate, assertHardTask, assertParent, type Priority } from "@/lib/rules/tasks";
-import { markNode } from "@/lib/roadmap-tasks";
 import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
 
 export interface NewTask {
@@ -237,7 +236,6 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
       })
       .match({ id, user_id: userId }),
   );
-  if (task.node_id && done !== wasDone) await markNode(context, task.node_id, done);
   // Повторяющееся дело: сделал — следующее уже стоит на свой день.
   const repeat = patch.repeat === undefined ? task.repeat : patch.repeat;
   if (justDone && isRepeat(repeat)) {

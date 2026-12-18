@@ -219,7 +219,6 @@ export type Database = {
       };
       focus_tasks: {
         Row: {
-          node_id: string | null;
           archived_at: string | null;
           carried_from_date: string | null;
           carry_count: number;
@@ -248,7 +247,6 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          node_id?: string | null;
           archived_at?: string | null;
           carried_from_date?: string | null;
           carry_count?: number;
@@ -276,7 +274,6 @@ export type Database = {
           user_id: string;
         };
         Update: {
-          node_id?: string | null;
           archived_at?: string | null;
           carried_from_date?: string | null;
           carry_count?: number;
@@ -514,6 +511,7 @@ export type Database = {
           circle_id: string | null;
           created_at: string;
           id: string;
+          link: string | null;
           name: string;
           restarted_at: string | null;
           sort_order: number;
@@ -527,6 +525,7 @@ export type Database = {
           circle_id?: string | null;
           created_at?: string;
           id?: string;
+          link?: string | null;
           name: string;
           restarted_at?: string | null;
           sort_order?: number;
@@ -539,6 +538,7 @@ export type Database = {
           circle_id?: string | null;
           created_at?: string;
           id?: string;
+          link?: string | null;
           name?: string;
           restarted_at?: string | null;
           sort_order?: number;
@@ -844,104 +844,13 @@ export type Database = {
           },
         ];
       };
-      roadmap_nodes: {
-        Row: {
-          x: number | null;
-          y: number | null;
-          created_at: string;
-          done_at: string | null;
-          id: string;
-          level: string | null;
-          note: string | null;
-          on_left: boolean;
-          pair_id: string | null;
-          parent_id: string | null;
-          position: number;
-          roadmap_id: string;
-          title: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          x?: number | null;
-          y?: number | null;
-          created_at?: string;
-          done_at?: string | null;
-          id?: string;
-          level?: string | null;
-          note?: string | null;
-          on_left?: boolean;
-          pair_id?: string | null;
-          parent_id?: string | null;
-          position?: number;
-          roadmap_id: string;
-          title: string;
-          user_id: string;
-        };
-        Update: {
-          x?: number | null;
-          y?: number | null;
-          created_at?: string;
-          done_at?: string | null;
-          id?: string;
-          level?: string | null;
-          note?: string | null;
-          on_left?: boolean;
-          pair_id?: string | null;
-          parent_id?: string | null;
-          position?: number;
-          roadmap_id?: string;
-          title?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "roadmap_nodes_parent_fkey";
-            columns: ["parent_id", "roadmap_id"];
-            isOneToOne: false;
-            referencedRelation: "roadmap_nodes";
-            referencedColumns: ["id", "roadmap_id"];
-          },
-          {
-            foreignKeyName: "roadmap_nodes_roadmap_fkey";
-            columns: ["roadmap_id", "user_id"];
-            isOneToOne: false;
-            referencedRelation: "roadmaps";
-            referencedColumns: ["id", "user_id"];
-          },
-        ];
-      };
-      roadmaps: {
-        Row: {
-          list_id: string | null;
-          created_at: string;
-          emoji: string | null;
-          id: string;
-          title: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          list_id?: string | null;
-          created_at?: string;
-          emoji?: string | null;
-          id?: string;
-          title: string;
-          user_id: string;
-        };
-        Update: {
-          list_id?: string | null;
-          created_at?: string;
-          emoji?: string | null;
-          id?: string;
-          title?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
       settings: {
         Row: {
+          ask_points: boolean;
           favorite_games: string[];
+          habits_in_today: boolean;
+          mobile_tabs: string[];
+          points_mode: string;
           sidebar: Json;
           sleep_tuned: boolean;
           emergency_bank_cost_percent: number;
@@ -972,7 +881,11 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          ask_points?: boolean;
           favorite_games?: string[];
+          habits_in_today?: boolean;
+          mobile_tabs?: string[];
+          points_mode?: string;
           sidebar?: Json;
           sleep_tuned?: boolean;
           emergency_bank_cost_percent?: number;
@@ -1002,7 +915,11 @@ export type Database = {
           weekend_wake_start?: string;
         };
         Update: {
+          ask_points?: boolean;
           favorite_games?: string[];
+          habits_in_today?: boolean;
+          mobile_tabs?: string[];
+          points_mode?: string;
           sidebar?: Json;
           sleep_tuned?: boolean;
           emergency_bank_cost_percent?: number;
@@ -1286,10 +1203,6 @@ export type Database = {
         Returns: undefined;
       };
       is_confirmed: { Args: { p_user: string }; Returns: boolean };
-      order_roadmap_nodes: {
-        Args: { p_ids: string[]; p_user_id: string };
-        Returns: undefined;
-      };
       people: {
         Args: { p_person?: string; p_query?: string; p_viewer: string };
         Returns: {

@@ -1,5 +1,6 @@
 import type { DayMode, Gate, GraceTarget } from "@/lib/rules/gate";
 import type { FocusTimer } from "@/lib/rules/focus";
+import type { Prefs } from "@/lib/rules/prefs";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import type { Difficulty, Points } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
@@ -39,8 +40,6 @@ export interface TodayTask {
   listId: string | null;
   /** Главное дело, если это подзадача. */
   parentId: string | null;
-  /** Блок карты, из которого взято дело. */
-  nodeId: string | null;
 }
 
 export interface ListFolder {
@@ -64,6 +63,8 @@ export interface TodayHabit {
   weekdays: number[] | null;
   /** Сегодня у привычки выходной: её не отмечают, стрик ждёт. */
   rest: boolean;
+  /** Отмечается сама, когда «Встаю» нажато вовремя. */
+  wake?: boolean;
 }
 
 export interface ActiveFocus extends FocusTimer {
@@ -136,6 +137,7 @@ export interface TodayState {
   recentGames: string[];
   /** Избранные игры: на полке первыми. */
   favoriteGames: string[];
+  prefs: Prefs;
   sleep: {
     status: SleepStatus;
     bedtimeAt: string | null;

@@ -67,6 +67,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     bonusEligible: habit.bonus_eligible,
     done: doneHabits.has(habit.id),
     weekdays: habit.weekdays,
+    link: habit.link,
     // В свой выходной привычку не отмечают: стрик ждёт, бонус банка её не требует.
     scheduled: isHabitDay(habit.weekdays, dayDate),
   }));

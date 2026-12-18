@@ -11,6 +11,7 @@ import {
   resetHabit,
   restoreHabit,
   setHabitDays,
+  setHabitLink,
 } from "@/lib/today/habits";
 
 type Context = RouteContext<"/api/habits/[id]">;
@@ -34,6 +35,11 @@ export async function PATCH(request: Request, { params }: Context) {
       const name = readText(body.name, 60);
       if (!name) throw new RuleError(t("Напиши название привычки"), 400);
       await renameHabit(context, id, name);
+    } else if (body.link !== undefined) {
+      if (body.link !== null && body.link !== "wake") {
+        throw new RuleError(t("Неверный запрос"), 400);
+      }
+      await setHabitLink(context, id, body.link);
     } else if (body.weekdays !== undefined) {
       const weekdays = readWeekdays(body.weekdays);
       if (weekdays === undefined) throw new RuleError(t("Выбери хотя бы один день"), 400);

@@ -41,7 +41,7 @@ const DATASETS = [
 export function ExportSettings() {
   return (
     <section aria-label={t("Выгрузка данных")} className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold">{t("Скачать данные")}</h2>
+      <h3 className="text-base font-bold">{t("Скачать данные")}</h3>
       <ul className="flex flex-wrap gap-2">
         {DATASETS.map(({ name, label }) => (
           <li key={name}>

@@ -210,11 +210,12 @@ export function DifficultyMenu({
   /** Только кружок с очками. */
   compact?: boolean;
 }) {
-  const { tasks } = useToday().state;
+  const { tasks, prefs } = useToday().state;
   const hard = tasks.filter(
     (task) =>
       day !== null && task.day === day && task.difficulty === "hard" && task.id !== exceptId,
   ).length;
+  if (prefs.pointsMode !== "points") return null;
 
   return (
     <Menu

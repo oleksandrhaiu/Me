@@ -145,7 +145,8 @@ export async function updateRecord(
   taskId: string | null | undefined,
 ) {
   const record = await findRecord(context, id);
-  if (taskId) await (record.manual ? assertOwnTask(context, taskId) : assertCanFocus(context, taskId));
+  if (taskId)
+    await (record.manual ? assertOwnTask(context, taskId) : assertCanFocus(context, taskId));
   const times = record.manual
     ? { ...recordTimes(context, record.day_date, start, minutes), task_id: taskId }
     : {

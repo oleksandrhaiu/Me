@@ -12,6 +12,10 @@ import type { useGrab } from "./drag";
 import { formatDuration } from "./format";
 import { Flag } from "./task-menus";
 
+/** Cmd или Ctrl добавляет дело к выбранным, Shift — все дела до него. */
+const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =>
+  event.metaKey || event.ctrlKey ? ("add" as const) : event.shiftKey ? ("range" as const) : undefined;
+
 const ACTION = "grid size-9 place-items-center rounded-lg transition-colors hover:bg-white/10";
 
 /**
@@ -25,6 +29,7 @@ export const TaskRow = memo(function TaskRow({
   late,
   subtasks,
   selected,
+  picked = false,
   order,
   onToggle,
   onSelect,
@@ -42,9 +47,12 @@ export const TaskRow = memo(function TaskRow({
   /** Счёт подзадач, например «1/3». */
   subtasks: string | null;
   selected: boolean;
+  /** Выбрано вместе с другими делами. */
+  picked?: boolean;
   order: string;
   onToggle: (task: TodayTask) => void;
-  onSelect: (id: string) => void;
+  /** add — с Cmd или Ctrl, range — с Shift: выбрать несколько дел. */
+  onSelect: (id: string, how?: "add" | "range") => void;
   onMenu: (id: string, at: Point) => void;
   onFocus: ((id: string) => void) | null;
   onGrab: ReturnType<typeof useGrab>;
@@ -64,12 +72,12 @@ export const TaskRow = memo(function TaskRow({
         onMenu(task.id, { x: event.clientX, y: event.clientY });
       }}
       data-nested={nested || undefined}
-      data-selected={selected || undefined}
+      data-selected={selected || picked || undefined}
       className={`row-line group flex items-center rounded-control transition-colors duration-150 ${
         nested
           ? "ml-8 before:absolute before:inset-y-1 before:-left-2.5 before:w-0.5 before:rounded-full before:bg-white/12"
           : ""
-      } ${selected ? "bg-primary/15" : "hover:bg-white/5"}`}
+      } ${selected || picked ? "bg-primary/15" : "hover:bg-white/5"}`}
     >
       <button
         type="button"
@@ -84,18 +92,26 @@ export const TaskRow = memo(function TaskRow({
       <button
         type="button"
         aria-pressed={selected}
-        onClick={() => onSelect(task.id)}
-        className={`flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-control pr-3 text-left select-none ${nested ? "py-1.5 text-[0.9375rem]" : "py-3"}`}
+        onClick={(event) => onSelect(task.id, how(event))}
+        // Справа от названия всегда есть запас: под мышью туда отъезжают подписи, и текст
+        // не переносится заново.
+        className={`flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-control pr-3 text-left select-none ${onFocus ? "pointer-fine:pr-21" : "pointer-fine:pr-12"} ${nested ? "py-1.5 text-[0.9375rem]" : "py-3"}`}
       >
-        <span data-done={task.done} className="strike min-w-0 flex-initial break-words">
+        {/* Длинное название — не больше двух строк, целиком оно в карточке дела. */}
+        <span
+          data-done={task.done}
+          title={task.title.length > 80 ? task.title : undefined}
+          className="strike line-clamp-2 min-w-0 flex-initial break-words"
+        >
           {task.title}
         </span>
       </button>
       {/* Подписи и очки тоже открывают дело, но стоят на месте. */}
       <span
-        onClick={() => onSelect(task.id)}
-        // Под мышью подписи плавно отходят влево и освобождают место кнопкам у края.
-        className={`flex max-w-[50%] min-w-0 cursor-pointer items-center gap-3 pr-3.5 transition-[padding] duration-200 ease-out select-none ${onFocus ? "pointer-fine:group-hover:pr-21 pointer-fine:group-focus-within:pr-21" : "pointer-fine:group-hover:pr-12 pointer-fine:group-focus-within:pr-12"} ${nested ? "py-1.5" : "py-3"}`}
+        onClick={(event) => onSelect(task.id, how(event))}
+        // Под мышью подписи плавно отъезжают влево, в запас названия, и освобождают место
+        // кнопкам у края. Сдвиг, а не ширина: ничего в строке не перестраивается.
+        className={`flex max-w-[50%] min-w-0 cursor-pointer items-center gap-3 pr-3.5 transition-transform duration-200 ease-out select-none ${onFocus ? "pointer-fine:group-hover:-translate-x-18 pointer-fine:group-focus-within:-translate-x-18" : "pointer-fine:group-hover:-translate-x-9 pointer-fine:group-focus-within:-translate-x-9"} ${nested ? "py-1.5" : "py-3"}`}
       >
         <span className="flex min-w-0 items-center gap-2.5 text-xs text-muted">
           {task.needsDecision && <span className="font-bold text-danger">{t("Что с ним?")}</span>}

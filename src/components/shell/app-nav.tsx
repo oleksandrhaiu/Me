@@ -1,18 +1,23 @@
 "use client";
 
 import { t } from "@/lib/i18n";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Icon, ICONS } from "@/components/icon";
 import { Avatar } from "@/components/account/avatar";
 import { Highlight } from "@/components/highlight";
 import { Logo } from "@/components/brand/logo";
 import type { Person } from "@/lib/people/types";
+import type { MobileTab, Prefs } from "@/lib/rules/prefs";
 import { FriendsRace } from "./friends-race";
 import { isMePath } from "./me-tabs";
 import { isTaskPath } from "./task-paths";
 
-const TABS = [
+const TABS: { key: MobileTab; href: string; label: string; icon: string | null }[] = [
   {
+    key: "tasks",
     href: "/",
     get label() {
       return t("Дела");
@@ -20,6 +25,7 @@ const TABS = [
     icon: "M9 11.5 11.5 14 20 5.5M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9",
   },
   {
+    key: "focus",
     href: "/focus",
     get label() {
       return t("Фокус");
@@ -27,6 +33,7 @@ const TABS = [
     icon: "M12 8v5l3 2M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM9.5 2h5",
   },
   {
+    key: "games",
     href: "/games",
     get label() {
       return t("Игры");
@@ -34,6 +41,7 @@ const TABS = [
     icon: "M7 11h4M9 9v4m6-1h.01M18 10h.01M7 6h10a5 5 0 0 1 5 5l-.6 4.8a2.6 2.6 0 0 1-4.5 1.4L15 15H9l-1.9 2.2a2.6 2.6 0 0 1-4.5-1.4L2 11a5 5 0 0 1 5-5Z",
   },
   {
+    key: "sleep",
     href: "/sleep",
     get label() {
       return t("Сон");
@@ -41,14 +49,16 @@ const TABS = [
     icon: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z",
   },
   {
-    href: "/roadmaps",
+    key: "habits",
+    href: "/habits",
     get label() {
-      return t("Карты");
+      return t("Привычки");
     },
-    icon: "M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5V4L15 6.5 9 4Zm0 0v13m6-10.5v13",
+    icon: "M12 21a9 9 0 1 1 9-9M12 7v5l3 2M16 19l2 2 4-4",
   },
   // Прогресс, друзья и настройки: всё о самом человеке в одном месте.
   {
+    key: "me",
     href: "/progress",
     get label() {
       return t("Я");
@@ -63,13 +73,61 @@ function isActive(href: string, path: string) {
   return path === href || path.startsWith(`${href}/`);
 }
 
+/** Значок раздела, а у «Я» — аватарка. */
+function TabIcon({
+  tab,
+  person,
+  active,
+}: {
+  tab: (typeof TABS)[number];
+  person: Pick<Person, "name" | "emoji" | "photo">;
+  active: boolean;
+}) {
+  if (!tab.icon) return <Avatar person={person} className="size-6 text-sm" />;
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className={`size-6 md:size-4.5 ${active ? "text-primary" : ""}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={tab.icon} />
+    </svg>
+  );
+}
+
+const ITEM =
+  "relative flex flex-col items-center gap-0.5 rounded-full py-1 text-[0.6875rem] font-semibold transition-colors duration-150 active:scale-97 md:h-9 md:flex-row md:gap-2 md:px-4 md:py-0 md:text-sm pointer-coarse:md:h-11";
+
 /**
- * На телефоне нижнее меню, на компьютере полоса сверху: разделы по центру, человек справа.
- * Названия видны всегда, слева остаются только списки дел.
+ * На телефоне нижнее меню: два-три раздела на выбор и «Ещё» с остальными. На компьютере полоса
+ * сверху: разделы по центру, человек справа. Без игр в настройках нет и раздела игр.
  */
-export function AppNav({ person }: { person: Pick<Person, "name" | "emoji" | "photo"> }) {
+export function AppNav({
+  person,
+  prefs,
+}: {
+  person: Pick<Person, "name" | "emoji" | "photo">;
+  prefs: Pick<Prefs, "pointsMode" | "mobileTabs">;
+}) {
   const pathname = usePathname();
   const onMe = isActive("/progress", pathname);
+  const [more, setMore] = useState(false);
+  const tabs = TABS.filter(({ key }) => key !== "games" || prefs.pointsMode !== "tasks");
+  const pinned = tabs.filter(({ key }) => prefs.mobileTabs.includes(key));
+  const rest = tabs.filter(({ key }) => !prefs.mobileTabs.includes(key));
+  const restActive = rest.some(({ href }) => isActive(href, pathname));
+
+  // Переход закрывает список «Ещё».
+  const [shownAt, setShownAt] = useState(pathname);
+  if (shownAt !== pathname) {
+    setShownAt(pathname);
+    setMore(false);
+  }
 
   return (
     <nav
@@ -83,41 +141,81 @@ export function AppNav({ person }: { person: Pick<Person, "name" | "emoji" | "ph
         <li aria-hidden className="contents">
           <Highlight className="rounded-full bg-primary/20" />
         </li>
-        {TABS.map(({ href, label, icon }) => {
-          const active = isActive(href, pathname);
+        {tabs.map((tab) => {
+          const active = isActive(tab.href, pathname);
+          // На телефоне видны только выбранные, на компьютере — все, кроме «Я»: он справа.
+          const phone = pinned.includes(tab) ? "" : "max-md:hidden";
           return (
-            <li key={href} className={`flex-1 ${icon ? "" : "md:hidden"}`}>
+            <li key={tab.href} className={`flex-1 ${tab.icon ? "" : "md:hidden"} ${phone}`}>
               <Link
-                href={href}
+                href={tab.href}
                 prefetch
                 data-active={active}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-0.5 rounded-full py-1 text-[0.6875rem] font-semibold transition-colors duration-150 active:scale-97 md:h-9 md:flex-row md:gap-2 md:px-4 md:py-0 md:text-sm pointer-coarse:md:h-11 ${
-                  active ? "text-foreground" : "text-muted hover:text-foreground"
-                }`}
+                className={`${ITEM} ${active ? "text-foreground" : "text-muted hover:text-foreground"}`}
               >
-                {icon ? (
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 24 24"
-                    className={`size-6 md:size-4.5 ${active ? "text-primary" : ""}`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d={icon} />
-                  </svg>
-                ) : (
-                  <Avatar person={person} className="size-6 text-sm" />
-                )}
-                {label}
+                <TabIcon tab={tab} person={person} active={active} />
+                {tab.label}
               </Link>
             </li>
           );
         })}
+        {rest.length > 0 && (
+          <li className="flex-1 md:hidden">
+            <button
+              type="button"
+              aria-expanded={more}
+              onClick={() => setMore(!more)}
+              className={`${ITEM} w-full ${more || restActive ? "text-foreground" : "text-muted"}`}
+            >
+              <span className="grid size-6 place-items-center">
+                <Icon path={ICONS.more} className={`size-6 ${restActive ? "text-primary" : ""}`} />
+              </span>
+              {t("Ещё")}
+            </button>
+          </li>
+        )}
       </ul>
+      <AnimatePresence>
+        {more && (
+          <>
+            <motion.div
+              aria-hidden
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMore(false)}
+              className="fixed inset-0 -z-10 bg-black/50 md:hidden"
+            />
+            <motion.ul
+              aria-label={t("Ещё")}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+              className="absolute inset-x-3 bottom-full mb-2 flex flex-col rounded-card border border-white/10 bg-raised p-1.5 shadow-2xl shadow-black/60 md:hidden"
+            >
+              {rest.map((tab) => {
+                const active = isActive(tab.href, pathname);
+                return (
+                  <li key={tab.href}>
+                    <Link
+                      href={tab.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex h-12 items-center gap-3 rounded-control px-3 font-semibold ${
+                        active ? "bg-primary/15 text-foreground" : "text-muted"
+                      }`}
+                    >
+                      <TabIcon tab={tab} person={person} active={active} />
+                      {tab.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </motion.ul>
+          </>
+        )}
+      </AnimatePresence>
       <div className="hidden items-center gap-2 justify-self-end md:flex">
         <FriendsRace />
         <Link

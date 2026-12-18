@@ -4,6 +4,7 @@ import { RuleError } from "@/lib/rules/error";
 import { durationMinutes, sleepMark, type SleepKind } from "@/lib/rules/sleep";
 import { addDays } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "./context";
+import { checkWakeHabits } from "./habits";
 
 /**
  * Отмечает отбой или подъём серверным временем. Кнопкой можно отметить и с опозданием:
@@ -75,5 +76,7 @@ export async function recordSleep(
         .is("wake_at", null),
     );
   }
+  // Встал вовремя — привычки вроде «Проснуться в 8» отмечаются сами.
+  if (mark.kind === "wake" && !late) await checkWakeHabits(context);
   return mark.kind;
 }

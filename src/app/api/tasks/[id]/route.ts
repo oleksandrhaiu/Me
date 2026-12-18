@@ -9,7 +9,7 @@ import {
 } from "@/lib/api";
 import { RuleError } from "@/lib/rules/error";
 import { MAX_NOTE } from "@/lib/rules/note";
-import { isDifficulty } from "@/lib/rules/points";
+import { isDifficulty, isFelt } from "@/lib/rules/points";
 import { isRemind, isRepeat, readTime } from "@/lib/rules/repeat";
 import { isPriority, readTags, readTaskDay } from "@/lib/rules/tasks";
 import { deleteTask, updateTask } from "@/lib/today/tasks";
@@ -38,7 +38,7 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
       note: text(body.note, MAX_NOTE),
       plan: text(body.plan, 300),
       keepReason: text(body.keepReason, 500),
-      felt: optional(body.felt, isDifficulty),
+      felt: optional(body.felt, isFelt),
       difficulty: optional(body.difficulty, isDifficulty),
       priority: optional(body.priority, isPriority),
       day: body.day === undefined ? undefined : readTaskDay(body.day, context.dayDate),

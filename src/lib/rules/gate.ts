@@ -26,7 +26,12 @@ export interface GateSettings {
   penalty_enabled: boolean;
   penalty_limit_minutes: number;
   sick_day_grants_bank: boolean;
+  /** points — очки открывают игры, tracker — игры открыты и только считаются, tasks — игр нет. */
+  points_mode?: string;
 }
+
+/** Без очков игры открыты: столько можно поставить за раз и за день, это просто учёт. */
+export const FREE_PLAY_MINUTES = 8 * 60;
 
 export interface Gate {
   status: GateStatus;
@@ -67,6 +72,10 @@ export function earnedMinutes(
 /** Что разрешено по режиму, сну и очкам, без учёта уже сыгранного. */
 function baseGate(input: GateInput): Allowed {
   const { mode, grace, points, settings } = input;
+  if (settings.points_mode === "tracker") {
+    return { status: "UNLOCKED", limitMinutes: FREE_PLAY_MINUTES, capMinutes: FREE_PLAY_MINUTES };
+  }
+  if (settings.points_mode === "tasks") return { status: "REST", limitMinutes: 0, capMinutes: 0 };
   if (mode === "sick") {
     // Иначе «Я болею» давал бы больше, чем целый день работы.
     const minutes = settings.sick_day_grants_bank ? settings.penalty_limit_minutes : 0;

@@ -15,6 +15,9 @@ export interface PlayPlan {
 export async function startSession(context: TodayContext, plan: PlayPlan) {
   const { gate, focus, dayDate, serverTime, closesAt } = await getTodayState(context);
   if (gate.status === "IN_SESSION") return;
+  if (context.settings.points_mode === "tasks") {
+    throw new RuleError(t("Игры выключены в настройках"));
+  }
   if (gate.status === "EXHAUSTED") throw new RuleError(t("Заработанное время уже сыграно"));
   if (isLocked(gate.status)) throw new RuleError(t("Игровое время ещё не заработано"));
   if (focus.active) throw new RuleError(t("Сначала заверши фокус"));

@@ -2,7 +2,7 @@
 
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import type { Point } from "@/components/popover";
 import type { TodayTask } from "@/lib/today/types";
 import { useGrab } from "./drag";
@@ -25,7 +25,19 @@ export function TaskList({
   /** Стоит между открытыми и выполненными делами. */
   children?: ReactNode;
 }) {
-  const { state, list, act, selectedId, select, showToast, hideToast } = useToday();
+  const {
+    state,
+    list,
+    act,
+    selectedId,
+    select,
+    openTask,
+    picked,
+    setPicked,
+    showToast,
+    hideToast,
+  } = useToday();
+  const anchor = useRef<string | null>(null);
   const startFocus = useStartFocus();
   const grab = useGrab();
   const { dayDate } = state;
@@ -76,6 +88,55 @@ export function TaskList({
     [act, showToast, hideToast],
   );
 
+  // Порядок на экране: по нему Shift выбирает все дела между двумя.
+  const shown = [...open.map(({ task }) => task.id), ...done.map(({ id }) => id)];
+  // Свежий выбор для обработчика нажатий: сам обработчик не меняется, и строки не
+  // перерисовываются от каждого выбора.
+  const latest = useRef({ picked, selectedId, shown });
+  useEffect(() => {
+    latest.current = { picked, selectedId, shown };
+  });
+
+  // Cmd или Ctrl — добавить дело к выбранным или убрать, Shift — все до него, просто нажатие
+  // снимает выбор и открывает дело.
+  const choose = useCallback(
+    (id: string, how?: "add" | "range") => {
+      const { picked, selectedId, shown } = latest.current;
+      if (!how) {
+        if (picked.length) setPicked([]);
+        anchor.current = id;
+        return select(id);
+      }
+      // Открытое дело становится первым выбранным.
+      const base = picked.length ? picked : selectedId ? [selectedId] : [];
+      openTask(null);
+      if (how === "add" || !anchor.current || !shown.includes(anchor.current)) {
+        anchor.current = id;
+        return setPicked(base.includes(id) ? base.filter((item) => item !== id) : [...base, id]);
+      }
+      const [from, to] = [shown.indexOf(anchor.current), shown.indexOf(id)].toSorted(
+        (a, b) => a - b,
+      );
+      setPicked([...new Set([...base, ...shown.slice(from, to + 1)])]);
+    },
+    [select, openTask, setPicked],
+  );
+
+  // Cmd+A или Ctrl+A выбирает все открытые дела раздела, Esc снимает выбор.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const typing = (event.target as HTMLElement).closest("input, textarea, [contenteditable]");
+      if (typing) return;
+      if (event.key === "Escape" && picked.length) return setPicked([]);
+      if (event.code !== "KeyA" || !(event.metaKey || event.ctrlKey)) return;
+      event.preventDefault();
+      openTask(null);
+      setPicked(open.map(({ task }) => task.id));
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
   const row = (task: TodayTask, nested = false) => {
     const parts = subtasks.get(task.id);
     const parent = !nested && task.parentId ? byId.get(task.parentId) : undefined;
@@ -96,9 +157,10 @@ export function TaskList({
         late={late && formatShortDay(late, dayDate)}
         subtasks={parts ? `${parts.filter((item) => item.done).length}/${parts.length}` : null}
         selected={task.id === selectedId}
+        picked={picked.includes(task.id)}
         order={order}
         onToggle={toggle}
-        onSelect={select}
+        onSelect={choose}
         onMenu={onMenu}
         onFocus={task.done ? null : startFocus}
         onGrab={grab}
@@ -133,7 +195,9 @@ export function TaskList({
             closed={openClosed}
             onToggle={toggleOpen}
           >
-            {!openClosed && <span className="text-xs text-muted">{t("очки")}</span>}
+            {!openClosed && state.prefs.pointsMode === "points" && (
+              <span className="text-xs text-muted">{t("очки")}</span>
+            )}
           </SectionHead>
         )}
         {!(titled && openClosed) && (

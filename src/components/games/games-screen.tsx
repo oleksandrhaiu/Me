@@ -19,7 +19,7 @@ import { StopButton } from "./stop-button";
 
 /** Слева одно действие: играть, остановить или заработать. Справа статистика. */
 export function GamesScreen() {
-  const { gate, session, sleep } = useToday().state;
+  const { gate, session, sleep, prefs } = useToday().state;
 
   return (
     // Закончилась игра — статистика загружается заново.
@@ -28,6 +28,12 @@ export function GamesScreen() {
     <SplitScreen title={t("Игры")} side={<GamesStats key={session?.id ?? "idle"} />}>
       {session ? (
         <Running />
+      ) : prefs.pointsMode === "tasks" ? (
+        <Message
+          emoji="🧘"
+          title={t("Игры выключены")}
+          text={t("Включить их можно в настройках, в разделе «Очки и игры»")}
+        />
       ) : gate.status === "LOCKED_SLEEP" && sleep.status === "failed" ? (
         <Message
           emoji="😴"

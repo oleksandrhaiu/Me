@@ -49,14 +49,19 @@ export function DesktopMenu() {
       { id: "focus-50", label: t("Фокус на {0}", formatDuration(LONG)) },
     );
   }
+  const mode = state.prefs.pointsMode;
   items.push(
     { id: "-", label: "" },
-    {
-      id: "points",
-      label: t("Сегодня {0}", plural(points.total, "очко|очка|очков")),
-      enabled: false,
-    },
-    ...(state.gate.remainingMinutes > 0
+    ...(mode === "points"
+      ? [
+          {
+            id: "points",
+            label: t("Сегодня {0}", plural(points.total, "очко|очка|очков")),
+            enabled: false,
+          },
+        ]
+      : []),
+    ...(mode !== "tasks" && state.gate.remainingMinutes > 0
       ? [{ id: "games", label: t("Играть: {0}", gameTitle(state.recentGames[0] ?? ANY_GAME)) }]
       : []),
     { id: "-", label: "" },

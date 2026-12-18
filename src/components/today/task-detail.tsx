@@ -7,7 +7,7 @@ import { AutosaveField } from "@/components/autosave-field";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
 import { withTask, withTaskPatch } from "@/lib/rules/optimistic";
-import { REWARD } from "@/lib/rules/points";
+import { FELT, REWARD } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
 import { Check } from "./check";
 import { DifficultyPicker } from "./difficulty";
@@ -46,6 +46,19 @@ export function TaskPeek({
       if (panel?.contains(document.activeElement)) before?.focus({ preventScroll: true });
     };
   }, []);
+
+  // Нажатие мимо панели закрывает её. Строки списка, меню и окна решают сами: другое дело
+  // откроется на месте этого, а меню работает с тем, что открыто.
+  useEffect(() => {
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (ref.current?.contains(target)) return;
+      if (target.closest("li.row-line, [role=dialog], [role=menu], dialog, [data-keep-peek]")) return;
+      onClose();
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [onClose]);
 
   return (
     <>
@@ -235,6 +248,7 @@ export function TaskDetail({
             <DifficultyPicker
               label={t("Как было на деле")}
               value={task.felt}
+              options={FELT}
               onChange={(felt) => change({ felt })}
             />
           </div>

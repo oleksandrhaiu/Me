@@ -6,6 +6,8 @@ import { AppNav } from "@/components/shell/app-nav";
 import { AppSkeleton } from "@/components/shell/skeletons";
 import { TodayProvider } from "@/components/today/today-provider";
 import { RuleError } from "@/lib/rules/error";
+import { DEFAULT_PREFS, prefsOf } from "@/lib/rules/prefs";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/user";
 import { loadContext } from "@/lib/today/context";
 import { getTodayState } from "@/lib/today/state";
@@ -33,12 +35,22 @@ async function Today({ userId, children }: { userId: string; children: ReactNode
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await currentUser();
   if (!user) redirect("/login");
+  // Меню зависит от настроек: режим без игр и разделы в нижнем меню телефона.
+  const { data: settings } = await createAdminClient()
+    .from("settings")
+    .select("points_mode, ask_points, habits_in_today, mobile_tabs")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const prefs = settings ? prefsOf(settings) : DEFAULT_PREFS;
 
   // Меню и каркас уходят в браузер сразу, данные дня догоняют их в том же ответе.
   return (
     <MotionProvider>
       <div className="flex flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:overflow-hidden md:p-0">
-        <AppNav person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }} />
+        <AppNav
+          person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }}
+          prefs={prefs}
+        />
         <div className="flex min-h-0 flex-1 max-md:flex-col">
           <Suspense fallback={<AppSkeleton />}>
             <Today userId={user.id}>{children}</Today>

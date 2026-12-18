@@ -42,7 +42,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
 
   return (
     <details>
-      <summary className="text-lg font-bold">{t("Автоотметка сна на iPhone")}</summary>
+      <summary className="cursor-pointer text-base font-bold">{t("Автоотметка сна на iPhone")}</summary>
       <div className="mt-3 flex flex-col gap-3">
         <p className="text-sm text-muted">
           {t(

@@ -25,6 +25,36 @@ export async function deleteHabit(context: TodayContext, id: string) {
   unwrap(await context.db.from("habits").delete().match({ id, user_id: context.userId }));
 }
 
+/** Привычка отмечается сама: wake — когда «Встаю» нажато вовремя. null — вручную. */
+export async function setHabitLink(context: TodayContext, id: string, link: "wake" | null) {
+  await ownHabit(context, id);
+  unwrap(await context.db.from("habits").update({ link }).match({ id, user_id: context.userId }));
+}
+
+/** Подъём вовремя отмечает привычки, связанные с ним, если сегодня их день. */
+export async function checkWakeHabits({ db, userId, dayDate, now }: TodayContext) {
+  const habits =
+    unwrap(
+      await db
+        .from("habits")
+        .select("id, weekdays")
+        .match({ user_id: userId, active: true, link: "wake" }),
+    ) ?? [];
+  const due = habits.filter((habit) => isHabitDay(habit.weekdays, dayDate));
+  if (!due.length) return;
+  unwrap(
+    await db.from("habit_logs").upsert(
+      due.map((habit) => ({
+        user_id: userId,
+        habit_id: habit.id,
+        day_date: dayDate,
+        done_at: now.toISOString(),
+      })),
+      { onConflict: "habit_id,day_date", ignoreDuplicates: true },
+    ),
+  );
+}
+
 /** По каким дням недели нужна привычка. */
 export async function setHabitDays(context: TodayContext, id: string, weekdays: Weekdays) {
   await ownHabit(context, id);
@@ -50,11 +80,14 @@ export async function checkHabit(
   const habit = unwrap(
     await db
       .from("habits")
-      .select("id, weekdays")
+      .select("id, weekdays, link")
       .match({ id, user_id: userId, active: true })
       .maybeSingle(),
   );
   if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
+  if (habit.link === "wake") {
+    throw new RuleError(t("Отметится сама, когда нажмёшь «Встаю» вовремя"), 409);
+  }
   if (!isHabitDay(habit.weekdays, dayDate)) {
     throw new RuleError(t("Сегодня у привычки выходной"), 409);
   }

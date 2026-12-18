@@ -28,16 +28,12 @@ Nothing is blocked by force: the app keeps time and warns you, the decision is y
 | **Focus** | Pomodoro and stopwatch, history by day |
 | **Games** | A shelf of covers, a timer, warnings at 10 and 2 minutes |
 | **Sleep** | Bedtime and wake-up with a button, a schedule that suits you |
-| **Maps** | Learning plans on a canvas, ready-made Frontend and Backend, linked to tasks |
+| **Habits** | Every day or on chosen weekdays, a card with stats, shared with friends |
 | **Friends** | Points and streaks only for people you accepted. Nobody sees your task names |
 
 The app speaks English, Ukrainian and Russian.
 
 <table>
-  <tr>
-    <td><img src="docs/map.webp" alt="The Frontend map"></td>
-    <td><img src="docs/maps.webp" alt="The list of maps"></td>
-  </tr>
   <tr>
     <td><img src="docs/focus.webp" alt="Focus"></td>
     <td><img src="docs/sleep.webp" alt="Sleep"></td>
@@ -172,7 +168,7 @@ Mac and Windows.
 ```
 src/app          screens and API
 src/components   interface
-src/lib/rules    rules: points, sleep, games, maps
+src/lib/rules    rules: points, sleep, games, habits
 src/lib/i18n     translations
 src-tauri        the app for Mac and Windows
 supabase         tables and access
@@ -186,5 +182,4 @@ Database tests run on an embedded Postgres, no Supabase needed.
 
 ## License
 
-[MIT](LICENSE): use it, change it, make it yours. Map pictures are CC0 from StockSnap, rawpixel and
-Wikimedia Commons. Game covers are not stored in the repository and belong to their owners.
+[MIT](LICENSE): use it, change it, make it yours. Game covers are not stored in the repository and belong to their owners.

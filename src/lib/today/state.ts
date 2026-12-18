@@ -5,6 +5,7 @@ import { addDays } from "@/lib/rules/time";
 import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import type { Remind, Repeat } from "@/lib/rules/repeat";
+import { prefsOf } from "@/lib/rules/prefs";
 import { readSidebar } from "@/lib/rules/sidebar";
 import { isOpen, nextSleepWindow, sleepMark, type SleepKind } from "@/lib/rules/sleep";
 import { unwrap, type TodayContext } from "./context";
@@ -37,88 +38,93 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
 
   const month = dayDate.slice(0, 7);
   const monthStart = `${month}-01`;
-  const [day, activeResult, expiredResult, noticesResult, graceCount, emergencyCount, recentResult, plannedResult, presetsResult, subtasksResult, oldDoneResult, listsResult, foldersResult] =
-    await Promise.all([
-      loadDay(context, now),
-      db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
-      db
-        .from("game_sessions")
-        .select("id, ended_at")
-        .eq("user_id", userId)
-        .in("ended_reason", ["timer", "bank_empty"])
-        .gt("ended_at", minutesBefore(now, EXPIRED_VISIBLE_MINUTES))
-        .order("ended_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      db
-        .from("notification_log")
-        .select("id, kind, title, body, sent_at")
-        .eq("user_id", userId)
-        // О сессии приложение предупреждает само, по своему таймеру.
-        .is("session_id", null)
-        .gt("sent_at", minutesBefore(now, NOTICE_VISIBLE_MINUTES))
-        .order("sent_at"),
-      db
-        .from("grace_days")
-        .select("*", { count: "exact", head: true })
-        .match({ user_id: userId, month: monthStart }),
-      db
-        .from("emergency_unlocks")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .gte("day_date", monthStart)
-        .lte("day_date", `${month}-${daysInMonth(month)}`),
-      db
-        .from("game_sessions")
-        .select("game")
-        .eq("user_id", userId)
-        .order("started_at", { ascending: false })
-        .limit(RECENT_SESSIONS),
-      db
-        .from("focus_tasks")
-        .select()
-        .match({ user_id: userId, status: "open" })
-        .is("archived_at", null)
-        .or(`day_date.is.null,day_date.gt.${dayDate},day_date.lt.${dayDate}`)
-        .order("day_date")
-        .order("created_at"),
-      db
-        .from("focus_presets")
-        .select("id, title, minutes")
-        .eq("user_id", userId)
-        .order("created_at"),
-      // Подзадачи, сделанные раньше: без них у дела сбился бы счёт.
-      db
-        .from("focus_tasks")
-        .select()
-        .match({ user_id: userId, status: "done" })
-        .not("parent_id", "is", null)
-        .is("archived_at", null)
-        .lt("day_date", dayDate)
-        .order("day_date", { ascending: false })
-        .limit(MAX_OLD_SUBTASKS),
-      // Сделанное в прошлые дни: каждый раздел показывает своё внизу, как сделанное сегодня.
-      db
-        .from("focus_tasks")
-        .select()
-        .match({ user_id: userId, status: "done" })
-        .is("parent_id", null)
-        .is("archived_at", null)
-        .lt("day_date", dayDate)
-        .gte("day_date", addDays(dayDate, -DONE_DAYS))
-        .order("done_at", { ascending: false })
-        .limit(MAX_OLD_DONE),
-      db
-        .from("task_lists")
-        .select("id, title, emoji, folderId:folder_id")
-        .eq("user_id", userId)
-        .order("created_at"),
-      db
-        .from("list_folders")
-        .select("id, title, emoji")
-        .eq("user_id", userId)
-        .order("created_at"),
-    ]);
+  const [
+    day,
+    activeResult,
+    expiredResult,
+    noticesResult,
+    graceCount,
+    emergencyCount,
+    recentResult,
+    plannedResult,
+    presetsResult,
+    subtasksResult,
+    oldDoneResult,
+    listsResult,
+    foldersResult,
+  ] = await Promise.all([
+    loadDay(context, now),
+    db.from("game_sessions").select().eq("user_id", userId).is("ended_at", null).maybeSingle(),
+    db
+      .from("game_sessions")
+      .select("id, ended_at")
+      .eq("user_id", userId)
+      .in("ended_reason", ["timer", "bank_empty"])
+      .gt("ended_at", minutesBefore(now, EXPIRED_VISIBLE_MINUTES))
+      .order("ended_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    db
+      .from("notification_log")
+      .select("id, kind, title, body, sent_at")
+      .eq("user_id", userId)
+      // О сессии приложение предупреждает само, по своему таймеру.
+      .is("session_id", null)
+      .gt("sent_at", minutesBefore(now, NOTICE_VISIBLE_MINUTES))
+      .order("sent_at"),
+    db
+      .from("grace_days")
+      .select("*", { count: "exact", head: true })
+      .match({ user_id: userId, month: monthStart }),
+    db
+      .from("emergency_unlocks")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("day_date", monthStart)
+      .lte("day_date", `${month}-${daysInMonth(month)}`),
+    db
+      .from("game_sessions")
+      .select("game")
+      .eq("user_id", userId)
+      .order("started_at", { ascending: false })
+      .limit(RECENT_SESSIONS),
+    db
+      .from("focus_tasks")
+      .select()
+      .match({ user_id: userId, status: "open" })
+      .is("archived_at", null)
+      .or(`day_date.is.null,day_date.gt.${dayDate},day_date.lt.${dayDate}`)
+      .order("day_date")
+      .order("created_at"),
+    db.from("focus_presets").select("id, title, minutes").eq("user_id", userId).order("created_at"),
+    // Подзадачи, сделанные раньше: без них у дела сбился бы счёт.
+    db
+      .from("focus_tasks")
+      .select()
+      .match({ user_id: userId, status: "done" })
+      .not("parent_id", "is", null)
+      .is("archived_at", null)
+      .lt("day_date", dayDate)
+      .order("day_date", { ascending: false })
+      .limit(MAX_OLD_SUBTASKS),
+    // Сделанное в прошлые дни: каждый раздел показывает своё внизу, как сделанное сегодня.
+    db
+      .from("focus_tasks")
+      .select()
+      .match({ user_id: userId, status: "done" })
+      .is("parent_id", null)
+      .is("archived_at", null)
+      .lt("day_date", dayDate)
+      .gte("day_date", addDays(dayDate, -DONE_DAYS))
+      .order("done_at", { ascending: false })
+      .limit(MAX_OLD_DONE),
+    db
+      .from("task_lists")
+      .select("id, title, emoji, folderId:folder_id")
+      .eq("user_id", userId)
+      .order("created_at"),
+    db.from("list_folders").select("id, title, emoji").eq("user_id", userId).order("created_at"),
+  ]);
   if (graceCount.error) throw graceCount.error;
   if (emergencyCount.error) throw emergencyCount.error;
 
@@ -145,7 +151,9 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
   const recent = unwrap(recentResult) ?? [];
   const current = [...tasks, ...(unwrap(plannedResult) ?? [])];
   const currentIds = new Set(current.map(({ id }) => id));
-  const oldSubtasks = (unwrap(subtasksResult) ?? []).filter((task) => currentIds.has(task.parent_id!));
+  const oldSubtasks = (unwrap(subtasksResult) ?? []).filter((task) =>
+    currentIds.has(task.parent_id!),
+  );
   const oldDone = unwrap(oldDoneResult) ?? [];
   const expired = unwrap(expiredResult);
   const sleep = day.gate.sleep;
@@ -181,11 +189,20 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       ),
     },
     weekendBankMinutes: weekendBank.balance_minutes,
-    habits: habits.map(({ id, name, done, weekdays, scheduled }) => {
+    habits: habits.map(({ id, name, done, weekdays, scheduled, link }) => {
       const streak = streaks.find((item) => item.habit_id === id);
       const current = (streak?.current ?? 0) + (done ? 1 : 0);
       const best = Math.max(streak?.best ?? 0, current);
-      return { id, name, done, streak: current, best, weekdays, rest: !scheduled };
+      return {
+        id,
+        name,
+        done,
+        streak: current,
+        best,
+        weekdays,
+        rest: !scheduled,
+        wake: link === "wake",
+      };
     }),
     gate: evaluateGate({
       ...day.gate,
@@ -214,6 +231,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       records: toRecords(day.sessions),
     },
     favoriteGames: settings.favorite_games ?? [],
+    prefs: prefsOf(settings),
     recentGames: [...new Set(recent.flatMap(({ game }) => game ?? []))].slice(0, RECENT_GAMES),
     sleep: {
       status: sleep,
@@ -247,7 +265,6 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       tags: task.tags,
       listId: task.list_id,
       parentId: task.parent_id,
-      nodeId: task.node_id ?? null,
       carriedFrom: task.carried_from_date,
       doneAt: task.done_at,
       doneFrom:
@@ -266,12 +283,13 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
     lists: unwrap(listsResult) ?? [],
     folders: unwrap(foldersResult) ?? [],
     sidebar: readSidebar(settings.sidebar),
-    session: active && endsAt && {
-      id: active.id,
-      startedAt: active.started_at,
-      endsAt: endsAt.toISOString(),
-      plannedMinutes: active.planned_minutes,
-    },
+    session: active &&
+      endsAt && {
+        id: active.id,
+        startedAt: active.started_at,
+        endsAt: endsAt.toISOString(),
+        plannedMinutes: active.planned_minutes,
+      },
     expiredSession: expired?.ended_at ? { id: expired.id, endedAt: expired.ended_at } : null,
     notices: (unwrap(noticesResult) ?? []).map((notice) => ({
       id: notice.id,

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { DEFAULT_PREFS } from "@/lib/rules/prefs";
 import { describe, expect, it, vi } from "vitest";
 import { FocusScreen } from "@/components/focus/focus-screen";
 import { GamesScreen } from "@/components/games/games-screen";
@@ -36,7 +37,6 @@ const task = (id: string, done: boolean, extra = {}) => ({
   tags: [] as string[],
   listId: null,
   parentId: null,
-  nodeId: null,
   ...extra,
 });
 
@@ -56,6 +56,7 @@ const BASE: TodayState = {
   focus: { active: null, pomodoros: 0, presets: [], records: [] },
   recentGames: ["Dota 2"],
   favoriteGames: [],
+  prefs: DEFAULT_PREFS,
   sleep: {
     status: "ok",
     bedtimeAt: "2026-03-03T21:00:00Z",

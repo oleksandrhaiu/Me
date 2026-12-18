@@ -95,7 +95,6 @@ export default function PrivacyPage() {
             Game covers load straight from Steam and Twitch image servers, which see your IP address
             as with any image on the web.
           </li>
-          <li>When you import a map from roadmap.sh, our server downloads it from roadmap.sh.</li>
         </ul>
       </Section>
 

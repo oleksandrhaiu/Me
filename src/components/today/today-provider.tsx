@@ -63,6 +63,12 @@ interface Today {
   selectedId: string | null;
   select: (id: string) => void;
   openTask: (id: string | null) => void;
+  /** Привычка, открытая сбоку. Открыть её — закрыть дело, и наоборот. */
+  habitId: string | null;
+  openHabit: (id: string | null) => void;
+  /** Несколько дел, выбранных с Cmd или Ctrl: меню действует на все. */
+  picked: string[];
+  setPicked: (ids: string[]) => void;
   /** Убирает дело сразу, а на сервере — когда пройдёт время на отмену. */
   removeTask: (id: string, title: string) => void;
   /** Примерное серверное время для обработчиков и таймеров. */
@@ -73,6 +79,12 @@ interface Today {
 }
 
 const TodayContext = createContext<Today | null>(null);
+
+/** Очки в этом режиме есть. Вне провайдера — да: так показываются старые экраны. */
+export function usePointsOn(): boolean {
+  const today = useContext(TodayContext);
+  return !today || today.state.prefs.pointsMode === "points";
+}
 
 export function useToday(): Today {
   const today = useContext(TodayContext);
@@ -97,6 +109,16 @@ export function TodayProvider({
   const [guesses, setGuesses] = useState<Optimistic[]>([]);
   const [list, setList] = useState<ListKey>("today");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [habitId, setHabitId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const openTask = useCallback((id: string | null) => {
+    setSelectedId(id);
+    if (id) setHabitId(null);
+  }, []);
+  const openHabit = useCallback((id: string | null) => {
+    setHabitId(id);
+    if (id) setSelectedId(null);
+  }, []);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const queue = useQueue();
   const state = useMemo(
@@ -233,10 +255,10 @@ export function TodayProvider({
     [send, showError],
   );
 
-  const select = useCallback(
-    (id: string) => setSelectedId((current) => (current === id ? null : id)),
-    [],
-  );
+  const select = useCallback((id: string) => {
+    setHabitId(null);
+    setSelectedId((current) => (current === id ? null : id));
+  }, []);
 
   const removeTask = useCallback(
     (id: string, title: string) => {
@@ -300,7 +322,11 @@ export function TodayProvider({
         setList,
         selectedId,
         select,
-        openTask: setSelectedId,
+        openTask,
+        habitId,
+        openHabit,
+        picked,
+        setPicked,
         removeTask,
         now,
         toasts,

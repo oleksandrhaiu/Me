@@ -50,7 +50,7 @@ export function DayWidget({ shifted }: { shifted: boolean }) {
     () => localStorage.getItem(SEEN),
     () => dayDate,
   );
-  if (mode === "sick" || session) return null;
+  if (mode === "sick" || session || state.prefs.pointsMode !== "points") return null;
 
   const ready = left === 0 && canPlay;
   const cheer = ready && seen !== dayDate && closed !== dayDate;

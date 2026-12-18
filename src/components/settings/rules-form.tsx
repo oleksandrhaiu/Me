@@ -65,21 +65,29 @@ const FLAGS: { name: FlagField; label: string }[] = [
 const HARD = REWARD.hard.bonus;
 const ROW = "flex items-center justify-between gap-4 text-sm";
 
-export function RulesForm({ initial }: { initial: Values }) {
+/**
+ * Правила аккаунта двумя частями: games — время игр, time — когда начинается день и часовой
+ * пояс. Сервер принимает всё вместе, поэтому другая часть уходит такой, какой была.
+ */
+export function RulesForm({ initial, part }: { initial: Values; part: "games" | "time" }) {
   const { run, pending, error } = useAction();
   const router = useRouter();
   const [status, setStatus] = useState<"same" | "changed" | "saved">("same");
   const [rate, setRate] = useState(initial.minutes_per_point);
   const [timeZone, setTimeZone] = useState(initial.timezone);
+  const games = part === "games";
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const body = Object.fromEntries([
-      ...[...LIMITS, ...DETAILS].map(({ name }) => [name, parseDuration(String(data.get(name)))]),
-      ...FLAGS.map(({ name }) => [name, data.has(name)]),
-      ["day_close_time", data.get("day_close_time")],
-      ["timezone", timeZone.trim()],
+      ...[...LIMITS, ...DETAILS].map(({ name }) => [
+        name,
+        games ? parseDuration(String(data.get(name))) : initial[name],
+      ]),
+      ...FLAGS.map(({ name }) => [name, games ? data.has(name) : initial[name]]),
+      ["day_close_time", games ? initial.day_close_time.slice(0, 5) : data.get("day_close_time")],
+      ["timezone", games ? initial.timezone : timeZone.trim()],
       ["minutes_per_point", rate],
     ]);
     if (!(await run("PUT", "/api/settings", body))) return;
@@ -103,36 +111,36 @@ export function RulesForm({ initial }: { initial: Values }) {
     <form
       onSubmit={save}
       onChange={() => setStatus("changed")}
-      aria-label={t("Время игр")}
+      aria-label={games ? t("Время игр") : t("День и часовой пояс")}
       className="flex flex-col gap-3"
     >
-      <h2 className="text-lg font-bold">{t("Время игр")}</h2>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
-        {t("Дело на {0} очков даёт", HARD)}
-        <Segments
-          label={t("Сколько игры даёт дело на {0} очков", HARD)}
-          options={PLAY_RATES.map((item) => ({
-            key: `${item}`,
-            label: formatDuration(item * HARD),
-          }))}
-          value={`${rate}`}
-          onChange={(key) => {
-            setRate(Number(key));
-            setStatus("changed");
-          }}
-        />
-      </div>
-      <p className="text-sm text-muted">
-        {t(
-          "Цель дня, {0} очков, — это {1} игры",
-          DAY_GOAL_POINTS,
-          formatDuration(rate * DAY_GOAL_POINTS),
-        )}
-      </p>
-      {LIMITS.map(duration)}
-      <details>
-        <summary className="text-sm font-bold text-muted">{t("Ещё настройки")}</summary>
-        <div className="mt-3 flex flex-col gap-3">
+      {games ? (
+        <>
+          <h3 className="text-base font-bold">{t("Время игр")}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+            {t("Дело на {0} очков даёт", HARD)}
+            <Segments
+              label={t("Сколько игры даёт дело на {0} очков", HARD)}
+              options={PLAY_RATES.map((item) => ({
+                key: `${item}`,
+                label: formatDuration(item * HARD),
+              }))}
+              value={`${rate}`}
+              onChange={(key) => {
+                setRate(Number(key));
+                setStatus("changed");
+              }}
+            />
+          </div>
+          <p className="text-sm text-muted">
+            {t(
+              "Цель дня, {0} очков, — это {1} игры",
+              DAY_GOAL_POINTS,
+              formatDuration(rate * DAY_GOAL_POINTS),
+            )}
+          </p>
+          {LIMITS.map(duration)}
+          {DETAILS.map(duration)}
           {FLAGS.map(({ name, label }) => (
             <label key={name} className={ROW}>
               {label}
@@ -144,7 +152,9 @@ export function RulesForm({ initial }: { initial: Values }) {
               />
             </label>
           ))}
-          {DETAILS.map(duration)}
+        </>
+      ) : (
+        <>
           <label className={ROW}>
             {t("Новый день начинается в")}
             <input
@@ -175,8 +185,8 @@ export function RulesForm({ initial }: { initial: Values }) {
           >
             {t("Как на этом устройстве")}
           </button>
-        </div>
-      </details>
+        </>
+      )}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
