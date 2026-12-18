@@ -16,7 +16,13 @@ import { HabitInvites, PartnerFaces, TogetherDialog, useTogether } from "./habit
 import { PointsMark } from "./difficulty";
 import { SectionHead, useSection } from "./section-head";
 import { useToday } from "./today-provider";
-import { checkLocked, linkedTitle, SleepParts, WeekCells } from "@/components/habits/habit-sleep";
+import {
+  checkLocked,
+  linkedTitle,
+  SleepParts,
+  WeekCells,
+  weekScore,
+} from "@/components/habits/habit-sleep";
 import { weekdaysLabel, WeekdayPicker } from "./weekdays";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
@@ -50,7 +56,7 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
   }
 
   return (
-    <section aria-label={t("Привычки")}>
+    <section aria-label={t("Привычки")} className="group-card">
       {!standalone && (
         <SectionHead
           title={t("Привычки")}
@@ -118,16 +124,14 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                       >
                         {habit.name}
                       </span>
-                      <span className="flex items-center gap-3">
+                      <span className="flex min-w-0 items-center gap-3 text-xs whitespace-nowrap text-muted">
                         {habit.link ? (
                           <SleepParts link={habit.link} />
                         ) : (
-                          <span className="text-xs text-muted">
-                            {weekdaysLabel(habit.weekdays)}
-                          </span>
+                          <span className="truncate">{weekdaysLabel(habit.weekdays)}</span>
                         )}
-                        <span className="md:hidden">
-                          <WeekCells habit={habit} dots />
+                        <span className="tabular-nums md:hidden" title={t("За неделю")}>
+                          {weekScore(habit, state.dayDate)}
                         </span>
                       </span>
                     </span>
@@ -218,7 +222,7 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
             <input
               name="habit"
               aria-label={t("Новая привычка")}
-              placeholder={t("Например, зарядка")}
+              placeholder={t("Добавить привычку")}
               autoFocus={adding}
               onKeyDown={(event) => event.key === "Escape" && setAdding(false)}
               maxLength={60}

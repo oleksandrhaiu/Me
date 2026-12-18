@@ -97,17 +97,18 @@ function SleepSuggestion() {
   }
 
   return (
-    <div className="flex items-center gap-3 border-t border-white/6 pt-4">
-      <span aria-hidden className="grid size-11 shrink-0 place-items-center pl-0.5 text-muted">
+    <div className="group-card flex items-center gap-3 p-3 pr-3">
+      <span
+        aria-hidden
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary"
+      >
         <Icon path={ICONS.moon} className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{t("Режим сна")}</p>
-        <p className="text-sm text-muted">
-          {t("Лёг и встал вовремя — отмечается само. Можно делать вместе с другом")}
-        </p>
+        <p className="text-sm text-muted">{t("Лёг и встал вовремя — отметится само")}</p>
       </div>
-      <button type="button" onClick={add} className="btn shrink-0 px-4 text-sm">
+      <button type="button" onClick={add} className="btn btn-primary shrink-0 px-4 py-2 text-sm">
         {t("Добавить")}
       </button>
     </div>

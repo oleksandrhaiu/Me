@@ -93,6 +93,18 @@ summary {
 }
 
 /* Линия между строками списка. У последней её нет. */
+/* Группа в списке: разделы дел и привычек лежат на мягкой подложке, как в TickTick. */
+@utility group-card {
+  border-radius: var(--radius-card);
+  background: rgb(250 248 245 / 0.035);
+  padding: 0.25rem 0.25rem;
+
+  /* Пустой раздел не оставляет полоску. */
+  &:not(:has(*)) {
+    display: none;
+  }
+}
+
 @utility row-line {
   position: relative;
 

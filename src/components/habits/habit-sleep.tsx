@@ -84,31 +84,24 @@ export function SleepParts({ link, className = "" }: { link: Link; className?: s
   );
 }
 
+/** Неделя числом для телефона: «5 из 7», выходные привычки не считаются. */
+export function weekScore(habit: TodayHabit, dayDate: string) {
+  const days = [...habit.past, habit.done].filter((_, index) =>
+    isHabitDay(habit.weekdays, addDays(dayDate, index - 6)),
+  );
+  return t("{0} из {1}", days.filter(Boolean).length, days.length);
+}
+
 /**
  * Неделя привычки: шесть прошлых дней и сегодня. Отмеченный день — заливка, пропуск — пустая
  * клетка, выходной привычки — точка.
  */
-export function WeekCells({ habit, dots = false }: { habit: TodayHabit; dots?: boolean }) {
+export function WeekCells({ habit }: { habit: TodayHabit }) {
   const { dayDate } = useToday().state;
   const days = [...habit.past, habit.done].map((done, index) => {
     const day = addDays(dayDate, index - 6);
     return { day, done, rest: !isHabitDay(habit.weekdays, day), today: index === 6 };
   });
-
-  if (dots) {
-    return (
-      <span aria-hidden className="flex gap-1.5">
-        {days.map(({ day, done, rest, today }) => (
-          <span
-            key={day}
-            className={`size-1.5 rounded-full ${
-              done ? "bg-success" : rest ? "bg-white/8" : today ? "bg-white/30" : "bg-white/15"
-            }`}
-          />
-        ))}
-      </span>
-    );
-  }
 
   return (
     <span aria-hidden className="flex gap-1">

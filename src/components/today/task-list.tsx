@@ -198,7 +198,7 @@ export function TaskList({
   const titled = list === "today" && open.length > 0;
   return (
     <>
-      <section aria-label={t("Задачи")}>
+      <section aria-label={t("Задачи")} className="group-card">
         {tasks.length === 0 && (
           <p className="px-3.5 py-6 text-center text-muted">{listInfo(list, state.lists).empty}</p>
         )}
@@ -214,7 +214,8 @@ export function TaskList({
             )}
           </SectionHead>
         )}
-        {!(titled && openClosed) && (
+        {/* Пустой список не рисуем: подложка раздела тогда прячется целиком. */}
+        {!(titled && openClosed) && open.length > 0 && (
           <ul key={list}>
             <AnimatePresence initial={false}>
               {open.flatMap(({ task, nested }, index) =>
@@ -231,7 +232,7 @@ export function TaskList({
       </section>
       {children}
       {done.length > 0 && (
-        <section aria-label={t("Выполнено")}>
+        <section aria-label={t("Выполнено")} className="group-card">
           <SectionHead
             title={t("Выполнено")}
             count={done.length}

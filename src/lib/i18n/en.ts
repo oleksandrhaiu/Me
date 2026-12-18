@@ -533,7 +533,6 @@ export const EN: Words = {
   Действия: "Actions",
   "Привычка, до {0} в день": "Habit, up to {0} a day",
   "Новая привычка": "New habit",
-  "Например, зарядка": "For example, stretching",
   "Подряд {0}, рекорд {1}": "{0} in a row, best {1}",
   Убрать: "Remove",
   Список: "List",
@@ -925,8 +924,6 @@ export const EN: Words = {
   "Лёг и встал вовремя по графику — отмечено": "In bed and up on time by your schedule — checked",
   "Отметится сама, когда ляжешь и встанешь вовремя":
     "Checks itself when you go to bed and get up on time",
-  "Лёг и встал вовремя — отмечается само. Можно делать вместе с другом":
-    "In bed and up on time — checks itself. You can do it with a friend",
   "Как отмечать": "How to check",
   Живой: "Lively",
   Спокойный: "Calm",
@@ -957,4 +954,6 @@ export const EN: Words = {
   "Отбой можно отметить ещё {0}": "You can log bedtime for {0} more",
   "До игр немного": "Almost at games",
   "План выполнен": "Plan done",
+  "Лёг и встал вовремя — отметится само": "In bed and up on time — it checks itself",
+  "За неделю": "This week",
 };

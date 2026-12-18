@@ -101,11 +101,8 @@ export const TaskRow = memo(function TaskRow({
         // не переносится заново.
         className={`flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-control pr-3 text-left select-none ${onFocus ? "pointer-fine:pr-21" : "pointer-fine:pr-12"} ${nested ? "py-1.5 text-[0.9375rem]" : "py-3"}`}
       >
-        {/* Длинное название — не больше двух строк, целиком оно в карточке дела. */}
-        <span
-          title={task.title.length > 80 ? task.title : undefined}
-          className="line-clamp-2 min-w-0 flex-initial break-words"
-        >
+        {/* Название в одну строку, целиком оно в карточке дела. */}
+        <span title={task.title} className="min-w-0 flex-initial truncate">
           {/* Линия на строчном span: так зачёркнута каждая строка, а не одна посередине. */}
           <span data-done={task.done} className="strike">
             {task.title}
@@ -117,7 +114,7 @@ export const TaskRow = memo(function TaskRow({
         onClick={(event) => onSelect(task.id, how(event))}
         // Под мышью подписи плавно отъезжают влево, в запас названия, и освобождают место
         // кнопкам у края. Сдвиг, а не ширина: ничего в строке не перестраивается.
-        className={`flex max-w-[50%] min-w-0 cursor-pointer items-center gap-3 pr-3.5 transition-transform duration-200 ease-out select-none ${onFocus ? "pointer-fine:group-hover:-translate-x-18 pointer-fine:group-focus-within:-translate-x-18" : "pointer-fine:group-hover:-translate-x-9 pointer-fine:group-focus-within:-translate-x-9"} ${nested ? "py-1.5" : "py-3"}`}
+        className={`flex max-w-[45%] min-w-0 shrink-0 cursor-pointer items-center gap-3 pr-3.5 transition-transform duration-200 ease-out select-none ${onFocus ? "pointer-fine:group-hover:-translate-x-18 pointer-fine:group-focus-within:-translate-x-18" : "pointer-fine:group-hover:-translate-x-9 pointer-fine:group-focus-within:-translate-x-9"} ${nested ? "py-1.5" : "py-3"}`}
       >
         <span className="flex min-w-0 items-center gap-2.5 text-xs text-muted">
           {task.needsDecision && <span className="font-bold text-danger">{t("Что с ним?")}</span>}
