@@ -134,7 +134,7 @@ export function AppNav({
   return (
     <nav
       aria-label={t("Основная навигация")}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0"
+      className={`fixed inset-x-0 bottom-0 border-t border-white/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${more ? "z-50" : "z-20"}`}
     >
       <div className="hidden md:block">
         <Logo id="nav" simple className="text-2xl" />
@@ -191,11 +191,11 @@ export function AppNav({
             />
             <motion.ul
               aria-label={t("Ещё")}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
               transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
-              className="absolute inset-x-3 bottom-full mb-2 flex flex-col rounded-card border border-white/10 bg-raised p-1.5 shadow-2xl shadow-black/60 md:hidden"
+              className="absolute right-3 bottom-full mb-2 flex w-60 origin-bottom-right flex-col rounded-card border border-white/10 bg-raised p-1.5 shadow-2xl shadow-black/60 md:hidden"
             >
               {rest.map((tab) => {
                 const active = isActive(tab.href, pathname);

@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import { ListNav } from "./list-nav";
 import { useToday } from "./today-provider";
 
-/** Палец от левого края вправо открывает списки, как в почте и заметках. */
+/** Палец от правого края влево открывает списки: под большой палец правой руки. */
 const EDGE = 28;
 const PULL = 56;
 
@@ -16,12 +16,15 @@ export function useEdgeSwipe(onOpen: () => void) {
     let start: { x: number; y: number } | null = null;
     const down = (event: TouchEvent) => {
       const touch = event.touches[0];
-      start = touch && touch.clientX <= EDGE ? { x: touch.clientX, y: touch.clientY } : null;
+      start =
+        touch && touch.clientX >= window.innerWidth - EDGE
+          ? { x: touch.clientX, y: touch.clientY }
+          : null;
     };
     const move = (event: TouchEvent) => {
       const touch = event.touches[0];
       if (!start || !touch) return;
-      const dx = touch.clientX - start.x;
+      const dx = start.x - touch.clientX;
       const dy = Math.abs(touch.clientY - start.y);
       if (dy > dx) start = null;
       else if (dx > PULL) {
@@ -38,7 +41,7 @@ export function useEdgeSwipe(onOpen: () => void) {
   }, [onOpen]);
 }
 
-/** Списки дел на телефоне: выезжают слева кнопкой или свайпом и прячутся после выбора. */
+/** Списки дел на телефоне: выезжают справа кнопкой или свайпом и прячутся после выбора. */
 export function ListDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const still = useReducedMotion();
   const { list } = useToday();
@@ -71,9 +74,9 @@ export function ListDrawer({ open, onClose }: { open: boolean; onClose: () => vo
           />
           <motion.aside
             aria-label={t("Списки дел")}
-            initial={{ x: "-100%" }}
+            initial={{ x: "100%" }}
             animate={{ x: 0 }}
-            exit={{ x: "-100%" }}
+            exit={{ x: "100%" }}
             transition={{ duration: still ? 0 : 0.26, ease: [0.2, 0.8, 0.2, 1] }}
             // Не drag из motion: он перехватывает касания, и список внутри не прокручивался.
             onTouchStart={(event) => {
@@ -84,14 +87,14 @@ export function ListDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               const touch = event.touches[0];
               const start = swipe.current;
               if (!touch || !start) return;
-              const dx = start.x - touch.clientX;
+              const dx = touch.clientX - start.x;
               if (Math.abs(touch.clientY - start.y) > Math.abs(dx)) swipe.current = null;
               else if (dx > PULL) {
                 swipe.current = null;
                 onClose();
               }
             }}
-            className="fixed top-0 -bottom-[50vh] left-0 z-40 flex w-[min(20rem,84vw)] touch-pan-y flex-col gap-4 overflow-y-auto overscroll-contain [&>*]:shrink-0 rounded-r-card border-r border-white/8 bg-pane p-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(50vh+max(1rem,env(safe-area-inset-bottom)))] shadow-2xl shadow-black/60 md:hidden"
+            className="fixed top-0 right-0 -bottom-[50vh] z-40 flex w-[min(20rem,84vw)] touch-pan-y flex-col gap-4 overflow-y-auto overscroll-contain [&>*]:shrink-0 rounded-l-card border-l border-white/8 bg-pane p-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(50vh+max(1rem,env(safe-area-inset-bottom)))] shadow-2xl shadow-black/60 md:hidden"
           >
             <ListNav />
             <NowCards />

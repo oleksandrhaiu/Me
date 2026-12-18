@@ -126,15 +126,6 @@ export function TodayScreen() {
               )}
             </div>
             <div className="flex items-center gap-1.5 max-md:pr-24">
-              <button
-                type="button"
-                aria-label={t("Списки дел")}
-                aria-expanded={drawer}
-                onClick={() => setDrawer(true)}
-                className="-ml-3 grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors active:bg-white/8 md:hidden"
-              >
-                <Icon path={ICONS.menu} className="size-5.5" />
-              </button>
               <h1 className="min-w-0 truncate text-2xl leading-tight font-bold">
                 {listInfo(list, state.lists).label}
               </h1>
@@ -171,6 +162,7 @@ export function TodayScreen() {
           {phone ? (
             <MobileAdd
               key={`${list}-${dayDate}`}
+              onLists={openDrawer}
               defaultDay={defaultDay}
               listId={own?.id ?? null}
               tags={list.startsWith("tag:") ? [list.slice(4)] : []}
