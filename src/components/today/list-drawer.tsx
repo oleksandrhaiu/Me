@@ -67,7 +67,7 @@ export function ListDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/55 md:hidden"
+            className="fixed inset-x-0 top-0 -bottom-[50vh] z-40 bg-black/55 md:hidden"
           />
           <motion.aside
             aria-label={t("Списки дел")}
@@ -91,7 +91,7 @@ export function ListDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                 onClose();
               }
             }}
-            className="fixed inset-y-0 left-0 z-40 flex w-[min(20rem,84vw)] touch-pan-y flex-col gap-4 overflow-y-auto overscroll-contain [&>*]:shrink-0 rounded-r-card border-r border-white/8 bg-pane p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black/60 md:hidden"
+            className="fixed top-0 -bottom-[50vh] left-0 z-40 flex w-[min(20rem,84vw)] touch-pan-y flex-col gap-4 overflow-y-auto overscroll-contain [&>*]:shrink-0 rounded-r-card border-r border-white/8 bg-pane p-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(50vh+max(1rem,env(safe-area-inset-bottom)))] shadow-2xl shadow-black/60 md:hidden"
           >
             <ListNav />
             <NowCards />

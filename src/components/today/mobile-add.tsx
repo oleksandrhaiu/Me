@@ -45,7 +45,7 @@ export function MobileAdd(props: ComponentProps<typeof TaskAdd>) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onPointerDown={close}
-            className="fixed inset-0 z-30 bg-black/50 md:hidden"
+            className="fixed inset-x-0 top-0 -bottom-[50vh] z-30 bg-black/50 md:hidden"
           />
         )}
       </AnimatePresence>

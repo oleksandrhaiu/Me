@@ -129,10 +129,12 @@ export function AppNav({
     setMore(false);
   }
 
+  // На iPhone окно приложения иногда кончается над полоской «Домой». Фон панели тянется ниже
+  // края, и пустой полосы под ней не видно; так же тянутся затемнения и списки дел.
   return (
     <nav
       aria-label={t("Основная навигация")}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0"
     >
       <div className="hidden md:block">
         <Logo id="nav" simple className="text-2xl" />
@@ -185,7 +187,7 @@ export function AppNav({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMore(false)}
-              className="fixed inset-0 -z-10 bg-black/50 md:hidden"
+              className="fixed inset-x-0 top-0 -bottom-[50vh] -z-10 bg-black/50 md:hidden"
             />
             <motion.ul
               aria-label={t("Ещё")}
