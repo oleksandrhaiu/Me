@@ -46,6 +46,12 @@ fn notify(app: AppHandle, title: String, body: Option<String>) -> Result<(), Str
     notification.show().map_err(|error| error.to_string())
 }
 
+/// Номер версии: по нему сайт понимает, что пора обновиться.
+#[tauri::command]
+fn version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
 /// Время таймера. Секунды присылает сайт: он сверяет часы с сервером. Здесь от них
 /// только отсчитываем, вниз или вверх. Без секунд таймер исчезает.
 #[tauri::command]
@@ -234,16 +240,17 @@ fn main() {
                 .build(),
         )
         .manage(Timer::default())
-        .invoke_handler(tauri::generate_handler![notify, set_timer])
+        .invoke_handler(tauri::generate_handler![notify, set_timer, version])
         .setup(|app| {
-            // Сайту доступны только эти две команды, другим адресам — ничего.
+            // Сайту доступны только эти три команды, другим адресам — ничего.
             app.add_capability(
                 CapabilityBuilder::new("site")
                     .local(false)
                     .remote(app_url().origin().ascii_serialization())
                     .window(WINDOW)
                     .permission("allow-notify")
-                    .permission("allow-set-timer"),
+                    .permission("allow-set-timer")
+                    .permission("allow-version"),
             )?;
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {

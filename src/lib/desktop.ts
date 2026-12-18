@@ -8,6 +8,14 @@ const shell = () => (globalThis as { __TAURI__?: Shell }).__TAURI__;
 
 export const inDesktopApp = () => shell() !== undefined;
 
+/** Номер версии. null — приложение старое и номер не сообщает (до 0.3.2) или это не приложение. */
+export async function desktopVersion(): Promise<string | null> {
+  const version = await shell()
+    ?.core.invoke("version", {})
+    .catch(() => null);
+  return typeof version === "string" ? version : null;
+}
+
 function call(command: string, args: object) {
   shell()
     ?.core.invoke(command, args)

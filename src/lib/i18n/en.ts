@@ -932,4 +932,8 @@ export const EN: Words = {
   Позвать: "Invite",
   "Делать дальше одному": "Continue on my own",
   "В одной привычке не больше 8 человек": "No more than 8 people in one habit",
+  "Вышла версия {0}": "Version {0} is out",
+  "Поставь её поверх этой": "Install it over this one",
+  Позже: "Later",
+  Обновить: "Update",
 };

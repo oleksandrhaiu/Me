@@ -8,6 +8,7 @@ import { Alerts } from "@/components/today/alerts";
 import { ListNav } from "@/components/today/list-nav";
 import { TaskDrag } from "@/components/today/task-drag";
 import { NowCards } from "./now-cards";
+import { UpdateBanner } from "./update-banner";
 import { isTaskPath } from "./task-paths";
 
 /**
@@ -32,6 +33,7 @@ export function AppBody({ children }: { children: ReactNode }) {
         <main className="min-w-0 flex-1">{children}</main>
       </TaskDrag>
       <OfflineBanner />
+      <UpdateBanner />
       <Alerts />
     </>
   );
