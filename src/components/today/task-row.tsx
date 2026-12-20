@@ -62,7 +62,7 @@ export const TaskRow = memo(function TaskRow({
   nested: boolean;
   /** Срок, если его стоит показать: в «Сегодня» сегодняшняя дата не пишется. */
   when: When | null;
-  /** Где ещё лежит дело. Справа, по центру строки, как проект в Todoist. */
+  /** Где ещё лежит дело. Справа во второй строке, как проект в Todoist. */
   place: Place | null;
   /** Счёт подзадач, например «1/3». */
   subtasks: string | null;
@@ -79,9 +79,16 @@ export const TaskRow = memo(function TaskRow({
 }) {
   const time = task.time && task.day ? task.time : null;
   const tagged = task.tags.length > 0;
-  // Вторая строка, как в Todoist: срок, повтор, подзадачи, метки и список. Пусто — строки нет.
+  // Вторая строка, как в Todoist: срок, повтор, подзадачи, метки, а справа список. Пусто — строки нет.
   const meta =
-    when || time || task.repeat || subtasks || task.note || tagged || task.focusMinutes > 0;
+    when ||
+    time ||
+    task.repeat ||
+    subtasks ||
+    task.note ||
+    tagged ||
+    task.focusMinutes > 0 ||
+    place;
   return (
     <motion.li
       layout={order ? "position" : false}
@@ -120,8 +127,11 @@ export const TaskRow = memo(function TaskRow({
           nested ? "py-2 text-[0.9375rem]" : "py-3"
         }`}
       >
-        {/* Название в одну строку, целиком оно в карточке дела. */}
-        <span title={task.title} className="block min-w-0 truncate leading-6">
+        {/* Название переносится, но не длиннее трёх строк: целиком оно в карточке дела. */}
+        <span
+          title={task.title}
+          className="line-clamp-3 min-w-0 leading-6 [overflow-wrap:anywhere]"
+        >
           {/* Линия на строчном span: так зачёркнута каждая строка, а не одна посередине. */}
           <span data-done={task.done} className="strike">
             {task.title}
@@ -181,33 +191,33 @@ export const TaskRow = memo(function TaskRow({
                 {task.tags.map((tag) => `#${tag}`).join(" ")}
               </span>
             )}
-          </span>
-        )}
-      </button>
-      {/* Справа список и очки. Под мышью кнопки встают на место очков, а список отъезжает
-          ровно на их разницу в ширине: ничего не перекрывается. */}
-      <span
-        onClick={(event) => onSelect(task.id, how(event))}
-        className={`flex max-w-[40%] shrink-0 cursor-pointer items-center gap-3 self-stretch pr-3.5 select-none`}
-      >
-        {place && (
-          <span
-            title={place.title}
-            className={`flex min-w-0 items-center gap-1.5 text-xs text-muted transition-transform duration-200 ease-out ${onFocus ? "pointer-fine:group-hover:-translate-x-8 pointer-fine:group-focus-within:-translate-x-8" : ""}`}
-          >
-            <span className="truncate">{place.title}</span>
-            {place.parent ? (
-              <Icon path={ICONS.parent} className="size-3.5" />
-            ) : (
-              <ListMark color={place.color} className="size-3.5" />
+            {/* Где лежит дело — справа внизу, как проект в Todoist. */}
+            {place && (
+              <span
+                title={place.title}
+                className="ml-auto flex max-w-[45%] min-w-0 shrink items-center gap-1.5"
+              >
+                <span className="truncate">{place.title}</span>
+                {place.parent ? (
+                  <Icon path={ICONS.parent} className="size-3.5 shrink-0" />
+                ) : (
+                  <ListMark color={place.color} className="size-3.5" />
+                )}
+              </span>
             )}
           </span>
         )}
+      </button>
+      {/* Справа очки, вровень с первой строкой названия. Под мышью на их месте кнопки. */}
+      <span
+        onClick={(event) => onSelect(task.id, how(event))}
+        className={`flex shrink-0 cursor-pointer pr-3.5 select-none ${nested ? "pt-1.5" : "pt-2.5"}`}
+      >
         <span className="transition-opacity duration-150 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
           <DifficultyMark difficulty={task.difficulty} done={task.done} />
         </span>
       </span>
-      <span className="pointer-events-none absolute inset-y-0 right-1 flex items-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden">
+      <span className="pointer-events-none absolute top-1.5 right-1 flex items-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden">
         {onFocus && (
           <button
             type="button"

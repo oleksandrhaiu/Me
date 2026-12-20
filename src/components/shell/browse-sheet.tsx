@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ICONS } from "@/components/icon";
 import { ListNav } from "@/components/today/list-nav";
 import { useToday } from "@/components/today/today-provider";
@@ -31,12 +31,15 @@ export function BrowseSheet() {
   const path = usePathname();
   const { state, list } = useToday();
 
-  // Выбрал раздел или список — лист уходит.
-  const [shownFor, setShownFor] = useState(`${path}|${list}`);
-  if (shownFor !== `${path}|${list}`) {
-    setShownFor(`${path}|${list}`);
-    if (open) setBrowse(false);
-  }
+  // Выбрал раздел или список — лист уходит. В эффекте, а не при отрисовке: закрытие меняет и
+  // кнопку в нижнем меню, а чужой компонент во время своей отрисовки трогать нельзя.
+  const place = `${path}|${list}`;
+  const shownFor = useRef(place);
+  useEffect(() => {
+    if (shownFor.current === place) return;
+    shownFor.current = place;
+    setBrowse(false);
+  }, [place]);
 
   useEffect(() => {
     if (!open) return;
