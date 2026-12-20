@@ -11,6 +11,7 @@ import { t } from "@/lib/i18n";
 import { isActive, TABS } from "./app-nav";
 import { setBrowse, useBrowse } from "./browse";
 import { NowCards } from "./now-cards";
+import { stateLink } from "@/components/state-choices";
 
 /** «Я» на телефоне раскладывается на три строки: так их видно сразу, без лишнего шага. */
 const ME = [
@@ -117,6 +118,7 @@ export function BrowseSheet() {
                 </ul>
               )}
               <ul className="group-card">
+                {row("/state", stateLink(state).label, stateLink(state).icon)}
                 {ME.map(({ href, label, icon }) => row(href, label(), icon))}
               </ul>
             </div>

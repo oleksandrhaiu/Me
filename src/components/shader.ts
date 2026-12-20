@@ -52,7 +52,9 @@ export function mountShader(
   const loop = (now: number) => {
     request = 0;
     if (now - last >= 1000 / fps - 2) {
-      const values = frame(now / 1000, still.matches ? 1 : Math.min(0.05, (now - last) / 1000));
+      // «Меньше движения» шейдер не останавливает: магма живёт, только нагревается медленнее.
+      const step = Math.min(0.05, (now - last) / 1000);
+      const values = frame(now / 1000, still.matches ? step / 3 : step);
       last = now;
       const { clientWidth: width, clientHeight: height } = canvas;
       const scale = Math.min(window.devicePixelRatio, maxScale);
@@ -68,7 +70,6 @@ export function mountShader(
       set("scale", scale);
       for (const [name, value] of Object.entries(values)) set(name, value);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (still.matches) return;
     }
     request = requestAnimationFrame(loop);
   };

@@ -101,3 +101,13 @@ export const effects = () =>
 
 export const currentChoice = ({ mode, grace }: TodayState): Choice =>
   mode === "sick" ? "sick" : (grace.target ?? "usual");
+
+/** Ссылка на «Состояние»: в обычный день — вопрос, ради которого туда заходят, иначе — режим. */
+export function stateLink(state: TodayState) {
+  const choice = currentChoice(state);
+  return {
+    usual: choice === "usual",
+    icon: CHOICES[choice].icon,
+    label: choice === "usual" ? t("Болеешь или нет сил?") : CHOICES[choice].label,
+  };
+}

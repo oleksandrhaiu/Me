@@ -638,7 +638,6 @@ export const EN: Words = {
   "Дело удалено": "Task deleted",
   "Дела уже нет в списках": "The task is no longer in the lists",
   "Изменить список": "Edit list",
-  "Как ты сегодня: болезнь и поблажки": "How you are today: sick days and days off",
   "В архиве": "Archived",
   "Вернулось в «Выполненные»": "Moved back to Completed",
   "Вернулось в дела": "Moved back to tasks",

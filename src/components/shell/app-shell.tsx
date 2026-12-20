@@ -14,6 +14,7 @@ import { DesktopMenu } from "./desktop-menu";
 import { SleepNudge } from "./sleep-nudge";
 import { UpdateBanner } from "./update-banner";
 import { isTaskPath } from "./task-paths";
+import { StateRow } from "./state-row";
 
 /**
  * Сам экран, а рядом с делами ещё и колонка со списками. На компьютере они прокручиваются отдельно.
@@ -31,6 +32,7 @@ export function AppBody({ children }: { children: ReactNode }) {
             className="pane hidden w-64 shrink-0 flex-col gap-3 rounded-tr-card border-t border-r border-white/6 bg-pane px-3 py-4 md:flex"
           >
             <ListNav />
+            <StateRow />
             <NowCards />
           </aside>
         )}

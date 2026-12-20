@@ -213,7 +213,8 @@ export function TaskList({
     </motion.li>
   );
 
-  const titled = list === "today" && open.length > 0;
+  // Заголовок «Дела» нужен, только когда ниже идут привычки: иначе он повторяет вкладку.
+  const titled = list === "today" && open.length > 0 && state.prefs.habitsInToday;
   return (
     <>
       <section aria-label={t("Задачи")} className="group-card">

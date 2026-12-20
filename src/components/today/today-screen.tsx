@@ -126,22 +126,17 @@ export function TodayScreen() {
             {list === "today" ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                 <span className="inline-block first-letter:uppercase">{formatDay(dayDate)}</span>
-                <Link
-                  href="/state"
-                  title={t("Как ты сегодня: болезнь и поблажки")}
-                  className="flex items-center gap-1.5 rounded-full bg-white/6 px-3 py-1 font-semibold transition-colors hover:bg-white/12 hover:text-foreground pointer-coarse:py-2"
-                >
-                  {/* В обычный день название режима ничего не говорит новичку: спрашиваем то,
-                      ради чего сюда заходят. */}
-                  {choice === "usual" ? (
-                    t("Болеешь или нет сил?")
-                  ) : (
-                    <>
-                      <Icon path={mood.icon} className="size-4" />
-                      {mood.label}
-                    </>
-                  )}
-                </Link>
+                {/* Обычный день здесь не пишем: вход в «Состояние» — в «Обзоре» и в колонке слева.
+                    Включённый режим виден, он меняет правила дня. */}
+                {choice !== "usual" && (
+                  <Link
+                    href="/state"
+                    className="flex items-center gap-1.5 rounded-full bg-white/6 px-3 py-1 font-semibold transition-colors hover:bg-white/12 hover:text-foreground pointer-coarse:py-2"
+                  >
+                    <Icon path={mood.icon} className="size-4" />
+                    {mood.label}
+                  </Link>
+                )}
                 {state.sidebar.notes.today && <p className="w-full">{state.sidebar.notes.today}</p>}
               </div>
             ) : (

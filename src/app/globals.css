@@ -56,7 +56,7 @@ body {
 /* Спокойный фон: сферы вдвое тише и плывут медленнее. Без фона их нет совсем. */
 html[data-backdrop="calm"] .orb {
   opacity: 0.55;
-  animation-duration: 80s;
+  animation-duration: 60s;
 }
 
 html[data-backdrop="off"] .orb {
@@ -684,14 +684,17 @@ dialog[open] {
   }
 }
 
+/* «Меньше движения». Сюда попадает и Windows с выключенными «Эффектами анимации» или
+   «Быстродействием» — там это часто выключено ради скорости, а не по просьбе человека. Поэтому
+   не замораживаем всё: убираем только большие движения (заставка, выезд листов — motion сам),
+   отклик на нажатие и наведение остаётся коротким, фон плывёт медленно. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
-  ::after,
-  ::backdrop {
-    animation-duration: 1ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+  ::after {
+    transition-duration: 120ms !important;
+  }
+  .orb {
+    animation-duration: 90s;
   }
 }
