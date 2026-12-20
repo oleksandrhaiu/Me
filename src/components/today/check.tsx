@@ -8,11 +8,14 @@ export function Check({
   round = false,
   small = false,
   accent = false,
+  tone,
 }: {
   done: boolean;
   round?: boolean;
   small?: boolean;
   accent?: boolean;
+  /** Цвет пустого кружка: так видно приоритет дела, как в Todoist. */
+  tone?: string;
 }) {
   return (
     <motion.span
@@ -25,9 +28,11 @@ export function Check({
       } ${small ? "size-4.5" : "size-5.5"} ${
         done
           ? "border-success bg-success text-background"
-          : accent
-            ? "border-primary group-hover/check:bg-primary/20"
-            : "border-white/30 group-hover/check:border-white/60"
+          : tone
+            ? tone
+            : accent
+              ? "border-primary group-hover/check:bg-primary/20"
+              : "border-white/30 group-hover/check:border-white/60"
       }`}
     >
       <svg

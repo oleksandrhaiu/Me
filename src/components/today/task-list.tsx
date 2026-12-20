@@ -10,7 +10,7 @@ import { formatShortDay } from "./format";
 import { listInfo, nest, overdueSince, tasksOf } from "./lists";
 import { SectionHead, useSection } from "./section-head";
 import { useStartFocus } from "./start-focus";
-import { TaskRow } from "./task-row";
+import { TaskRow, type Place, type When } from "./task-row";
 import Link from "next/link";
 import { useToday, type Toast } from "./today-provider";
 
@@ -155,20 +155,29 @@ export function TaskList({
     const parts = subtasks.get(task.id);
     const parent = !nested && task.parentId ? byId.get(task.parentId) : undefined;
     const late = overdueSince(task, dayDate);
-    const details = [
-      parent && `↳ ${parent.title}`,
-      mixed && !nested && task.day !== null && !late && formatShortDay(task.day, dayDate),
-      !list.startsWith("list:") &&
-        !nested &&
-        state.lists.find(({ id }) => id === task.listId)?.title,
-    ];
+    // Срок пишем, если дело просрочено или в списке дела с разными днями.
+    const shown = late ?? (mixed && !nested ? task.day : null);
+    const when: When | null = shown
+      ? {
+          text: formatShortDay(shown, dayDate),
+          tone: late ? "late" : shown === dayDate ? "today" : "plain",
+        }
+      : null;
+    const own = !list.startsWith("list:") && !nested
+      ? state.lists.find(({ id }) => id === task.listId)
+      : undefined;
+    const place: Place | null = parent
+      ? { title: parent.title, emoji: null, parent: true }
+      : own
+        ? { title: own.title, emoji: own.emoji }
+        : null;
     return (
       <TaskRow
         key={task.id}
         task={task}
         nested={nested}
-        details={details.filter(Boolean).join(" · ")}
-        late={late && formatShortDay(late, dayDate)}
+        when={when}
+        place={place}
         subtasks={parts ? `${parts.filter((item) => item.done).length}/${parts.length}` : null}
         selected={task.id === selectedId}
         picked={picked.includes(task.id)}

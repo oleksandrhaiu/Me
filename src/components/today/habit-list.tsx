@@ -38,6 +38,8 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
   const { data: together } = useTogether();
   const [folded, toggle] = useSection("habits");
   const closed = folded && !standalone;
+  // В «Сегодня» справа кружок очков, под мышью на его месте кнопка действий.
+  const scored = state.prefs.pointsMode === "points" && !standalone;
   const [adding, setAdding] = useState(false);
   const writing = standalone || adding || habits.length === 0;
   const done = due.filter((habit) => habit.done).length;
@@ -178,13 +180,16 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                     const box = event.currentTarget.getBoundingClientRect();
                     setMenu({ habit, at: { x: box.right - 264, y: box.bottom + 4 } });
                   }}
-                  className={`absolute grid size-9 ${standalone ? "right-2" : "right-12"} place-items-center rounded-lg bg-raised text-muted opacity-0 transition group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:bg-transparent pointer-coarse:opacity-100`}
+                  // Как у дел: под мышью кнопка встаёт на место кружка очков и ничего не закрывает.
+                  className={`absolute grid size-9 ${scored ? "right-2.5" : "right-2 bg-raised"} place-items-center rounded-lg text-muted opacity-0 transition group-hover:opacity-100 hover:bg-white/10 hover:text-foreground focus-visible:opacity-100 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:bg-transparent pointer-coarse:opacity-100`}
                 >
                   <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
                 </button>
                 <span
                   className={
-                    state.prefs.pointsMode === "points" && !standalone ? "pr-3.5" : "hidden"
+                    scored
+                      ? "pr-3.5 transition-opacity duration-150 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0"
+                      : "hidden"
                   }
                 >
                   <PointsMark

@@ -125,7 +125,8 @@ To sign in with Google, turn it on in Supabase: Authentication → Sign In / Pro
 user with a password in Authentication → Users, but only after the tables.
 
 To see every feature at once, `npm run seed:demo` creates `demo@example.com` with six weeks of
-history, lists, habits and four friends, and prints the password. Running it again rebuilds the demo
+history, lists, habits and four friends, and prints the passwords (`DEMO_PASSWORD` and
+`FRIENDS_PASSWORD` keep your own). Running it again rebuilds the demo
 accounts from scratch and touches nothing else.
 
 <details>

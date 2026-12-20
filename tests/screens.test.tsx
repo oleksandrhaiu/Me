@@ -199,7 +199,7 @@ describe("экран дел", () => {
     const html = render({
       tasks: [
         task("обычная", false),
-        task("важная", false, { priority: 3, carryCount: 3, needsDecision: true }),
+        task("важная", false, { priority: 3, carriedFrom: "2026-03-03" }),
         task("завтрашняя", false, { day: "2026-03-05" }),
         task("без даты", false, { day: null }),
       ],
@@ -207,8 +207,9 @@ describe("экран дел", () => {
     expect(html.indexOf("Задача важная")).toBeLessThan(html.indexOf("Задача обычная"));
     expect(html).not.toContain("Задача завтрашняя");
     expect(html).not.toContain("Задача без даты");
-    expect(html).toContain("↻ 3");
-    expect(html).toContain("Что с ним?");
+    // Как в Todoist: перенесённое со вчера — красное «Вчера», приоритет — цвет кружка.
+    expect(html).toContain("Вчера");
+    expect(html).toContain("border-danger");
   });
 
   it("экран фокуса: пауза не прибавляет времени", () => {

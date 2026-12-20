@@ -27,6 +27,7 @@ export function formatShortDay(day: string | null, today: string): string {
   if (day === null) return t("Без даты");
   if (day === today) return t("Сегодня");
   if (day === addDays(today, 1)) return t("Завтра");
+  if (day === addDays(today, -1)) return t("Вчера");
   return new Intl.DateTimeFormat(dateLocale(), {
     timeZone: "UTC",
     weekday: "short",

@@ -5,12 +5,12 @@ import { motion } from "motion/react";
 import { memo } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
+import type { Priority } from "@/lib/rules/tasks";
 import type { TodayTask } from "@/lib/today/types";
 import { Check } from "./check";
 import { DifficultyMark } from "./difficulty";
 import type { useGrab } from "./drag";
 import { formatDuration } from "./format";
-import { Flag } from "./task-menus";
 
 /** Cmd или Ctrl добавляет дело к выбранным, Shift — все дела до него. */
 const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =>
@@ -22,6 +22,20 @@ const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =
 
 const ACTION = "grid size-9 place-items-center rounded-lg transition-colors hover:bg-white/10";
 
+/** Приоритет виден только цветом кружка, как в Todoist: без флажков в строке. */
+const PRIORITY_CHECK: Record<Priority, string | undefined> = {
+  3: "border-danger bg-danger/10 group-hover/check:bg-danger/25",
+  2: "border-amber bg-amber/10 group-hover/check:bg-amber/25",
+  1: "border-primary bg-primary/10 group-hover/check:bg-primary/25",
+  0: undefined,
+};
+
+/** Срок: просроченный красный, сегодняшний зелёный, остальные тихие. */
+const WHEN_TONE = { late: "text-danger", today: "text-success", plain: "" } as const;
+export type When = { text: string; tone: keyof typeof WHEN_TONE };
+/** Где ещё лежит дело: список со своим значком или главное дело. */
+export type Place = { title: string; emoji: string | null; parent?: boolean };
+
 /**
  * Строка перерисовывается, только когда поменялось само дело или порядок списка.
  * order пустой у длинных списков: переезд сотен строк заметно тормозит телефон.
@@ -29,8 +43,8 @@ const ACTION = "grid size-9 place-items-center rounded-lg transition-colors hove
 export const TaskRow = memo(function TaskRow({
   task,
   nested,
-  details,
-  late,
+  when,
+  place,
   subtasks,
   selected,
   picked = false,
@@ -44,10 +58,10 @@ export const TaskRow = memo(function TaskRow({
   task: TodayTask;
   /** Подзадача под своим главным делом. */
   nested: boolean;
-  /** Где ещё лежит дело: день, список, главное дело. */
-  details: string;
-  /** Просрочено: с какого дня, красным. */
-  late: string | null;
+  /** Срок, если его стоит показать: в «Сегодня» сегодняшняя дата не пишется. */
+  when: When | null;
+  /** Где ещё лежит дело. Справа, по центру строки, как проект в Todoist. */
+  place: Place | null;
   /** Счёт подзадач, например «1/3». */
   subtasks: string | null;
   selected: boolean;
@@ -61,6 +75,11 @@ export const TaskRow = memo(function TaskRow({
   onFocus: ((id: string) => void) | null;
   onGrab: ReturnType<typeof useGrab>;
 }) {
+  const time = task.time && task.day ? task.time : null;
+  const tagged = task.tags.length > 0;
+  // Вторая строка, как в Todoist: срок, повтор, подзадачи, метки и список. Пусто — строки нет.
+  const meta =
+    when || time || task.repeat || subtasks || task.note || tagged || task.focusMinutes > 0;
   return (
     <motion.li
       layout={order ? "position" : false}
@@ -77,10 +96,8 @@ export const TaskRow = memo(function TaskRow({
       }}
       data-nested={nested || undefined}
       data-selected={selected || picked || undefined}
-      className={`row-line group flex items-center rounded-control transition-colors duration-150 ${
-        nested
-          ? "ml-8 before:absolute before:inset-y-1 before:-left-2.5 before:w-0.5 before:rounded-full before:bg-white/12"
-          : ""
+      className={`row-line group flex items-start rounded-control transition-colors duration-150 ${
+        nested ? "ml-8" : ""
       } ${selected || picked ? "bg-primary/15" : "hover:bg-white/5"}`}
     >
       <button
@@ -89,95 +106,107 @@ export const TaskRow = memo(function TaskRow({
         aria-checked={task.done}
         aria-label={task.title}
         onClick={() => onToggle(task)}
-        className={`group/check grid shrink-0 place-items-center active:scale-90 ${nested ? "h-9 w-10 pointer-coarse:h-11" : "size-12"}`}
+        className={`group/check grid shrink-0 place-items-center active:scale-90 ${nested ? "h-9 w-10 pointer-coarse:h-11" : "h-12 w-12"}`}
       >
-        <Check done={task.done} round={nested} small={nested} />
+        <Check done={task.done} round small={nested} tone={PRIORITY_CHECK[task.priority]} />
       </button>
       <button
         type="button"
         aria-pressed={selected}
         onClick={(event) => onSelect(task.id, how(event))}
-        // Справа от названия всегда есть запас: под мышью туда отъезжают подписи, и текст
-        // не переносится заново.
-        className={`flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-control pr-3 text-left select-none ${onFocus ? "pointer-fine:pr-21" : "pointer-fine:pr-12"} ${nested ? "py-1.5 text-[0.9375rem]" : "py-3"}`}
+        className={`flex min-w-0 flex-1 flex-col gap-1 self-stretch rounded-control pr-3 text-left select-none ${
+          nested ? "py-2 text-[0.9375rem]" : "py-3"
+        }`}
       >
         {/* Название в одну строку, целиком оно в карточке дела. */}
-        <span title={task.title} className="min-w-0 flex-initial truncate">
+        <span title={task.title} className="block min-w-0 truncate leading-6">
           {/* Линия на строчном span: так зачёркнута каждая строка, а не одна посередине. */}
           <span data-done={task.done} className="strike">
             {task.title}
           </span>
         </span>
+        {meta && (
+          <span className="flex min-w-0 items-center gap-3 text-xs leading-4 text-muted">
+            {(when || time) && (
+              <span
+                title={when?.tone === "late" ? t("Просрочено") : undefined}
+                className={`flex shrink-0 items-center gap-1 whitespace-nowrap ${when ? WHEN_TONE[when.tone] : ""}`}
+              >
+                <Icon path={ICONS.calendar} className="size-3.5" />
+                {[when?.text, time].filter(Boolean).join(" ")}
+                {task.remind != null && time && (
+                  <span title={t("Напомнить")}>
+                    <Icon path={ICONS.bell} className="size-3" />
+                    <span className="sr-only">{t("Напомнить")}</span>
+                  </span>
+                )}
+                {task.repeat && (
+                  <span title={t("Повторяется")}>
+                    <Icon path={ICONS.repeat} className="size-3.5" />
+                    <span className="sr-only">{t("Повторяется")}</span>
+                  </span>
+                )}
+              </span>
+            )}
+            {task.repeat && !when && !time && (
+              <span title={t("Повторяется")} className="flex shrink-0 items-center">
+                <Icon path={ICONS.repeat} className="size-3.5" />
+                <span className="sr-only">{t("Повторяется")}</span>
+              </span>
+            )}
+            {subtasks && (
+              <span title={t("Подзадачи")} className="flex shrink-0 items-center gap-1 tabular-nums">
+                <Icon path={ICONS.subtask} className="size-3.5" />
+                {subtasks}
+              </span>
+            )}
+            {task.note && (
+              <span title={t("Есть заметка")} className="flex shrink-0 items-center">
+                <Icon path={ICONS.note} className="size-3.5" />
+                <span className="sr-only">{t("Есть заметка")}</span>
+              </span>
+            )}
+            {task.focusMinutes > 0 && (
+              <span title={t("Время в фокусе")} className="shrink-0 whitespace-nowrap tabular-nums">
+                {formatDuration(task.focusMinutes)}
+              </span>
+            )}
+            {tagged && (
+              <span className="min-w-0 truncate">{task.tags.map((tag) => `#${tag}`).join(" ")}</span>
+            )}
+          </span>
+        )}
       </button>
-      {/* Подписи и очки тоже открывают дело, но стоят на месте. */}
+      {/* Справа список и очки. Под мышью кнопки встают на место очков, а список отъезжает
+          ровно на их разницу в ширине: ничего не перекрывается. */}
       <span
         onClick={(event) => onSelect(task.id, how(event))}
-        // Под мышью подписи плавно отъезжают влево, в запас названия, и освобождают место
-        // кнопкам у края. Сдвиг, а не ширина: ничего в строке не перестраивается.
-        className={`flex max-w-[45%] min-w-0 shrink-0 cursor-pointer items-center gap-3 pr-3.5 transition-transform duration-200 ease-out select-none ${onFocus ? "pointer-fine:group-hover:-translate-x-18 pointer-fine:group-focus-within:-translate-x-18" : "pointer-fine:group-hover:-translate-x-9 pointer-fine:group-focus-within:-translate-x-9"} ${nested ? "py-1.5" : "py-3"}`}
+        className={`flex max-w-[40%] shrink-0 cursor-pointer items-center gap-3 self-stretch pr-3.5 select-none`}
       >
-        <span className="flex min-w-0 items-center gap-2.5 text-xs text-muted">
-          {task.needsDecision && <span className="font-bold text-danger">{t("Что с ним?")}</span>}
-          {task.carryCount > 0 && (
-            <span title={t("Сколько раз перенесена")} className="font-bold text-glow">
-              ↻ {task.carryCount}
-            </span>
-          )}
-          {details && <span className="truncate">{details}</span>}
-          {task.time && task.day && (
-            <span className="flex items-center gap-1 font-mono whitespace-nowrap tabular-nums">
-              {task.remind != null && <Icon path={ICONS.bell} className="size-3" />}
-              {task.time}
-            </span>
-          )}
-          {task.repeat && (
-            <span title={t("Повторяется")}>
-              <Icon path={ICONS.repeat} className="size-3.5" />
-              <span className="sr-only">{t("Повторяется")}</span>
-            </span>
-          )}
-          {late && (
-            <span title={t("Просрочено")} className="font-semibold whitespace-nowrap text-danger">
-              {late}
-            </span>
-          )}
-          {task.tags.length > 0 && (
-            <span className="truncate text-primary max-md:hidden">
-              {task.tags.map((tag) => `#${tag}`).join(" ")}
-            </span>
-          )}
-          {task.note && (
-            <span title={t("Есть заметка")} className="max-md:hidden">
-              <Icon path={ICONS.note} className="size-3.5" />
-              <span className="sr-only">{t("Есть заметка")}</span>
-            </span>
-          )}
-          {subtasks && (
-            <span title={t("Подзадачи")} className="flex items-center gap-1 tabular-nums">
-              <Icon path={ICONS.subtask} className="size-3.5" />
-              {subtasks}
-            </span>
-          )}
-          {task.focusMinutes > 0 && (
-            <span
-              title={t("Время в фокусе")}
-              className="whitespace-nowrap tabular-nums max-md:hidden"
-            >
-              {formatDuration(task.focusMinutes)}
-            </span>
-          )}
-          {task.pinned && (
-            <span title={t("Закреплено")} className="text-primary">
-              <Icon path={ICONS.pin} />
-              <span className="sr-only">{t("Закреплено")}</span>
-            </span>
-          )}
-          {task.priority > 0 && <Flag priority={task.priority} />}
+        {place && (
+          <span
+            title={place.title}
+            className={`flex min-w-0 items-center gap-1.5 text-xs text-muted transition-transform duration-200 ease-out ${onFocus ? "pointer-fine:group-hover:-translate-x-8 pointer-fine:group-focus-within:-translate-x-8" : ""}`}
+          >
+            <span className="truncate">{place.title}</span>
+            {place.parent ? (
+              <Icon path={ICONS.parent} className="size-3.5" />
+            ) : place.emoji ? (
+              <span aria-hidden className="text-[0.8125rem] leading-none">
+                {place.emoji}
+              </span>
+            ) : (
+              <span aria-hidden className="font-semibold text-white/30">
+                #
+              </span>
+            )}
+          </span>
+        )}
+        <span className="transition-opacity duration-150 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
+          <DifficultyMark difficulty={task.difficulty} done={task.done} />
         </span>
-        <DifficultyMark difficulty={task.difficulty} done={task.done} />
       </span>
-      {/* Кнопки у правого края поверх свободного места, которое подписи освобождают под мышью. */}
-      <span className="pointer-events-none absolute inset-y-0 right-1 flex items-center opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden">
+      <span className="pointer-events-none absolute inset-y-0 right-1 flex items-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden">
         {onFocus && (
           <button
             type="button"
