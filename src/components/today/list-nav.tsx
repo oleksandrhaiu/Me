@@ -80,7 +80,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
     const shape =
       chip || horizontal
         ? "h-10 shrink-0 rounded-full px-3.5 text-sm"
-        : `py-2.5 pr-3 ${nested ? "pl-9" : "pl-3"}`;
+        : `py-1.5 pr-3 pointer-coarse:py-2.5 ${nested ? "pl-9" : "pl-3"}`;
     const shared = {
       ...props,
       "data-active": current,
@@ -163,7 +163,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             aria-expanded={open}
             onClick={() => toggleFolder(folder.id)}
             className={`flex min-w-0 flex-1 items-center gap-2 text-left font-semibold ${
-              horizontal ? "py-1.5 pl-3" : "py-2.5 pl-3"
+              horizontal ? "py-1.5 pl-3" : "py-1.5 pl-3 pointer-coarse:py-2.5"
             }`}
           >
             <span aria-hidden className="w-4.5 text-center leading-none">
@@ -191,7 +191,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
           <button
             type="button"
             onClick={() => addList(folder.id)}
-            className="relative rounded-control py-2 pr-3 pl-9 text-left text-sm text-muted transition-colors hover:text-foreground"
+            className="relative rounded-control py-1.5 pr-3 pl-9 text-left text-sm text-muted transition-colors hover:text-foreground"
           >
             {t("+ Добавить список")}
           </button>
@@ -237,7 +237,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             {tagRows}
             {add("size-10")}
             <Link
-              href="/settings#tabs"
+              href="/settings/tasks#tabs"
               aria-label={t("Настроить вкладки")}
               className="mr-8 grid size-10 shrink-0 place-items-center rounded-full text-muted"
             >
@@ -246,20 +246,20 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
           </div>
         </>
       ) : (
-        <div className="relative flex flex-col gap-1">
+        <div className="relative flex flex-col gap-px">
           <Highlight />
           {main}
-          <div className="mt-3 flex items-center justify-between pr-1 pl-3 text-sm font-bold text-muted">
+          <div className="mt-2.5 flex items-center justify-between pr-1 pl-3 text-xs font-bold text-muted">
             <h2>{t("Списки")}</h2>
             {add("size-7")}
           </div>
           {ownRows}
           {tagRows.some(Boolean) && (
-            <h2 className="mt-3 px-3 pb-1 text-sm font-bold text-muted">{t("Метки")}</h2>
+            <h2 className="mt-2.5 px-3 pb-1 text-xs font-bold text-muted">{t("Метки")}</h2>
           )}
           {tagRows}
           {past.some(Boolean) && (
-            <div className="mt-3 flex flex-col gap-1 border-t border-white/5 pt-3">{past}</div>
+            <div className="mt-2.5 flex flex-col gap-px border-t border-white/5 pt-2.5">{past}</div>
           )}
         </div>
       )}

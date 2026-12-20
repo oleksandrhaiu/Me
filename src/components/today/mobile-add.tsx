@@ -2,8 +2,6 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
-import { Icon, ICONS } from "@/components/icon";
-import { t } from "@/lib/i18n";
 import { TaskAdd } from "./task-add";
 
 /** Насколько клавиатура телефона закрыла низ экрана. */
@@ -25,14 +23,10 @@ function useKeyboard(active: boolean) {
 }
 
 /**
- * Добавление дела на телефоне — поле внизу, над меню, как строка сообщения в iPhone. В покое это
- * капсула «Добавить задачу». Нажал — поле раскрывается во
- * всю ширину над клавиатурой, с датой, приоритетом и очками, как на компьютере.
+ * Добавление дела на телефоне, как в Todoist: в покое круглая кнопка «+» справа над меню.
+ * Нажал — поле раскрывается во всю ширину над клавиатурой, с датой, приоритетом и очками.
  */
-export function MobileAdd({
-  onLists,
-  ...props
-}: ComponentProps<typeof TaskAdd> & { onLists: () => void }) {
+export function MobileAdd(props: ComponentProps<typeof TaskAdd>) {
   const [open, setOpen] = useState(false);
   const keyboard = useKeyboard(open);
   const onOpenChange = useCallback((next: boolean) => setOpen(next), []);
@@ -59,22 +53,11 @@ export function MobileAdd({
         className={`fixed z-40 transition-[left,right,bottom] duration-240 ease-[cubic-bezier(0.2,0.8,0.2,1)] md:hidden ${
           open
             ? "inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))]"
-            : "right-[4.25rem] bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3"
+            : "right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
         }`}
       >
         <TaskAdd {...props} docked onOpenChange={onOpenChange} />
       </div>
-      {/* Списки — справа от поля, под большой палец. */}
-      {!open && (
-        <button
-          type="button"
-          aria-label={t("Списки дел")}
-          onClick={onLists}
-          className="fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 grid size-[3.25rem] place-items-center rounded-full bg-raised/85 text-muted shadow-lg shadow-black/30 ring-1 ring-white/8 backdrop-blur-xl transition-transform active:scale-95 md:hidden"
-        >
-          <Icon path={ICONS.menu} className="size-5.5" />
-        </button>
-      )}
     </>
   );
 }

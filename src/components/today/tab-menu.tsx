@@ -177,7 +177,7 @@ function Items({
           });
         })}
       <Link
-        href="/settings#tabs"
+        href="/settings/tasks#tabs"
         onClick={onClose}
         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/7"
       >

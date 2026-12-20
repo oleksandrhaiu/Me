@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { previewAccent } from "@/components/appearance";
+import { applyNow, previewAccent } from "@/components/appearance";
 import { Segments } from "@/components/segments";
 import { t } from "@/lib/i18n";
 import { type Look, LOOKS, readableAccent, type Theme, THEMES } from "@/lib/rules/appearance";
@@ -50,6 +50,7 @@ export function AppearanceSettings() {
   function themeColor(patch: { theme?: Theme }) {
     clearTimeout(timer.current);
     setDraft(null);
+    applyNow({ ...patch, accent: null });
     void change({ ...patch, accent: null });
   }
   const themeAccent = THEMES.find((item) => item.key === theme)?.accent ?? THEMES[0].accent;
@@ -65,7 +66,10 @@ export function AppearanceSettings() {
             label={t("Вид")}
             options={LOOKS.map((key) => ({ key, label: LOOK_NAMES[key]() }))}
             value={look}
-            onChange={(next) => void change({ look: next })}
+            onChange={(next) => {
+              applyNow({ look: next });
+              void change({ look: next });
+            }}
           />
         </div>
         <p className="text-sm text-muted">{LOOK_NOTES[look]()}</p>

@@ -127,6 +127,10 @@ export function TaskAdd({
     setSchedule({ day: defaultDay });
   }
 
+  // На телефоне в покое поле — круглая кнопка «+» (как в Todoist). Поле под ней настоящее и
+  // прозрачное: касание сразу ставит в него курсор, и iPhone открывает клавиатуру.
+  const round = docked && !open;
+
   return (
     <form
       ref={ref}
@@ -137,21 +141,35 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
-      className={`group/add relative isolate z-10 p-2.5 transition-[border-radius,box-shadow] duration-300 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45 ${
-        docked && !open ? "rounded-[1.5rem]" : "rounded-card"
+      className={`group/add relative isolate z-10 transition-[border-radius,box-shadow] duration-300 ${
+        round
+          ? "size-14 rounded-full shadow-lg shadow-black/40 active:scale-95"
+          : "rounded-card p-2.5 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45"
       }`}
     >
       {/* В покое рамка едва видна, при фокусе по ней бежит свет. */}
-      <LightBorder className="bg-white/10" light="opacity-0 group-focus-within/add:opacity-100" />
+      {!round && (
+        <LightBorder className="bg-white/10" light="opacity-0 group-focus-within/add:opacity-100" />
+      )}
       <span
         aria-hidden
-        className={`absolute inset-0 -z-10 rounded-[inherit] ${docked ? "bg-raised/85 backdrop-blur-xl" : "bg-surface"}`}
+        className={`absolute inset-0 -z-10 rounded-[inherit] ${
+          round ? "bg-primary" : docked ? "bg-raised/95 backdrop-blur-xl" : "bg-surface"
+        }`}
       />
-      <label className="flex items-start gap-2 px-2.5">
+      <label
+        className={
+          round ? "absolute inset-0 grid place-items-center" : "flex items-start gap-2 px-2.5"
+        }
+      >
         {/* Плюс отдельно от поля: курсор мигает после него, а не поверх. */}
         <Icon
           path={ICONS.plus}
-          className="mt-2.5 size-4 shrink-0 text-muted transition-colors group-focus-within/add:text-primary"
+          className={
+            round
+              ? "pointer-events-none size-6 text-background [stroke-width:2.2]"
+              : "mt-2.5 size-4 shrink-0 text-muted transition-colors group-focus-within/add:text-primary"
+          }
         />
         {/* Дело — одна строка текста, но длинное переносится. Enter сохраняет. */}
         <textarea
@@ -174,7 +192,11 @@ export function TaskAdd({
             event.preventDefault();
             event.currentTarget.form?.requestSubmit();
           }}
-          className="w-full resize-none overflow-hidden bg-transparent py-1.5 caret-primary outline-none"
+          className={
+            round
+              ? "absolute inset-0 size-full cursor-pointer resize-none rounded-full opacity-0"
+              : "w-full resize-none overflow-hidden bg-transparent py-1.5 caret-primary outline-none"
+          }
         />
       </label>
       {asking && (

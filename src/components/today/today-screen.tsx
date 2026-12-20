@@ -12,10 +12,9 @@ import { DayWidget } from "./day-widget";
 import { formatDay } from "./format";
 import { HabitList } from "./habit-list";
 import { ListDialog } from "./list-dialog";
-import { BUILT_IN, homeOf, listInfo, tabNote } from "./lists";
+import { homeOf, listInfo, tabNote } from "./lists";
 import { TaskAdd } from "./task-add";
 import { MobileAdd } from "./mobile-add";
-import { ListDrawer, useEdgeSwipe } from "./list-drawer";
 import { PHONE, useMedia } from "@/components/use-media";
 import { TaskDetail, TaskPeek } from "./task-detail";
 import { BulkMenu, PickedBar } from "./bulk-menu";
@@ -54,10 +53,6 @@ export function TodayScreen() {
   const defaultDay = list === "today" ? dayDate : list === "upcoming" ? addDays(dayDate, 1) : null;
 
   const phone = useMedia(PHONE, false);
-  const [drawer, setDrawer] = useState(false);
-  const openDrawer = useCallback(() => setDrawer(true), []);
-  const closeDrawer = useCallback(() => setDrawer(false), []);
-  useEdgeSwipe(openDrawer);
 
   const close = useCallback(() => {
     openTask(null);
@@ -111,21 +106,7 @@ export function TodayScreen() {
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
           <header className="relative flex flex-col gap-2 px-3.5 pb-1 md:px-0">
-            <div className="absolute -top-1 right-0 flex md:hidden">
-              {BUILT_IN.filter(({ key }) => key === "done" || key === "archive").map(
-                ({ key, label, icon }) => (
-                  <Link
-                    key={key}
-                    href={`/${key}`}
-                    aria-label={label}
-                    className="grid size-11 place-items-center text-muted"
-                  >
-                    <Icon path={icon} className="size-5" />
-                  </Link>
-                ),
-              )}
-            </div>
-            <div className="flex items-center gap-1.5 max-md:pr-24">
+            <div className="flex items-center gap-1.5">
               <h1 className="min-w-0 truncate text-2xl leading-tight font-bold">
                 {listInfo(list, state.lists).label}
               </h1>
@@ -162,7 +143,6 @@ export function TodayScreen() {
           {phone ? (
             <MobileAdd
               key={`${list}-${dayDate}`}
-              onLists={openDrawer}
               defaultDay={defaultDay}
               listId={own?.id ?? null}
               tags={list.startsWith("tag:") ? [list.slice(4)] : []}
@@ -182,7 +162,6 @@ export function TodayScreen() {
       </div>
 
       <DayWidget shifted={Boolean(selected || habit)} />
-      {phone && <ListDrawer open={drawer} onClose={closeDrawer} />}
 
       <AnimatePresence>
         {selected && (

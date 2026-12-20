@@ -105,6 +105,14 @@ html[data-theme="graphite"] {
   --color-raised: #262626;
 }
 
+/* Пока меняется тема или вид, ничего не перетекает: иначе сотни переходов цвета в одном кадре. */
+html.appearance-switch,
+html.appearance-switch *,
+html.appearance-switch ::before,
+html.appearance-switch ::after {
+  transition: none !important;
+}
+
 /* Минимальный вид: ни сфер, ни заставки, ни бегущего света, ни магмы. Кнопки плоские,
    поле в фокусе — тонкая рамка акцента. Остаются только цвет и форма. */
 html[data-look="minimal"] {

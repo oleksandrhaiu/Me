@@ -128,7 +128,7 @@ export function Friends() {
                     {place}
                   </span>
                   <Link
-                    href={person.me ? "/settings" : `/people/${person.id}`}
+                    href={person.me ? "/settings/profile" : `/people/${person.id}`}
                     className="flex min-w-0 flex-1 items-center gap-4 py-4"
                   >
                     <FireRing fire={fireOf(person)}>
@@ -194,7 +194,7 @@ function Row({
     >
       {before}
       <Link
-        href={mine ? "/settings" : `/people/${person.id}`}
+        href={mine ? "/settings/profile" : `/people/${person.id}`}
         className="flex min-w-0 flex-1 items-center gap-3 py-3"
       >
         <Avatar person={person} className="size-11 text-xl" />

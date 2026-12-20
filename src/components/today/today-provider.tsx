@@ -25,11 +25,21 @@ import { applyMarks, toMark } from "@/lib/rules/offline";
 import { withoutTask, type Optimistic } from "@/lib/rules/optimistic";
 import { share } from "@/lib/rules/share";
 import type { TodayState } from "@/lib/today/types";
+import { publishPrefs } from "@/components/shell/live-prefs";
 import { useLiveSettings } from "./live-settings";
 import type { ListKey } from "./lists";
 import { playSound, unlockAudio, type Sound } from "./sounds";
 
 const REFRESH_MS = 60_000;
+
+const DONE_PATH = /^\/api\/(tasks\/[^/]+|habits\/[^/]+\/check)$/;
+function isDone(method: string, path: string, body: unknown) {
+  return (
+    (method === "PATCH" || method === "POST") &&
+    DONE_PATH.test(path) &&
+    (body as { done?: unknown } | undefined)?.done === true
+  );
+}
 const TOAST_MS = 4500;
 const UNDO_MS = 5000;
 /** Меньшее расхождение часов — это задержка сети, таймеры из-за него не двигаем. */
@@ -218,6 +228,8 @@ export function TodayProvider({
         return null;
       }
 
+      // Сделал дело или привычку — отклик звуком сразу, не дожидаясь сервера.
+      if (isDone(method, path, body)) playSound("done");
       if (optimistic) setGuesses((current) => [...current, optimistic]);
       const forget = () => setGuesses((current) => current.filter((item) => item !== optimistic));
       return inOrder(async () => {
@@ -290,7 +302,18 @@ export function TodayProvider({
   );
 
   useEffect(() => syncClock(initialState.serverTime), [initialState.serverTime, syncClock]);
-  useLiveSettings(refresh);
+  // Режим очков решает, что рисует сервер (раздел игр, правила): его перерисовываем тоже.
+  const pointsMode = state.prefs.pointsMode;
+  useLiveSettings(
+    useCallback(
+      (row: { points_mode?: string }) => {
+        refresh();
+        if (row.points_mode && row.points_mode !== pointsMode) router.refresh();
+      },
+      [pointsMode, refresh, router],
+    ),
+  );
+  useEffect(() => publishPrefs(state.prefs), [state.prefs]);
 
   useEffect(() => {
     const onVisible = () => {

@@ -21,7 +21,7 @@ import {
   type Prefs,
 } from "@/lib/rules/prefs";
 
-/** Меняет настройку сразу, без кнопки «Сохранить». Меню перестраивает сервер. */
+/** Меняет настройку сразу, без кнопки «Сохранить». Меню видит её сразу (live-prefs). */
 export function usePrefs() {
   const { state, send, showToast } = useToday();
   const router = useRouter();
@@ -122,7 +122,7 @@ const TAB_NAMES: Record<MobileTab, () => string> = {
   me: () => t("Я"),
 };
 
-/** Нижнее меню телефона: до трёх разделов, остальные под «Ещё». */
+/** Нижнее меню телефона: до трёх разделов, остальное — в «Обзоре». */
 export function MobileTabsPicker() {
   const { prefs, change } = usePrefs();
   const tabs = MOBILE_TABS.filter((tab) => tab !== "games" || prefs.pointsMode !== "tasks");
@@ -133,7 +133,7 @@ export function MobileTabsPicker() {
       ? chosen.filter((item) => item !== tab)
       : [...chosen, tab].toSorted((a, b) => MOBILE_TABS.indexOf(a) - MOBILE_TABS.indexOf(b));
     if (next.length === 0 || next.length > MAX_MOBILE_TABS) return;
-    void change({ mobileTabs: next }, { menu: true });
+    void change({ mobileTabs: next });
   }
 
   return (
@@ -159,7 +159,7 @@ export function MobileTabsPicker() {
         })}
       </div>
       <p className="text-sm text-muted">
-        {t("До трёх разделов внизу экрана, остальные — под кнопкой «Ещё»")}
+        {t("До трёх разделов внизу экрана, остальное — в «Обзоре»")}
       </p>
     </div>
   );

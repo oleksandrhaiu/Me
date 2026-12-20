@@ -1,21 +1,21 @@
 "use client";
 
 import { t } from "@/lib/i18n";
-import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Avatar } from "@/components/account/avatar";
 import { Highlight } from "@/components/highlight";
 import { Logo } from "@/components/brand/logo";
 import type { Person } from "@/lib/people/types";
 import type { MobileTab, Prefs } from "@/lib/rules/prefs";
+import { setBrowse, useBrowse } from "./browse";
 import { FriendsRace } from "./friends-race";
+import { useLivePrefs } from "./live-prefs";
 import { isMePath } from "./me-tabs";
 import { isTaskPath } from "./task-paths";
 
-const TABS: { key: MobileTab; href: string; label: string; icon: string | null }[] = [
+export const TABS: { key: MobileTab; href: string; label: string; icon: string | null }[] = [
   {
     key: "tasks",
     href: "/",
@@ -67,14 +67,14 @@ const TABS: { key: MobileTab; href: string; label: string; icon: string | null }
   },
 ];
 
-function isActive(href: string, path: string) {
+export function isActive(href: string, path: string) {
   if (href === "/") return isTaskPath(path) || path === "/state";
   if (href === "/progress") return isMePath(path);
   return path === href || path.startsWith(`${href}/`);
 }
 
 /** Значок раздела, а у «Я» — аватарка. */
-function TabIcon({
+export function TabIcon({
   tab,
   person,
   active,
@@ -104,37 +104,33 @@ const ITEM =
   "relative flex flex-col items-center gap-0.5 rounded-full py-1 text-[0.6875rem] font-semibold transition-colors duration-150 active:scale-97 md:h-9 md:flex-row md:gap-2 md:px-4 md:py-0 md:text-sm pointer-coarse:md:h-11";
 
 /**
- * На телефоне нижнее меню: два-три раздела на выбор и «Ещё» с остальными. На компьютере полоса
+ * На телефоне нижнее меню, как в Todoist: один–три раздела на выбор и «Обзор» со всем остальным
+ * (browse-sheet.tsx). На компьютере полоса
  * сверху: разделы по центру, человек справа. Без игр в настройках нет и раздела игр.
  */
 export function AppNav({
   person,
-  prefs,
+  prefs: serverPrefs,
 }: {
   person: Pick<Person, "name" | "emoji" | "photo">;
   prefs: Pick<Prefs, "pointsMode" | "mobileTabs">;
 }) {
+  // Меню и выбор в настройках, и с другого устройства, видит сразу.
+  const prefs = useLivePrefs(serverPrefs);
   const pathname = usePathname();
   const onMe = isActive("/progress", pathname);
-  const [more, setMore] = useState(false);
+  const browse = useBrowse();
   const tabs = TABS.filter(({ key }) => key !== "games" || prefs.pointsMode !== "tasks");
   const pinned = tabs.filter(({ key }) => prefs.mobileTabs.includes(key));
   const rest = tabs.filter(({ key }) => !prefs.mobileTabs.includes(key));
   const restActive = rest.some(({ href }) => isActive(href, pathname));
-
-  // Переход закрывает список «Ещё».
-  const [shownAt, setShownAt] = useState(pathname);
-  if (shownAt !== pathname) {
-    setShownAt(pathname);
-    setMore(false);
-  }
 
   // На iPhone окно приложения иногда кончается над полоской «Домой». Фон панели тянется ниже
   // края, и пустой полосы под ней не видно; так же тянутся затемнения и списки дел.
   return (
     <nav
       aria-label={t("Основная навигация")}
-      className={`fixed inset-x-0 bottom-0 border-t border-white/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${more ? "z-50" : "z-20"}`}
+      className={`fixed inset-x-0 bottom-0 border-t border-white/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${browse ? "z-50" : "z-20"}`}
     >
       <div className="hidden md:block">
         <Logo id="nav" simple className="text-2xl" />
@@ -162,62 +158,23 @@ export function AppNav({
             </li>
           );
         })}
-        {rest.length > 0 && (
-          <li className="flex-1 md:hidden">
-            <button
-              type="button"
-              aria-expanded={more}
-              onClick={() => setMore(!more)}
-              className={`${ITEM} w-full ${more || restActive ? "text-foreground" : "text-muted"}`}
-            >
-              <span className="grid size-6 place-items-center">
-                <Icon path={ICONS.more} className={`size-6 ${restActive ? "text-primary" : ""}`} />
-              </span>
-              {t("Ещё")}
-            </button>
-          </li>
-        )}
+        <li className="flex-1 md:hidden">
+          <button
+            type="button"
+            aria-expanded={browse}
+            onClick={() => setBrowse(!browse)}
+            className={`${ITEM} w-full ${browse || restActive ? "text-foreground" : "text-muted"}`}
+          >
+            <span className="grid size-6 place-items-center">
+              <Icon
+                path={ICONS.browse}
+                className={`size-5.5 ${browse || restActive ? "text-primary" : ""}`}
+              />
+            </span>
+            {t("Обзор")}
+          </button>
+        </li>
       </ul>
-      <AnimatePresence>
-        {more && (
-          <>
-            <motion.div
-              aria-hidden
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMore(false)}
-              className="fixed inset-x-0 top-0 -bottom-[50vh] -z-10 bg-black/50 md:hidden"
-            />
-            <motion.ul
-              aria-label={t("Ещё")}
-              initial={{ opacity: 0, y: 12, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.96 }}
-              transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
-              className="absolute right-3 bottom-full mb-2 flex w-60 origin-bottom-right flex-col rounded-card border border-white/10 bg-raised p-1.5 shadow-2xl shadow-black/60 md:hidden"
-            >
-              {rest.map((tab) => {
-                const active = isActive(tab.href, pathname);
-                return (
-                  <li key={tab.href}>
-                    <Link
-                      href={tab.href}
-                      aria-current={active ? "page" : undefined}
-                      className={`flex h-12 items-center gap-3 rounded-control px-3 font-semibold ${
-                        active ? "bg-primary/15 text-foreground" : "text-muted"
-                      }`}
-                    >
-                      <TabIcon tab={tab} person={person} active={active} />
-                      {tab.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </motion.ul>
-          </>
-        )}
-      </AnimatePresence>
       <div className="hidden items-center gap-2 justify-self-end md:flex">
         <FriendsRace />
         <Link

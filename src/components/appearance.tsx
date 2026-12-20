@@ -32,6 +32,13 @@ export function AccountAppearanceScript({ look, theme, accent }: Appearance) {
 
 function applyAppearance({ look, theme, accent }: Appearance) {
   const root = document.documentElement;
+  const accentNow = root.style.getPropertyValue("--color-primary") || null;
+  if (root.dataset.look === look && root.dataset.theme === theme && accentNow === accent) return;
+  // Без этого каждая кнопка и строка 150 мс перетекает в новый цвет, и экран тормозит.
+  root.classList.add("appearance-switch");
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => root.classList.remove("appearance-switch")),
+  );
   root.dataset.look = look;
   root.dataset.theme = theme;
   if (accent) root.style.setProperty("--color-primary", accent);
@@ -51,9 +58,30 @@ export function AppearanceSync() {
   return null;
 }
 
+/**
+ * Применяет выбор сразу, в том же кадре, что и нажатие: не ждёт, пока React перерисует
+ * всё приложение. Аккаунт догоняет следом.
+ */
+export function applyNow(patch: Partial<Appearance>) {
+  const root = document.documentElement;
+  applyAppearance({
+    look: (patch.look ?? root.dataset.look ?? DEFAULT_LOOK) as Appearance["look"],
+    theme: (patch.theme ?? root.dataset.theme ?? DEFAULT_THEME) as Appearance["theme"],
+    accent:
+      patch.accent !== undefined
+        ? patch.accent
+        : root.style.getPropertyValue("--color-primary") || null,
+  });
+}
+
 /** Пока тянут свой цвет, он виден сразу, а в аккаунт уходит, когда рука остановится. */
 export function previewAccent(accent: string) {
-  document.documentElement.style.setProperty("--color-primary", accent);
+  const root = document.documentElement;
+  root.classList.add("appearance-switch");
+  root.style.setProperty("--color-primary", accent);
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => root.classList.remove("appearance-switch")),
+  );
 }
 
 export const isMinimal = () => document.documentElement.dataset.look === "minimal";

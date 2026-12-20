@@ -39,7 +39,7 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
             </div>
             <div className="flex flex-wrap gap-2">
               {id === me && (
-                <Link href="/settings" className="btn">
+                <Link href="/settings/profile" className="btn">
                   {t("Изменить")}
                 </Link>
               )}

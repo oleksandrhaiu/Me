@@ -305,7 +305,6 @@ export const EN: Words = {
   Заметка: "Note",
   "Удалить «{0}»?": "Delete “{0}”?",
   Оставить: "Keep",
-  Ещё: "More",
   Готово: "Done",
   Блок: "Block",
   "Дни и сон": "Days and sleep",
@@ -892,8 +891,8 @@ export const EN: Words = {
   "Привычки в «Сегодня»": "Habits in “Today”",
   "Иначе они только в своём разделе": "Otherwise only in their own section",
   "Разделы в нижнем меню": "Bottom menu sections",
-  "До трёх разделов внизу экрана, остальные — под кнопкой «Ещё»":
-    "Up to three sections at the bottom, the rest under “More”",
+  "До трёх разделов внизу экрана, остальное — в «Обзоре»":
+    "Up to three sections at the bottom, everything else is in “Overview”",
   Звуки: "Sounds",
   "Конец фокуса и игры, напоминания. Только на этом устройстве":
     "End of focus and games, reminders. This device only",
