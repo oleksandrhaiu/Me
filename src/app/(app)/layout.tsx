@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { AccountAppearanceScript, AppearanceSync } from "@/components/appearance";
 import { MotionProvider } from "@/components/motion-provider";
 import { AppBody } from "@/components/shell/app-shell";
 import { AppNav } from "@/components/shell/app-nav";
@@ -27,6 +28,7 @@ async function Today({ userId, children }: { userId: string; children: ReactNode
   if (!day) redirect("/auth/out");
   return (
     <TodayProvider initialState={day}>
+      <AppearanceSync />
       <AppBody>{children}</AppBody>
     </TodayProvider>
   );
@@ -38,7 +40,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Меню зависит от настроек: режим без игр и разделы в нижнем меню телефона.
   const { data: settings } = await createAdminClient()
     .from("settings")
-    .select("points_mode, ask_points, habits_in_today, mobile_tabs, goal_view, day_plan")
+    .select(
+      "points_mode, ask_points, habits_in_today, mobile_tabs, goal_view, day_plan, look, theme, accent",
+    )
     .eq("user_id", user.id)
     .maybeSingle();
   const prefs = settings ? prefsOf(settings) : DEFAULT_PREFS;
@@ -46,6 +50,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Меню и каркас уходят в браузер сразу, данные дня догоняют их в том же ответе.
   return (
     <MotionProvider>
+      {/* Тема аккаунта встаёт до отрисовки, даже если это устройство видит её впервые. */}
+      <AccountAppearanceScript look={prefs.look} theme={prefs.theme} accent={prefs.accent} />
       {/* Не ниже экрана: если страница короче, iPhone кончает окно над полоской «Домой»,
           и под меню остаётся пустая полоса. */}
       <div className="flex min-h-lvh flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:min-h-0 md:overflow-hidden md:p-0">

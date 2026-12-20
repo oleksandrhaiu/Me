@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { isMinimal } from "./appearance";
 import { mountShader } from "./shader";
 
 /**
@@ -57,7 +58,8 @@ export function Magma({ heat }: { heat: number }) {
     current.current = heat;
   }, [heat]);
   useEffect(() => {
-    if (!ref.current) return;
+    // В минимальном виде магмы нет: остаётся тихий градиент под ней, шейдер не крутится.
+    if (!ref.current || isMinimal()) return;
     let warm = current.current;
     // Плашка маленькая и мягкая: хватает одной точки на пиксель и 30 кадров.
     const shader = mountShader(ref.current, FRAGMENT, {
@@ -78,7 +80,7 @@ export function Magma({ heat }: { heat: number }) {
       style={{
         boxShadow: `0 0.25rem ${1 + heat * 1.25}rem rgb(239 90 28 / ${0.14 + heat * 0.24})`,
       }}
-      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] bg-[linear-gradient(110deg,#3a1024,#a3240f_55%,#e2601a)] transition-shadow duration-700"
+      className="magma-live pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] bg-[linear-gradient(110deg,#3a1024,#a3240f_55%,#e2601a)] transition-shadow duration-700"
     >
       <canvas ref={ref} className="size-full" />
       {/* Под буквами жар тише, к краям ярче: белый текст читается всегда. */}

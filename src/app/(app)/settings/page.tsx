@@ -6,8 +6,8 @@ import { redirect } from "next/navigation";
 import { Profile } from "@/components/account/profile";
 import { ExportSettings } from "@/components/settings/export-settings";
 import { LanguagePicker } from "@/components/settings/language-picker";
+import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import {
-  BackdropPicker,
   GoalPicker,
   ModePicker,
   MobileTabsPicker,
@@ -61,6 +61,7 @@ export default async function SettingsPage() {
   const initial = { ...rules, ...profile };
   const sections = [
     { id: "profile", title: t("Профиль") },
+    { id: "appearance", title: t("Оформление") },
     { id: "look", title: t("Язык и меню") },
     { id: "tasks", title: t("Дела") },
     { id: "points", title: t("Очки и игры") },
@@ -85,13 +86,15 @@ export default async function SettingsPage() {
               hasPassword={user.hasPassword}
             />
           </Section>
+          <Section id="appearance" title={title("appearance")}>
+            <AppearanceSettings />
+          </Section>
           <Section id="look" title={title("look")}>
             <LanguagePicker />
             <div className="flex flex-col gap-3 md:hidden">
               <h3 className="font-semibold">{t("Нижнее меню")}</h3>
               <MobileTabsPicker />
             </div>
-            <BackdropPicker />
             <SoundSwitch />
           </Section>
           <Section id="tasks" title={title("tasks")}>

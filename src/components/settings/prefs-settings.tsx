@@ -22,7 +22,7 @@ import {
 } from "@/lib/rules/prefs";
 
 /** Меняет настройку сразу, без кнопки «Сохранить». Меню перестраивает сервер. */
-function usePrefs() {
+export function usePrefs() {
   const { state, send, showToast } = useToday();
   const router = useRouter();
   async function change(patch: Partial<Prefs>, { menu = false } = {}) {

@@ -3,6 +3,7 @@ import { JetBrains_Mono, Nunito, Outfit } from "next/font/google";
 import { APP_NAME } from "@/components/brand/logo";
 import { Splash } from "@/components/brand/splash";
 import { LanguageProvider } from "@/components/language-provider";
+import { AppearanceScript } from "@/components/appearance";
 import { Orbs } from "@/components/orbs";
 import { ServiceWorker } from "@/components/service-worker";
 import { t } from "@/lib/i18n";
@@ -38,11 +39,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={language.locale}
-      // Метку «заставку уже видели» ставит скрипт до React.
+      // Метку «заставку уже видели», вид и тему ставят скрипты до React.
       suppressHydrationWarning
       className={`${nunito.variable} ${jetbrainsMono.variable} ${outfit.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
+        <AppearanceScript />
         <LanguageProvider language={language}>
           <Splash />
           <Orbs />

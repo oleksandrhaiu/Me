@@ -954,4 +954,24 @@ export const EN: Words = {
   "План выполнен": "Plan done",
   "Лёг и встал вовремя — отметится само": "In bed and up on time — it checks itself",
   "За неделю": "This week",
+  "Отчёт за неделю": "Weekly report",
+  "Позвонить маме": "Call mom",
+  Оформление: "Appearance",
+  Вид: "Look",
+  Тема: "Theme",
+  "Свой цвет": "Custom color",
+  "Цвет темы": "Theme color",
+  Минимальный: "Minimal",
+  Кунцит: "Kunzite",
+  Океан: "Ocean",
+  Мята: "Mint",
+  Коралл: "Coral",
+  Роза: "Rose",
+  Графит: "Graphite",
+  "Сферы на фоне, свет по рамке поля, магма и блики на кнопках":
+    "Background orbs, light around fields, magma and button shine",
+  "Только цвет и форма: без фона, света, магмы и бликов":
+    "Just color and shape: no background, light, magma or shine",
+  "Кнопки, галочки и выделение. Фон остаётся от темы":
+    "Buttons, checkmarks and highlights. The background stays from the theme",
 };

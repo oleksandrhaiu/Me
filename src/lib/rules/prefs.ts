@@ -1,4 +1,15 @@
 import { t } from "@/lib/i18n";
+import {
+  type Appearance,
+  DEFAULT_LOOK,
+  DEFAULT_THEME,
+  isAccent,
+  isLook,
+  isTheme,
+  type Look,
+  readableAccent,
+  type Theme,
+} from "./appearance";
 import { RuleError } from "./error";
 
 /**
@@ -19,7 +30,7 @@ export type GoalView = (typeof GOAL_VIEWS)[number];
 /** Свой план очков на день: только для показа, правила дня от него не меняются. */
 export const DAY_PLANS = [20, 30, 40, 50, 60] as const;
 
-export interface Prefs {
+export interface Prefs extends Appearance {
   pointsMode: PointsMode;
   /** Спрашивать очки при создании дела. */
   askPoints: boolean;
@@ -37,6 +48,9 @@ export const DEFAULT_PREFS: Prefs = {
   mobileTabs: ["tasks", "focus", "habits"],
   goalView: "plan",
   dayPlan: 30,
+  look: DEFAULT_LOOK,
+  theme: DEFAULT_THEME,
+  accent: null,
 };
 
 const isMode = (value: unknown): value is PointsMode => POINTS_MODES.includes(value as PointsMode);
@@ -52,6 +66,9 @@ export function prefsOf(row: {
   mobile_tabs: string[];
   goal_view?: string;
   day_plan?: number;
+  look?: string;
+  theme?: string;
+  accent?: string | null;
 }): Prefs {
   const tabs = row.mobile_tabs.filter(isTab);
   return {
@@ -61,6 +78,9 @@ export function prefsOf(row: {
     mobileTabs: tabs.length ? tabs : DEFAULT_PREFS.mobileTabs,
     goalView: isView(row.goal_view) ? row.goal_view : DEFAULT_PREFS.goalView,
     dayPlan: row.day_plan ?? DEFAULT_PREFS.dayPlan,
+    look: isLook(row.look) ? row.look : DEFAULT_PREFS.look,
+    theme: isTheme(row.theme) ? row.theme : DEFAULT_PREFS.theme,
+    accent: isAccent(row.accent) ? row.accent : null,
   };
 }
 
@@ -74,7 +94,23 @@ export function readPrefs(body: Record<string, unknown>) {
     mobile_tabs?: MobileTab[];
     goal_view?: GoalView;
     day_plan?: number;
+    look?: Look;
+    theme?: Theme;
+    accent?: string | null;
   } = {};
+  if (body.look !== undefined) {
+    if (!isLook(body.look)) throw invalid();
+    row.look = body.look;
+  }
+  if (body.theme !== undefined) {
+    if (!isTheme(body.theme)) throw invalid();
+    row.theme = body.theme;
+  }
+  if (body.accent !== undefined) {
+    if (body.accent !== null && !isAccent(body.accent)) throw invalid();
+    // Тёмный цвет поднимаем и здесь: на акценте лежит тёмный текст.
+    row.accent = body.accent && readableAccent(body.accent);
+  }
   if (body.goalView !== undefined) {
     if (!isView(body.goalView)) throw invalid();
     row.goal_view = body.goalView;

@@ -851,6 +851,9 @@ export type Database = {
           habits_in_today: boolean;
           mobile_tabs: string[];
           goal_view: string;
+          look: string;
+          theme: string;
+          accent: string | null;
           day_plan: number;
           points_mode: string;
           sidebar: Json;
@@ -888,6 +891,9 @@ export type Database = {
           habits_in_today?: boolean;
           mobile_tabs?: string[];
           goal_view?: string;
+          look?: string;
+          theme?: string;
+          accent?: string | null;
           day_plan?: number;
           points_mode?: string;
           sidebar?: Json;
@@ -924,6 +930,9 @@ export type Database = {
           habits_in_today?: boolean;
           mobile_tabs?: string[];
           goal_view?: string;
+          look?: string;
+          theme?: string;
+          accent?: string | null;
           day_plan?: number;
           points_mode?: string;
           sidebar?: Json;
