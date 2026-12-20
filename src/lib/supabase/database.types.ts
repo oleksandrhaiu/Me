@@ -852,6 +852,7 @@ export type Database = {
           ask_points: boolean;
           favorite_games: string[];
           habits_in_today: boolean;
+          mode_in_today: boolean;
           mobile_tabs: string[];
           goal_view: string;
           look: string;
@@ -892,6 +893,7 @@ export type Database = {
           ask_points?: boolean;
           favorite_games?: string[];
           habits_in_today?: boolean;
+          mode_in_today?: boolean;
           mobile_tabs?: string[];
           goal_view?: string;
           look?: string;
@@ -931,6 +933,7 @@ export type Database = {
           ask_points?: boolean;
           favorite_games?: string[];
           habits_in_today?: boolean;
+          mode_in_today?: boolean;
           mobile_tabs?: string[];
           goal_view?: string;
           look?: string;

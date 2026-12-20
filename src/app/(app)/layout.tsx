@@ -41,7 +41,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { data: settings } = await createAdminClient()
     .from("settings")
     .select(
-      "points_mode, ask_points, habits_in_today, mobile_tabs, goal_view, day_plan, look, theme, accent",
+      "points_mode, ask_points, habits_in_today, mode_in_today, mobile_tabs, goal_view, day_plan, look, theme, accent",
     )
     .eq("user_id", user.id)
     .maybeSingle();

@@ -109,6 +109,12 @@ export function TaskPrefs() {
         checked={prefs.habitsInToday}
         onChange={(habitsInToday) => void change({ habitsInToday })}
       />
+      <Switch
+        label={t("Режим дня в «Сегодня»")}
+        note={t("«Болею» или «Нет сил на дела» рядом с датой, пока режим включён")}
+        checked={prefs.modeInToday}
+        onChange={(modeInToday) => void change({ modeInToday })}
+      />
     </div>
   );
 }

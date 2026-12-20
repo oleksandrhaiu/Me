@@ -970,4 +970,7 @@ export const EN: Words = {
   Цвет: "Color",
   "Без цвета": "No color",
   "Болеешь или нет сил?": "Sick or out of energy?",
+  "Режим дня в «Сегодня»": "Day mode in “Today”",
+  "«Болею» или «Нет сил на дела» рядом с датой, пока режим включён":
+    "“Sick” or “No energy for tasks” next to the date while the mode is on",
 };
