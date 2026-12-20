@@ -8,6 +8,7 @@ import { Alerts } from "@/components/today/alerts";
 import { ListNav } from "@/components/today/list-nav";
 import { TaskDrag } from "@/components/today/task-drag";
 import { BrowseSheet } from "./browse-sheet";
+import { Dock } from "./dock";
 import { NowCards } from "./now-cards";
 import { DesktopMenu } from "./desktop-menu";
 import { SleepNudge } from "./sleep-nudge";
@@ -36,6 +37,7 @@ export function AppBody({ children }: { children: ReactNode }) {
         <main className="min-w-0 flex-1">{children}</main>
       </TaskDrag>
       <BrowseSheet />
+      <Dock />
       <OfflineBanner />
       <UpdateBanner />
       <SleepNudge />

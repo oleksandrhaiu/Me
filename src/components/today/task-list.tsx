@@ -2,7 +2,8 @@
 
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ShowMore } from "@/components/show-more";
 import type { Point } from "@/components/popover";
 import type { TodayTask } from "@/lib/today/types";
 import { useGrab } from "./drag";
@@ -16,6 +17,9 @@ import { useToday, type Toast } from "./today-provider";
 
 /** Длиннее этого списки меняются без анимации переезда. */
 const MAX_ANIMATED = 60;
+
+/** Сделанных дел в блоке «Выполнено» за раз. */
+const DONE_PAGE = 10;
 
 export function TaskList({
   onMenu,
@@ -57,6 +61,10 @@ export function TaskList({
         .toSorted((a, b) => (b.doneAt ?? "9").localeCompare(a.doneAt ?? "9"))
     : [];
   const [doneClosed, toggleDone] = useSection("done");
+  // Сделанного может быть много: показываем по 10, остальное — «Показать ещё». Другой список
+  // начинает снова с десяти.
+  const [doneShown, setDoneShown] = useState({ list, count: DONE_PAGE });
+  const doneCount = doneShown.list === list ? doneShown.count : DONE_PAGE;
   // В своём списке и по метке дела на разные дни лежат вместе.
   const mixed = list === "all" || list.startsWith("list:") || list.startsWith("tag:");
   const byId = new Map(state.tasks.map((task) => [task.id, task]));
@@ -163,13 +171,14 @@ export function TaskList({
           tone: late ? "late" : shown === dayDate ? "today" : "plain",
         }
       : null;
-    const own = !list.startsWith("list:") && !nested
-      ? state.lists.find(({ id }) => id === task.listId)
-      : undefined;
+    const own =
+      !list.startsWith("list:") && !nested
+        ? state.lists.find(({ id }) => id === task.listId)
+        : undefined;
     const place: Place | null = parent
-      ? { title: parent.title, emoji: null, parent: true }
+      ? { title: parent.title, color: null, parent: true }
       : own
-        ? { title: own.title, emoji: own.emoji }
+        ? { title: own.title, color: own.color }
         : null;
     return (
       <TaskRow
@@ -260,8 +269,15 @@ export function TaskList({
           </SectionHead>
           {!doneClosed && (
             <ul key={list} className="opacity-70">
-              <AnimatePresence initial={false}>{done.map((task) => row(task))}</AnimatePresence>
+              <AnimatePresence initial={false}>
+                {done.slice(0, doneCount).map((task) => row(task))}
+              </AnimatePresence>
             </ul>
+          )}
+          {!doneClosed && done.length > doneCount && (
+            <div className="flex justify-center pt-1 pb-2">
+              <ShowMore onMore={async () => setDoneShown({ list, count: doneCount + DONE_PAGE })} />
+            </div>
           )}
         </section>
       )}

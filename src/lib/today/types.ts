@@ -5,6 +5,7 @@ import type { NotificationKind } from "@/lib/rules/notifications";
 import type { Difficulty, Points } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import type { Remind, Repeat } from "@/lib/rules/repeat";
+import type { ListColor } from "@/lib/rules/list-color";
 import type { Sidebar } from "@/lib/rules/sidebar";
 import type { SleepKind, SleepMark, SleepStatus } from "@/lib/rules/sleep";
 
@@ -45,7 +46,8 @@ export interface TodayTask {
 export interface ListFolder {
   id: string;
   title: string;
-  emoji: string | null;
+  /** Цвет значка, null — серый (rules/list-color.ts). */
+  color: ListColor | null;
 }
 
 export interface TaskList extends ListFolder {
@@ -166,19 +168,48 @@ export interface TodayState {
   notices: Notice[];
 }
 
-/** Фокус за прошлые дни: итоги за всё время и записи за последний месяц. */
-export interface FocusHistory {
-  minutes: number;
-  pomodoros: number;
-  days: { day: string; records: FocusRecord[] }[];
+/** Дело в истории: выполненное или в архиве. */
+export interface HistoryTask {
+  id: string;
+  title: string;
+  /** День, под которым дело стоит в списке. */
+  day: string;
+  note: string | null;
+  difficulty: Difficulty;
+  done: boolean;
 }
 
-export interface GamesHistory {
+/** История дел порцией. more — есть ли ещё. */
+export interface HistoryPage {
+  tasks: HistoryTask[];
+  more: boolean;
+}
+
+/** Записи фокуса порцией: по дням, последние сверху. more — есть ли старше. */
+export interface FocusPage {
+  days: { day: string; records: FocusRecord[] }[];
+  more: boolean;
+}
+
+/** Фокус за прошлые дни: итоги за всё время и первая порция записей. */
+export interface FocusHistory extends FocusPage {
+  minutes: number;
+  pomodoros: number;
+}
+
+/** Сыгранное порцией, последние сверху. more — есть ли старше. */
+export interface GamesPage {
+  sessions: { id: string; day: string; name: string; startedAt: string; minutes: number }[];
+  more: boolean;
+}
+
+export interface GamesHistory extends GamesPage {
   /** Сыграно за всё время вместе с сегодняшним днём. */
   minutes: number;
+  /** Сыграно сегодня: считает сервер, в порции могут попасть не все сегодняшние игры. */
+  playedToday: number;
   /** Сколько закрытых дней набрали цель и сколько идёт подряд. */
   goodDays: number;
   streak: number;
   recent: { day: string; good: boolean; rest: boolean }[];
-  sessions: { id: string; day: string; name: string; startedAt: string; minutes: number }[];
 }

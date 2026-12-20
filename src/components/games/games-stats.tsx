@@ -12,7 +12,9 @@ import { gameTitle } from "@/lib/games";
 import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import { weekStart } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
-import type { GamesHistory } from "@/lib/today/types";
+import { useState } from "react";
+import { ShowMore } from "@/components/show-more";
+import type { GamesHistory, GamesPage } from "@/lib/today/types";
 
 /** Успешные дни и во что играл. */
 export function GamesStats() {
@@ -21,11 +23,21 @@ export function GamesStats() {
   const good = points.total >= DAY_GOAL_POINTS;
   // Сегодняшний день ещё не закрыт, но цель уже видна. В болезнь стрик стоит.
   const today = good ? 1 : 0;
-  const sessions = data?.sessions ?? [];
-  const played = sessions
-    .filter(({ day }) => day === dayDate)
-    .reduce((sum, { minutes }) => sum + minutes, 0);
+  // Старшие порции. Свежий ответ сервера начинает листание заново.
+  const [older, setOlder] = useState<{ from: GamesHistory; pages: GamesPage[] } | null>(null);
+  const pages = data && older?.from === data ? older.pages : [];
+  const sessions = [...(data?.sessions ?? []), ...pages.flatMap((page) => page.sessions)];
+  const more = (pages.at(-1) ?? data)?.more ?? false;
+  const played = data?.playedToday ?? 0;
   const days = Map.groupBy(sessions, ({ day }) => day);
+
+  async function loadMore() {
+    const last = sessions.at(-1);
+    if (!data || !last) return;
+    const response = await fetch(`/api/games/history?before=${encodeURIComponent(last.startedAt)}`);
+    if (!response.ok) throw new Error(String(response.status));
+    setOlder({ from: data, pages: [...pages, (await response.json()) as GamesPage] });
+  }
 
   const past = new Map(data?.recent.map((item) => [item.day, item]));
   const first = addDays(weekStart(dayDate), -7);
@@ -127,6 +139,7 @@ export function GamesStats() {
               </ul>
             </section>
           ))}
+          {more && <ShowMore onMore={loadMore} />}
         </section>
       )}
     </>

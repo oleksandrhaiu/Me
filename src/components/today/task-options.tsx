@@ -13,6 +13,7 @@ import type { TodayTask } from "@/lib/today/types";
 import { formatDay, formatDuration } from "./format";
 import { tagsOf } from "./lists";
 import { useToday } from "./today-provider";
+import { ListMark } from "./list-mark";
 
 const format = (day: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(dateLocale(), { timeZone: "UTC", ...options }).format(
@@ -276,10 +277,10 @@ export function ListOptions({
   return (
     <>
       <div className={SCROLL}>
-        {[{ id: null, title: t("Без списка"), emoji: null }, ...state.lists].map(
-          ({ id, title, emoji }) => (
+        {[{ id: null, title: t("Без списка"), color: null }, ...state.lists].map(
+          ({ id, title, color }) => (
             <MenuItem key={id ?? "none"} selected={id === value} onSelect={() => onPick(id)}>
-              {emoji && <span aria-hidden>{emoji}</span>}
+              {id && <ListMark color={color} className="size-4" />}
               <span className="min-w-0 truncate">{title}</span>
             </MenuItem>
           ),
@@ -289,7 +290,7 @@ export function ListOptions({
         label={t("Новый список")}
         maxLength={60}
         onAdd={(title) => {
-          const list = { id: crypto.randomUUID(), title, emoji: null, folderId: null };
+          const list = { id: crypto.randomUUID(), title, color: null, folderId: null };
           act("POST", "/api/lists", list, withList(list));
           onPick(list.id);
         }}

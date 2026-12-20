@@ -71,6 +71,8 @@ export function TaskPeek({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        // Под затемнением плашки из стопки внизу не нужны (globals.css).
+        data-overlay={wide ? "always" : "narrow"}
         className={`fixed inset-0 z-30 bg-black/50 ${wide ? "" : "xl:hidden"}`}
       />
       <motion.aside

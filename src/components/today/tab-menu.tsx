@@ -14,6 +14,7 @@ import { ListDialog } from "./list-dialog";
 import { BUILT_IN, tabNote, type TabKey } from "./lists";
 import { useToday } from "./today-provider";
 import { useSidebar } from "./use-sidebar";
+import { ListMark } from "./list-mark";
 
 export interface TabAt {
   key: TabKey;
@@ -116,14 +117,14 @@ function Items({
   if (choosing && list) {
     return (
       <Popover label={t("Папка")} at={at} onClose={onClose}>
-        {[{ id: null, title: t("Без папки"), emoji: null }, ...state.folders].map((option) => (
+        {[{ id: null, title: t("Без папки"), color: null }, ...state.folders].map((option) => (
           <MenuItem
             key={option.id ?? "none"}
             selected={option.id === list.folderId}
             onSelect={() => moveTo(list, option.id)}
           >
-            <span aria-hidden className="w-4.5 text-center">
-              {option.id ? (option.emoji ?? "📁") : ""}
+            <span aria-hidden className="grid w-4.5 place-items-center">
+              {option.id && <ListMark kind="folder" color={option.color} className="size-4" />}
             </span>
             <span className="min-w-0 truncate">{option.title}</span>
           </MenuItem>

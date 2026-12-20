@@ -150,6 +150,17 @@ html[data-look="minimal"] {
   }
 }
 
+/* Стопка плашек внизу (shell/dock.tsx): под окном, листом или меню тихие плашки — цель дня, сон,
+   нет сети — прячутся, чтобы не висеть поверх затемнения. Уведомления остаются видны. */
+html:has(dialog[open], [data-overlay="always"]) #dock [data-quiet] {
+  visibility: hidden;
+}
+@media (width < 80rem) {
+  html:has([data-overlay="narrow"]) #dock [data-quiet] {
+    visibility: hidden;
+  }
+}
+
 /* Под открытым окном страница не прокручивается. */
 html:has(dialog[open]) {
   overflow: hidden;

@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
 import "server-only";
 import { readLink, readText } from "@/lib/api";
-import { readEmoji } from "@/lib/rules/emoji";
+import { type ListColor, readListColor } from "@/lib/rules/list-color";
 import { RuleError } from "@/lib/rules/error";
 import { unwrap, type TodayContext } from "./context";
 
@@ -9,7 +9,7 @@ const MAX_LISTS = 50;
 
 interface Folder {
   title: string;
-  emoji: string | null;
+  color: ListColor | null;
 }
 
 interface List extends Folder {
@@ -19,7 +19,7 @@ interface List extends Folder {
 export function readFolder(body: Record<string, unknown>): Folder {
   const title = readText(body.title, 60);
   if (!title) throw new RuleError(t("Напиши название"), 422);
-  return { title, emoji: readEmoji(body.emoji) };
+  return { title, color: readListColor(body.color) };
 }
 
 export function readList(body: Record<string, unknown>): List {
@@ -67,7 +67,7 @@ export async function duplicateList(context: TodayContext, source: string, id: s
   const [listResult, tasksResult] = await Promise.all([
     db
       .from("task_lists")
-      .select("title, emoji, folder_id")
+      .select("title, color, folder_id")
       .match({ id: source, user_id: userId })
       .maybeSingle(),
     db
@@ -79,7 +79,11 @@ export async function duplicateList(context: TodayContext, source: string, id: s
   ]);
   const list = unwrap(listResult);
   if (!list) throw new RuleError(t("Список не найден"), 404);
-  await addList(context, id, { ...list, title: t("{0}, копия", list.title.slice(0, 52)) });
+  await addList(context, id, {
+    ...list,
+    color: readListColor(list.color),
+    title: t("{0}, копия", list.title.slice(0, 52)),
+  });
   const tasks = unwrap(tasksResult) ?? [];
   if (tasks.length === 0) return;
   const ids = new Map(tasks.map((task) => [task.id, crypto.randomUUID()]));

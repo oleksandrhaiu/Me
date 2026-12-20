@@ -7,7 +7,7 @@ import { moveTab } from "@/lib/rules/sidebar";
 import { addDays } from "@/lib/rules/time";
 import type { TodayTask } from "@/lib/today/types";
 import { DragProvider, type Dragged, type DropTarget } from "./drag";
-import { BUILT_IN, tabKeys, tabsOf, withEmoji } from "./lists";
+import { BUILT_IN, tabKeys, tabsOf } from "./lists";
 import { useToday } from "./today-provider";
 import { useArchive } from "./use-archive";
 import { useSidebar } from "./use-sidebar";
@@ -48,7 +48,7 @@ export function TaskDrag({ children }: { children: ReactNode }) {
       if (task.listId === listId) return;
       move({ listId });
       const list = state.lists.find((item) => item.id === listId);
-      showToast({ id: "moved", title: list ? withEmoji(list) : t("В списке"), body: task.title });
+      showToast({ id: "moved", title: list ? list.title : t("В списке"), body: task.title });
     };
 
     if (kind === "list") return toList(id);

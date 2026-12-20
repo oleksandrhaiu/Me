@@ -9,7 +9,8 @@ import { formatDuration, formatShortDay, formatTime } from "@/components/today/f
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import { RECORD_DAYS } from "@/lib/rules/focus-record";
 import { addDays } from "@/lib/rules/time";
-import type { FocusHistory as History, FocusRecord } from "@/lib/today/types";
+import { joinDays, ShowMore } from "@/components/show-more";
+import type { FocusHistory as History, FocusPage, FocusRecord } from "@/lib/today/types";
 import { EntryDialog } from "./entry-dialog";
 
 const NEW_MINUTES = 25;
@@ -21,6 +22,20 @@ export function FocusHistory() {
   const now = useServerNow();
   const { data, reload } = useRemote<History>(`/api/focus/history?day=${dayDate}`);
   const [entry, setEntry] = useState<{ day: string; record?: FocusRecord } | null>(null);
+  // Старшие порции. Свежая первая порция (после правки записи) начинает листание заново.
+  const [older, setOlder] = useState<{ from: History; pages: FocusPage[] } | null>(null);
+  const pages = data && older?.from === data ? older.pages : [];
+  const past = pages.reduce((all, page) => joinDays(all, page.days), data?.days ?? []);
+  const more = (pages.at(-1) ?? data)?.more ?? false;
+
+  async function loadMore() {
+    const last = past.at(-1)?.records.at(-1);
+    if (!data || !last) return;
+    const response = await fetch(`/api/focus/history?before=${encodeURIComponent(last.startedAt)}`);
+    if (!response.ok) throw new Error(String(response.status));
+    const page = (await response.json()) as FocusPage;
+    setOlder({ from: data, pages: [...pages, page] });
+  }
 
   const today = focus.records.reduce((sum, { minutes }) => sum + minutes, 0);
   const days = [
@@ -32,7 +47,7 @@ export function FocusHistory() {
           },
         ]
       : []),
-    ...(data?.days ?? []),
+    ...past,
   ];
   const time = (at: number) => formatTime(new Date(at).toISOString(), timeZone);
   const range = ({ startedAt, minutes }: FocusRecord) =>
@@ -109,6 +124,7 @@ export function FocusHistory() {
             </ul>
           </section>
         ))}
+        {more && <ShowMore onMore={loadMore} />}
       </section>
       {entry && (
         <EntryDialog

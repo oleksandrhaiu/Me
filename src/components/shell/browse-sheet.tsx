@@ -92,6 +92,7 @@ export function BrowseSheet() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setBrowse(false)}
+            data-overlay="always"
             className="fixed inset-x-0 top-0 -bottom-[50vh] z-40 bg-black/55 md:hidden"
           />
           <motion.aside

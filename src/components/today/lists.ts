@@ -92,9 +92,6 @@ export const BUILT_IN: { key: TabKey; label: string; note: string; icon: string 
   ...PAGES,
 ];
 
-export const withEmoji = ({ title, emoji }: { title: string; emoji: string | null }) =>
-  emoji ? `${emoji} ${title}` : title;
-
 export function listInfo(
   key: ListKey,
   lists: TaskList[],
@@ -107,7 +104,7 @@ export function listInfo(
   if (key.startsWith("tag:"))
     return { label: `#${key.slice(4)}`, empty: t("С этой меткой дел нет") };
   const own = lists.find(({ id }) => key === `list:${id}`);
-  return { label: own ? withEmoji(own) : t("Список"), empty: t("В списке пусто") };
+  return { label: own ? own.title : t("Список"), empty: t("В списке пусто") };
 }
 
 /** С какого дня дело просрочено: дата прошла или его перенесли с прошлого дня. */

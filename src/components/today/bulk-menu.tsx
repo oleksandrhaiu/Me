@@ -1,6 +1,7 @@
 "use client";
 
 import { plural, t } from "@/lib/i18n";
+import { DockItem } from "@/components/shell/dock";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -181,40 +182,42 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
 export function PickedBar({ onMenu }: { onMenu: (at: Point) => void }) {
   const { picked, setPicked } = useToday();
   return (
-    <AnimatePresence>
-      {picked.length > 0 && (
-        <motion.div
-          data-keep-peek
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 16 }}
-          transition={{ duration: 0.18 }}
-          className="fixed bottom-24 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-raised py-1.5 pr-1.5 pl-4 shadow-2xl shadow-black/60 md:bottom-8"
-        >
-          <span className="pr-2 text-sm font-bold tabular-nums">
-            {t("Выбрано {0}", plural(picked.length, "дело|дела|дел"))}
-          </span>
-          <button
-            type="button"
-            onClick={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
-              onMenu({ x: box.left, y: box.top - 8 });
-            }}
-            className="btn btn-primary px-3 py-1.5 text-sm"
+    <DockItem order="picked" className="max-md:items-center">
+      <AnimatePresence>
+        {picked.length > 0 && (
+          <motion.div
+            data-keep-peek
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            transition={{ duration: 0.18 }}
+            className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/10 bg-raised py-1.5 pr-1.5 pl-4 shadow-2xl shadow-black/60 md:bottom-8"
           >
-            {t("Действия")}
-          </button>
-          <button
-            type="button"
-            aria-label={t("Снять выбор")}
-            title={t("Снять выбор")}
-            onClick={() => setPicked([])}
-            className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-white/8 hover:text-foreground"
-          >
-            <Icon path={ICONS.close} className="size-4" />
-          </button>
-        </motion.div>
-      )}
-    </AnimatePresence>
+            <span className="pr-2 text-sm font-bold tabular-nums">
+              {t("Выбрано {0}", plural(picked.length, "дело|дела|дел"))}
+            </span>
+            <button
+              type="button"
+              onClick={(event) => {
+                const box = event.currentTarget.getBoundingClientRect();
+                onMenu({ x: box.left, y: box.top - 8 });
+              }}
+              className="btn btn-primary px-3 py-1.5 text-sm"
+            >
+              {t("Действия")}
+            </button>
+            <button
+              type="button"
+              aria-label={t("Снять выбор")}
+              title={t("Снять выбор")}
+              onClick={() => setPicked([])}
+              className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-white/8 hover:text-foreground"
+            >
+              <Icon path={ICONS.close} className="size-4" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </DockItem>
   );
 }

@@ -3,12 +3,13 @@
 import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { EmojiPicker } from "@/components/emoji-picker";
 import { Modal } from "@/components/modal";
 import { Segments } from "@/components/segments";
+import { LIST_COLOR_KEYS, LIST_COLORS, type ListColor } from "@/lib/rules/list-color";
 import { withFolder, withList } from "@/lib/rules/optimistic";
 import { MAX_TAB_NOTE } from "@/lib/rules/sidebar";
 import type { ListFolder, TaskList } from "@/lib/today/types";
+import { ListMark } from "./list-mark";
 import { useToday } from "./today-provider";
 import { useSidebar } from "./use-sidebar";
 
@@ -39,7 +40,7 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
   const folderId = target.kind === "list" ? (target.item?.folderId ?? target.folderId) : undefined;
   const { setNote } = useSidebar();
   const [kind, setKind] = useState(target.kind);
-  const [emoji, setEmoji] = useState(item?.emoji ?? null);
+  const [color, setColor] = useState<ListColor | null>(item?.color ?? null);
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,10 +50,10 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
     const id = item?.id ?? crypto.randomUUID();
     const method = item ? "PATCH" : "POST";
     if (kind === "folder") {
-      const folder = { id, title, emoji };
+      const folder = { id, title, color };
       act(method, item ? `/api/folders/${id}` : "/api/folders", folder, withFolder(folder));
     } else {
-      const list = { id, title, emoji, folderId: String(data.get("folder") ?? "") || null };
+      const list = { id, title, color, folderId: String(data.get("folder") ?? "") || null };
       act(method, item ? `/api/lists/${id}` : "/api/lists", list, withList(list));
       if (!item) {
         setList(`list:${id}`);
@@ -83,9 +84,9 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
         <div className="flex items-center gap-3">
           <span
             aria-hidden
-            className="grid size-11 shrink-0 place-items-center rounded-control bg-white/7 text-2xl"
+            className="grid size-11 shrink-0 place-items-center rounded-control bg-white/7"
           >
-            {emoji ?? (kind === "folder" ? "📁" : "📋")}
+            <ListMark kind={kind} color={color} className="size-5.5" />
           </span>
           <input
             name="title"
@@ -99,7 +100,7 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
             className="field"
           />
         </div>
-        <EmojiPicker value={emoji} onChange={setEmoji} />
+        <ColorPicker value={color} onChange={setColor} />
         {kind === "list" && state.folders.length > 0 && (
           <label className="flex flex-col gap-2 text-sm text-muted">
             {t("Папка")}
@@ -111,7 +112,7 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
               <option value="">{t("Без папки")}</option>
               {state.folders.map((folder) => (
                 <option key={folder.id} value={folder.id}>
-                  {folder.emoji ?? "📁"} {folder.title}
+                  {folder.title}
                 </option>
               ))}
             </select>
@@ -131,5 +132,39 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
         </button>
       </form>
     </Modal>
+  );
+}
+
+/** Цвет значка: восемь кружков и «без цвета». Выбранный — с кольцом. */
+function ColorPicker({
+  value,
+  onChange,
+}: {
+  value: ListColor | null;
+  onChange: (color: ListColor | null) => void;
+}) {
+  const options: (ListColor | null)[] = [null, ...LIST_COLOR_KEYS];
+  return (
+    <div role="radiogroup" aria-label={t("Цвет")} className="grid grid-cols-9 justify-items-center">
+      {options.map((key) => (
+        <button
+          key={key ?? "none"}
+          type="button"
+          role="radio"
+          aria-checked={value === key}
+          aria-label={key ?? t("Без цвета")}
+          title={key ? undefined : t("Без цвета")}
+          onClick={() => onChange(key)}
+          className="grid aspect-square w-full max-w-10 place-items-center rounded-full transition-colors hover:bg-white/7"
+        >
+          <span
+            style={key ? { background: LIST_COLORS[key] } : undefined}
+            className={`size-5 rounded-full ${key ? "" : "border-2 border-white/25"} ${
+              value === key ? "ring-2 ring-foreground ring-offset-2 ring-offset-raised" : ""
+            }`}
+          />
+        </button>
+      ))}
+    </div>
   );
 }

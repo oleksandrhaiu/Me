@@ -9,6 +9,8 @@ import { useToday } from "@/components/today/today-provider";
 import { BUILT_IN, tabKeys, tabNote, tabsOf, type TabKey } from "@/components/today/lists";
 import { useSidebar } from "@/components/today/use-sidebar";
 import { MAX_TAB_NOTE, SHOWS, inOrder, type Show } from "@/lib/rules/sidebar";
+import { ListMark } from "@/components/today/list-mark";
+import type { ListColor } from "@/lib/rules/list-color";
 
 const SHOW_LABELS: Record<Show, string> = {
   get always() {
@@ -25,7 +27,8 @@ const SHOW_LABELS: Record<Show, string> = {
 interface Tab {
   key: TabKey;
   label: string;
-  emoji: string | null;
+  /** Свой список или папка — значок своего цвета, остальное — обычная иконка. */
+  mark?: { kind: "list" | "folder"; color: ListColor | null };
   icon: string;
   nested?: boolean;
 }
@@ -36,7 +39,7 @@ export function TabSettings() {
   const { setOrder } = useSidebar();
   const { builtIn, own, tags } = tabsOf(state);
   const groups: { title: string; tabs: Tab[] }[] = [
-    { title: t("Основные"), tabs: builtIn.map((tab) => ({ ...tab, emoji: null })) },
+    { title: t("Основные"), tabs: builtIn },
     {
       title: t("Списки и папки"),
       tabs: own.map((item) =>
@@ -44,10 +47,15 @@ export function TabSettings() {
           ? {
               key: item.key,
               label: item.folder.title,
-              emoji: item.folder.emoji,
+              mark: { kind: "folder" as const, color: item.folder.color },
               icon: ICONS.folder,
             }
-          : { key: item.key, label: item.list.title, emoji: item.list.emoji, icon: ICONS.list },
+          : {
+              key: item.key,
+              label: item.list.title,
+              mark: { kind: "list" as const, color: item.list.color },
+              icon: ICONS.list,
+            },
       ),
     },
     ...own.flatMap((item) =>
@@ -55,10 +63,10 @@ export function TabSettings() {
         ? [
             {
               title: t("Папка «{0}»", item.folder.title),
-              tabs: item.lists.map(({ id, title, emoji }) => ({
+              tabs: item.lists.map(({ id, title, color }) => ({
                 key: `list:${id}` as const,
                 label: title,
-                emoji,
+                mark: { kind: "list" as const, color },
                 icon: ICONS.list,
               })),
             },
@@ -67,7 +75,7 @@ export function TabSettings() {
     ),
     {
       title: t("Метки"),
-      tabs: tags.map((tag) => ({ key: `tag:${tag}`, label: tag, emoji: null, icon: ICONS.tag })),
+      tabs: tags.map((tag) => ({ key: `tag:${tag}`, label: tag, icon: ICONS.tag })),
     },
   ];
 
@@ -128,7 +136,7 @@ function Group({
 }
 
 function TabRow({
-  tab: { key, label, emoji, icon },
+  tab: { key, label, mark, icon },
   onStep,
   onDrop,
 }: {
@@ -172,7 +180,11 @@ function TabRow({
         className={`flex h-full min-w-0 flex-1 items-center gap-2 text-sm ${show === "never" ? "opacity-45" : ""}`}
       >
         <span aria-hidden className="grid w-5 shrink-0 place-items-center leading-none text-muted">
-          {emoji ?? <Icon path={icon} />}
+          {mark ? (
+            <ListMark kind={mark.kind} color={mark.color} className="size-4" />
+          ) : (
+            <Icon path={icon} />
+          )}
         </span>
         <span className="max-w-[60%] shrink-0 truncate font-semibold">{label}</span>
         <input

@@ -11,7 +11,6 @@ export const EN: Words = {
   "Нужно войти": "Please sign in",
   "Имя — от 1 до 40 символов": "Name must be 1 to 40 characters",
   "О себе — не длиннее 200 символов": "About me must be 200 characters or less",
-  "Выбери один эмодзи": "Pick a single emoji",
   "Не получилось сохранить": "Couldn’t save",
   "Пароль не подошёл": "Wrong password",
   "Не получилось проверить пароль. Попробуй чуть позже":
@@ -233,8 +232,6 @@ export const EN: Words = {
   "Повторить сегодня: {0}": "Repeat today: {0}",
   "В архив": "Archive",
   Вернуть: "Restore",
-  "Показаны последние {0}. Все дела можно скачать в аккаунте":
-    "Showing the last {0}. You can download all tasks in settings",
   "Нет сети. Задачи и привычки отмечай, остальное подождёт связи.":
     "No connection. Keep checking off tasks and habits, the rest can wait.",
   " Ожидает отправки: {0}": " Waiting to be sent: {0}",
@@ -973,4 +970,11 @@ export const EN: Words = {
     "Just color and shape: no background, light, magma or shine",
   "Кнопки, галочки и выделение. Фон остаётся от темы":
     "Buttons, checkmarks and highlights. The background stays from the theme",
+  "Не загрузилось, ещё раз": "Didn’t load, try again",
+  "Загружаю…": "Loading…",
+  "Показать ещё": "Show more",
+  Цвет: "Color",
+  "Без цвета": "No color",
+  "Выбери один эмодзи": "Pick a single emoji",
+  "Болеешь или нет сил?": "Sick or out of energy?",
 };

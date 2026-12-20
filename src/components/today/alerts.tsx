@@ -1,6 +1,7 @@
 "use client";
 
 import { t } from "@/lib/i18n";
+import { DockItem } from "@/components/shell/dock";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -140,50 +141,55 @@ export function Alerts() {
 
   return (
     <>
-      {/* Внизу по центру, над капсулой нового дела на телефоне. Свежее — ниже всех. */}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-full max-w-sm flex-col items-center gap-2 px-3 md:bottom-6"
-      >
-        <AnimatePresence initial={false}>
-          {toasts.map((toast) => (
-            <motion.div
-              key={toast.id}
-              layout
-              initial={{ opacity: 0, y: 24, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.16 } }}
-              transition={{ type: "spring", stiffness: 480, damping: 34 }}
-              className="flex max-w-full items-center gap-3 rounded-full bg-raised/80 py-2 pr-2 pl-2 shadow-lg shadow-black/40 ring-1 ring-white/8 backdrop-blur-xl"
-            >
-              <span
-                aria-hidden
-                className={`grid size-7 shrink-0 place-items-center rounded-full ${
-                  toast.tone === "error" ? "bg-danger/15 text-danger" : "bg-success/15 text-success"
-                }`}
+      {/* Внизу общей стопки (shell/dock.tsx): на телефоне по центру, на компьютере справа.
+          Свежее — ниже всех. */}
+      <DockItem order="toasts">
+        <div
+          aria-live="polite"
+          className="pointer-events-none flex w-full flex-col items-center gap-2 md:items-end"
+        >
+          <AnimatePresence initial={false}>
+            {toasts.map((toast) => (
+              <motion.div
+                key={toast.id}
+                layout
+                initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.16 } }}
+                transition={{ type: "spring", stiffness: 480, damping: 34 }}
+                className="pointer-events-auto flex max-w-full items-center gap-3 rounded-full bg-raised/80 py-2 pr-2 pl-2 shadow-lg shadow-black/40 ring-1 ring-white/8 backdrop-blur-xl"
               >
-                <Icon
-                  path={toast.tone === "error" ? ICONS.cross : ICONS.check}
-                  className="size-3.5 [stroke-width:2.4]"
-                />
-              </span>
-              <p className={`min-w-0 text-sm leading-tight ${toast.undo ? "" : "pr-3"}`}>
-                <span className="font-semibold">{toast.title}</span>
-                {toast.body && <span className="block truncate text-muted">{toast.body}</span>}
-              </p>
-              {toast.undo && (
-                <button
-                  type="button"
-                  onClick={toast.undo}
-                  className="pointer-events-auto shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-white/8 pointer-coarse:py-3"
+                <span
+                  aria-hidden
+                  className={`grid size-7 shrink-0 place-items-center rounded-full ${
+                    toast.tone === "error"
+                      ? "bg-danger/15 text-danger"
+                      : "bg-success/15 text-success"
+                  }`}
                 >
-                  {t("Отменить")}
-                </button>
-              )}
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
+                  <Icon
+                    path={toast.tone === "error" ? ICONS.cross : ICONS.check}
+                    className="size-3.5 [stroke-width:2.4]"
+                  />
+                </span>
+                <p className={`min-w-0 text-sm leading-tight ${toast.undo ? "" : "pr-3"}`}>
+                  <span className="font-semibold">{toast.title}</span>
+                  {toast.body && <span className="block truncate text-muted">{toast.body}</span>}
+                </p>
+                {toast.undo && (
+                  <button
+                    type="button"
+                    onClick={toast.undo}
+                    className="pointer-events-auto shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-white/8 pointer-coarse:py-3"
+                  >
+                    {t("Отменить")}
+                  </button>
+                )}
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      </DockItem>
       {ringing && (
         <Modal title={t("Время вышло")}>
           <p className="mt-2 text-muted">{t("Если идёт матч, доиграй и закрывай.")}</p>

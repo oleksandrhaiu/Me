@@ -11,7 +11,9 @@ import type { ListFolder, TaskList } from "@/lib/today/types";
 import { useDrag, useGrab } from "./drag";
 import { openCount, tabNote, tabsOf, type ListKey, type TabKey } from "./lists";
 import { TabMenu, useTabDialogs } from "./tab-menu";
+import { ListMark } from "./list-mark";
 import { tabPlace } from "./task-drag";
+import type { ListColor } from "@/lib/rules/list-color";
 import { useToday } from "./today-provider";
 
 /** Столько нужно подержать дело над закрытой папкой, чтобы она открылась. */
@@ -72,7 +74,12 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
     key: TabKey,
     label: string,
     icon: string,
-    { chip = false, emoji = null as string | null, nested = false, count = 0 } = {},
+    {
+      chip = false,
+      mark = null as { kind: "list" | "folder"; color: ListColor | null } | null,
+      nested = false,
+      count = 0,
+    } = {},
   ) => {
     const current = key === active;
     const { place, ...props } = tabProps(key, label);
@@ -89,11 +96,9 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
       }`,
       children: (
         <>
-          {emoji ? (
-            <span aria-hidden className="w-4.5 text-center leading-none">
-              {emoji}
-            </span>
-          ) : horizontal ? null : (
+          {horizontal ? null : mark ? (
+            <ListMark kind={mark.kind} color={mark.color} />
+          ) : (
             <Icon
               path={icon}
               className={`size-4.5 transition-colors ${current ? "text-primary" : ""}`}
@@ -134,11 +139,17 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
     return isShown(key, count) && row(key, label, icon, { count });
   });
 
-  const listRow = ({ id, title, emoji }: TaskList, nested = false) => {
+  const listRow = ({ id, title, color }: TaskList, nested = false) => {
     const key = `list:${id}` as const;
     const count = openCount(key, state);
     return (
-      isShown(key, count) && row(key, title, ICONS.list, { chip: horizontal, emoji, nested, count })
+      isShown(key, count) &&
+      row(key, title, ICONS.list, {
+        chip: horizontal,
+        mark: { kind: "list", color },
+        nested,
+        count,
+      })
     );
   };
 
@@ -166,9 +177,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
               horizontal ? "py-1.5 pl-3" : "py-1.5 pl-3 pointer-coarse:py-2.5"
             }`}
           >
-            <span aria-hidden className="w-4.5 text-center leading-none">
-              {folder.emoji ?? "📁"}
-            </span>
+            <ListMark kind="folder" color={folder.color} />
             <span className="min-w-0 truncate">{folder.title}</span>
             <Icon
               path={ICONS.next}

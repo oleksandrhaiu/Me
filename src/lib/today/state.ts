@@ -5,6 +5,7 @@ import { addDays } from "@/lib/rules/time";
 import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import type { Remind, Repeat } from "@/lib/rules/repeat";
+import { readListColor } from "@/lib/rules/list-color";
 import { prefsOf } from "@/lib/rules/prefs";
 import { readSidebar } from "@/lib/rules/sidebar";
 import { isOpen, nextSleepWindow, sleepMark, type SleepKind } from "@/lib/rules/sleep";
@@ -120,10 +121,10 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       .limit(MAX_OLD_DONE),
     db
       .from("task_lists")
-      .select("id, title, emoji, folderId:folder_id")
+      .select("id, title, color, folderId:folder_id")
       .eq("user_id", userId)
       .order("created_at"),
-    db.from("list_folders").select("id, title, emoji").eq("user_id", userId).order("created_at"),
+    db.from("list_folders").select("id, title, color").eq("user_id", userId).order("created_at"),
   ]);
   if (graceCount.error) throw graceCount.error;
   if (emergencyCount.error) throw emergencyCount.error;
@@ -281,8 +282,14 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       keepReason: task.keep_reason,
       needsDecision: task.status === "open" && task.carry_count >= CARRY_LIMIT && !task.keep_reason,
     })),
-    lists: unwrap(listsResult) ?? [],
-    folders: unwrap(foldersResult) ?? [],
+    lists: (unwrap(listsResult) ?? []).map((list) => ({
+      ...list,
+      color: readListColor(list.color),
+    })),
+    folders: (unwrap(foldersResult) ?? []).map((folder) => ({
+      ...folder,
+      color: readListColor(folder.color),
+    })),
     sidebar: readSidebar(settings.sidebar),
     session: active &&
       endsAt && {

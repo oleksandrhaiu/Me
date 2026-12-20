@@ -11,6 +11,8 @@ import { Check } from "./check";
 import { DifficultyMark } from "./difficulty";
 import type { useGrab } from "./drag";
 import { formatDuration } from "./format";
+import { ListMark } from "./list-mark";
+import type { ListColor } from "@/lib/rules/list-color";
 
 /** Cmd или Ctrl добавляет дело к выбранным, Shift — все дела до него. */
 const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =>
@@ -34,7 +36,7 @@ const PRIORITY_CHECK: Record<Priority, string | undefined> = {
 const WHEN_TONE = { late: "text-danger", today: "text-success", plain: "" } as const;
 export type When = { text: string; tone: keyof typeof WHEN_TONE };
 /** Где ещё лежит дело: список со своим значком или главное дело. */
-export type Place = { title: string; emoji: string | null; parent?: boolean };
+export type Place = { title: string; color: ListColor | null; parent?: boolean };
 
 /**
  * Строка перерисовывается, только когда поменялось само дело или порядок списка.
@@ -155,7 +157,10 @@ export const TaskRow = memo(function TaskRow({
               </span>
             )}
             {subtasks && (
-              <span title={t("Подзадачи")} className="flex shrink-0 items-center gap-1 tabular-nums">
+              <span
+                title={t("Подзадачи")}
+                className="flex shrink-0 items-center gap-1 tabular-nums"
+              >
                 <Icon path={ICONS.subtask} className="size-3.5" />
                 {subtasks}
               </span>
@@ -172,7 +177,9 @@ export const TaskRow = memo(function TaskRow({
               </span>
             )}
             {tagged && (
-              <span className="min-w-0 truncate">{task.tags.map((tag) => `#${tag}`).join(" ")}</span>
+              <span className="min-w-0 truncate">
+                {task.tags.map((tag) => `#${tag}`).join(" ")}
+              </span>
             )}
           </span>
         )}
@@ -191,14 +198,8 @@ export const TaskRow = memo(function TaskRow({
             <span className="truncate">{place.title}</span>
             {place.parent ? (
               <Icon path={ICONS.parent} className="size-3.5" />
-            ) : place.emoji ? (
-              <span aria-hidden className="text-[0.8125rem] leading-none">
-                {place.emoji}
-              </span>
             ) : (
-              <span aria-hidden className="font-semibold text-white/30">
-                #
-              </span>
+              <ListMark color={place.color} className="size-3.5" />
             )}
           </span>
         )}

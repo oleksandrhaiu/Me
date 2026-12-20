@@ -42,7 +42,8 @@ export function TodayScreen() {
   const [editing, setEditing] = useState(false);
   const [wide, setWide] = useState(false);
   const { dayDate, tasks } = state;
-  const mood = CHOICES[currentChoice(state)];
+  const choice = currentChoice(state);
+  const mood = CHOICES[choice];
   const find = (id: string | null | undefined) =>
     tasks.find((task) => task.id === id && !task.archived);
   const selected = find(selectedId);
@@ -130,8 +131,16 @@ export function TodayScreen() {
                   title={t("Как ты сегодня: болезнь и поблажки")}
                   className="flex items-center gap-1.5 rounded-full bg-white/6 px-3 py-1 font-semibold transition-colors hover:bg-white/12 hover:text-foreground pointer-coarse:py-2"
                 >
-                  <span aria-hidden>{mood.icon}</span>
-                  {mood.label}
+                  {/* В обычный день название режима ничего не говорит новичку: спрашиваем то,
+                      ради чего сюда заходят. */}
+                  {choice === "usual" ? (
+                    t("Болеешь или нет сил?")
+                  ) : (
+                    <>
+                      <span aria-hidden>{mood.icon}</span>
+                      {mood.label}
+                    </>
+                  )}
                 </Link>
                 {state.sidebar.notes.today && <p className="w-full">{state.sidebar.notes.today}</p>}
               </div>
@@ -161,7 +170,7 @@ export function TodayScreen() {
         </div>
       </div>
 
-      <DayWidget shifted={Boolean(selected || habit)} />
+      <DayWidget />
 
       <AnimatePresence>
         {selected && (
