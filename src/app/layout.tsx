@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Nunito, Outfit } from "next/font/google";
+import { JetBrains_Mono, Noto_Color_Emoji, Nunito, Outfit } from "next/font/google";
 import { APP_NAME } from "@/components/brand/logo";
 import { Splash } from "@/components/brand/splash";
 import { LanguageProvider } from "@/components/language-provider";
@@ -16,6 +16,15 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin", "cyrillic"],
 });
 const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], weight: "600" });
+// Смайлики для Windows и Android: системные там грубые. На Mac и iPhone раньше в списке шрифтов
+// стоят родные Apple, так что Noto там не скачивается. Браузер берёт только нужные куски шрифта.
+const emoji = Noto_Color_Emoji({
+  variable: "--font-emoji",
+  subsets: ["emoji"],
+  weight: "400",
+  preload: false,
+  adjustFontFallback: false,
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   await loadLanguage();
@@ -41,7 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang={language.locale}
       // Метку «заставку уже видели», вид и тему ставят скрипты до React.
       suppressHydrationWarning
-      className={`${nunito.variable} ${jetbrainsMono.variable} ${outfit.variable} h-full antialiased`}
+      className={`${nunito.variable} ${jetbrainsMono.variable} ${outfit.variable} ${emoji.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
         <AppearanceScript />

@@ -137,7 +137,7 @@ export function TodayScreen() {
                     t("Болеешь или нет сил?")
                   ) : (
                     <>
-                      <span aria-hidden>{mood.icon}</span>
+                      <Icon path={mood.icon} className="size-4" />
                       {mood.label}
                     </>
                   )}

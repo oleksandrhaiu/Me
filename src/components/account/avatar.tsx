@@ -1,11 +1,11 @@
 import type { Person } from "@/lib/people/types";
 
-/** Фото, а если его нет — эмодзи или первая буква имени. */
+/** Фото, а если его нет — первая буква имени. Эмодзи не показываем: в Windows они чужие. */
 export function Avatar({
   person,
   className = "",
 }: {
-  person: Pick<Person, "name" | "emoji" | "photo">;
+  person: Pick<Person, "name" | "photo">;
   className?: string;
 }) {
   const shape = `shrink-0 rounded-full ${className}`;
@@ -26,7 +26,7 @@ export function Avatar({
       aria-hidden
       className={`grid place-items-center bg-primary/25 leading-none font-bold text-foreground uppercase ${shape}`}
     >
-      {person.emoji ?? ([...person.name][0] || "?")}
+      {[...person.name][0] || "?"}
     </span>
   );
 }

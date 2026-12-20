@@ -20,8 +20,9 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-nunito);
-  --font-mono: var(--font-jetbrains-mono);
+  /* Смайлики: Apple там, где он есть, иначе Noto (layout.tsx), иначе системный. */
+  --font-sans: var(--font-nunito), "Apple Color Emoji", var(--font-emoji), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "Apple Color Emoji", var(--font-emoji), monospace;
   --font-logo: var(--font-outfit);
 }
 

@@ -6,6 +6,7 @@ import { BackHead, Screen } from "@/components/shell/screen";
 import { CHOICES, effects, currentChoice, type Choice } from "@/components/state-choices";
 import { useAction, useToday } from "@/components/today/today-provider";
 import type { GraceTarget } from "@/lib/rules/gate";
+import { Icon } from "@/components/icon";
 
 const GRACES: GraceTarget[] = ["sleep", "slots", "habit"];
 
@@ -78,15 +79,15 @@ export function StateScreen() {
                 >
                   <span
                     aria-hidden
-                    className={`text-4xl transition-transform duration-200 sm:text-5xl ${
+                    className={`grid size-12 place-items-center rounded-full transition duration-200 sm:size-14 ${
                       selected
-                        ? "scale-115"
+                        ? "scale-110 bg-primary/25 text-primary"
                         : blocked(choice)
-                          ? "opacity-35 grayscale"
-                          : "opacity-75 group-hover:opacity-100"
+                          ? "bg-white/5 text-muted opacity-40"
+                          : "bg-white/6 text-muted group-hover:text-foreground"
                     }`}
                   >
-                    {CHOICES[choice].icon}
+                    <Icon path={CHOICES[choice].icon} className="size-6 sm:size-7" />
                   </span>
                   <span
                     className={`text-xs leading-tight font-semibold sm:text-sm ${selected ? "" : "text-muted"}`}

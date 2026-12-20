@@ -16,7 +16,7 @@ export function Photo({
   email,
   onChange,
 }: {
-  person: Pick<Person, "name" | "emoji" | "photo">;
+  person: Pick<Person, "name" | "photo">;
   email: string;
   onChange: (photo: string | null) => void;
 }) {

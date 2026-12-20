@@ -3,7 +3,6 @@
 import { t } from "@/lib/i18n";
 import { useActionState, useState } from "react";
 import { changePassword, saveProfile, type FormState } from "@/app/(app)/settings/actions";
-import { EmojiPicker } from "@/components/emoji-picker";
 import { LogoutButton } from "@/components/settings/logout-button";
 import { DeleteAccount } from "./delete-account";
 import { Photo } from "./photo";
@@ -19,14 +18,12 @@ function Result({ state, saved }: { state: FormState; saved: string }) {
 
 export function Profile({
   name,
-  emoji: saved,
   photo: savedPhoto,
   bio,
   email,
   hasPassword,
 }: {
   name: string;
-  emoji: string | null;
   photo: string | null;
   bio: string | null;
   email: string;
@@ -34,16 +31,11 @@ export function Profile({
 }) {
   const [profileState, submitProfile, saving] = useActionState(saveProfile, null);
   const [passwordState, submitPassword, savingPassword] = useActionState(changePassword, null);
-  const [emoji, setEmoji] = useState(saved);
   const [photo, setPhoto] = useState(savedPhoto);
 
   return (
     <section aria-label={t("Профиль")} className="flex flex-col gap-4">
-      <Photo
-        person={{ name: name || t("Без имени"), emoji, photo }}
-        email={email}
-        onChange={setPhoto}
-      />
+      <Photo person={{ name: name || t("Без имени"), photo }} email={email} onChange={setPhoto} />
       <form action={submitProfile} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm text-muted">
           {t("Имя")}
@@ -69,13 +61,6 @@ export function Profile({
             className="field field-sizing-content resize-none text-base"
           />
         </label>
-        <details>
-          <summary className="text-sm font-bold text-muted">{t("Эмодзи вместо фото")}</summary>
-          <div className="mt-3">
-            <EmojiPicker value={emoji} onChange={setEmoji} />
-          </div>
-        </details>
-        <input type="hidden" name="emoji" value={emoji ?? ""} />
         <p className="text-sm text-muted">
           {t("Имя, аватар и «О себе» видят все, очки и стрик — только друзья, почту — никто")}
         </p>

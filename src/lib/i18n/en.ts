@@ -101,7 +101,6 @@ export const EN: Words = {
   "Убрать фото": "Remove photo",
   "Без имени": "No name",
   "О себе": "About me",
-  "Эмодзи вместо фото": "Emoji instead of a photo",
   "Имя, аватар и «О себе» видят все, очки и стрик — только друзья, почту — никто":
     "Everyone sees your name, avatar and bio, only friends see points and streak, nobody sees your email",
   Сохранено: "Saved",
@@ -114,10 +113,6 @@ export const EN: Words = {
   "Меняем…": "Changing…",
   Сменить: "Change",
   "Например: 90 мин, 1,5 ч или 1 ч 30 мин": "For example: 90 min, 1.5 h or 1 h 30 min",
-  Эмодзи: "Emoji",
-  "Другой эмодзи": "Another emoji",
-  "Или вставь свой": "Or paste your own",
-  "Нужен один эмодзи": "One emoji, please",
   "Перерыв {0}": "Break {0}",
   "Перерыв {0} · закончить": "Break {0} · finish",
   Название: "Name",
@@ -975,6 +970,5 @@ export const EN: Words = {
   "Показать ещё": "Show more",
   Цвет: "Color",
   "Без цвета": "No color",
-  "Выбери один эмодзи": "Pick a single emoji",
   "Болеешь или нет сил?": "Sick or out of energy?",
 };

@@ -16,6 +16,7 @@ import { gameTitle } from "@/lib/games";
 import { GamesStats } from "./games-stats";
 import { Launcher } from "./launcher";
 import { StopButton } from "./stop-button";
+import { Icon, ICONS } from "@/components/icon";
 
 /** Слева одно действие: играть, остановить или заработать. Справа статистика. */
 export function GamesScreen() {
@@ -30,13 +31,13 @@ export function GamesScreen() {
         <Running />
       ) : prefs.pointsMode === "tasks" ? (
         <Message
-          emoji="🧘"
+          icon={ICONS.pause}
           title={t("Игры выключены")}
           text={t("Включить их можно в настройках, в разделе «Очки и игры»")}
         />
       ) : gate.status === "LOCKED_SLEEP" && sleep.status === "failed" ? (
         <Message
-          emoji="😴"
+          icon={ICONS.tired}
           title={t("Сон не отмечен, сегодня без игр")}
           text={t("Так выбрано в настройках аккаунта")}
         />
@@ -45,10 +46,10 @@ export function GamesScreen() {
       ) : gate.remainingMinutes > 0 ? (
         <Launcher />
       ) : gate.status === "REST" ? (
-        <Message emoji="🤒" title={t("Сегодня отдых")} text={t("Поправляйся")} />
+        <Message icon={ICONS.sick} title={t("Сегодня отдых")} text={t("Поправляйся")} />
       ) : (
         <Message
-          emoji="🌙"
+          icon={ICONS.moon}
           title={t("На сегодня всё")}
           text={
             gate.capMinutes > gate.limitMinutes
@@ -64,12 +65,19 @@ export function GamesScreen() {
   );
 }
 
-function Message({ emoji, title, text }: { emoji: string; title: string; text: string }) {
+/** Крупный значок в мягком круге: вместо эмодзи, одинаково на всех системах. */
+function BigMark({ path }: { path: string }) {
+  return (
+    <span className="grid size-24 place-items-center rounded-full bg-primary/12 text-primary">
+      <Icon path={path} className="size-11 [stroke-width:1.3]" />
+    </span>
+  );
+}
+
+function Message({ icon, title, text }: { icon: string; title: string; text: string }) {
   return (
     <div className="flex flex-col items-center gap-3 text-center">
-      <span aria-hidden className="text-7xl">
-        {emoji}
-      </span>
+      <BigMark path={icon} />
       <p className="mt-3 text-2xl font-extrabold text-balance">{title}</p>
       <p className="max-w-sm text-muted">{text}</p>
     </div>
@@ -122,9 +130,7 @@ function Locked() {
       aria-label={t("Как открыть игры")}
       className="flex w-full max-w-sm flex-col items-center gap-6 text-center"
     >
-      <span aria-hidden className="text-7xl">
-        {onlyWake ? "☀️" : "🎮"}
-      </span>
+      <BigMark path={onlyWake ? ICONS.sun : ICONS.gamepad} />
       <div>
         <h2 className="text-3xl leading-tight font-extrabold text-balance">
           {title}

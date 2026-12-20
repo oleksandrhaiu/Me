@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { ICONS } from "@/components/icon";
 import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import type { GraceTarget } from "@/lib/rules/gate";
 import type { TodayState } from "@/lib/today/types";
@@ -6,6 +7,7 @@ import type { TodayState } from "@/lib/today/types";
 export type Choice = "usual" | "sick" | GraceTarget;
 
 interface Effects {
+  /** Путь значка из ICONS. */
   icon: string;
   label: string;
   /** Что меняется. Пропуск значит «как обычно». */
@@ -18,13 +20,13 @@ interface Effects {
 
 export const CHOICES: Record<Choice, Effects> = {
   usual: {
-    icon: "🙂",
+    icon: ICONS.calm,
     get label() {
       return t("Обычный день");
     },
   },
   sick: {
-    icon: "🤒",
+    icon: ICONS.sick,
     get label() {
       return t("Болею");
     },
@@ -45,7 +47,7 @@ export const CHOICES: Record<Choice, Effects> = {
     },
   },
   sleep: {
-    icon: "🥱",
+    icon: ICONS.tired,
     get label() {
       return t("Плохая ночь");
     },
@@ -60,7 +62,7 @@ export const CHOICES: Record<Choice, Effects> = {
     },
   },
   slots: {
-    icon: "🪫",
+    icon: ICONS.lowBattery,
     get label() {
       return t("Нет сил на дела");
     },
@@ -75,7 +77,7 @@ export const CHOICES: Record<Choice, Effects> = {
     },
   },
   habit: {
-    icon: "🍃",
+    icon: ICONS.leaf,
     get label() {
       return t("Не до привычек");
     },

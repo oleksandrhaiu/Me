@@ -8,6 +8,7 @@ import { minutesBetween, shiftTime } from "@/lib/rules/schedule";
 import type { SleepKind } from "@/lib/rules/sleep";
 import type { SleepMarkState } from "@/lib/today/types";
 import { SleepIcon, useNextMark } from "./sleep-now";
+import { Icon, ICONS } from "@/components/icon";
 
 /** Звёзды: место в процентах и размер в пикселях. */
 const STARS = [
@@ -146,9 +147,9 @@ function Tonight({ bed }: { bed: string }) {
   const start = clock(state.closesAt);
   const passed = minutesBetween(start, clock(new Date(now).toISOString()));
   const steps = [
-    { time: shiftTime(bed, -COFFEE_BEFORE), icon: "☕", text: t("Последний кофе") },
-    { time: shiftTime(bed, -SCREENS_BEFORE), icon: "📵", text: t("Без экранов") },
-    { time: bed, icon: "🌙", text: t("Отбой") },
+    { time: shiftTime(bed, -COFFEE_BEFORE), icon: ICONS.coffee, text: t("Последний кофе") },
+    { time: shiftTime(bed, -SCREENS_BEFORE), icon: ICONS.noScreen, text: t("Без экранов") },
+    { time: bed, icon: ICONS.moon, text: t("Отбой") },
   ].map((step) => ({ ...step, past: minutesBetween(start, step.time) < passed }));
   const next = steps.findIndex(({ past }) => !past);
 
@@ -170,11 +171,13 @@ function Tonight({ bed }: { bed: string }) {
             )}
             <span
               aria-hidden
-              className={`grid size-12 place-items-center rounded-full text-2xl ${
-                index === next ? "bg-primary/40 ring-2 ring-primary" : "bg-white/8"
+              className={`grid size-12 place-items-center rounded-full ${
+                index === next
+                  ? "bg-primary/40 text-foreground ring-2 ring-primary"
+                  : "bg-white/8 text-muted"
               }`}
             >
-              {icon}
+              <Icon path={icon} className="size-5.5" />
             </span>
             <span className="mt-2 text-xl leading-tight font-extrabold tabular-nums">{time}</span>
             <span className="text-sm text-muted">{text}</span>

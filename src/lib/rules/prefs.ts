@@ -44,7 +44,7 @@ export interface Prefs extends Appearance {
 export const DEFAULT_PREFS: Prefs = {
   pointsMode: "points",
   askPoints: false,
-  habitsInToday: true,
+  habitsInToday: false,
   mobileTabs: ["tasks", "focus", "habits"],
   goalView: "plan",
   dayPlan: 30,

@@ -5,7 +5,6 @@ import { enterLanguage, loadLanguage } from "@/lib/i18n/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deleteFiles } from "@/lib/files";
-import { isEmoji } from "@/lib/rules/emoji";
 import { MIN_PASSWORD } from "@/lib/rules/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { passwordError } from "@/lib/supabase/password";
@@ -20,19 +19,17 @@ export async function saveProfile(_previous: FormState, formData: FormData): Pro
   if (!user) return { error: t("Нужно войти") };
   const name = String(formData.get("name") ?? "").trim();
   const bio = String(formData.get("bio") ?? "").trim();
-  const emoji = String(formData.get("emoji") ?? "") || null;
   if (!name || name.length > 40) return { error: t("Имя — от 1 до 40 символов") };
   if (bio.length > 200) return { error: t("О себе — не длиннее 200 символов") };
-  if (emoji && !isEmoji(emoji)) return { error: t("Выбери один эмодзи") };
 
   const { error } = await createAdminClient()
     .from("profiles")
-    .update({ name, emoji, bio: bio || null })
+    .update({ name, emoji: null, bio: bio || null })
     .eq("user_id", user.id);
   if (error) return { error: t("Не получилось сохранить") };
   // Копия в токене нужна меню: оно рисуется раньше, чем приходят данные.
   const supabase = await createClient();
-  await supabase.auth.updateUser({ data: { nick: name, emoji } });
+  await supabase.auth.updateUser({ data: { nick: name, emoji: null } });
   await supabase.auth.refreshSession();
   revalidatePath("/", "layout");
   return { saved: true };
