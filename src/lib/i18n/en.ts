@@ -973,4 +973,6 @@ export const EN: Words = {
   "Режим дня в «Сегодня»": "Day mode in “Today”",
   "«Болею» или «Нет сил на дела» рядом с датой, пока режим включён":
     "“Sick” or “No energy for tasks” next to the date while the mode is on",
+  "Дата в «Сегодня»": "Date in “Today”",
+  "Под заголовком": "Under the heading",
 };

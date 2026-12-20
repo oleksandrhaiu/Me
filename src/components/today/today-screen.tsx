@@ -44,6 +44,8 @@ export function TodayScreen() {
   const { dayDate, tasks } = state;
   const choice = currentChoice(state);
   const mood = CHOICES[choice];
+  const showDate = state.prefs.dateInToday;
+  const showMode = choice !== "usual" && state.prefs.modeInToday;
   const find = (id: string | null | undefined) =>
     tasks.find((task) => task.id === id && !task.archived);
   const selected = find(selectedId);
@@ -124,21 +126,29 @@ export function TodayScreen() {
               )}
             </div>
             {list === "today" ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                <span className="inline-block first-letter:uppercase">{formatDay(dayDate)}</span>
-                {/* Обычный день здесь не пишем: вход в «Состояние» — в «Обзоре» и в колонке слева.
-                    Включённый режим виден, он меняет правила дня, если не выключено в настройках. */}
-                {choice !== "usual" && state.prefs.modeInToday && (
-                  <Link
-                    href="/state"
-                    className="flex items-center gap-1.5 rounded-full bg-white/6 px-3 py-1 font-semibold transition-colors hover:bg-white/12 hover:text-foreground pointer-coarse:py-2"
-                  >
-                    <Icon path={mood.icon} className="size-4" />
-                    {mood.label}
-                  </Link>
-                )}
-                {state.sidebar.notes.today && <p className="w-full">{state.sidebar.notes.today}</p>}
-              </div>
+              // Дата и режим — по желанию, в настройках «Дела». По умолчанию здесь только дела.
+              (showDate || showMode || state.sidebar.notes.today) && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                  {showDate && (
+                    <span className="inline-block first-letter:uppercase">
+                      {formatDay(dayDate)}
+                    </span>
+                  )}
+                  {/* Обычный день не пишем: вход в «Состояние» — в «Обзоре» и в колонке слева. */}
+                  {showMode && (
+                    <Link
+                      href="/state"
+                      className="flex items-center gap-1.5 rounded-full bg-white/6 px-3 py-1 font-semibold transition-colors hover:bg-white/12 hover:text-foreground pointer-coarse:py-2"
+                    >
+                      <Icon path={mood.icon} className="size-4" />
+                      {mood.label}
+                    </Link>
+                  )}
+                  {state.sidebar.notes.today && (
+                    <p className="w-full">{state.sidebar.notes.today}</p>
+                  )}
+                </div>
+              )
             ) : (
               <p className="text-sm text-muted">{tabNote(list, state)}</p>
             )}

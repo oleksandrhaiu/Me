@@ -110,6 +110,12 @@ export function TaskPrefs() {
         onChange={(habitsInToday) => void change({ habitsInToday })}
       />
       <Switch
+        label={t("Дата в «Сегодня»")}
+        note={t("Под заголовком")}
+        checked={prefs.dateInToday}
+        onChange={(dateInToday) => void change({ dateInToday })}
+      />
+      <Switch
         label={t("Режим дня в «Сегодня»")}
         note={t("«Болею» или «Нет сил на дела» рядом с датой, пока режим включён")}
         checked={prefs.modeInToday}
