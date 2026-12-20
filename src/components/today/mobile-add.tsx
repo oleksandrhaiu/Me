@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { TaskAdd } from "./task-add";
 
 /** Насколько клавиатура телефона закрыла низ экрана. */
-function useKeyboard(active: boolean) {
+export function useKeyboard(active: boolean) {
   const [height, setHeight] = useState(0);
   useEffect(() => {
     const view = window.visualViewport;

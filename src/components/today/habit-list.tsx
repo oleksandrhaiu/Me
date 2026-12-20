@@ -135,6 +135,12 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                         <span className="tabular-nums md:hidden" title={t("За неделю")}>
                           {weekScore(habit, state.dayDate)}
                         </span>
+                        {/* На телефоне друзья — в тихой строке, а не пятном посреди строки. */}
+                        {together?.partners[habit.id] && (
+                          <span className="md:hidden">
+                            <PartnerFaces partners={together.partners[habit.id]} small />
+                          </span>
+                        )}
                       </span>
                     </span>
                   ) : (
@@ -156,14 +162,16 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                     </>
                   )}
                   {together?.partners[habit.id] && (
-                    <PartnerFaces partners={together.partners[habit.id]} />
+                    <span className={standalone ? "max-md:hidden" : "contents"}>
+                      <PartnerFaces partners={together.partners[habit.id]} />
+                    </span>
                   )}
                   {standalone && (
                     <span className="max-md:hidden">
                       <WeekCells habit={habit} />
                     </span>
                   )}
-                  <span className={standalone ? "flex w-12 shrink-0 justify-end" : "contents"}>
+                  <span className={standalone ? "flex shrink-0 justify-end md:w-12" : "contents"}>
                     {habit.streak > 0 && (
                       <StreakBadge
                         streak={habit.streak}
@@ -205,6 +213,8 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
       )}
       {writing && !closed && (
         <form
+          // На своём экране телефона новую привычку добавляют круглой «+» (habits/habit-add.tsx).
+          className={standalone ? "max-md:hidden" : undefined}
           onSubmit={add}
           onFocus={() => setTyping(true)}
           // Дни выбирают кнопками под полем: уход фокуса на них форму не закрывает.

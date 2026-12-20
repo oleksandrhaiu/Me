@@ -27,19 +27,24 @@ function subscribe(listener: () => void) {
  * Под окнами и листами тихие плашки прячутся, уведомления остаются сверху (globals.css).
  */
 export function Dock() {
-  const onTasks = isTaskPath(usePathname());
+  const path = usePathname();
+  const onTasks = isTaskPath(path);
+  const onHabits = path === "/habits";
   const { selectedId, habitId } = useToday();
   // Открытое дело на широком экране стоит колонкой справа: стопка встаёт левее.
   const beside = onTasks && Boolean(selectedId || habitId);
+  // У привычек карточка справа шире раньше: с 64rem.
+  const besideHabit = onHabits && Boolean(habitId);
   return (
     <div
       id={DOCK_ID}
       ref={placeDock}
       className={`pointer-events-none fixed inset-x-3 z-50 flex flex-col items-end gap-2.5 transition-[right,bottom] duration-240 ease-out md:inset-x-auto md:right-6 md:bottom-6 md:w-80 ${
-        onTasks
+        // У дел и привычек на телефоне круглая «+» справа снизу: стопка встаёт над ней.
+        onTasks || onHabits
           ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]"
           : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
-      } ${beside ? "xl:right-[calc(28rem+1.5rem)]" : ""}`}
+      } ${beside ? "xl:right-[calc(28rem+1.5rem)]" : ""} ${besideHabit ? "lg:right-[calc(28rem+1.5rem)]" : ""}`}
     />
   );
 }

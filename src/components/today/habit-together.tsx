@@ -16,22 +16,43 @@ export const TOGETHER = "/api/habits/together";
 export const useTogether = () => useRemote<Together>(TOGETHER, 60_000);
 
 /** Друзья в строке привычки. Кто отметил сегодня — в зелёном кольце. */
-export function PartnerFaces({ partners }: { partners: Partner[] }) {
+/** small — в тихой строке под названием: лица мельче и рядом имя, с кем делаешь. */
+export function PartnerFaces({
+  partners,
+  small = false,
+}: {
+  partners: Partner[];
+  small?: boolean;
+}) {
   const label = partners
     .map(({ name, done }) => (done ? t("{0}: отмечено", name) : t("{0}: ещё нет", name)))
     .join(", ");
   return (
-    <span role="img" aria-label={label} title={label} className="flex shrink-0 -space-x-1.5">
-      {partners.slice(0, 3).map((partner) => (
-        <Avatar
-          key={partner.id}
-          person={partner}
-          className={`size-6 text-xs ring-2 ${partner.done ? "ring-success" : "opacity-55 ring-background"}`}
-        />
-      ))}
-      {partners.length > 3 && (
-        <span className="grid size-6 place-items-center rounded-full bg-raised text-[0.65rem] font-bold ring-2 ring-background">
-          +{partners.length - 3}
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="flex shrink-0 items-center gap-1.5"
+    >
+      <span className="flex -space-x-1.5">
+        {partners.slice(0, 3).map((partner) => (
+          <Avatar
+            key={partner.id}
+            person={partner}
+            className={`${small ? "size-4 text-[0.55rem] ring-1" : "size-6 text-xs ring-2"} ${partner.done ? "ring-success" : "opacity-55 ring-background"}`}
+          />
+        ))}
+        {partners.length > 3 && (
+          <span
+            className={`grid place-items-center rounded-full bg-raised font-bold ring-background ${small ? "size-4 text-[0.5rem] ring-1" : "size-6 text-[0.65rem] ring-2"}`}
+          >
+            +{partners.length - 3}
+          </span>
+        )}
+      </span>
+      {small && (
+        <span className="max-w-24 truncate">
+          {partners.length === 1 ? t("вместе с {0}", partners[0].name) : t("с друзьями")}
         </span>
       )}
     </span>

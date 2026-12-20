@@ -861,11 +861,6 @@ export const EN: Words = {
   "Игры выключены": "Games are off",
   "Включить их можно в настройках, в разделе «Очки и игры»":
     "Turn them on in Settings, under “Points and games”",
-  "Сегодня осталось {0}": "{0} left today",
-  "привычка|привычки|привычек": "habit|habits",
-  "Выбери привычку — здесь будут её календарь и серии":
-    "Pick a habit to see its calendar and streaks here",
-  "Добавь первую привычку слева": "Add your first habit on the left",
   "Очки и игры": "Points and games",
   "Дела, фокус и привычки дают очки, очки открывают игры":
     "Tasks, focus and habits give points, points unlock games",
@@ -975,4 +970,7 @@ export const EN: Words = {
     "“Sick” or “No energy for tasks” next to the date while the mode is on",
   "Дата в «Сегодня»": "Date in “Today”",
   "Под заголовком": "Under the heading",
+  "с друзьями": "with friends",
+  "Например, зарядка": "For example, morning workout",
+  "вместе с {0}": "with {0}",
 };
