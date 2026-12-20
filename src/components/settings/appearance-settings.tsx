@@ -198,8 +198,10 @@ function PreviewRow({
       <span
         className={`grid size-4.5 shrink-0 place-items-center rounded-full border-2 border-primary ${done ? "bg-primary" : ""}`}
       />
-      <span data-done={done} className="strike min-w-0 flex-1 truncate">
-        {title}
+      <span className="min-w-0 flex-1 truncate">
+        <span data-done={done} className="strike">
+          {title}
+        </span>
       </span>
       <span className="grid size-5 place-items-center rounded-full bg-primary/20 text-[0.65rem] font-bold text-primary">
         {points}

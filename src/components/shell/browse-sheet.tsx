@@ -20,8 +20,8 @@ const ME = [
 ];
 
 /**
- * «Обзор» на телефоне, как Browse в Todoist: всё, чего нет в нижнем меню, — разделы, списки
- * дел, прогресс и настройки — одним листом снизу. Закрывается переходом, свайпом вниз,
+ * «Обзор» на телефоне, как Browse в Todoist: всё, чего нет в нижнем меню, — списки дел,
+ * разделы, прогресс и настройки — одним листом снизу. Закрывается переходом, свайпом вниз,
  * нажатием мимо или той же кнопкой.
  */
 export function BrowseSheet() {
@@ -44,9 +44,13 @@ export function BrowseSheet() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // Разделы, которые уже стоят в нижнем меню, здесь не повторяем.
   const sections = TABS.filter(
     ({ key }) =>
-      key !== "tasks" && key !== "me" && (key !== "games" || state.prefs.pointsMode !== "tasks"),
+      key !== "tasks" &&
+      key !== "me" &&
+      !state.prefs.mobileTabs.includes(key) &&
+      (key !== "games" || state.prefs.pointsMode !== "tasks"),
   );
   const row = (href: string, label: string, icon: string, viewBox = "0 0 16 16") => {
     const active = isActive(href, path) && (href !== "/progress" || path === "/progress");
@@ -101,12 +105,16 @@ export function BrowseSheet() {
             <SheetGrip />
             <div className="flex flex-col gap-4 pt-2">
               <NowCards />
-              <ul className="group-card">
-                {sections.map(({ href, label, icon }) => row(href, label, icon ?? "", "0 0 24 24"))}
-              </ul>
               <div className="group-card px-1 py-2">
                 <ListNav />
               </div>
+              {sections.length > 0 && (
+                <ul className="group-card">
+                  {sections.map(({ href, label, icon }) =>
+                    row(href, label, icon ?? "", "0 0 24 24"),
+                  )}
+                </ul>
+              )}
               <ul className="group-card">
                 {ME.map(({ href, label, icon }) => row(href, label(), icon))}
               </ul>

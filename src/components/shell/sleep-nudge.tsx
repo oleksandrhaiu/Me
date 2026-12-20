@@ -34,9 +34,10 @@ export function SleepNudge() {
           initial={{ opacity: 0, y: 16, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 16, scale: 0.97 }}
-          className={`fixed right-4 z-30 flex w-76 items-center gap-3 rounded-card border border-white/10 bg-raised p-3 pl-3.5 shadow-2xl shadow-black/60 md:right-6 ${
+          className={`fixed right-4 z-20 flex w-76 items-center gap-3 rounded-card border border-white/10 bg-raised p-3 pl-3.5 shadow-2xl shadow-black/60 md:right-6 ${
+            // У дел на компьютере та же карточка уже стоит в колонке слева: вторая не нужна.
             onTasks
-              ? "bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:bottom-22"
+              ? "bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:hidden"
               : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6"
           }`}
         >
