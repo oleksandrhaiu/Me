@@ -25,6 +25,7 @@ import { applyMarks, toMark } from "@/lib/rules/offline";
 import { withoutTask, type Optimistic } from "@/lib/rules/optimistic";
 import { share } from "@/lib/rules/share";
 import type { TodayState } from "@/lib/today/types";
+import { useLiveSettings } from "./live-settings";
 import type { ListKey } from "./lists";
 import { playSound, unlockAudio, type Sound } from "./sounds";
 
@@ -289,6 +290,7 @@ export function TodayProvider({
   );
 
   useEffect(() => syncClock(initialState.serverTime), [initialState.serverTime, syncClock]);
+  useLiveSettings(refresh);
 
   useEffect(() => {
     const onVisible = () => {
