@@ -17,7 +17,7 @@ export const LISTS: { key: ListKey; label: string; note: string; empty: string; 
       return t("Сегодня");
     },
     get note() {
-      return t("Дела на этот день");
+      return t("Задачи на этот день");
     },
     get empty() {
       return t("На сегодня пусто");
@@ -43,10 +43,10 @@ export const LISTS: { key: ListKey; label: string; note: string; empty: string; 
       return t("Входящие");
     },
     get note() {
-      return t("Дела без даты и списка");
+      return t("Задачи без даты и списка");
     },
     get empty() {
-      return t("Дела без даты и списка появятся здесь");
+      return t("Задачи без даты и списка появятся здесь");
     },
     icon: "M2 9.5h3.5l1 2h3l1-2H14M4 3h8l2 6.5V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9.5L4 3Z",
   },
@@ -56,10 +56,10 @@ export const LISTS: { key: ListKey; label: string; note: string; empty: string; 
       return t("Все");
     },
     get note() {
-      return t("Все открытые дела");
+      return t("Все открытые задачи");
     },
     get empty() {
-      return t("Открытых дел нет");
+      return t("Открытых задач нет");
     },
     icon: "M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z",
   },
@@ -102,7 +102,7 @@ export function listInfo(
   const builtIn = LISTS.find((list) => list.key === key);
   if (builtIn) return builtIn;
   if (key.startsWith("tag:"))
-    return { label: `#${key.slice(4)}`, empty: t("С этой меткой дел нет") };
+    return { label: `#${key.slice(4)}`, empty: t("С этой меткой задач нет") };
   const own = lists.find(({ id }) => key === `list:${id}`);
   return { label: own ? own.title : t("Список"), empty: t("В списке пусто") };
 }

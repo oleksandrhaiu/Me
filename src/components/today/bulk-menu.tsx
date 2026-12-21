@@ -64,7 +64,7 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
   return (
     <Popover label={t("Выбрано: {0}", tasks.length)} at={at} onClose={onClose}>
       <p className="px-1.5 pt-1 pb-2 text-sm font-bold">
-        {t("Выбрано {0}", plural(tasks.length, "дело|дела|дел"))}
+        {t("Выбрано {0}", plural(tasks.length, "задача|задачи|задач"))}
       </p>
       {open.length > 0 && (
         <section aria-label={t("Когда")} className="px-1.5 pb-1">
@@ -194,7 +194,7 @@ export function PickedBar({ onMenu }: { onMenu: (at: Point) => void }) {
             className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/10 bg-raised py-1.5 pr-1.5 pl-4 shadow-2xl shadow-black/60 md:bottom-8"
           >
             <span className="pr-2 text-sm font-bold tabular-nums">
-              {t("Выбрано {0}", plural(picked.length, "дело|дела|дел"))}
+              {t("Выбрано {0}", plural(picked.length, "задача|задачи|задач"))}
             </span>
             <button
               type="button"

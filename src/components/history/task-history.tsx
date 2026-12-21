@@ -83,7 +83,7 @@ export function TaskHistory({ kind, first }: { kind: "done" | "archive"; first: 
   if (first.tasks.length === 0 && moved.length === 0) {
     return (
       <p className="py-12 text-center text-muted">
-        {kind === "done" ? t("Здесь появятся выполненные дела") : t("В архиве пусто")}
+        {kind === "done" ? t("Здесь появятся выполненные задачи") : t("В архиве пусто")}
       </p>
     );
   }
@@ -102,7 +102,7 @@ export function TaskHistory({ kind, first }: { kind: "done" | "archive"; first: 
           {shown.query
             ? t("Ничего не нашлось")
             : kind === "done"
-              ? t("Здесь появятся выполненные дела")
+              ? t("Здесь появятся выполненные задачи")
               : t("В архиве пусто")}
         </p>
       )}

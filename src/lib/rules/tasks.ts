@@ -31,7 +31,7 @@ export function readTaskDay(value: unknown, today: string): string | null {
 /** Иначе всё подряд стало бы «сложным». */
 export function assertHardTask(difficulty: Difficulty, hardTotal: number) {
   if (difficulty === "hard" && hardTotal >= MAX_HARD_TASKS) {
-    throw new RuleError(t("Сложных дел в день не больше {0}", MAX_HARD_TASKS));
+    throw new RuleError(t("Сложных задач в день не больше {0}", MAX_HARD_TASKS));
   }
 }
 
@@ -69,7 +69,7 @@ export function assertParent(
   hasSubtasks: boolean,
 ) {
   if (parent.id === id || parent.parent_id !== null || hasSubtasks) {
-    throw new RuleError(t("Подзадачу можно вложить только в обычное дело"));
+    throw new RuleError(t("Подзадачу можно вложить только в обычную задачу"));
   }
 }
 

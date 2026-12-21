@@ -233,7 +233,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
   );
 
   return (
-    <nav aria-label={t("Списки дел")} className="flex flex-col gap-1">
+    <nav aria-label={t("Списки задач")} className="flex flex-col gap-1">
       {horizontal ? (
         <>
           <div className="relative -mx-4 flex items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_88%,transparent)]">

@@ -368,8 +368,8 @@ export function ParentOptions({
   return (
     <>
       <input
-        aria-label={t("Найти дело")}
-        placeholder={t("Найти дело")}
+        aria-label={t("Найти задачу")}
+        placeholder={t("Найти задачу")}
         value={query}
         onInput={(event: FormEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
         className="mb-1 w-full rounded-lg bg-background/60 px-3 py-2 text-base outline-none placeholder:text-muted focus:ring-2 focus:ring-primary md:text-sm"
@@ -377,7 +377,7 @@ export function ParentOptions({
       <div className={SCROLL}>
         {task.parentId && (
           <MenuItem selected={false} onSelect={() => onPick(null)}>
-            {t("Сделать отдельным делом")}
+            {t("Сделать отдельной задачей")}
           </MenuItem>
         )}
         {found.map((item) => (

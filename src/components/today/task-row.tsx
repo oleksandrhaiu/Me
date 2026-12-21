@@ -153,7 +153,7 @@ export const TaskRow = memo(function TaskRow({
         type="button"
         aria-pressed={selected}
         onClick={(event) => onSelect(task.id, how(event))}
-        className={`flex min-w-0 flex-1 flex-col gap-1 self-stretch rounded-control pr-3 text-left select-none ${onFocus ? "pointer-fine:pr-7" : ""} ${
+        className={`flex min-w-0 flex-1 flex-col gap-1.5 self-stretch rounded-control pr-3 text-left select-none ${onFocus ? "pointer-fine:pr-7" : ""} ${
           nested ? "py-2 text-[0.9375rem]" : "py-3"
         }`}
       >
@@ -243,7 +243,7 @@ export const TaskRow = memo(function TaskRow({
       {/* Справа очки, вровень с первой строкой названия. Под мышью на их месте кнопки. */}
       <span
         onClick={(event) => onSelect(task.id, how(event))}
-        className={`flex shrink-0 cursor-pointer pr-3.5 select-none ${nested ? "pt-1.5" : "pt-2.5"}`}
+        className={`flex shrink-0 cursor-pointer pr-3.5 select-none ${nested ? "pt-1.5" : "pt-2"}`}
       >
         <span className="transition-opacity duration-150 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
           <DifficultyMark difficulty={task.difficulty} done={task.done} small={nested} />

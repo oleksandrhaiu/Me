@@ -225,7 +225,7 @@ export function TaskList({
         )}
         {titled && (
           <SectionHead
-            title={t("Дела")}
+            title={t("Задачи")}
             count={open.filter(({ task }) => !task.done).length}
             closed={openClosed}
             onToggle={toggleOpen}

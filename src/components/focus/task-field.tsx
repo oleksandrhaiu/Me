@@ -73,16 +73,16 @@ export function TaskField({
           className="field pr-10"
         />
         {taskId && (
-          <span title={t("Дело из списка")} className="absolute top-3.5 right-3.5 text-success">
+          <span title={t("Задача из списка")} className="absolute top-3.5 right-3.5 text-success">
             <Icon path={ICONS.check} className="size-4 [stroke-width:2.2]" />
-            <span className="sr-only">{t("Дело из списка")}</span>
+            <span className="sr-only">{t("Задача из списка")}</span>
           </span>
         )}
       </div>
       <AnimatePresence initial={false}>
         {open && found.length > 0 && (
           <motion.ul
-            aria-label={t("Дела")}
+            aria-label={t("Задачи")}
             // Внутри окна, а раскрывается плавно: поля ниже съезжают мягко, а не прыгают.
             initial={{ height: 0, opacity: 0, marginTop: 0 }}
             animate={{ height: "auto", opacity: 1, marginTop: 6 }}

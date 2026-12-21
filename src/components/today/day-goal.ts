@@ -23,7 +23,7 @@ export function dayGoal({ points, gate, sleep, grace }: TodayState) {
       : onlyWake
         ? [t("Отметь подъём"), t("и можно играть")]
         : gate.limitMinutes === 0 && gate.capMinutes > 0
-          ? [t("Сделай любое дело"), t("и можно играть")]
+          ? [t("Сделай любую задачу"), t("и можно играть")]
           : [t("Цель дня есть"), gate.limitMinutes > 0 ? t("время сыграно") : t("сегодня без игр")];
   return {
     left,

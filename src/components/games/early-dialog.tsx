@@ -25,7 +25,7 @@ export function EarlyDialog({ onClose }: { onClose: () => void }) {
           {costBankMinutes > 0 && (
             <li>{t("Спишется из банка выходных: {0}", formatDuration(costBankMinutes))}</li>
           )}
-          {costStreak > 0 && <li>{t("Стрик дел сбросится: {0}", costStreak)}</li>}
+          {costStreak > 0 && <li>{t("Стрик задач сбросится: {0}", costStreak)}</li>}
         </ul>
         <input
           name="reason"

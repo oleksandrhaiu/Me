@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { isOpen, markWindows, nextSleepWindow, sleepMark, sleepStatus, sleepWindow, type SleepKind } from "@/lib/rules/sleep";
-import { assertCanRate, assertHardTask, assertParent, byPriority, readTags, readTaskDay } from "@/lib/rules/tasks";
+import {
+  earlierWake,
+  isOpen,
+  markWindows,
+  nextSleepWindow,
+  sleepMark,
+  sleepStatus,
+  sleepWindow,
+  type SleepKind,
+} from "@/lib/rules/sleep";
+import {
+  assertCanRate,
+  assertHardTask,
+  assertParent,
+  byPriority,
+  readTags,
+  readTaskDay,
+} from "@/lib/rules/tasks";
 import { currentDay, dayClosesAt, dayDateAt, zonedInstant } from "@/lib/rules/time";
 
 const TZ = "Europe/Kyiv";
@@ -94,7 +110,9 @@ describe("окна сна", () => {
 describe("авточекин", () => {
   // Сервер сам решает, что это за отметка, по открытому окну.
   const detect = (dayDate: string, date: string, time: string) => {
-    const open = markWindows(null, dayDate, SETTINGS, TZ).find((item) => isOpen(item, at(date, time)));
+    const open = markWindows(null, dayDate, SETTINGS, TZ).find((item) =>
+      isOpen(item, at(date, time)),
+    );
     return open ? [open.kind, open.dayDate] : null;
   };
 
@@ -227,7 +245,9 @@ describe("дела", () => {
     expect(readTags([" #Дом", "дом", "работа", " "])).toEqual(["Дом", "работа"]);
     expect(() => readTags("дом")).toThrow();
     expect(() => readTags(["а".repeat(31)])).toThrow(/не длиннее/);
-    expect(() => readTags(Array.from({ length: 11 }, (_, index) => `${index}`))).toThrow(/Не больше/);
+    expect(() => readTags(Array.from({ length: 11 }, (_, index) => `${index}`))).toThrow(
+      /Не больше/,
+    );
   });
 
   it("вложенность подзадач одна", () => {
@@ -247,5 +267,33 @@ describe("дела", () => {
       { id: "e", priority: 0, pinned: true },
     ];
     expect(byPriority(tasks).map((task) => task.id)).toEqual(["e", "b", "c", "d", "a"]);
+  });
+});
+
+describe("встал раньше, чем отметился", () => {
+  const log = (bed: string | null, wake: string) => ({
+    day_date: "2026-03-04",
+    bedtime_at: bed && at("2026-03-03", bed).toISOString(),
+    wake_at: at("2026-03-04", wake).toISOString(),
+    status: "failed",
+  });
+
+  it("подъём в окне и отбой вовремя — ночь засчитана", () => {
+    const fixed = earlierWake(log("23:00", "09:25"), "07:00", SETTINGS, TZ);
+    expect(fixed).toMatchObject({ status: "ok", duration: 8 * 60 });
+    expect(fixed?.wakeAt).toEqual(at("2026-03-04", "07:00"));
+  });
+
+  it("после окна или без отбоя — время записано, ночь нет", () => {
+    expect(earlierWake(log("23:00", "09:25"), "08:45", SETTINGS, TZ)?.status).toBe("failed");
+    expect(earlierWake(log(null, "09:25"), "07:00", SETTINGS, TZ)).toMatchObject({
+      status: "failed",
+      duration: null,
+    });
+  });
+
+  it("только раньше отметки и позже отбоя", () => {
+    expect(earlierWake(log("23:00", "09:25"), "09:30", SETTINGS, TZ)).toBeNull();
+    expect(earlierWake(log("23:00", "09:25"), "nope", SETTINGS, TZ)).toBeNull();
   });
 });

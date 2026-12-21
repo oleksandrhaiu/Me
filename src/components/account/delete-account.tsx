@@ -22,7 +22,7 @@ export function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
         <Modal title={t("Удалить аккаунт?")} onClose={() => setAsking(false)}>
           <p className="mt-2 text-muted">
             {t(
-              "Сразу исчезнут дела, привычки, вся история, записи и фото. Вернуть ничего нельзя. Данные можно сначала скачать в аккаунте.",
+              "Сразу исчезнут задачи, привычки, вся история, записи и фото. Вернуть ничего нельзя. Данные можно сначала скачать в аккаунте.",
             )}
           </p>
           <form action={action} className="mt-5 flex flex-col gap-4">

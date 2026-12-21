@@ -114,7 +114,7 @@ async function assertPlace(
         .match({ id: parentId, user_id: userId, status: "open" })
         .maybeSingle(),
     );
-    if (!parent) throw new RuleError(t("Главное дело не найдено"), 404);
+    if (!parent) throw new RuleError(t("Главная задача не найдена"), 404);
     const subtasks = id
       ? unwrap(
           await db
@@ -174,7 +174,7 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
   const done = patch.done ?? wasDone;
   const justDone = done && !wasDone;
   const difficulty = patch.difficulty ?? (task.difficulty as Difficulty);
-  if (patch.day !== undefined && done) throw new RuleError(t("Дело уже сделано"));
+  if (patch.day !== undefined && done) throw new RuleError(t("Задача уже сделана"));
   // Сделанное раньше срока засчитывается сегодня, а прежний день помним: в списке дело
   // остаётся в своём разделе. Снял отметку — дело возвращается туда же.
   const before = task.done_from === "none" ? null : (task.done_from ?? task.day_date);

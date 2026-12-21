@@ -21,7 +21,7 @@ export function sectionTitle(id: SettingsSection): string {
     profile: () => t("Профиль"),
     appearance: () => t("Оформление"),
     look: () => t("Язык и меню"),
-    tasks: () => t("Дела"),
+    tasks: () => t("Задачи"),
     points: () => t("Очки и игры"),
     day: () => t("День"),
     apps: () => t("Уведомления и приложения"),

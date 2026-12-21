@@ -27,7 +27,7 @@ export function WelcomeForm({ name }: { name: string }) {
         />
       </label>
       <p className="text-sm text-muted">
-        {t("Имя видят другие. Дела, сон и очки — только ты, пока не решишь показать.")}
+        {t("Имя видят другие. Задачи, сон и очки — только ты, пока не решишь показать.")}
       </p>
       {state && (
         <p role="alert" className="text-sm text-danger">

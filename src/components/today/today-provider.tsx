@@ -287,7 +287,7 @@ export function TodayProvider({
       }, UNDO_MS);
       const toast: Toast = {
         id: `removed-${id}`,
-        title: t("Дело удалено"),
+        title: t("Задача удалена"),
         body: title,
         undo: () => {
           clearTimeout(timer);

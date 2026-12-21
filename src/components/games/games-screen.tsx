@@ -54,7 +54,7 @@ export function GamesScreen() {
           text={
             gate.capMinutes > gate.limitMinutes
               ? t(
-                  "Сделай ещё дел, можно добавить до {0}",
+                  "Сделай ещё задачи, можно добавить до {0}",
                   formatDuration(gate.capMinutes - gate.limitMinutes),
                 )
               : t("Лимит сыгран. Завтра начнём заново")
@@ -139,7 +139,7 @@ function Locked() {
         {!onlyWake && (
           <p className="mt-2 text-muted">
             {t(
-              "Очки дают дела, фокус и привычки. Одно очко — {0} игры",
+              "Очки дают задачи, фокус и привычки. Одно очко — {0} игры",
               formatDuration(state.minutesPerPoint),
             )}
           </p>
@@ -159,7 +159,7 @@ function Locked() {
           href={onlyWake ? "/sleep" : "/"}
           className="btn btn-primary rounded-full px-14 py-3.5 text-lg"
         >
-          {onlyWake ? t("К отметке") : t("К делам")}
+          {onlyWake ? t("К отметке") : t("К задачам")}
         </Link>
         {emergency.left > 0 && (
           <button

@@ -46,7 +46,7 @@ const MODES: {
     key: "points",
     icon: "star",
     title: () => t("Очки и игры"),
-    text: () => t("Дела, фокус и привычки дают очки, очки открывают игры"),
+    text: () => t("Задачи, фокус и привычки дают очки, очки открывают игры"),
   },
   {
     key: "tracker",
@@ -58,7 +58,7 @@ const MODES: {
     key: "tasks",
     icon: "check",
     title: () => t("Без игр"),
-    text: () => t("Дела, фокус, привычки и сон. Раздела игр нет"),
+    text: () => t("Задачи, фокус, привычки и сон. Раздела игр нет"),
   },
 ];
 
@@ -117,7 +117,7 @@ export function TaskPrefs() {
       />
       <Switch
         label={t("Режим дня в «Сегодня»")}
-        note={t("«Болею» или «Нет сил на дела» рядом с датой, пока режим включён")}
+        note={t("«Болею» или «Нет сил на задачи» рядом с датой, пока режим включён")}
         checked={prefs.modeInToday}
         onChange={(modeInToday) => void change({ modeInToday })}
       />
@@ -126,7 +126,7 @@ export function TaskPrefs() {
 }
 
 const TAB_NAMES: Record<MobileTab, () => string> = {
-  tasks: () => t("Дела"),
+  tasks: () => t("Задачи"),
   focus: () => t("Фокус"),
   games: () => t("Игры"),
   sleep: () => t("Сон"),
@@ -238,9 +238,9 @@ const GOAL_NAMES: Record<GoalView, () => string> = {
 };
 const GOAL_NOTES: Record<GoalView, () => string> = {
   plan: () =>
-    t("После каждого дела всплывает плашка: сколько очков из плана и что примерно добрать"),
+    t("После каждой задачи всплывает плашка: сколько очков из плана и что примерно добрать"),
   games: () => t("То же, но считает до игр: сколько осталось и сколько можно играть"),
-  off: () => t("Цели дня в делах не видно. Очки и игры считаются как обычно"),
+  off: () => t("Цели дня в задачах не видно. Очки и игры считаются как обычно"),
 };
 
 /** Как в «Делах» видна цель дня: строка плана, плашка с играми или никак. */
@@ -250,9 +250,9 @@ export function GoalPicker() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="font-semibold">{t("Цель дня в делах")}</span>
+        <span className="font-semibold">{t("Цель дня в задачах")}</span>
         <Segments
-          label={t("Цель дня в делах")}
+          label={t("Цель дня в задачах")}
           options={GOAL_VIEWS.map((key) => ({ key, label: GOAL_NAMES[key]() }))}
           value={prefs.goalView}
           onChange={(goalView) => void change({ goalView })}

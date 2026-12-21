@@ -24,7 +24,7 @@ import { useTaskActions } from "./use-task-actions";
  * остаётся рабочим, нажатие на другое дело меняет содержимое без повторного выезда.
  */
 export function TaskPeek({
-  label = t("Дело"),
+  label = t("Задача"),
   wide = false,
   children,
   onClose,
@@ -287,7 +287,7 @@ export function TaskDetail({
           )}
           <button
             type="button"
-            aria-label={t("Действия с делом")}
+            aria-label={t("Действия с задачей")}
             title={t("Действия")}
             onClick={(event) => {
               const box = event.currentTarget.getBoundingClientRect();

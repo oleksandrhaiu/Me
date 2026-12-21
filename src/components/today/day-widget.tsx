@@ -153,7 +153,7 @@ export function DayWidget() {
                   <p className="mt-2 text-sm text-white/85">
                     {t("Можно играть {0}.", formatDuration(gate.remainingMinutes))}
                     {gate.limitMinutes < gate.capMinutes &&
-                      t(" Сделаешь ещё дело — времени станет больше.")}
+                      t(" Сделаешь ещё задачу — времени станет больше.")}
                   </p>
                   <div className="mt-4 flex gap-2">
                     <Link
@@ -202,7 +202,7 @@ export function DayWidget() {
                   <dl className="mt-4 flex flex-col gap-2.5 text-sm">
                     {(
                       [
-                        [t("Дела"), points.tasks],
+                        [t("Задачи"), points.tasks],
                         [t("Фокус"), points.focus],
                         [t("Привычки"), points.habits],
                       ] as const
@@ -230,7 +230,7 @@ export function DayWidget() {
                   <motion.p variants={LINE} className="mt-4 text-xs leading-relaxed text-muted">
                     {points.untimedCapped
                       ? t(
-                          "За дела без таймера больше {0} не дают. Дальше очки даёт фокус.",
+                          "За задачи без таймера больше {0} не дают. Дальше очки даёт фокус.",
                           MAX_UNTIMED_POINTS,
                         )
                       : gate.capMinutes > 0

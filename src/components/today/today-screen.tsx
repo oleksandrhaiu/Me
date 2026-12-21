@@ -79,7 +79,7 @@ export function TodayScreen() {
     window.history.replaceState(null, "", "/");
     const task = tasks.find((item) => item.id === id && !item.archived);
     if (!task) {
-      showToast({ id: "link", title: t("Дела уже нет в списках"), tone: "error" });
+      showToast({ id: "link", title: t("Задачи уже нет в списках"), tone: "error" });
       return;
     }
     setList(homeOf(task, dayDate));

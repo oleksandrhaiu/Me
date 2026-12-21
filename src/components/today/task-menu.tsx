@@ -23,7 +23,7 @@ const VIEWS = {
     return t("Дата");
   },
   get parent() {
-    return t("Часть дела");
+    return t("Часть задачи");
   },
   get list() {
     return t("Список");
@@ -201,7 +201,7 @@ export function TaskMenu({
           setTimeout(() => document.querySelector<HTMLInputElement>("[name=subtask]")?.focus(), 60);
         })}
       {!hasSubtasks &&
-        item("parent", t("Сделать частью дела"), () => setView("parent"), { opens: true })}
+        item("parent", t("Сделать частью задачи"), () => setView("parent"), { opens: true })}
       {item("pin", task.pinned ? t("Открепить") : t("Закрепить сверху"), () =>
         change(task.id, { pinned: !task.pinned }),
       )}

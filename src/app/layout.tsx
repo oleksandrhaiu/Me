@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
     get description() {
-      return t(t("Дела, привычки, сон и игры в балансе"));
+      return t(t("Задачи, привычки, сон и игры в балансе"));
     },
     appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
     icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },

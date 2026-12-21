@@ -81,7 +81,7 @@ export function TabSettings() {
 
   return (
     <section id="tabs" aria-label={t("Вкладки")} className="flex scroll-mt-6 flex-col gap-3">
-      <h3 className="text-base font-bold">{t("Вкладки в делах")}</h3>
+      <h3 className="text-base font-bold">{t("Вкладки в задачах")}</h3>
       {groups
         .filter(({ tabs }) => tabs.length > 0)
         .map(({ title, tabs }) => (

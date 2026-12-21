@@ -64,16 +64,16 @@ export const CHOICES: Record<Choice, Effects> = {
   slots: {
     icon: ICONS.lowBattery,
     get label() {
-      return t("Нет сил на дела");
+      return t("Нет сил на задачи");
     },
     get tasks() {
       return t("{0} очков набирать не нужно", DAY_GOAL_POINTS);
     },
     get streaks() {
-      return t("Стрик дел на паузе");
+      return t("Стрик задач на паузе");
     },
     get games() {
-      return t("Открывает любое дело");
+      return t("Открывает любая задача");
     },
   },
   habit: {
@@ -93,7 +93,7 @@ export const CHOICES: Record<Choice, Effects> = {
 export const effects = () =>
   [
     ["sleep", t("Сон"), t("По графику")],
-    ["tasks", t("Дела"), t("{0} очков — цель дня", DAY_GOAL_POINTS)],
+    ["tasks", t("Задачи"), t("{0} очков — цель дня", DAY_GOAL_POINTS)],
     ["habits", t("Привычки"), t("По 5 очков")],
     ["streaks", t("Стрики"), t("Растут, если день удался")],
     ["games", t("Игры"), t("Открывают очки")],

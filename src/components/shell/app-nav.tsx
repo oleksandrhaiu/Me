@@ -20,7 +20,7 @@ export const TABS: { key: MobileTab; href: string; label: string; icon: string |
     key: "tasks",
     href: "/",
     get label() {
-      return t("Дела");
+      return t("Задачи");
     },
     icon: "M9 11.5 11.5 14 20 5.5M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9",
   },

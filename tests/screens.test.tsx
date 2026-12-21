@@ -127,7 +127,7 @@ describe("игры", () => {
   it("не открыты: показывают, что осталось сделать", () => {
     const html = render({}, <GamesScreen />);
     expect(html).toContain("Ещё 16 очков, и можно играть");
-    expect(html).toContain("К делам");
+    expect(html).toContain("К задачам");
     expect(html).not.toContain(PLAY);
   });
 
@@ -140,7 +140,7 @@ describe("игры", () => {
       <GamesScreen />,
     );
     expect(html).toContain("сегодня без игр");
-    expect(html).not.toContain("К делам");
+    expect(html).not.toContain("К задачам");
   });
 
   it("активный таймер виден и среди дел", () => {

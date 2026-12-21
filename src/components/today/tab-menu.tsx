@@ -257,7 +257,7 @@ function DeleteDialog({
       <p className="mt-2 text-muted">
         {kind === "folder"
           ? t("Списки из папки останутся")
-          : t("Дела останутся, но уже без списка")}
+          : t("Задачи останутся, но уже без списка")}
       </p>
       <div className="mt-6 flex gap-2">
         <button type="button" onClick={onClose} className="btn flex-1 py-3">

@@ -1,9 +1,10 @@
 "use client";
 
 import { t } from "@/lib/i18n";
-import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { formatTime } from "@/components/today/format";
-import { useServerNow, useToday } from "@/components/today/today-provider";
+import { useAction, useServerNow, useToday } from "@/components/today/today-provider";
 import { minutesBetween, shiftTime } from "@/lib/rules/schedule";
 import type { SleepKind } from "@/lib/rules/sleep";
 import type { SleepMarkState } from "@/lib/today/types";
@@ -133,6 +134,7 @@ export function SleepHero({ bed, children }: { bed: string; children: ReactNode 
           {error}
         </p>
       )}
+      {state.sleep.wakeAt && <EarlierWake wakeAt={state.sleep.wakeAt} />}
       {state.sleepMarks.bed.state !== "done" && <Tonight bed={bed} />}
     </section>
   );
@@ -185,5 +187,67 @@ function Tonight({ bed }: { bed: string }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+/**
+ * Встал раньше, чем отметился: тихая строка под кнопками. Время подъёма меняется на своё, и
+ * ночь засчитывается по нему, если оно в окне и отбой был вовремя.
+ */
+function EarlierWake({ wakeAt }: { wakeAt: string }) {
+  const { state } = useToday();
+  const { run, pending, error } = useAction();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [time, setTime] = useState("");
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!time) return;
+    if (await run("PATCH", "/api/sleep/wake", { time })) {
+      setOpen(false);
+      router.refresh();
+    }
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="relative text-sm text-muted underline-offset-4 hover:text-foreground hover:underline"
+      >
+        {t("Встал раньше, чем отметился?")}
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={save} className="relative flex flex-col items-center gap-2">
+      <p className="text-sm text-muted">
+        {t("Отмечено в {0}. Во сколько встал на самом деле?", formatTime(wakeAt, state.timeZone))}
+      </p>
+      <div className="flex items-center gap-2">
+        <input
+          type="time"
+          aria-label={t("Во сколько встал")}
+          value={time}
+          onChange={(event) => setTime(event.target.value)}
+          autoFocus
+          required
+          className="field w-32 text-center text-base"
+        />
+        <button type="submit" disabled={pending || !time} className="btn btn-primary px-4 py-2.5">
+          {t("Сохранить")}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="btn px-4 py-2.5">
+          {t("Отмена")}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }

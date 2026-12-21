@@ -50,7 +50,7 @@ export function StateScreen() {
   return (
     <Screen
       title={t("Состояние")}
-      head={<BackHead href="/" to={t("К делам")} title={t("Состояние")} />}
+      head={<BackHead href="/" to={t("К задачам")} title={t("Состояние")} />}
     >
       <div className="flex max-w-2xl flex-col gap-8">
         <p className="text-muted">

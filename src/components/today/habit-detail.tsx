@@ -188,14 +188,14 @@ export function HabitDetail({
           <section aria-label={t("Календарь")} className="flex flex-col gap-3">
             <h2 className="text-lg font-bold">{t("Календарь")}</h2>
             <div className="flex gap-1.5">
-              <div className="grid grid-rows-7 gap-1 pt-5 text-[0.65rem] leading-3 text-muted">
+              <div className="grid grid-rows-7 gap-1 pt-5.5 pb-0.5 text-[0.65rem] leading-3 text-muted">
                 {weekdayNames().map((day, index) => (
                   <span key={day} className={index % 2 ? "" : "invisible"}>
                     {day}
                   </span>
                 ))}
               </div>
-              <div className="flex min-w-0 flex-1 justify-between gap-1 overflow-x-auto">
+              <div className="flex min-w-0 flex-1 justify-between gap-1 overflow-x-auto p-0.5">
                 {stats.weeks.map((week, index) => {
                   const first = week[0].day;
                   const label =

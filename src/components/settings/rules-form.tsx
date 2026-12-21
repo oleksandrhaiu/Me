@@ -118,9 +118,9 @@ export function RulesForm({ initial, part }: { initial: Values; part: "games" | 
         <>
           <h3 className="text-base font-bold">{t("Время игр")}</h3>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
-            {t("Дело на {0} очков даёт", HARD)}
+            {t("Задача на {0} очков даёт", HARD)}
             <Segments
-              label={t("Сколько игры даёт дело на {0} очков", HARD)}
+              label={t("Сколько игры даёт задача на {0} очков", HARD)}
               options={PLAY_RATES.map((item) => ({
                 key: `${item}`,
                 label: formatDuration(item * HARD),
