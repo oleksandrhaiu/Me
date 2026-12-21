@@ -240,10 +240,13 @@ export const TaskRow = memo(function TaskRow({
           </span>
         )}
       </button>
-      {/* Справа очки, вровень с первой строкой названия. Под мышью на их месте кнопки. */}
+      {/* Справа очки: по центру, если второй строки нет, иначе вровень с первой. Под мышью на их месте кнопки. */}
       <span
         onClick={(event) => onSelect(task.id, how(event))}
-        className={`flex shrink-0 cursor-pointer pr-3.5 select-none ${nested ? "pt-1.5" : "pt-2"}`}
+        // Нет второй строки — кружок очков по центру строки, иначе вверху, над подписью.
+        className={`flex shrink-0 cursor-pointer pr-3.5 select-none ${
+          !meta ? "self-center" : nested ? "pt-1.5" : "pt-2"
+        }`}
       >
         <span className="transition-opacity duration-150 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
           <DifficultyMark difficulty={task.difficulty} done={task.done} small={nested} />
