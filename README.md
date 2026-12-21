@@ -6,7 +6,7 @@
 
 **Earn your game time by getting things done.**
 
-Tasks, focus sessions and habits earn points. Points turn into game time, within a daily limit.
+For people who want to grow without giving up rest.
 
 [Open in the browser](https://me-ivory-rho.vercel.app) · [Download for Mac or Windows](https://github.com/oleksandrhaiu/Me/releases/latest) · [Self-hosting](#self-hosting) · [Code signing policy](#code-signing-policy)
 
@@ -16,11 +16,13 @@ Tasks, focus sessions and habits earn points. Points turn into game time, within
 
 ## Overview
 
-Kunzite is a personal balance app. You plan and finish your work first, and games come second, as a
-reward that has its own limit. It runs as a website and an installable web app (PWA), with native
-shells for macOS and Windows.
+Self-improvement and rest tend to compete: one day goes to work with no breaks, the next to games
+with no end. Kunzite replaces willpower with a fixed exchange rate. Finished tasks, focus sessions,
+habits and sleep earn game time, and that time has a daily limit. Rest stops being a reason for guilt
+and becomes the result of the work you did.
 
-Everyone earns under the same rules: equal effort gives equal results.
+Everyone earns under the same rules: equal effort gives equal results. Kunzite runs in the browser,
+installs as a web app on phones, and has native shells for macOS and Windows.
 
 ## How it works
 
