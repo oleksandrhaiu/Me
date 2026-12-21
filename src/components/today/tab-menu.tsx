@@ -180,7 +180,7 @@ function Items({
       <Link
         href="/settings/tasks#tabs"
         onClick={onClose}
-        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/7"
+        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/8"
       >
         <Icon path={ICONS.settings} className="size-4.5 text-muted" />
         {t("Все вкладки")}

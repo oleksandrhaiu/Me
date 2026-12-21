@@ -17,10 +17,12 @@ import {
   MAX_NOTE,
   numberAt,
   readBlock,
+  readInline,
   readNote,
   writeNote,
   type Block,
   type BlockType,
+  type Inline,
 } from "@/lib/rules/note";
 import { Check } from "./check";
 import { findCommands, slashAt, type Command, type Slash } from "./note-commands";
@@ -44,6 +46,13 @@ const STYLE: Partial<Record<BlockType, string>> = {
   h6: "text-sm font-bold text-muted",
   quote: "border-l-2 border-primary/60 pl-3 text-muted",
 };
+const INLINE_STYLE: Record<NonNullable<Inline["style"]>, string> = {
+  bold: "font-bold",
+  italic: "italic",
+  strike: "line-through",
+  code: "rounded-md bg-white/8 px-1 font-mono text-[0.9em]",
+};
+const marked = (text: string) => readInline(text).some(({ style }) => style);
 const PLACEHOLDER: Partial<Record<BlockType, string>> = {
   get text() {
     return t("/ для блоков");
@@ -389,27 +398,44 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
               />
             </RemovableBlock>
           ) : (
-            <textarea
-              data-block={row.id}
-              aria-label={t("Строка заметки")}
-              rows={1}
-              value={row.text}
-              placeholder={
-                rows.length === 1 && row.type === "text"
-                  ? t("Пиши здесь. / — заголовки, списки, картинки")
-                  : (PLACEHOLDER[row.type] ?? t("Заголовок {0}", row.type[1]))
-              }
-              onChange={(event) => onChange(row, event.target.value, event.target)}
-              onKeyDown={(event) => onKeyDown(event, row, index)}
-              onPaste={(event) => onPaste(event, row)}
-              onBlur={() => {
-                setSlash(null);
-                save.current();
-              }}
-              className={`field-sizing-content min-w-0 flex-1 resize-none bg-transparent py-1 outline-none ${rows.length === 1 || row.type !== "text" ? "placeholder:text-muted/60" : "placeholder:text-transparent focus:placeholder:text-muted/60"} ${STYLE[row.type] ?? "leading-6"} ${
-                row.type === "check" && row.done ? "text-muted line-through" : ""
-              }`}
-            />
+            <div className="grid min-w-0 flex-1">
+              <textarea
+                data-block={row.id}
+                aria-label={t("Строка заметки")}
+                rows={1}
+                value={row.text}
+                placeholder={
+                  rows.length === 1 && row.type === "text"
+                    ? t("Пиши здесь. / — заголовки, списки, картинки")
+                    : (PLACEHOLDER[row.type] ?? t("Заголовок {0}", row.type[1]))
+                }
+                onChange={(event) => onChange(row, event.target.value, event.target)}
+                onKeyDown={(event) => onKeyDown(event, row, index)}
+                onPaste={(event) => onPaste(event, row)}
+                onBlur={() => {
+                  setSlash(null);
+                  save.current();
+                }}
+                className={`peer field-sizing-content w-full min-w-0 resize-none [grid-area:1/1] bg-transparent py-1 outline-none ${rows.length === 1 || row.type !== "text" ? "placeholder:text-muted/60" : "placeholder:text-transparent focus:placeholder:text-muted/60"} ${STYLE[row.type] ?? "leading-6"} ${
+                  row.type === "check" && row.done ? "text-muted line-through" : ""
+                } ${marked(row.text) ? "not-focus:text-transparent" : ""}`}
+              />
+              {/* Пока строку не правят, видно оформление, а не звёздочки. */}
+              {marked(row.text) && (
+                <p
+                  aria-hidden
+                  className={`pointer-events-none min-w-0 py-1 break-words [grid-area:1/1] whitespace-pre-wrap peer-focus:hidden ${STYLE[row.type] ?? "leading-6"} ${
+                    row.type === "check" && row.done ? "text-muted line-through" : ""
+                  }`}
+                >
+                  {readInline(row.text).map(({ text, style }, part) => (
+                    <span key={part} className={style && INLINE_STYLE[style]}>
+                      {text}
+                    </span>
+                  ))}
+                </p>
+              )}
+            </div>
           )}
         </div>
       ))}

@@ -25,7 +25,7 @@ export function ShowMore({ onMore }: { onMore: () => Promise<void> }) {
           setBusy(false);
         }
       }}
-      className="btn self-center px-4 py-2 text-sm"
+      className="btn btn-sm self-center"
     >
       {failed ? t("Не загрузилось, ещё раз") : busy ? t("Загружаю…") : t("Показать ещё")}
     </button>

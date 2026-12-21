@@ -7,13 +7,8 @@ import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
 import { Popover, type Point } from "@/components/popover";
-import { weekStart } from "@/lib/rules/progress";
-import { PRIORITIES } from "@/lib/rules/tasks";
-import { addDays } from "@/lib/rules/time";
 import type { TodayTask } from "@/lib/today/types";
-import { Flag, PRIORITY } from "./task-menus";
-import { DIFFICULTY, DifficultyMark } from "./difficulty";
-import { DIFFICULTIES } from "@/lib/rules/points";
+import { PointsPart, PriorityPart, WhenPart } from "./menu-parts";
 import { DatePicker, ListOptions } from "./task-options";
 import { useToday } from "./today-provider";
 import { useArchive } from "./use-archive";
@@ -26,7 +21,6 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
   const { archive } = useArchive();
   const [view, setView] = useState<"date" | "list" | null>(null);
   const tasks = state.tasks.filter(({ id }) => picked.includes(id));
-  const today = state.dayDate;
   const open = tasks.filter(({ done }) => !done);
 
   const finish = () => {
@@ -55,86 +49,21 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
     );
   }
 
-  const dates: [keyof typeof ICONS, string, string][] = [
-    ["sun", t("Сегодня"), today],
-    ["sunrise", t("Завтра"), addDays(today, 1)],
-    ["nextWeek", t("Пн"), addDays(weekStart(today), 7)],
-  ];
-
   return (
     <Popover label={t("Выбрано: {0}", tasks.length)} at={at} onClose={onClose}>
       <p className="px-1.5 pt-1 pb-2 text-sm font-bold">
         {t("Выбрано {0}", plural(tasks.length, "задача|задачи|задач"))}
       </p>
       {open.length > 0 && (
-        <section aria-label={t("Когда")} className="px-1.5 pb-1">
-          <div className="mb-2.5 flex h-6 items-center justify-between">
-            <h3 className="text-[0.8125rem] font-bold">{t("Когда")}</h3>
-            <button
-              type="button"
-              onClick={() => set({ day: null, time: null, remind: null, repeat: null }, open)}
-              className="-mr-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground"
-            >
-              {t("Без даты")}
-            </button>
-          </div>
-          <div role="group" aria-label={t("Дата")} className="grid grid-cols-4 gap-1.5">
-            {dates.map(([icon, label, day]) => (
-              <button
-                key={icon}
-                type="button"
-                onClick={() => set({ day }, open)}
-                className="flex flex-col items-center gap-1 rounded-xl bg-white/4 py-2 text-[0.6875rem] font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground"
-              >
-                <Icon path={ICONS[icon]} className="size-5" />
-                {label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setView("date")}
-              className="flex flex-col items-center gap-1 rounded-xl bg-white/4 py-2 text-[0.6875rem] font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground"
-            >
-              <Icon path={ICONS.calendar} className="size-5" />
-              {t("Своя")}
-            </button>
-          </div>
-        </section>
+        <WhenPart
+          onDay={(day) => set({ day }, open)}
+          onClear={() => set({ day: null, time: null, remind: null, repeat: null }, open)}
+          onCustom={() => setView("date")}
+        />
       )}
-      <section aria-label={t("Приоритет")} className="px-1.5 pt-2 pb-1">
-        <h3 className="mb-2 text-[0.8125rem] font-bold">{t("Приоритет")}</h3>
-        <div role="group" aria-label={t("Приоритет")} className="flex rounded-xl bg-white/4 p-0.5">
-          {PRIORITIES.map((priority) => (
-            <button
-              key={priority}
-              type="button"
-              title={PRIORITY[priority].label}
-              onClick={() => set({ priority })}
-              className="grid flex-1 place-items-center rounded-[0.6rem] py-1.5 transition-colors hover:bg-white/8"
-            >
-              <Flag priority={priority} />
-            </button>
-          ))}
-        </div>
-      </section>
+      <PriorityPart onPick={(priority) => set({ priority })} />
       {state.prefs.pointsMode === "points" && open.length > 0 && (
-        <section aria-label={t("Очки")} className="px-1.5 pt-2 pb-1">
-          <h3 className="mb-2 text-[0.8125rem] font-bold">{t("Очки")}</h3>
-          <div role="group" aria-label={t("Очки")} className="flex rounded-xl bg-white/4 p-0.5">
-            {DIFFICULTIES.map((difficulty) => (
-              <button
-                key={difficulty}
-                type="button"
-                title={DIFFICULTY[difficulty].label}
-                aria-label={DIFFICULTY[difficulty].label}
-                onClick={() => set({ difficulty }, open)}
-                className="grid flex-1 place-items-center rounded-[0.6rem] py-1.5 transition-colors hover:bg-white/8"
-              >
-                <DifficultyMark difficulty={difficulty} />
-              </button>
-            ))}
-          </div>
-        </section>
+        <PointsPart onPick={(difficulty) => set({ difficulty }, open)} />
       )}
       <hr className="my-1.5 border-white/8" />
       {open.length > 0 && (
@@ -202,7 +131,7 @@ export function PickedBar({ onMenu }: { onMenu: (at: Point) => void }) {
                 const box = event.currentTarget.getBoundingClientRect();
                 onMenu({ x: box.left, y: box.top - 8 });
               }}
-              className="btn btn-primary px-3 py-1.5 text-sm"
+              className="btn btn-primary btn-sm rounded-full"
             >
               {t("Действия")}
             </button>
@@ -211,7 +140,7 @@ export function PickedBar({ onMenu }: { onMenu: (at: Point) => void }) {
               aria-label={t("Снять выбор")}
               title={t("Снять выбор")}
               onClick={() => setPicked([])}
-              className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-white/8 hover:text-foreground"
+              className="icon-btn rounded-full"
             >
               <Icon path={ICONS.close} className="size-4" />
             </button>

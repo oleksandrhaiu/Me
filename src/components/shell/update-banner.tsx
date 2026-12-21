@@ -46,7 +46,7 @@ export function UpdateBanner() {
             <span className="block font-bold">{t("Вышла версия {0}", latest)}</span>
             <span className="block text-muted">{t("Поставь её поверх этой")}</span>
           </span>
-          <a href={DOWNLOAD + file} className="btn btn-primary px-4 py-2 text-sm">
+          <a href={DOWNLOAD + file} className="btn btn-primary btn-sm">
             {t("Обновить")}
           </a>
           <button
@@ -57,7 +57,7 @@ export function UpdateBanner() {
               sessionStorage.setItem(HIDDEN, latest);
               setLatest(null);
             }}
-            className="grid size-11 place-items-center rounded-lg text-muted transition-colors hover:text-foreground"
+            className="icon-btn"
           >
             <Icon path={ICONS.cross} />
           </button>

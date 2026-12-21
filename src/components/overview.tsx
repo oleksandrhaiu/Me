@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
 export function Overview({ items }: { items: [label: string, value: ReactNode][] }) {
   return (
     <section aria-label={t("Обзор")} className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold">{t("Обзор")}</h2>
+      <h2 className="section-title">{t("Обзор")}</h2>
       {/* Одна плитка, числа делят тонкие линии: четыре одинаковые карточки читаются шаблоном. */}
-      <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-white/4">
+      <dl className="grid grid-cols-2 card overflow-hidden">
         {items.map(([label, value], index) => (
           <div
             key={label}

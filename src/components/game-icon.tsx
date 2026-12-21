@@ -55,7 +55,7 @@ export function GameIcon({ name, className = "size-11" }: { name: string; classN
     <span
       aria-hidden
       style={{ backgroundColor: findGame(name).color }}
-      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-xl text-white ${className}`}
+      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-control text-white ${className}`}
     >
       <Mark name={name} className="size-3/5" />
       <Art key={name} src={gameCover(name)} className="object-[50%_25%]" />

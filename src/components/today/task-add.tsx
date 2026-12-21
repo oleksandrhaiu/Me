@@ -230,7 +230,7 @@ export function TaskAdd({
                 }}
                 day={day}
               />
-              <button type="submit" className="btn btn-primary ml-auto px-3 py-2 text-sm">
+              <button type="submit" className="btn btn-primary btn-sm ml-auto">
                 {t("Добавить")}
               </button>
             </div>
@@ -297,7 +297,7 @@ function PointsAsk({
             aria-checked={difficulty === value}
             tabIndex={-1}
             onClick={() => onPick(difficulty)}
-            className={`flex flex-col items-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition-colors ${
+            className={`flex flex-col items-center gap-1.5 rounded-control py-2.5 text-xs font-semibold transition-colors ${
               difficulty === value
                 ? "bg-primary/22 text-foreground ring-1 ring-primary/60"
                 : "bg-white/4 text-muted hover:bg-white/8 hover:text-foreground"

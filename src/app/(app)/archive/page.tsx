@@ -18,7 +18,7 @@ export default async function ArchivePage() {
   const first = await getTaskHistory(await loadContext(userId), "archive");
 
   return (
-    <Screen title={t("Архив")}>
+    <Screen title={t("Архив")} narrow>
       <TaskHistory kind="archive" first={first} />
       <ArchivedHabits />
     </Screen>

@@ -27,7 +27,7 @@ export function SettingsNav() {
               aria-current={open === id ? "page" : undefined}
               className={`block rounded-control px-3 py-2 text-sm font-semibold transition-colors ${
                 open === id
-                  ? "bg-white/7 text-foreground"
+                  ? "bg-white/8 text-foreground"
                   : "text-muted hover:bg-white/5 hover:text-foreground"
               }`}
             >
@@ -63,15 +63,13 @@ export function SettingsList() {
 /** На телефоне над разделом — путь назад к списку. */
 export function SettingsBack({ id }: { id: SettingsSection }) {
   return (
-    <div className="-mt-2 flex items-center gap-1 lg:hidden">
-      <Link
-        href="/settings"
-        aria-label={t("Настройки")}
-        className="-ml-3 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-white/7 hover:text-foreground"
-      >
+    <div className="-my-2 flex items-center gap-1 lg:hidden">
+      <Link href="/settings" aria-label={t("Настройки")} className="icon-btn -ml-3 size-11">
         <Icon path={ICONS.back} className="size-5" />
       </Link>
-      <h2 className="text-lg font-bold">{sectionTitle(id)}</h2>
+      <p aria-hidden className="section-title">
+        {sectionTitle(id)}
+      </p>
     </div>
   );
 }

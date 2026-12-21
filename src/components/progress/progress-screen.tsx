@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { CAPS, Capsules, Legend, PlotTitle } from "@/components/chart";
 import { GameIcon } from "@/components/game-icon";
+import { Icon, ICONS } from "@/components/icon";
 import { Loading } from "@/components/people/people-page";
 import { useRemote } from "@/components/people/remote";
 import { Check } from "@/components/today/check";
-import { formatDay, formatDuration, formatPoints } from "@/components/today/format";
+import { formatDay, formatDayRange, formatDuration, formatPoints } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
 import { gameTitle } from "@/lib/games";
 import type { DayDetails } from "@/lib/progress/types";
@@ -87,7 +88,7 @@ export function ProgressScreen({
   const selected = picked?.startsWith(month) ? picked : dayDate.startsWith(month) ? dayDate : last;
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-10">
       <ThisWeek week={week} />
       <div className="grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-2">
         <Calendar
@@ -116,8 +117,8 @@ export function ProgressScreen({
 function ThisWeek({ week }: { week: WeekReview }) {
   const advice = weekAdvice(week);
   return (
-    <section aria-label={t("Эта неделя")} className="rounded-card bg-white/5 p-5 md:p-7">
-      <h2 className="text-lg font-bold">{t("Эта неделя")}</h2>
+    <section aria-label={t("Эта неделя")} className="card p-5 md:p-6">
+      <h2 className="section-title">{t("Эта неделя")}</h2>
       <div
         className={`mt-5 grid grid-cols-1 gap-x-12 gap-y-7 sm:grid-cols-2 ${
           week.games.length > 0 ? "lg:grid-cols-3" : ""
@@ -137,7 +138,7 @@ function ThisWeek({ week }: { week: WeekReview }) {
         />
         {week.games.length > 0 && (
           <div className="sm:max-lg:col-span-2">
-            <h3 className="mb-3 text-sm text-muted">{t("Во что играл")}</h3>
+            <h3 className="group-title mb-3">{t("Во что играл")}</h3>
             <Games games={week.games} />
           </div>
         )}
@@ -166,7 +167,7 @@ function Compare({
   const longest = Math.max(now, before, 1);
   return (
     <div>
-      <h3 className="text-sm text-muted">{name}</h3>
+      <h3 className="group-title">{name}</h3>
       <p className="mt-1 text-3xl leading-tight font-extrabold tabular-nums">
         {formatDuration(now)}
       </p>
@@ -189,8 +190,7 @@ function Compare({
   );
 }
 
-const ARROW =
-  "grid size-9 place-items-center rounded-lg text-xl text-muted transition-colors hover:bg-white/7 hover:text-foreground";
+const ARROW = "icon-btn";
 
 function Calendar({
   month,
@@ -217,14 +217,14 @@ function Calendar({
   return (
     <section aria-label={t("Календарь")} className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center gap-1">
-        <h2 className="flex-1 text-lg font-bold first-letter:uppercase">{title}</h2>
+        <h2 className="section-title flex-1 first-letter:uppercase">{title}</h2>
         <Link
           href={`/progress?month=${shiftMonth(month, -1)}`}
           scroll={false}
           aria-label={t("Предыдущий месяц")}
           className={ARROW}
         >
-          ‹
+          <Icon path={ICONS.back} />
         </Link>
         {month < today.slice(0, 7) ? (
           <Link
@@ -233,11 +233,11 @@ function Calendar({
             aria-label={t("Следующий месяц")}
             className={ARROW}
           >
-            ›
+            <Icon path={ICONS.next} />
           </Link>
         ) : (
           <span aria-hidden className={`${ARROW} pointer-events-none opacity-30`}>
-            ›
+            <Icon path={ICONS.next} />
           </span>
         )}
       </div>
@@ -262,7 +262,7 @@ function Calendar({
                 aria-label={`${shortDate().format(date(day))}${color ? `: ${color.label}` : ""}`}
                 title={color?.label}
                 onClick={() => onSelect(day)}
-                className={`flex h-10 w-full max-w-12 flex-col items-center justify-center gap-1 rounded-control text-sm font-semibold tabular-nums transition-colors enabled:hover:bg-white/7 disabled:text-muted/40 aria-pressed:bg-white/12 ${
+                className={`flex h-10 w-full max-w-12 flex-col items-center justify-center gap-1 rounded-control text-sm font-semibold tabular-nums transition-colors enabled:hover:bg-white/8 disabled:text-muted/40 aria-pressed:bg-white/12 ${
                   day === today ? "font-extrabold text-primary" : ""
                 }`}
               >
@@ -297,10 +297,10 @@ function DayPanel({ day, closed }: { day: string; closed: Day | undefined }) {
   return (
     <section
       aria-label={t("Выбранный день")}
-      className="flex min-w-0 flex-col gap-4 rounded-card bg-white/5 p-5 md:p-6 lg:min-h-92"
+      className="flex min-w-0 flex-col gap-4 card p-5 md:p-6 lg:min-h-92"
     >
       <div className="flex min-h-9 items-center justify-between gap-4">
-        <h2 className="text-lg font-bold first-letter:uppercase">
+        <h2 className="section-title first-letter:uppercase">
           {isToday ? t("Сегодня") : formatDay(day)}
         </h2>
         {total !== null && <p className="font-bold tabular-nums">{formatPoints(total)}</p>}
@@ -327,9 +327,9 @@ function DayPanel({ day, closed }: { day: string; closed: Day | undefined }) {
             <ul className="flex flex-col">
               {[...data.tasks.map((task) => ({ ...task, name: task.title })), ...data.habits]
                 .slice(0, MAX_TASKS)
-                .map(({ id, name }, index) => (
+                .map(({ id, name }) => (
                   <li key={id} className="row-line relative flex items-center gap-3 py-2">
-                    <Check done small round={index >= data.tasks.length} />
+                    <Check done small round />
                     <span className="min-w-0 flex-1 truncate">{gameTitle(name)}</span>
                   </li>
                 ))}
@@ -373,7 +373,7 @@ function Weeks({ weeks }: { weeks: Week[] }) {
   const step = Math.max(60, Math.ceil(longest / 60 / LINES) * 60);
   const top = step * LINES;
   const at = (minutes: number) => 1 - minutes / top;
-  const range = (week: Week) => shortDate().formatRange(date(week.start), date(week.end));
+  const range = (week: Week) => formatDayRange(week.start, week.end);
   const week = weeks.find(({ start }) => start === picked);
 
   return (

@@ -64,7 +64,7 @@ export function Menu({
           });
           setOpen(!open);
         }}
-        className="flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted pointer-coarse:min-h-11 transition-colors hover:bg-white/7 hover:text-foreground disabled:opacity-50"
+        className="flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted pointer-coarse:min-h-11 transition-colors hover:bg-white/8 hover:text-foreground disabled:opacity-50"
       >
         {trigger}
       </button>
@@ -111,7 +111,7 @@ export function MenuItem({
       disabled={disabled}
       onClick={onSelect}
       className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors disabled:opacity-40 ${
-        selected ? "bg-primary/20" : "hover:bg-white/7"
+        selected ? "bg-primary/20" : "hover:bg-white/8"
       }`}
     >
       {children}

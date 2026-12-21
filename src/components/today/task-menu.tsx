@@ -5,18 +5,14 @@ import { useState, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
 import { Popover, type Point } from "@/components/popover";
-import { PRIORITIES } from "@/lib/rules/tasks";
-import { weekStart } from "@/lib/rules/progress";
-import { addDays } from "@/lib/rules/time";
 import type { TodayTask } from "@/lib/today/types";
 import { useStartFocus } from "./start-focus";
-import { Flag, PRIORITY } from "./task-menus";
+import { overdueSince } from "./lists";
+import { PointsPart, PriorityPart, WhenPart } from "./menu-parts";
 import { DatePicker, ListOptions, ParentOptions, TagOptions, scheduleOf } from "./task-options";
 import { useToday } from "./today-provider";
 import { useArchive } from "./use-archive";
 import { useTaskActions } from "./use-task-actions";
-import { DIFFICULTY, DifficultyMark } from "./difficulty";
-import { DIFFICULTIES } from "@/lib/rules/points";
 
 const VIEWS = {
   get date() {
@@ -51,11 +47,6 @@ export function TaskMenu({
   const [view, setView] = useState<View | null>(null);
   const today = state.dayDate;
   const hasSubtasks = state.tasks.some(({ parentId }) => parentId === task.id);
-  const dates: [keyof typeof ICONS, string, string][] = [
-    ["sun", t("Сегодня"), today],
-    ["sunrise", t("Завтра"), addDays(today, 1)],
-    ["nextWeek", t("Пн"), addDays(weekStart(today), 7)],
-  ];
 
   const set = (patch: Partial<TodayTask>) => {
     change(task.id, patch);
@@ -110,87 +101,19 @@ export function TaskMenu({
   return (
     <Popover label={t("Действия: {0}", task.title)} at={at} onClose={onClose}>
       {!task.done && (
-        <section aria-label={t("Когда")} className="px-1.5 pt-1.5 pb-1">
-          <div className="mb-2.5 flex h-6 items-center justify-between">
-            <h3 className="text-[0.8125rem] font-bold">{t("Когда")}</h3>
-            {task.day && (
-              <button
-                type="button"
-                onClick={() => set({ day: null, time: null, remind: null, repeat: null })}
-                className="-mr-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground"
-              >
-                {t("Без даты")}
-              </button>
-            )}
-          </div>
-          <div role="group" aria-label={t("Дата")} className="grid grid-cols-4 gap-1.5">
-            {dates.map(([icon, label, day]) => {
-              const picked = task.day === day;
-              return (
-                <button
-                  key={icon}
-                  type="button"
-                  aria-pressed={picked}
-                  onClick={() => set({ day })}
-                  className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[0.6875rem] font-semibold transition-colors ${
-                    picked
-                      ? "bg-primary/22 text-foreground"
-                      : "bg-white/4 text-muted hover:bg-white/8 hover:text-foreground"
-                  }`}
-                >
-                  <Icon path={ICONS[icon]} className={`size-5 ${picked ? "text-primary" : ""}`} />
-                  {label}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setView("date")}
-              className="flex flex-col items-center gap-1 rounded-xl bg-white/4 py-2 text-[0.6875rem] font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground"
-            >
-              <Icon path={ICONS.calendar} className="size-5" />
-              {t("Своя")}
-            </button>
-          </div>
-        </section>
+        <WhenPart
+          // Перенесённое дело просрочено: «Сегодня» ему ещё не выбирали.
+          value={overdueSince(task, today) ?? task.day}
+          clearable={task.day !== null}
+          onDay={(day) => set({ day })}
+          onClear={() => set({ day: null, time: null, remind: null, repeat: null })}
+          onCustom={() => setView("date")}
+        />
       )}
-      <section aria-label={t("Приоритет")} className="px-1.5 pt-2 pb-1">
-        <h3 className="mb-2 text-[0.8125rem] font-bold">{t("Приоритет")}</h3>
-        <div role="group" aria-label={t("Приоритет")} className="flex rounded-xl bg-white/4 p-0.5">
-          {PRIORITIES.map((priority) => (
-            <button
-              key={priority}
-              type="button"
-              title={PRIORITY[priority].label}
-              aria-pressed={task.priority === priority}
-              onClick={() => set({ priority })}
-              className="grid flex-1 place-items-center rounded-[0.6rem] py-1.5 transition-colors hover:bg-white/8 aria-pressed:bg-white/12 aria-pressed:shadow-sm"
-            >
-              <Flag priority={priority} />
-            </button>
-          ))}
-        </div>
-      </section>
+      <PriorityPart value={task.priority} onPick={(priority) => set({ priority })} />
       {/* Очки — как у нескольких дел: в одно нажатие. После начала работы сложность не меняют. */}
       {state.prefs.pointsMode === "points" && !task.done && task.focusMinutes === 0 && (
-        <section aria-label={t("Очки")} className="px-1.5 pt-2 pb-1">
-          <h3 className="mb-2 text-[0.8125rem] font-bold">{t("Очки")}</h3>
-          <div role="group" aria-label={t("Очки")} className="flex rounded-xl bg-white/4 p-0.5">
-            {DIFFICULTIES.map((difficulty) => (
-              <button
-                key={difficulty}
-                type="button"
-                title={DIFFICULTY[difficulty].label}
-                aria-label={DIFFICULTY[difficulty].label}
-                aria-pressed={task.difficulty === difficulty}
-                onClick={() => set({ difficulty })}
-                className="grid flex-1 place-items-center rounded-[0.6rem] py-1.5 transition-colors hover:bg-white/8 aria-pressed:bg-white/12 aria-pressed:shadow-sm"
-              >
-                <DifficultyMark difficulty={difficulty} />
-              </button>
-            ))}
-          </div>
-        </section>
+        <PointsPart value={task.difficulty} onPick={(difficulty) => set({ difficulty })} />
       )}
       <hr className="my-1.5 border-white/8" />
       {!task.parentId &&

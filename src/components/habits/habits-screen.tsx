@@ -32,9 +32,9 @@ export function HabitsScreen() {
   return (
     <div className="pane flex min-h-full flex-col md:h-full lg:flex-row lg:overflow-hidden">
       <div className="min-w-0 p-4 pb-24 [scrollbar-width:thin] md:p-8 lg:h-full lg:flex-1 lg:overflow-y-auto">
-        <div className="mx-auto flex max-w-3xl flex-col gap-5">
-          <header className="flex items-end justify-between gap-4 pl-3 md:pl-0">
-            <h1 className="text-2xl font-bold">{t("Привычки")}</h1>
+        <div className="mx-auto flex max-w-3xl flex-col gap-6">
+          <header className="flex items-end justify-between gap-4">
+            <h1 className="screen-title">{t("Привычки")}</h1>
             {state.habits.length > 0 && (
               <span className="pr-18 max-md:hidden">
                 <WeekHead />
@@ -91,7 +91,7 @@ function SleepSuggestion() {
         <p className="font-semibold">{t("Режим сна")}</p>
         <p className="text-sm text-muted">{t("Лёг и встал вовремя — отметится само")}</p>
       </div>
-      <button type="button" onClick={add} className="btn btn-primary shrink-0 px-4 py-2 text-sm">
+      <button type="button" onClick={add} className="btn btn-primary btn-sm shrink-0">
         {t("Добавить")}
       </button>
     </div>

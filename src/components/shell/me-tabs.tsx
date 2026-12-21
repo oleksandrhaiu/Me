@@ -34,7 +34,7 @@ export const isMePath = (path: string) => TABS.some(({ href }) => isIn(href, pat
 export function MeTabs() {
   const path = usePathname();
   return (
-    <nav aria-label={t("Я")} className="relative -ml-3 flex">
+    <nav aria-label={t("Я")} className="relative -my-1.5 -ml-3 flex md:-ml-4 pointer-coarse:-my-2">
       <Highlight className="rounded-full bg-white/8" />
       {TABS.map(({ href, label }) => {
         const active = isIn(href, path);

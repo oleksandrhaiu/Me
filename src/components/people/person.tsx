@@ -26,8 +26,12 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
   }
 
   return (
-    <Screen title={title} head={<BackHead href="/people" to={t("К друзьям")} title={title} />}>
-      <div className="flex max-w-2xl flex-col gap-4">
+    <Screen
+      title={title}
+      narrow
+      head={<BackHead href="/people" to={t("К друзьям")} title={title} />}
+    >
+      <div className="flex flex-col gap-4">
         {!person && <Loading error={error} />}
         {person && (
           <section aria-label={t("Профиль")} className="flex flex-col gap-5 pb-2">

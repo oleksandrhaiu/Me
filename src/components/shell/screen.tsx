@@ -12,6 +12,7 @@ export function Screen({
   head,
   backdrop,
   animated = true,
+  narrow = false,
   children,
 }: {
   title: string;
@@ -20,14 +21,16 @@ export function Screen({
   /** Фон во всю ширину экрана, под содержимым. */
   backdrop?: ReactNode;
   animated?: boolean;
+  /** Ширина списка дел: экраны из одного списка стоят ровно там же, где «Сегодня». */
+  narrow?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="pane relative p-4 md:h-full md:p-8">
       {backdrop}
-      <div className="relative mx-auto flex max-w-5xl flex-col gap-6">
+      <div className={`relative mx-auto flex flex-col gap-6 ${narrow ? "max-w-3xl" : "max-w-5xl"}`}>
         {head === undefined ? (
-          <h1 className="text-2xl font-bold text-balance">{title}</h1>
+          <h1 className="screen-title text-balance">{title}</h1>
         ) : (
           <>
             <h1 className="sr-only">{title}</h1>
@@ -43,16 +46,11 @@ export function Screen({
 /** Заголовок экрана, которого нет в меню: рядом стрелка туда, откуда он открыт. */
 export function BackHead({ href, to, title }: { href: string; to: string; title: string }) {
   return (
-    <div className="flex items-center gap-1">
-      <Link
-        href={href}
-        aria-label={to}
-        title={to}
-        className="-ml-3 grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-white/7 hover:text-foreground"
-      >
+    <div className="-my-1.5 flex items-center gap-1">
+      <Link href={href} aria-label={to} title={to} className="icon-btn -ml-3 size-11">
         <Icon path={ICONS.back} className="size-5" />
       </Link>
-      <p aria-hidden className="min-w-0 truncate text-2xl font-bold">
+      <p aria-hidden className="screen-title min-w-0 truncate">
         {title}
       </p>
     </div>
@@ -73,7 +71,7 @@ export function SplitScreen({
     <div className="pane flex flex-col md:h-full lg:flex-row lg:overflow-hidden">
       <div className="relative flex min-w-0 flex-col p-4 [scrollbar-width:thin] md:p-8 lg:h-full lg:flex-1 lg:overflow-y-auto">
         <div className="relative">
-          <h1 className="text-2xl font-bold">{title}</h1>
+          <h1 className="screen-title">{title}</h1>
         </div>
         <div className="screen-in flex flex-1 flex-col items-center justify-center gap-7 py-8">
           {children}

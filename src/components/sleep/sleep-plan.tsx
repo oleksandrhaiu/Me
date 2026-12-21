@@ -53,7 +53,7 @@ export function SleepSettings({
           type="button"
           title={t("График сна")}
           onClick={() => setDialog("edit")}
-          className="flex min-h-11 items-center gap-2 rounded-full bg-white/8 px-5 font-semibold tabular-nums transition hover:bg-white/14 active:scale-97"
+          className="flex min-h-11 items-center gap-2 rounded-full bg-white/8 px-5 font-semibold tabular-nums transition hover:bg-white/12 active:scale-97"
         >
           <span className="sr-only">{t("График сна:")} </span>
           {tonight.bed} – {tonight.wake}
@@ -63,7 +63,7 @@ export function SleepSettings({
         <button
           type="button"
           onClick={() => setDialog("quiz")}
-          className="btn btn-primary min-h-11 rounded-full px-6"
+          className="btn btn-primary min-h-11 px-6"
         >
           {t("Подобрать график под себя")}
         </button>
@@ -152,7 +152,7 @@ function EditSchedule({
                   aria-label={`${label}: ${kind === "bed" ? t("отбой") : t("подъём")}`}
                   defaultValue={schedule[key][kind]}
                   required
-                  className="field px-2 text-center font-mono"
+                  className="field px-2 text-center tabular-nums"
                 />
               ))}
             </div>

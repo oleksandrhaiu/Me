@@ -1,3 +1,4 @@
+import { InlineScript } from "@/components/inline-script";
 import { CrystalK } from "./crystal-k";
 import { Logo } from "./logo";
 
@@ -12,7 +13,7 @@ const ONCE =
 export function Splash() {
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: ONCE }} />
+      <InlineScript html={ONCE} />
       <div aria-hidden className="splash">
         <span className="splash-mark">
           <span className="splash-flash" />

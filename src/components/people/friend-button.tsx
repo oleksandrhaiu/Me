@@ -48,7 +48,7 @@ export function FriendButton({
       type="button"
       disabled={pending}
       onClick={change}
-      className={`btn shrink-0 px-3.5 py-2 text-sm ${adds ? "btn-primary" : ""}`}
+      className={`btn btn-sm shrink-0 ${adds ? "btn-primary" : ""}`}
     >
       {LABELS[status]}
     </button>

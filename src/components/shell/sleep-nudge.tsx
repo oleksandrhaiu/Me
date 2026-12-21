@@ -60,7 +60,7 @@ export function SleepNudge() {
               type="button"
               disabled={pending}
               onClick={() => void mark()}
-              className="btn btn-primary shrink-0 px-3 py-2 text-xs"
+              className="btn btn-primary btn-sm shrink-0"
             >
               {action}
             </button>

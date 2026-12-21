@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineScript } from "@/components/inline-script";
 import { useEffect } from "react";
 import { useToday } from "@/components/today/today-provider";
 import { type Appearance, DEFAULT_LOOK, DEFAULT_THEME } from "@/lib/rules/appearance";
@@ -18,7 +19,7 @@ const READ = `try{var s=localStorage;(${APPLY})({look:s.getItem("me:look")||"${D
 
 /** Последний выбор этого устройства. Стоит в корне, до всего содержимого. */
 export function AppearanceScript() {
-  return <script dangerouslySetInnerHTML={{ __html: READ }} />;
+  return <InlineScript html={READ} />;
 }
 
 /**
@@ -27,7 +28,7 @@ export function AppearanceScript() {
  */
 export function AccountAppearanceScript({ look, theme, accent }: Appearance) {
   const value = JSON.stringify({ look, theme, accent }).replaceAll("<", "\\u003c");
-  return <script dangerouslySetInnerHTML={{ __html: `try{(${APPLY})(${value})}catch{}` }} />;
+  return <InlineScript html={`try{(${APPLY})(${value})}catch{}`} />;
 }
 
 function applyAppearance({ look, theme, accent }: Appearance) {

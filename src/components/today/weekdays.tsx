@@ -43,7 +43,7 @@ export function WeekdayPicker({
             }}
             className={`grid size-9 place-items-center rounded-full text-xs font-bold transition-colors ${
               on
-                ? "bg-primary/85 text-white hover:bg-primary"
+                ? "bg-primary text-background"
                 : "bg-white/6 text-muted hover:bg-white/10 hover:text-foreground"
             }`}
           >

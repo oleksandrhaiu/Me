@@ -25,7 +25,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <header className="flex justify-center">
         <Logo className="text-6xl" />
       </header>
-      <LanguagePicker signedIn={false} />
+      <div className="flex justify-center">
+        <LanguagePicker signedIn={false} />
+      </div>
       <LoginForm
         note={typeof mail === "string" ? NOTES[mail] : undefined}
         forget={mail === "deleted"}

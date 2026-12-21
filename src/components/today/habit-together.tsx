@@ -89,7 +89,7 @@ export function HabitInvites({ together }: { together: Together }) {
         type="button"
         disabled={pending === habitId}
         onClick={() => void answer(habitId, true)}
-        className="btn btn-primary px-3 py-2 text-sm"
+        className="btn btn-primary btn-sm"
       >
         {t("Вместе")}
       </button>
@@ -163,7 +163,7 @@ export function TogetherDialog({
                 type="button"
                 disabled={pending !== null}
                 onClick={() => void call("POST", friend.id)}
-                className="btn px-3 py-2 text-sm"
+                className="btn btn-sm"
               >
                 {t("Позвать")}
               </button>

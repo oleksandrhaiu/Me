@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-/** Строка с переключателем: название, пояснение мелко и сам переключатель справа. */
+/** Строка группы настроек с переключателем: название, пояснение мелко и он сам справа. */
 export function Switch({
   label,
   note,
@@ -18,7 +18,7 @@ export function Switch({
 }) {
   return (
     <label
-      className={`flex min-h-11 cursor-pointer items-center gap-4 ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
+      className={`row-line flex min-h-14 cursor-pointer items-center gap-4 px-3 py-2 ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
     >
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{label}</span>
@@ -34,7 +34,7 @@ export function Switch({
       />
       <span
         aria-hidden
-        className="relative h-6.5 w-11 shrink-0 rounded-full bg-white/12 transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary after:absolute after:top-0.75 after:left-0.75 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4.5"
+        className="relative h-6.5 w-11 shrink-0 rounded-full bg-white/12 transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary after:absolute after:top-0.75 after:left-0.75 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4.5 peer-checked:after:bg-background"
       />
     </label>
   );

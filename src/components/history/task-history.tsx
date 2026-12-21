@@ -2,6 +2,7 @@
 
 import { t } from "@/lib/i18n";
 import { useEffect, useState } from "react";
+import { Icon, ICONS } from "@/components/icon";
 import { ShowMore } from "@/components/show-more";
 import { DifficultyMark } from "@/components/today/difficulty";
 import { formatShortDay } from "@/components/today/format";
@@ -12,7 +13,8 @@ import type { HistoryPage, HistoryTask } from "@/lib/today/types";
 
 export type { HistoryTask };
 
-const SMALL = "btn shrink-0 px-3 py-1.5 text-sm";
+/** На телефоне у выполненной задачи два действия: значками, чтобы строка осталась одной. */
+const PAIR = "max-md:icon-btn md:btn md:btn-sm";
 
 /** Сколько ждать после набора, прежде чем искать в базе. */
 const SEARCH_MS = 300;
@@ -88,7 +90,7 @@ export function TaskHistory({ kind, first }: { kind: "done" | "archive"; first: 
     );
   }
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <input
         type="search"
         value={query}
@@ -108,18 +110,18 @@ export function TaskHistory({ kind, first }: { kind: "done" | "archive"; first: 
       )}
       {[...days].map(([day, items]) => (
         <section key={day} aria-label={formatShortDay(day, state.dayDate)}>
-          <h2 className="flex items-center gap-2 px-3 pb-1 text-sm font-bold text-muted">
+          <h2 className="group-title flex items-center gap-2 px-4 pb-2">
             <span className="first-letter:uppercase">{formatShortDay(day, state.dayDate)}</span>
-            <span className="font-mono">{items.length}</span>
+            <span className="tabular-nums">{items.length}</span>
           </h2>
-          <ul>
+          <ul className="group-card">
             {items.map((task) => (
               <li
                 key={task.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control px-3 py-2.5 transition-colors hover:bg-white/5"
+                className="row-line flex items-center gap-3 rounded-control px-3 py-2.5 transition-colors hover:bg-white/5"
               >
                 <DifficultyMark difficulty={task.difficulty} />
-                <div className="min-w-40 flex-1">
+                <div className="min-w-0 flex-1">
                   <p
                     className={`break-words ${task.done && kind === "archive" ? "text-muted line-through" : ""}`}
                   >
@@ -131,24 +133,32 @@ export function TaskHistory({ kind, first }: { kind: "done" | "archive"; first: 
                     </p>
                   )}
                 </div>
-                <div className="ml-auto flex gap-2">
+                <div className="flex shrink-0 gap-2 max-md:-mr-2 max-md:gap-0">
                   {kind === "done" && (
                     <button
                       type="button"
                       aria-label={t("Повторить сегодня: {0}", task.title)}
                       onClick={() => repeat(task)}
-                      className={SMALL}
+                      title={t("Повторить")}
+                      className={PAIR}
                     >
-                      {t("Повторить")}
+                      <Icon path={ICONS.repeat} className="size-4.5 md:hidden" />
+                      <span className="max-md:hidden">{t("Повторить")}</span>
                     </button>
                   )}
                   <button
                     type="button"
                     aria-label={`${kind === "done" ? t("В архив") : t("Вернуть")}: ${task.title}`}
                     onClick={() => move(task)}
-                    className={SMALL}
+                    title={kind === "done" ? t("В архив") : t("Вернуть")}
+                    className={kind === "done" ? PAIR : "btn btn-sm"}
                   >
-                    {kind === "done" ? t("В архив") : t("Вернуть")}
+                    {kind === "done" && (
+                      <Icon path={ICONS.archive} className="size-4.5 md:hidden" />
+                    )}
+                    <span className={kind === "done" ? "max-md:hidden" : ""}>
+                      {kind === "done" ? t("В архив") : t("Вернуть")}
+                    </span>
                   </button>
                 </div>
               </li>

@@ -80,8 +80,8 @@ export function TabSettings() {
   ];
 
   return (
-    <section id="tabs" aria-label={t("Вкладки")} className="flex scroll-mt-6 flex-col gap-3">
-      <h3 className="text-base font-bold">{t("Вкладки в задачах")}</h3>
+    <section id="tabs" aria-label={t("Вкладки")} className="flex scroll-mt-6 flex-col gap-5 pt-2">
+      <h3 className="section-title">{t("Вкладки в задачах")}</h3>
       {groups
         .filter(({ tabs }) => tabs.length > 0)
         .map(({ title, tabs }) => (
@@ -119,9 +119,9 @@ function Group({
   };
 
   return (
-    <div className="flex flex-col gap-1">
-      <h3 className="text-sm font-bold text-muted">{title}</h3>
-      <Reorder.Group axis="y" values={keys} onReorder={setDragged} className="-mx-2 flex flex-col">
+    <div className="flex flex-col gap-2">
+      <h4 className="group-title px-4">{title}</h4>
+      <Reorder.Group axis="y" values={keys} onReorder={setDragged} className="group-card">
         {ordered.map((tab) => (
           <TabRow
             key={tab.key}
@@ -159,8 +159,8 @@ function TabRow({
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
-      whileDrag={{ backgroundColor: "#282134" }}
-      className="flex h-9 items-center gap-2 rounded-control px-1 pointer-coarse:h-11"
+      whileDrag={{ backgroundColor: "var(--color-raised)" }}
+      className="row-line flex h-11 items-center gap-2 rounded-control pr-1 pl-2"
     >
       <button
         type="button"

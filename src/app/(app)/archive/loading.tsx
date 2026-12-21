@@ -6,7 +6,7 @@ import { ListSkeleton } from "@/components/shell/skeletons";
 export default async function ArchiveLoading() {
   await loadLanguage();
   return (
-    <Screen title={t("Архив")} animated={false}>
+    <Screen title={t("Архив")} narrow animated={false}>
       <ListSkeleton />
     </Screen>
   );

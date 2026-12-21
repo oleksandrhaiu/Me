@@ -70,13 +70,13 @@ export function FocusHistory() {
       />
       <section aria-label={t("Записи")} className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">{t("Записи")}</h2>
+          <h2 className="section-title">{t("Записи")}</h2>
           <button
             type="button"
             aria-label={t("Добавить запись")}
             title={t("Добавить запись")}
             onClick={() => setEntry({ day: dayDate })}
-            className="-mr-2 grid size-10 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+            className="icon-btn -mr-2"
           >
             <Icon path={ICONS.plus} className="size-4.5" />
           </button>
@@ -88,7 +88,7 @@ export function FocusHistory() {
         )}
         {days.map(({ day, records }) => (
           <section key={day} aria-label={formatShortDay(day, dayDate)}>
-            <h3 className="pb-1 text-sm text-muted first-letter:uppercase">
+            <h3 className="group-title pb-1 first-letter:uppercase">
               {formatShortDay(day, dayDate)}
             </h3>
             <ul className="relative -mx-2 before:absolute before:top-5 before:bottom-10 before:left-3.75 before:w-px before:bg-primary/30">

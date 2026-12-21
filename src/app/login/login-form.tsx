@@ -40,9 +40,7 @@ export function LoginForm({ note, forget = false }: { note?: string; forget?: bo
         {t("Другим видно только то, чем ты поделишься, и твоё имя с аватаром")}
       </p>
       <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-        <summary className="text-center text-sm font-semibold text-muted">
-          {t("По почте и паролю")}
-        </summary>
+        <summary className="group-title fold justify-center">{t("По почте и паролю")}</summary>
         <div className="mt-5 flex flex-col gap-5">
           {EMAIL_SIGNUP && (
             <div

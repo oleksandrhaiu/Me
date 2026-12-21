@@ -80,58 +80,62 @@ export function PushSettings() {
   }
 
   return (
-    <section aria-label={t("Уведомления")} className="flex flex-col items-start gap-3">
-      <h3 className="text-base font-bold">{t("Уведомления")}</h3>
-      {status === "app" && (
-        <p className="text-muted">{t("Приходят, пока Kunzite запущен, даже если окно закрыто.")}</p>
-      )}
-      {status === "unsupported" && (
-        <p className="text-muted">
-          {t(
-            "Этот браузер их не поддерживает. На iPhone нажми «Поделиться» → «На экран „Домой“» и открой приложение с иконки.",
-          )}
-        </p>
-      )}
-      {status === "denied" && (
-        <p className="text-muted">
-          {t("Уведомления запрещены. Разреши их в настройках браузера или телефона.")}
-        </p>
-      )}
-      {status === "off" && (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => run(enable)}
-          className={`${BUTTON} btn-primary`}
-        >
-          {t("Включить на этом устройстве")}
-        </button>
-      )}
-      {status === "on" && (
-        <div className="flex gap-3">
+    <section aria-label={t("Уведомления")} className="flex flex-col gap-2">
+      <h3 className="group-title px-4">{t("Уведомления")}</h3>
+      <div className="card flex flex-col items-start gap-3 p-4">
+        {status === "app" && (
+          <p className="text-muted">
+            {t("Приходят, пока Kunzite запущен, даже если окно закрыто.")}
+          </p>
+        )}
+        {status === "unsupported" && (
+          <p className="text-muted">
+            {t(
+              "Этот браузер их не поддерживает. На iPhone нажми «Поделиться» → «На экран „Домой“» и открой приложение с иконки.",
+            )}
+          </p>
+        )}
+        {status === "denied" && (
+          <p className="text-muted">
+            {t("Уведомления запрещены. Разреши их в настройках браузера или телефона.")}
+          </p>
+        )}
+        {status === "off" && (
           <button
             type="button"
             disabled={pending}
-            onClick={() => run(test)}
-            className={`${BUTTON}`}
+            onClick={() => run(enable)}
+            className={`${BUTTON} btn-primary`}
           >
-            {t("Проверить")}
+            {t("Включить на этом устройстве")}
           </button>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => run(disable)}
-            className={`${BUTTON} text-muted`}
-          >
-            {t("Выключить")}
-          </button>
-        </div>
-      )}
-      {message && (
-        <p role="status" className="text-sm text-muted">
-          {message}
-        </p>
-      )}
+        )}
+        {status === "on" && (
+          <div className="flex gap-3">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(test)}
+              className={`${BUTTON}`}
+            >
+              {t("Проверить")}
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(disable)}
+              className={`${BUTTON} text-muted`}
+            >
+              {t("Выключить")}
+            </button>
+          </div>
+        )}
+        {message && (
+          <p role="status" className="text-sm text-muted">
+            {message}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

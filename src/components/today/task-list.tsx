@@ -267,7 +267,7 @@ export function TaskList({
             {!doneClosed && (
               <Link
                 href="/done"
-                className="rounded-md px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+                className="rounded-md px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground"
               >
                 {t("Вся история")}
               </Link>

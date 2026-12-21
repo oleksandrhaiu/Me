@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { request, reload, useRemote } from "@/components/people/remote";
+import { HabitDeleteDialog } from "@/components/today/habit-delete";
 import { useToday } from "@/components/today/today-provider";
 import { Icon, ICONS } from "@/components/icon";
 import { t } from "@/lib/i18n";
@@ -11,6 +13,7 @@ const PATH = "/api/habits/archived";
 export function ArchivedHabits() {
   const { refresh, showToast } = useToday();
   const { data } = useRemote<{ id: string; name: string }[]>(PATH);
+  const [asking, setAsking] = useState<{ id: string; name: string } | null>(null);
   if (!data?.length) return null;
 
   async function restore(id: string) {
@@ -21,6 +24,7 @@ export function ArchivedHabits() {
   }
 
   async function remove(id: string) {
+    setAsking(null);
     const { error } = await request("DELETE", `/api/habits/${id}`);
     if (error) return showToast({ id: "habit", title: error, tone: "error" });
     await reload(PATH);
@@ -28,17 +32,17 @@ export function ArchivedHabits() {
   }
 
   return (
-    <section aria-label={t("Привычки")} className="mt-8 flex flex-col">
-      <h2 className="pb-1 text-lg font-bold">{t("Привычки")}</h2>
-      <ul>
+    <section aria-label={t("Привычки")} className="flex flex-col gap-3">
+      <h2 className="section-title">{t("Привычки")}</h2>
+      <ul className="group-card">
         {data.map(({ id, name }) => (
-          <li key={id} className="row-line flex items-center gap-3 py-2">
+          <li key={id} className="row-line flex items-center gap-3 py-2 pr-2 pl-3">
             <span className="min-w-0 flex-1 truncate">{name}</span>
             <button
               type="button"
               aria-label={`${t("Вернуть")}: ${name}`}
               onClick={() => void restore(id)}
-              className="btn shrink-0 px-3 py-1.5 text-sm"
+              className="btn btn-sm shrink-0"
             >
               {t("Вернуть")}
             </button>
@@ -46,14 +50,21 @@ export function ArchivedHabits() {
               type="button"
               aria-label={`${t("Удалить")}: ${name}`}
               title={t("Удалить насовсем")}
-              onClick={() => void remove(id)}
-              className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-danger"
+              onClick={() => setAsking({ id, name })}
+              className="icon-btn hover:text-danger"
             >
               <Icon path={ICONS.trash} className="size-4.5" />
             </button>
           </li>
         ))}
       </ul>
+      {asking && (
+        <HabitDeleteDialog
+          name={asking.name}
+          onClose={() => setAsking(null)}
+          onDelete={() => void remove(asking.id)}
+        />
+      )}
     </section>
   );
 }

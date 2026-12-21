@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Switch } from "@/components/switch";
 import { Segments } from "@/components/segments";
+import { SettingGroup, SettingRow } from "./group";
 import { BACKDROP_KEY, BACKDROPS, DEFAULT_BACKDROP, type Backdrop } from "@/components/orbs";
 import { useToday } from "@/components/today/today-provider";
 import { soundsOn, setSoundsOn, SOUNDS_CHANGED } from "@/components/today/sounds";
@@ -77,7 +78,7 @@ export function ModePicker() {
             aria-checked={on}
             onClick={() => !on && void change({ pointsMode: key }, { menu: true })}
             className={`flex flex-col items-start gap-2 rounded-card p-4 text-left transition-colors ${
-              on ? "bg-primary/15 ring-1 ring-primary/60" : "bg-white/4 hover:bg-white/7"
+              on ? "bg-primary/15 ring-1 ring-primary/60" : "bg-tile hover:bg-white/8"
             }`}
           >
             <Icon path={ICONS[icon]} className={`size-5 ${on ? "text-primary" : "text-muted"}`} />
@@ -94,7 +95,7 @@ export function ModePicker() {
 export function TaskPrefs() {
   const { prefs, change } = usePrefs();
   return (
-    <div className="flex flex-col gap-3">
+    <SettingGroup>
       {prefs.pointsMode === "points" && (
         <Switch
           label={t("Спрашивать очки при создании")}
@@ -121,7 +122,7 @@ export function TaskPrefs() {
         checked={prefs.modeInToday}
         onChange={(modeInToday) => void change({ modeInToday })}
       />
-    </div>
+    </SettingGroup>
   );
 }
 
@@ -149,8 +150,15 @@ export function MobileTabsPicker() {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div role="group" aria-label={t("Разделы в нижнем меню")} className="flex flex-wrap gap-2">
+    <SettingGroup
+      title={t("Нижнее меню")}
+      note={t("До трёх разделов внизу экрана, остальное — в «Обзоре»")}
+    >
+      <div
+        role="group"
+        aria-label={t("Разделы в нижнем меню")}
+        className="flex flex-wrap gap-2 p-3"
+      >
         {tabs.map((tab) => {
           const on = chosen.includes(tab);
           const full = !on && chosen.length >= MAX_MOBILE_TABS;
@@ -161,8 +169,8 @@ export function MobileTabsPicker() {
               aria-pressed={on}
               disabled={full || (on && chosen.length === 1)}
               onClick={() => toggle(tab)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-40 ${
-                on ? "bg-primary text-white" : "bg-white/6 text-muted hover:bg-white/10"
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-40 pointer-coarse:py-3 ${
+                on ? "bg-primary text-background" : "bg-white/6 text-muted hover:bg-white/10"
               }`}
             >
               {TAB_NAMES[tab]()}
@@ -170,10 +178,7 @@ export function MobileTabsPicker() {
           );
         })}
       </div>
-      <p className="text-sm text-muted">
-        {t("До трёх разделов внизу экрана, остальное — в «Обзоре»")}
-      </p>
-    </div>
+    </SettingGroup>
   );
 }
 
@@ -186,12 +191,14 @@ const subscribe = (onChange: () => void) => {
 export function SoundSwitch() {
   const on = useSyncExternalStore(subscribe, soundsOn, () => true);
   return (
-    <Switch
-      label={t("Звуки")}
-      note={t("Конец фокуса и игры, напоминания. Только на этом устройстве")}
-      checked={on}
-      onChange={setSoundsOn}
-    />
+    <SettingGroup>
+      <Switch
+        label={t("Звуки")}
+        note={t("Конец фокуса и игры, напоминания. Только на этом устройстве")}
+        checked={on}
+        onChange={setSoundsOn}
+      />
+    </SettingGroup>
   );
 }
 
@@ -212,11 +219,7 @@ const onBackdrop = (onChange: () => void) => {
 export function BackdropPicker() {
   const value = useSyncExternalStore(onBackdrop, readBackdrop, () => DEFAULT_BACKDROP);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <span>
-        <span className="block font-semibold">{t("Фон")}</span>
-        <span className="mt-0.5 block text-sm text-muted">{t("Только на этом устройстве")}</span>
-      </span>
+    <SettingRow title={t("Фон")} note={t("Только на этом устройстве")}>
       <Segments
         label={t("Фон")}
         options={BACKDROPS.map((key) => ({ key, label: BACKDROP_NAMES[key]() }))}
@@ -227,7 +230,7 @@ export function BackdropPicker() {
           window.dispatchEvent(new Event(BACKDROP_KEY));
         }}
       />
-    </div>
+    </SettingRow>
   );
 }
 
@@ -248,33 +251,28 @@ export function GoalPicker() {
   const { prefs, change } = usePrefs();
   if (prefs.pointsMode !== "points") return null;
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="font-semibold">{t("Цель дня в задачах")}</span>
+    <SettingGroup>
+      <SettingRow title={t("Цель дня в задачах")} note={GOAL_NOTES[prefs.goalView]()}>
         <Segments
           label={t("Цель дня в задачах")}
           options={GOAL_VIEWS.map((key) => ({ key, label: GOAL_NAMES[key]() }))}
           value={prefs.goalView}
           onChange={(goalView) => void change({ goalView })}
         />
-      </div>
-      <p className="text-sm text-muted">{GOAL_NOTES[prefs.goalView]()}</p>
+      </SettingRow>
       {prefs.goalView === "plan" && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>
-            <span className="block font-semibold">{t("План на день")}</span>
-            <span className="mt-0.5 block text-sm text-muted">
-              {t("Только для тебя: хороший день и игры — от {0} очков", DAY_GOAL_POINTS)}
-            </span>
-          </span>
+        <SettingRow
+          title={t("План на день")}
+          note={t("Только для тебя: хороший день и игры — от {0} очков", DAY_GOAL_POINTS)}
+        >
           <Segments
             label={t("План на день")}
             options={DAY_PLANS.map((plan) => ({ key: `${plan}`, label: `${plan}` }))}
             value={`${prefs.dayPlan}`}
             onChange={(key) => void change({ dayPlan: Number(key) })}
           />
-        </div>
+        </SettingRow>
       )}
-    </div>
+    </SettingGroup>
   );
 }

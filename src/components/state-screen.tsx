@@ -50,9 +50,10 @@ export function StateScreen() {
   return (
     <Screen
       title={t("Состояние")}
+      narrow
       head={<BackHead href="/" to={t("К задачам")} title={t("Состояние")} />}
     >
-      <div className="flex max-w-2xl flex-col gap-8">
+      <div className="flex flex-col gap-8">
         <p className="text-muted">
           {t("Если день не обычный, отметь это: стрики не сгорят, а требования станут мягче")}
         </p>
@@ -74,7 +75,7 @@ export function StateScreen() {
                   disabled={pending}
                   onClick={() => setPicked(choice)}
                   className={`flex size-full flex-col items-center gap-2.5 rounded-card px-1 py-4 text-center transition active:scale-95 ${
-                    selected ? "bg-primary/18" : "hover:bg-white/5"
+                    selected ? "bg-primary/15" : "hover:bg-white/5"
                   }`}
                 >
                   <span
@@ -120,16 +121,16 @@ export function StateScreen() {
           })}
         </div>
 
-        <section aria-label={t("Что это меняет")} className="flex flex-col gap-5">
+        <section aria-label={t("Что это меняет")} className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl font-extrabold">{CHOICES[shown].label}</h2>
+            <h2 className="section-title">{CHOICES[shown].label}</h2>
             {shown === current && (
               <p className="text-sm font-bold text-primary">{t("Сейчас так")}</p>
             )}
           </div>
-          <dl key={shown} className="screen-in">
+          <dl key={shown} className="group-card screen-in">
             {effects().map(([key, name, usual]) => (
-              <div key={key} className="flex gap-4 py-2.5">
+              <div key={key} className="row-line flex gap-4 p-3">
                 <dt className="w-24 shrink-0 text-muted">{name}</dt>
                 <dd className={CHOICES[shown][key] ? "font-bold" : "text-muted"}>
                   {CHOICES[shown][key] ?? (shown === "usual" ? usual : t("Как обычно"))}
@@ -143,7 +144,7 @@ export function StateScreen() {
                 type="button"
                 disabled={pending || blocked(shown)}
                 onClick={apply}
-                className="btn btn-primary rounded-full px-8 py-3"
+                className="btn btn-primary btn-lg"
               >
                 {isGrace ? t("Взять поблажку") : t("Выбрать")}
               </button>

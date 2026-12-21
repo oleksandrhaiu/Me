@@ -57,7 +57,7 @@ export function Friends() {
   return (
     <Screen title={t("Друзья")} head={<MeTabs />}>
       {/* Слева таблица — главное, справа поиск и заявки. На телефоне поиск сверху. */}
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
         <aside className="flex flex-col gap-6 lg:order-2">
           <div className="flex flex-col gap-2">
             <input
@@ -69,13 +69,13 @@ export function Friends() {
               maxLength={40}
               className="field"
             />
-            <p className="px-1 text-sm text-muted">{t("Друзья видят очки и стрик друг друга")}</p>
+            <p className="px-4 text-sm text-muted">{t("Друзья видят очки и стрик друг друга")}</p>
           </div>
           {text ? (
             <section aria-label={t("Поиск")}>
               {!found.data && <Loading error={found.error} />}
               {found.data?.length === 0 && <Empty>{t("Никого не нашлось")}</Empty>}
-              <ul>
+              <ul className="group-card">
                 {found.data?.map((person) => (
                   <Row key={person.id} person={person} text={person.bio}>
                     {person.blocked ? (
@@ -89,9 +89,9 @@ export function Friends() {
             </section>
           ) : (
             requests.length > 0 && (
-              <section aria-label={t("Заявки")}>
-                <h2 className="pb-1 font-bold">{t("Заявки")}</h2>
-                <ul>
+              <section aria-label={t("Заявки")} className="flex flex-col gap-3">
+                <h2 className="section-title">{t("Заявки")}</h2>
+                <ul className="group-card">
                   {requests.map((person) => (
                     <Row
                       key={person.id}
@@ -109,23 +109,24 @@ export function Friends() {
 
         <section aria-label={t("Таблица")} className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">{t("Очки")}</h2>
+            <h2 className="section-title">{t("Очки")}</h2>
             <Segments label={t("Период")} options={PERIODS} value={period} onChange={setPeriod} />
           </div>
           {!friends.data && <Loading error={friends.error} />}
-          <ol>
+          <ol className="group-card">
             {table.map((person) => {
               // У равных очков одно место.
               const place = table.findIndex((item) => item[period] === person[period]) + 1;
               return (
                 <li
                   key={person.id}
-                  className={`row-line -mx-3 flex items-center gap-4 rounded-control px-3 transition-colors ${person.me ? "bg-primary/12" : "hover:bg-white/5"}`}
+                  className={`row-line flex items-center gap-4 rounded-control px-3 transition-colors ${person.me ? "bg-primary/15" : "hover:bg-white/5"}`}
                 >
                   <span
-                    className={`w-6 shrink-0 text-center text-lg font-extrabold tabular-nums ${place === 1 ? "text-amber" : "text-muted"}`}
+                    className={`w-6 shrink-0 text-center text-lg font-extrabold tabular-nums ${place === 1 && person[period] > 0 ? "text-amber" : "text-muted"}`}
                   >
-                    {place}
+                    {/* Очков ещё ни у кого нет — и мест нет. */}
+                    {person[period] > 0 ? place : "–"}
                   </span>
                   <Link
                     href={person.me ? "/settings/profile" : `/people/${person.id}`}
@@ -144,7 +145,7 @@ export function Friends() {
                         </span>
                       </span>
                       {/* Доля от лидера: видно, насколько близко. */}
-                      <span className="h-1 overflow-hidden rounded-full bg-white/8">
+                      <span className="h-1.5 overflow-hidden rounded-full bg-white/8">
                         <span
                           className="magma-bar block h-full rounded-full transition-[width] duration-500 ease-out"
                           style={{ width: `${(person[period] / best) * 100}%` }}
@@ -190,14 +191,14 @@ function Row({
 }) {
   return (
     <li
-      className={`row-line -mx-3 flex items-center gap-3 rounded-control px-3 transition-colors ${mine ? "bg-primary/12" : "hover:bg-white/5"}`}
+      className={`row-line flex items-center gap-3 rounded-control px-3 transition-colors ${mine ? "bg-primary/15" : "hover:bg-white/5"}`}
     >
       {before}
       <Link
         href={mine ? "/settings/profile" : `/people/${person.id}`}
         className="flex min-w-0 flex-1 items-center gap-3 py-3"
       >
-        <Avatar person={person} className="size-11 text-xl" />
+        <Avatar person={person} className="size-10 text-lg" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-bold">{person.name || t("Без имени")}</span>
           {text && <span className="block truncate text-sm text-muted">{text}</span>}

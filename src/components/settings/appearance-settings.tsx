@@ -5,6 +5,7 @@ import { applyNow, previewAccent } from "@/components/appearance";
 import { Segments } from "@/components/segments";
 import { t } from "@/lib/i18n";
 import { type Look, LOOKS, readableAccent, type Theme, THEMES } from "@/lib/rules/appearance";
+import { SettingGroup, SettingRow } from "./group";
 import { BackdropPicker, usePrefs } from "./prefs-settings";
 
 /** Цвет тянут мышью: в аккаунт уходит последний, когда рука остановилась. */
@@ -59,9 +60,8 @@ export function AppearanceSettings() {
     <div className="flex flex-col gap-6">
       <Preview />
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="font-semibold">{t("Вид")}</span>
+      <SettingGroup>
+        <SettingRow title={t("Вид")} note={LOOK_NOTES[look]()}>
           <Segments
             label={t("Вид")}
             options={LOOKS.map((key) => ({ key, label: LOOK_NAMES[key]() }))}
@@ -71,13 +71,16 @@ export function AppearanceSettings() {
               void change({ look: next });
             }}
           />
-        </div>
-        <p className="text-sm text-muted">{LOOK_NOTES[look]()}</p>
-      </div>
+        </SettingRow>
+        {look === "live" && <BackdropPicker />}
+      </SettingGroup>
 
-      <div className="flex flex-col gap-3">
-        <span className="font-semibold">{t("Тема")}</span>
-        <div role="radiogroup" aria-label={t("Тема")} className="flex flex-wrap gap-2">
+      <SettingGroup title={t("Тема")}>
+        <div
+          role="radiogroup"
+          aria-label={t("Тема")}
+          className="row-line flex flex-wrap gap-2 px-3 py-3"
+        >
           {THEMES.map((item) => {
             const on = theme === item.key && !accent;
             return (
@@ -97,38 +100,32 @@ export function AppearanceSettings() {
             );
           })}
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>
-          <span className="block font-semibold">{t("Свой цвет")}</span>
-          <span className="mt-0.5 block text-sm text-muted">
-            {t("Кнопки, галочки и выделение. Фон остаётся от темы")}
-          </span>
-        </span>
-        <div className="flex items-center gap-2">
-          {accent && (
-            <button type="button" onClick={() => themeColor({})} className="btn px-3 py-2 text-sm">
-              {t("Цвет темы")}
-            </button>
-          )}
-          <label className="relative grid size-11 cursor-pointer place-items-center rounded-full bg-white/6 hover:bg-white/10">
-            <span
-              aria-hidden
-              className={`size-7 rounded-full bg-primary ${accent ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
-            />
-            <input
-              type="color"
-              aria-label={t("Свой цвет")}
-              value={accent ?? themeAccent}
-              onChange={(event) => pickAccent(event.target.value)}
-              className="absolute inset-0 cursor-pointer opacity-0"
-            />
-          </label>
-        </div>
-      </div>
-
-      {look === "live" && <BackdropPicker />}
+        <SettingRow
+          title={t("Свой цвет")}
+          note={t("Кнопки, галочки и выделение. Фон остаётся от темы")}
+        >
+          <div className="flex items-center gap-2">
+            {accent && (
+              <button type="button" onClick={() => themeColor({})} className="btn btn-sm">
+                {t("Цвет темы")}
+              </button>
+            )}
+            <label className="relative grid size-11 cursor-pointer place-items-center rounded-full bg-white/6 hover:bg-white/10">
+              <span
+                aria-hidden
+                className={`size-7 rounded-full bg-primary ${accent ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
+              />
+              <input
+                type="color"
+                aria-label={t("Свой цвет")}
+                value={accent ?? themeAccent}
+                onChange={(event) => pickAccent(event.target.value)}
+                className="absolute inset-0 cursor-pointer opacity-0"
+              />
+            </label>
+          </div>
+        </SettingRow>
+      </SettingGroup>
     </div>
   );
 }
@@ -172,8 +169,8 @@ function Preview() {
             className="field text-sm"
           />
           <div aria-hidden className="flex items-center gap-2">
-            <span className="btn btn-primary px-4 py-2 text-sm">{t("Начать")}</span>
-            <span className="btn px-4 py-2 text-sm">{t("Отмена")}</span>
+            <span className="btn btn-primary btn-sm">{t("Начать")}</span>
+            <span className="btn btn-sm">{t("Отмена")}</span>
             <span className="ml-auto h-2 w-16 overflow-hidden rounded-full bg-white/8 sm:w-24">
               <span className="magma-bar block h-full w-3/5 rounded-full" />
             </span>

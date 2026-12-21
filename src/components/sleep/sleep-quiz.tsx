@@ -87,7 +87,7 @@ export function SleepQuiz({
           aria-label={t("Время подъёма")}
           defaultValue={answers.wake}
           required
-          className="field text-center font-mono text-xl"
+          className="field text-center tabular-nums text-xl"
         />
         <button type="submit" className="btn btn-primary px-6">
           {t("Дальше")}
@@ -119,7 +119,7 @@ export function SleepQuiz({
               [t("Цель"), formatDuration(advice.schedule.goalMinutes)],
             ].map(([name, value]) => (
               <div key={name} className="px-2 py-4">
-                <p className="font-mono text-xl font-bold tabular-nums">{value}</p>
+                <p className="text-xl font-bold tabular-nums">{value}</p>
                 <p className="text-xs text-muted">{name}</p>
               </div>
             ))}
@@ -165,7 +165,7 @@ export function SleepQuiz({
           {step > 0 ? t("Назад") : t("Закрыть")}
         </button>
         {!advice && (
-          <p className="font-mono text-sm text-muted tabular-nums">
+          <p className="text-sm text-muted tabular-nums">
             {step + 1}/{STEPS}
           </p>
         )}

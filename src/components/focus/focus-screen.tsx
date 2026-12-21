@@ -95,7 +95,7 @@ export function FocusScreen() {
   return (
     <SplitScreen title={t("Фокус")} side={<FocusHistory />}>
       {!active && (
-        <Segments label={t("Вид таймера")} options={MODES} value={mode} onChange={setMode} pill />
+        <Segments label={t("Вид таймера")} options={MODES} value={mode} onChange={setMode} />
       )}
 
       <TaskPicker
@@ -189,7 +189,7 @@ export function FocusScreen() {
             type="button"
             disabled={state.session !== null}
             onClick={start}
-            className="btn btn-primary rounded-full px-14 py-3.5 text-lg shadow-lg shadow-primary/25"
+            className="btn btn-primary btn-lg"
           >
             {state.session ? t("Сначала заверши игру") : t("Начать")}
           </button>

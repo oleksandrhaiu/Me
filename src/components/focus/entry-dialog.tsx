@@ -103,7 +103,7 @@ export function EntryDialog({
                 name="start"
                 defaultValue={start}
                 required
-                className="field font-mono text-foreground"
+                className="field tabular-nums text-foreground"
               />
             </label>
           )}

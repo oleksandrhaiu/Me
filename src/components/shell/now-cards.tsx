@@ -27,7 +27,7 @@ function PlayingCard({ endsAt }: { endsAt: string }) {
     <section aria-label={t("Идёт игра")} className="card flex flex-col gap-3 p-4">
       <Link href="/games" className="flex items-baseline justify-between gap-3 font-bold">
         {t("Идёт игра")}
-        <span className="font-mono text-xl text-glow tabular-nums">{formatCountdown(left)}</span>
+        <span className="text-xl text-glow tabular-nums">{formatCountdown(left)}</span>
       </Link>
       <StopButton />
     </section>

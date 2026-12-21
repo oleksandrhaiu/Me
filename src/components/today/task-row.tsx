@@ -25,7 +25,7 @@ const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =
 const ACTION = "grid size-8 place-items-center rounded-lg transition-colors hover:bg-white/10";
 
 /** Приоритет виден только цветом кружка, как в Todoist: без флажков в строке. */
-const PRIORITY_CHECK: Record<Priority, string | undefined> = {
+export const PRIORITY_CHECK: Record<Priority, string | undefined> = {
   3: "border-danger bg-danger/10 group-hover/check:bg-danger/25",
   2: "border-amber bg-amber/10 group-hover/check:bg-amber/25",
   1: "border-primary bg-primary/10 group-hover/check:bg-primary/25",
@@ -154,7 +154,7 @@ export const TaskRow = memo(function TaskRow({
         aria-pressed={selected}
         onClick={(event) => onSelect(task.id, how(event))}
         className={`flex min-w-0 flex-1 flex-col gap-1.5 self-stretch rounded-control pr-3 text-left select-none ${onFocus ? "pointer-fine:pr-7" : ""} ${
-          nested ? "py-2 text-[0.9375rem]" : "py-3"
+          nested ? "py-2 text-base" : "py-3"
         }`}
       >
         {/* Название переносится, но не длиннее трёх строк: целиком оно в карточке дела. */}

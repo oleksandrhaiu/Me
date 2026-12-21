@@ -34,7 +34,7 @@ export function Profile({
   const [photo, setPhoto] = useState(savedPhoto);
 
   return (
-    <section aria-label={t("Профиль")} className="flex flex-col gap-4">
+    <section aria-label={t("Профиль")} className="flex flex-col gap-5">
       <Photo person={{ name: name || t("Без имени"), photo }} email={email} onChange={setPhoto} />
       <form action={submitProfile} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm text-muted">
@@ -65,13 +65,13 @@ export function Profile({
           {t("Имя, аватар и «О себе» видят все, очки и стрик — только друзья, почту — никто")}
         </p>
         <Result state={profileState} saved={t("Сохранено")} />
-        <button type="submit" disabled={saving} className="btn self-start px-6">
+        <button type="submit" disabled={saving} className="btn btn-primary self-start px-6">
           {t("Сохранить")}
         </button>
       </form>
       {hasPassword && (
         <details>
-          <summary className="text-sm font-bold text-muted">{t("Сменить пароль")}</summary>
+          <summary className="group-title fold w-fit">{t("Сменить пароль")}</summary>
           <form action={submitPassword} className="mt-3 flex flex-col gap-3">
             <input
               type="password"

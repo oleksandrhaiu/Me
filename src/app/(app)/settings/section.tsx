@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Profile } from "@/components/account/profile";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import { ExportSettings } from "@/components/settings/export-settings";
+import { SettingGroup, SettingRow } from "@/components/settings/group";
 import { LanguagePicker } from "@/components/settings/language-picker";
 import {
   GoalPicker,
@@ -29,7 +30,7 @@ export async function SettingsSectionView({ id }: { id: SettingsSection }) {
   return (
     <section aria-labelledby={`${id}-title`} className="flex min-w-0 flex-col gap-6">
       <SettingsBack id={id} />
-      <h2 id={`${id}-title`} className="text-xl font-bold max-lg:sr-only">
+      <h2 id={`${id}-title`} className="section-title max-lg:sr-only">
         {sectionTitle(id)}
       </h2>
       <Body id={id} userId={user.id} email={user.email} hasPassword={user.hasPassword} />
@@ -64,9 +65,12 @@ async function Body({
     case "look":
       return (
         <>
-          <LanguagePicker />
-          <div className="flex flex-col gap-3 md:hidden">
-            <h3 className="font-semibold">{t("Нижнее меню")}</h3>
+          <SettingGroup>
+            <SettingRow title={t("Язык")}>
+              <LanguagePicker />
+            </SettingRow>
+          </SettingGroup>
+          <div className="md:hidden">
             <MobileTabsPicker />
           </div>
           <SoundSwitch />

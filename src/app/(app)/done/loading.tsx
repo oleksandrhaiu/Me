@@ -6,7 +6,7 @@ import { ListSkeleton } from "@/components/shell/skeletons";
 export default async function DoneLoading() {
   await loadLanguage();
   return (
-    <Screen title={t("Выполненные")} animated={false}>
+    <Screen title={t("Выполненные")} narrow animated={false}>
       <ListSkeleton />
     </Screen>
   );

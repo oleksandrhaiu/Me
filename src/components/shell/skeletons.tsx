@@ -58,7 +58,7 @@ export function AppSkeleton() {
       </div>
       <div className="min-w-0 flex-1 p-4 md:p-8">
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
-          <div className="flex flex-col gap-2 px-3.5 md:px-0">
+          <div className="flex flex-col gap-2 pb-2">
             <Bone className="h-7 w-36" />
             <Bone className="h-4 w-28" />
           </div>
@@ -75,7 +75,7 @@ export function AppSkeleton() {
 
 export function ProgressSkeleton() {
   return (
-    <Loading className="flex flex-col gap-12">
+    <Loading className="flex flex-col gap-10">
       <Bone className="h-60 rounded-card" />
       <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-2">
         <Bone className="h-92 rounded-card" />
@@ -101,25 +101,20 @@ export function SleepSkeleton() {
   );
 }
 
-/** Настройки: два столбца разделов. */
+/** Раздел настроек: заголовок и группа строк. */
 export function SettingsSkeleton() {
   return (
-    <Loading className="grid grid-cols-1 items-start gap-x-16 gap-y-12 lg:grid-cols-2">
-      {[0, 1].map((column) => (
-        <div key={column} className="flex flex-col gap-4">
-          <Bone className="h-6 w-40" />
-          {[0, 1, 2, 3].map((row) => (
-            <Bone key={row} className="h-11 rounded-control" />
-          ))}
-        </div>
-      ))}
+    <Loading className="flex flex-col gap-6">
+      <Bone className="h-7 w-40" />
+      <Bone className="h-58 rounded-card" />
+      <Bone className="h-30 rounded-card" />
     </Loading>
   );
 }
 
 export function ListSkeleton() {
   return (
-    <Loading className="flex max-w-3xl flex-col gap-5">
+    <Loading className="flex flex-col gap-6">
       <Bone className="h-11 rounded-control" />
       <div>
         <Rows count={8} />

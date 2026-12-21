@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { findCommands, slashAt } from "@/components/today/note-commands";
 import { tabPlace } from "@/components/today/task-drag";
 import { imageType } from "@/lib/rules/image";
-import { noteImages, readNote, writeNote } from "@/lib/rules/note";
+import { noteImages, readNote, writeNote, readInline } from "@/lib/rules/note";
 import { EMPTY_SIDEBAR, inOrder, moveTab, parseSidebar, readSidebar } from "@/lib/rules/sidebar";
 
 const LIST = "list:00000000-0000-4000-8000-000000000001";
@@ -82,6 +82,27 @@ describe("заметки", () => {
 
   it("находит картинки", () => {
     expect(noteImages(note)).toEqual([image]);
+  });
+});
+
+describe("разметка внутри строки", () => {
+  it("узнаёт жирный, курсив, зачёркнутый и код", () => {
+    expect(readInline("к **пятнице**, *срочно* ~~нет~~ `npm`")).toEqual([
+      { text: "к " },
+      { text: "пятнице", style: "bold" },
+      { text: ", " },
+      { text: "срочно", style: "italic" },
+      { text: " " },
+      { text: "нет", style: "strike" },
+      { text: " " },
+      { text: "npm", style: "code" },
+    ]);
+  });
+
+  it("умножение и одинокие звёздочки остаются текстом", () => {
+    for (const text of ["2*3*4", "5 * 6 * 7", "**", "a ** b ** c", "обычный текст"]) {
+      expect(readInline(text)).toEqual([{ text }]);
+    }
   });
 });
 

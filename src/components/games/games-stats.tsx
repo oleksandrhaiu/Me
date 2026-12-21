@@ -59,7 +59,7 @@ export function GamesStats() {
       />
       <section aria-label={t("Успешные дни")} className="flex flex-col gap-3">
         <div>
-          <h2 className="text-lg font-bold">{t("Две недели")}</h2>
+          <h2 className="section-title">{t("Две недели")}</h2>
           <p className="text-sm text-muted">
             {t("День успешный, если набрал {0} очков", DAY_GOAL_POINTS)}
           </p>
@@ -112,13 +112,13 @@ export function GamesStats() {
       </section>
       {data && (
         <section aria-label={t("Во что играл")} className="flex flex-col gap-4">
-          <h2 className="text-lg font-bold">{t("История")}</h2>
+          <h2 className="section-title">{t("История")}</h2>
           {sessions.length === 0 && (
             <p className="text-sm text-muted">{t("Появится после первой игры")}</p>
           )}
           {[...days].map(([day, items]) => (
             <section key={day} aria-label={formatShortDay(day, dayDate)}>
-              <h3 className="pb-1 text-sm text-muted first-letter:uppercase">
+              <h3 className="group-title pb-1 first-letter:uppercase">
                 {formatShortDay(day, dayDate)}
               </h3>
               <ul>

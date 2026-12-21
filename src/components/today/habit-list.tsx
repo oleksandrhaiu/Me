@@ -72,7 +72,7 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
               aria-label={t("Добавить привычку")}
               title={t("Добавить привычку")}
               onClick={() => setAdding(!adding)}
-              className="-mr-1 grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+              className="icon-btn -mr-1"
             >
               <Icon path={ICONS.plus} />
             </button>

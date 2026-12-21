@@ -16,6 +16,7 @@ import { habitStats } from "@/lib/rules/habit-stats";
 import { withoutHabit } from "@/lib/rules/optimistic";
 import type { HabitDetails } from "@/lib/today/habits";
 import type { TodayHabit } from "@/lib/today/types";
+import { HabitDeleteDialog } from "./habit-delete";
 import { HabitCheck } from "./habit-check";
 import { PartnerFaces, TogetherDialog } from "./habit-together";
 import { useToday } from "./today-provider";
@@ -107,7 +108,7 @@ export function HabitDetail({
           aria-label={t("Закрыть")}
           title={t("Закрыть")}
           onClick={onClose}
-          className="grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+          className="icon-btn"
         >
           <Icon path={ICONS.close} className="size-4.5 max-md:rotate-90" />
         </button>
@@ -186,7 +187,7 @@ export function HabitDetail({
           />
 
           <section aria-label={t("Календарь")} className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold">{t("Календарь")}</h2>
+            <h2 className="section-title">{t("Календарь")}</h2>
             <div className="flex gap-1.5">
               <div className="grid grid-rows-7 gap-1 pt-5.5 pb-0.5 text-[0.65rem] leading-3 text-muted">
                 {weekdayNames().map((day, index) => (
@@ -230,7 +231,7 @@ export function HabitDetail({
           </section>
 
           <section aria-label={t("По дням недели")} className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold">{t("По дням недели")}</h2>
+            <h2 className="section-title">{t("По дням недели")}</h2>
             <div className="flex h-28 items-end gap-2">
               {stats.weekdays.map((count, index) => (
                 <div
@@ -248,7 +249,7 @@ export function HabitDetail({
             </div>
           </section>
           <section aria-label={t("По неделям")} className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold">{t("По неделям")}</h2>
+            <h2 className="section-title">{t("По неделям")}</h2>
             <div className="flex h-24 items-end gap-1">
               {stats.weeks.slice(-12).map((week) => {
                 const count = week.filter(({ done }) => done).length;
@@ -268,34 +269,22 @@ export function HabitDetail({
 
       <div className="mt-auto flex flex-wrap gap-2 border-t border-white/6 pt-4">
         {together && (
-          <button
-            type="button"
-            onClick={() => setAsking("together")}
-            className="btn inline-flex items-center gap-2 px-3 py-2 text-sm"
-          >
+          <button type="button" onClick={() => setAsking("together")} className="btn btn-sm">
             <Icon path={ICONS.people} className="size-4.5" />
             {t("С друзьями")}
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => setAsking("reset")}
-          className="btn inline-flex items-center gap-2 px-3 py-2 text-sm"
-        >
+        <button type="button" onClick={() => setAsking("reset")} className="btn btn-sm">
           {t("Начать заново")}
         </button>
-        <button
-          type="button"
-          onClick={archive}
-          className="btn inline-flex items-center gap-2 px-3 py-2 text-sm"
-        >
+        <button type="button" onClick={archive} className="btn btn-sm">
           <Icon path={ICONS.archive} className="size-4.5" />
           {t("В архив")}
         </button>
         <button
           type="button"
           onClick={() => setAsking("delete")}
-          className="btn inline-flex items-center gap-2 px-3 py-2 text-sm text-danger"
+          className="btn btn-sm text-danger"
         >
           {t("Удалить")}
         </button>
@@ -321,19 +310,7 @@ export function HabitDetail({
         </Modal>
       )}
       {asking === "delete" && (
-        <Modal title={t("Удалить «{0}»?", habit.name)} onClose={() => setAsking(null)}>
-          <p className="mt-2 text-muted">
-            {t("Привычка исчезнет вместе с отметками и стриком. Очки за прошлые дни останутся.")}
-          </p>
-          <div className="mt-6 flex gap-3">
-            <button type="button" onClick={() => setAsking(null)} className="btn flex-1 py-3">
-              {t("Оставить")}
-            </button>
-            <button type="button" onClick={remove} className="btn flex-1 py-3 text-danger">
-              {t("Удалить")}
-            </button>
-          </div>
-        </Modal>
+        <HabitDeleteDialog name={habit.name} onClose={() => setAsking(null)} onDelete={remove} />
       )}
       {asking === "together" && together && (
         <TogetherDialog habit={habit} together={together} onClose={() => setAsking(null)} />

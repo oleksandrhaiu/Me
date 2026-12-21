@@ -10,6 +10,8 @@ import { withTask, withTaskPatch } from "@/lib/rules/optimistic";
 import { FELT, REWARD, type Difficulty } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
 import { Check } from "./check";
+import { overdueSince } from "./lists";
+import { PRIORITY_CHECK } from "./task-row";
 import { DifficultyPicker } from "./difficulty";
 import { formatDuration } from "./format";
 import { useStartFocus } from "./start-focus";
@@ -130,8 +132,7 @@ export function TaskDetail({
     );
   }
 
-  const round =
-    "grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground";
+  const round = "icon-btn";
 
   return (
     <div className="screen-in flex min-h-full flex-col">
@@ -146,7 +147,12 @@ export function TaskDetail({
           >
             <Icon path={ICONS.close} className="size-4.5 max-md:rotate-90" />
           </button>
-          <DayMenu value={scheduleOf(task)} onChange={change} disabled={task.done} />
+          <DayMenu
+            value={scheduleOf(task)}
+            since={overdueSince(task, state.dayDate)}
+            onChange={change}
+            disabled={task.done}
+          />
           {task.day && !task.done && (
             <button
               type="button"
@@ -180,7 +186,7 @@ export function TaskDetail({
             <button
               type="button"
               onClick={() => openTask(parent.id)}
-              className="-ml-2 flex max-w-full items-center gap-1.5 self-start rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+              className="-ml-2 flex max-w-full items-center gap-1.5 self-start rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-white/8 hover:text-foreground"
             >
               <Icon path={ICONS.parent} />
               <span className="truncate">{parent.title}</span>
@@ -196,7 +202,7 @@ export function TaskDetail({
               onClick={finish}
               className="group/check grid h-12 shrink-0 place-items-center active:scale-90"
             >
-              <Check done={task.done} />
+              <Check done={task.done} round tone={PRIORITY_CHECK[task.priority]} />
             </button>
             <AutosaveField
               label={t("Название")}
@@ -360,7 +366,7 @@ function Subtasks({ task }: { task: TodayTask }) {
                 type="button"
                 disabled={past}
                 onClick={() => openTask(item.id)}
-                className="min-w-0 flex-1 py-1.5 pr-3 text-left text-[0.9375rem]"
+                className="min-w-0 flex-1 py-1.5 pr-3 text-left text-base"
               >
                 <span data-done={item.done} className="strike break-words">
                   {item.title}
@@ -394,7 +400,7 @@ function Subtasks({ task }: { task: TodayTask }) {
             maxLength={200}
             autoComplete="off"
             enterKeyHint="done"
-            className="min-w-0 flex-1 bg-transparent py-1.5 text-[0.9375rem] outline-none placeholder:text-muted"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-base outline-none placeholder:text-muted"
           />
           <span className="-mr-1">
             <DifficultyMenu compact small value={points} onChange={setPoints} day={task.day} />

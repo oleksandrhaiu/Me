@@ -40,12 +40,12 @@ const DATASETS = [
 
 export function ExportSettings() {
   return (
-    <section aria-label={t("Выгрузка данных")} className="flex flex-col gap-3">
-      <h3 className="text-base font-bold">{t("Скачать данные")}</h3>
-      <ul className="flex flex-wrap gap-2">
+    <section aria-label={t("Выгрузка данных")} className="flex flex-col gap-2">
+      <h3 className="group-title px-4">{t("Скачать данные")}</h3>
+      <ul className="card flex flex-wrap gap-2 p-4">
         {DATASETS.map(({ name, label }) => (
           <li key={name}>
-            <a href={`/api/export/${name}`} download className="btn block px-3 text-sm">
+            <a href={`/api/export/${name}`} download className="btn btn-sm">
               {label}
             </a>
           </li>

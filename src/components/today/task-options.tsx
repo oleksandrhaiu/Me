@@ -80,12 +80,12 @@ export function DatePicker({
     [t("Понедельник"), addDays(weekStart(today), 7)],
   ];
   const arrow =
-    "grid size-8 place-items-center rounded-lg text-muted hover:bg-white/7 hover:text-foreground disabled:opacity-30";
+    "grid size-8 place-items-center rounded-lg text-muted hover:bg-white/8 hover:text-foreground disabled:opacity-30";
   const first = addDays(today, -MAX_DAYS_BACK);
   const pickDay = (day: string) => setDraft((current) => ({ ...current, day }));
   const row = "flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm";
   const control =
-    "w-32 shrink-0 rounded-lg bg-white/5 px-2 py-1.5 text-[0.8125rem] font-semibold outline-none focus:ring-2 focus:ring-primary disabled:opacity-40";
+    "w-32 shrink-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary disabled:opacity-40";
 
   return (
     <div className="flex flex-col gap-2 p-1">
@@ -144,7 +144,7 @@ export function DatePicker({
               aria-pressed={day === draft.day}
               disabled={day < first || day > addDays(today, MAX_DAYS_AHEAD)}
               onClick={() => pickDay(day)}
-              className={`grid h-8 place-items-center rounded-lg font-mono text-sm tabular-nums transition-colors disabled:opacity-25 ${
+              className={`grid h-8 place-items-center rounded-lg text-sm tabular-nums transition-colors disabled:opacity-25 ${
                 day === draft.day
                   ? `font-bold text-background ${day < today ? "bg-danger" : "bg-primary"}`
                   : day === today
@@ -176,7 +176,7 @@ export function DatePicker({
                 remind: event.target.value ? current.remind : null,
               }))
             }
-            className={`${control} font-mono`}
+            className={`${control} tabular-nums`}
           />
         </label>
         <label className={row}>
@@ -228,14 +228,14 @@ export function DatePicker({
         <button
           type="button"
           onClick={() => onPick({ day: null, time: null, remind: null, repeat: null })}
-          className="btn flex-1 py-2 text-sm"
+          className="btn btn-sm flex-1"
         >
           {t("Убрать")}
         </button>
         <button
           type="button"
           onClick={() => onPick(draft)}
-          className="btn btn-primary flex-1 py-2 text-sm"
+          className="btn btn-primary btn-sm flex-1"
         >
           {t("Готово")}
         </button>

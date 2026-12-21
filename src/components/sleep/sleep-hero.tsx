@@ -107,7 +107,7 @@ export function SleepHero({ bed, children }: { bed: string; children: ReactNode 
                 main
                   ? "bg-primary text-background shadow-lg shadow-primary/25 hover:brightness-110"
                   : active
-                    ? "bg-white/10 hover:bg-white/14"
+                    ? "bg-white/10 hover:bg-white/12"
                     : "bg-white/5"
               }`}
             >
@@ -157,7 +157,7 @@ function Tonight({ bed }: { bed: string }) {
 
   return (
     <div className="relative w-full max-w-lg">
-      <h2 className="text-lg font-bold">{t("Сегодня вечером")}</h2>
+      <h2 className="section-title">{t("Сегодня вечером")}</h2>
       <ol className="mt-4 grid grid-cols-3">
         {steps.map(({ time, icon, text, past }, index) => (
           <li
@@ -236,10 +236,10 @@ function EarlierWake({ wakeAt }: { wakeAt: string }) {
           required
           className="field w-32 text-center text-base"
         />
-        <button type="submit" disabled={pending || !time} className="btn btn-primary px-4 py-2.5">
+        <button type="submit" disabled={pending || !time} className="btn btn-primary">
           {t("Сохранить")}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="btn px-4 py-2.5">
+        <button type="button" onClick={() => setOpen(false)} className="btn">
           {t("Отмена")}
         </button>
       </div>

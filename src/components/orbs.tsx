@@ -1,3 +1,5 @@
+import { InlineScript } from "@/components/inline-script";
+
 /** Сферы света, которые медленно плывут за всеми экранами. На телефоне ниже заголовков: свет за
  * текстом выглядел как размытие. */
 const ORBS = [
@@ -18,7 +20,7 @@ const READ = `try{document.documentElement.dataset.backdrop=localStorage.getItem
 export function Orbs() {
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: READ }} />
+      <InlineScript html={READ} />
       {ORBS.map((look) => (
         <span key={look} aria-hidden className={`orb ${look}`} />
       ))}

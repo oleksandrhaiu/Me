@@ -124,13 +124,13 @@ export function HabitAdd() {
               </section>
             )}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={close} className="btn px-4 py-2.5">
+              <button type="button" onClick={close} className="btn">
                 {t("Отмена")}
               </button>
               <button
                 type="submit"
                 disabled={!name.trim()}
-                className="btn btn-primary px-5 py-2.5 disabled:opacity-40"
+                className="btn btn-primary disabled:opacity-40"
               >
                 {t("Добавить")}
               </button>

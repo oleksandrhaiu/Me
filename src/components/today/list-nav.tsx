@@ -114,9 +114,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
           <span className={`min-w-0 truncate text-left ${horizontal ? "" : "flex-1"}`}>
             {label}
           </span>
-          {count > 0 && (
-            <span className="font-mono text-xs text-muted/70 tabular-nums">{count}</span>
-          )}
+          {count > 0 && <span className="text-xs text-muted/70 tabular-nums">{count}</span>}
         </>
       ),
     };
@@ -199,7 +197,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             title={t("Добавить сюда список")}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => addList(folder.id)}
-            className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg transition group-hover/folder:opacity-100 hover:bg-white/7 focus-visible:opacity-100 md:opacity-0"
+            className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg transition group-hover/folder:opacity-100 hover:bg-white/8 focus-visible:opacity-100 md:opacity-0"
           >
             <Icon path={ICONS.plus} />
           </button>
@@ -235,7 +233,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
       aria-label={t("Добавить список или папку")}
       title={t("Добавить список или папку")}
       onClick={() => addList()}
-      className={`relative grid shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground ${className}`}
+      className={`relative grid shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/8 hover:text-foreground ${className}`}
     >
       <Icon path={ICONS.plus} />
     </button>

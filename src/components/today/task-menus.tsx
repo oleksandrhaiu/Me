@@ -100,24 +100,28 @@ export const whenText = ({ day, time }: Schedule, today: string) =>
 
 export function DayMenu({
   value,
+  since = null,
   onChange,
   disabled,
 }: {
   value: Schedule;
+  /** С какого дня дело просрочено (overdueSince): пишем его, как в списке. */
+  since?: string | null;
   onChange: (schedule: Schedule) => void;
   disabled?: boolean;
 }) {
   const today = useToday().state.dayDate;
-  const late = value.day !== null && value.day < today;
+  const late = since !== null || (value.day !== null && value.day < today);
+  const text = whenText({ ...value, day: since ?? value.day }, today);
   return (
     <Menu
       wide
-      label={t("Дата: {0}", whenText(value, today))}
+      label={t("Дата: {0}", text)}
       disabled={disabled}
       trigger={
         <>
           <Icon path={ICONS.calendar} />
-          <span className={late ? "text-danger" : ""}>{whenText(value, today)}</span>
+          <span className={late ? "text-danger" : ""}>{text}</span>
           {value.remind != null && <Icon path={ICONS.bell} className="size-3.5" />}
           {value.repeat && <Icon path={ICONS.repeat} className="size-3.5" />}
         </>

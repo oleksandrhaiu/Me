@@ -3,14 +3,7 @@
  * прочитать в выгрузке, а старые заметки остаются как были.
  */
 export type BlockType =
-  | "text"
-  | `h${1 | 2 | 3 | 4 | 5 | 6}`
-  | "bullet"
-  | "number"
-  | "check"
-  | "quote"
-  | "line"
-  | "image";
+  "text" | `h${1 | 2 | 3 | 4 | 5 | 6}` | "bullet" | "number" | "check" | "quote" | "line" | "image";
 
 export interface Block {
   type: BlockType;
@@ -62,6 +55,36 @@ export function writeNote(blocks: Block[]): string {
     })
     .join("\n")
     .trimEnd();
+}
+
+export interface Inline {
+  text: string;
+  style?: "bold" | "italic" | "strike" | "code";
+}
+
+const INLINE = /\*\*(\S(?:.*?\S)?)\*\*|~~(\S(?:.*?\S)?)~~|`([^`]+)`|\*([^\s*](?:[^*]*[^\s*])?)\*/g;
+const STYLES = ["bold", "strike", "code", "italic"] as const;
+
+/** Разметка внутри строки: **жирный**, *курсив*, ~~зачёркнутый~~ и `код`. */
+export function readInline(text: string): Inline[] {
+  const parts: Inline[] = [];
+  let from = 0;
+  for (const match of text.matchAll(INLINE)) {
+    const end = match.index + match[0].length;
+    const found = match.slice(1).findIndex((group) => group !== undefined);
+    // «2*3*4» — умножение, а не курсив: звёздочки вплотную к буквам и цифрам не считаем.
+    const inside = /[\p{L}\p{N}*]/u;
+    if (
+      STYLES[found] === "italic" &&
+      (inside.test(text[match.index - 1] ?? "") || inside.test(text[end] ?? ""))
+    )
+      continue;
+    if (match.index > from) parts.push({ text: text.slice(from, match.index) });
+    parts.push({ text: match[found + 1], style: STYLES[found] });
+    from = end;
+  }
+  if (from < text.length) parts.push({ text: text.slice(from) });
+  return parts;
 }
 
 export const noteImages = (note: string): string[] =>

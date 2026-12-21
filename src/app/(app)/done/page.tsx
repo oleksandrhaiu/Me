@@ -17,7 +17,7 @@ export default async function DonePage() {
   const first = await getTaskHistory(await loadContext(userId), "done");
 
   return (
-    <Screen title={t("Выполненные")}>
+    <Screen title={t("Выполненные")} narrow>
       <TaskHistory kind="done" first={first} />
     </Screen>
   );

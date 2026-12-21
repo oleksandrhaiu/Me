@@ -43,3 +43,19 @@ export function formatCountdown(milliseconds: number): string {
   const rest = `${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
   return hours > 0 ? `${hours}:${rest}` : rest;
 }
+
+/**
+ * «16–22 нояб.» или «30 нояб. – 6 дек.». Не formatRange: сервер и браузер ставят вокруг тире
+ * разные пробелы, и React видит разный текст.
+ */
+export function formatDayRange(from: string, to: string): string {
+  const short = new Intl.DateTimeFormat(dateLocale(), {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  });
+  const text = (day: string) => short.format(new Date(`${day}T00:00:00Z`));
+  return from.slice(0, 7) === to.slice(0, 7)
+    ? `${Number(from.slice(8))}–${text(to)}`
+    : `${text(from)} – ${text(to)}`;
+}

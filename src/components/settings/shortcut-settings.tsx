@@ -41,9 +41,11 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
     });
 
   return (
-    <details>
-      <summary className="cursor-pointer text-base font-bold">{t("Автоотметка сна на iPhone")}</summary>
-      <div className="mt-3 flex flex-col gap-3">
+    <details className="card px-4 py-1.5">
+      <summary className="fold justify-between font-semibold">
+        {t("Автоотметка сна на iPhone")}
+      </summary>
+      <div className="mt-1 mb-3 flex flex-col gap-3">
         <p className="text-sm text-muted">
           {t(
             "Телефон сам отметит отбой, когда вечером встанет на зарядку. Вне окон сна ничего не произойдёт.",
@@ -89,7 +91,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
         )}
 
         <details>
-          <summary className="cursor-pointer text-sm font-bold">{t("Как настроить")}</summary>
+          <summary className="fold text-sm font-bold">{t("Как настроить")}</summary>
           <ol className="mt-3 flex list-decimal flex-col gap-3 pl-5 text-sm text-muted">
             <li>
               {t(

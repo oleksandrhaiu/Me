@@ -24,8 +24,6 @@ export function GamesScreen() {
 
   return (
     // Закончилась игра — статистика загружается заново.
-
-    // Закончилась игра — статистика загружается заново.
     <SplitScreen title={t("Игры")} side={<GamesStats key={session?.id ?? "idle"} />}>
       {session ? (
         <Running />
@@ -113,7 +111,7 @@ function Running() {
           className="magma-bar"
         />
       </div>
-      <StopButton className="btn relative rounded-full px-12 py-3.5" />
+      <StopButton className="btn btn-lg relative" />
     </section>
   );
 }
@@ -155,10 +153,7 @@ function Locked() {
         </div>
       )}
       <div className="flex flex-col items-center gap-2">
-        <Link
-          href={onlyWake ? "/sleep" : "/"}
-          className="btn btn-primary rounded-full px-14 py-3.5 text-lg"
-        >
+        <Link href={onlyWake ? "/sleep" : "/"} className="btn btn-primary btn-lg">
           {onlyWake ? t("К отметке") : t("К задачам")}
         </Link>
         {emergency.left > 0 && (

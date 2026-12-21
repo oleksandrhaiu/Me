@@ -108,18 +108,16 @@ export function TodayScreen() {
         }`}
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
-          <header className="relative flex flex-col gap-2 px-3.5 pb-1 md:px-0">
+          <header className="relative flex flex-col gap-2 pb-2">
             <div className="flex items-center gap-1.5">
-              <h1 className="min-w-0 truncate text-2xl leading-tight font-bold">
-                {listInfo(list, state.lists).label}
-              </h1>
+              <h1 className="screen-title min-w-0 truncate">{listInfo(list, state.lists).label}</h1>
               {own && (
                 <button
                   type="button"
                   aria-label={t("Изменить список")}
                   title={t("Изменить список")}
                   onClick={() => setEditing(true)}
-                  className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/7 hover:text-foreground"
+                  className="icon-btn"
                 >
                   <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
                 </button>

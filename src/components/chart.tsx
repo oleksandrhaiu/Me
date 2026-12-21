@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 
 /** Цвета столбцов. Один цвет — один смысл: фокус и сон лиловые, игры и недосып тёплые. */
 export const CAPS = {
-  primary: "bg-linear-to-b from-primary to-[#6f7dff]",
+  primary: "bg-linear-to-b from-primary to-[color-mix(in_oklab,var(--color-primary),#4d7dff_45%)]",
   glow: "bg-linear-to-b from-amber to-glow",
 };
 
-const TICK = "font-mono text-xs text-muted/80 tabular-nums";
+const TICK = "text-xs text-muted/80 tabular-nums";
 
 export function PlotTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3">
-      <h2 className="font-bold">{title}</h2>
+      <h2 className="section-title">{title}</h2>
       {children && <div className="text-sm text-muted">{children}</div>}
     </div>
   );
@@ -80,7 +80,7 @@ export function Capsules({
             aria-label={title}
             aria-pressed={selected === key}
             onClick={() => onSelect(selected === key ? null : key)}
-            className="group flex min-w-0 flex-1 flex-col items-center gap-2.5 rounded-control pb-1.5 transition-colors hover:bg-white/4 aria-pressed:bg-white/7"
+            className="group flex min-w-0 flex-1 flex-col items-center gap-2.5 rounded-control pb-1.5 transition-colors hover:bg-white/5 aria-pressed:bg-white/8"
           >
             <span className="flex w-full justify-center gap-1" style={{ height }}>
               {bars.map(({ key: bar, top, bottom, color }) => (

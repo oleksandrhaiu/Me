@@ -11,7 +11,9 @@ import { request } from "./request";
  * Страница открывается заново: тексты есть и в том, что пришло с сервера.
  */
 export function LanguagePicker({ signedIn = true }: { signedIn?: boolean }) {
-  const [locale, setLocale] = useState(currentLocale);
+  // Язык читается из контекста React, поэтому до useState, а не внутри него.
+  const current = currentLocale();
+  const [locale, setLocale] = useState(current);
 
   async function choose(next: Locale) {
     if (next === locale) return;
