@@ -87,7 +87,12 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
     const shape =
       chip || horizontal
         ? "h-10 shrink-0 rounded-full px-3.5 text-sm"
-        : `py-1.5 pr-3 pointer-coarse:py-2.5 ${nested ? "pl-9" : "pl-3"}`;
+        : `py-1.5 pr-3 pointer-coarse:py-2.5 ${
+            // Списки папки связаны с ней тонкой линией от её значка.
+            nested
+              ? "pl-9 before:absolute before:top-0 before:-bottom-px before:left-5 before:w-px before:bg-white/10"
+              : "pl-3"
+          }`;
     const shared = {
       ...props,
       "data-active": current,
@@ -169,7 +174,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
       <Fragment key={key}>
         <div
           {...props}
-          className={`group/folder relative flex shrink-0 items-center rounded-control text-foreground/75 transition-colors select-none hover:text-foreground ${place} ${
+          className={`group/folder relative flex shrink-0 items-center rounded-control text-foreground/90 transition-colors select-none hover:text-foreground ${place} ${
             horizontal ? "text-sm" : ""
           }`}
         >
@@ -177,7 +182,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             type="button"
             aria-expanded={open}
             onClick={() => toggleFolder(folder.id)}
-            className={`flex min-w-0 flex-1 items-center gap-2 text-left font-medium ${
+            className={`flex min-w-0 flex-1 items-center gap-2 text-left font-semibold ${
               horizontal ? "py-1.5 pl-3" : "py-1.5 pl-3 pointer-coarse:py-2.5"
             }`}
           >
@@ -262,21 +267,17 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
         <div className="relative flex flex-col gap-px">
           <Highlight />
           {main}
-          {/* Группы делит тонкая линия, заголовок — тихая подпись капсом, а не ещё один пункт. */}
-          <div className="mt-3 border-t border-white/6 pt-3 text-[0.6875rem] font-semibold tracking-wider text-muted/80 uppercase flex items-center justify-between pr-1 pl-3">
+          {/* Группы делит воздух, как в Todoist и TickTick: без линий и капса. */}
+          <div className="mt-5 text-xs font-semibold text-muted flex items-center justify-between pr-1 pl-3">
             <h2>{t("Списки")}</h2>
             {add("size-7")}
           </div>
           {ownRows}
           {tagRows.some(Boolean) && (
-            <h2 className="mt-3 border-t border-white/6 pt-3 text-[0.6875rem] font-semibold tracking-wider text-muted/80 uppercase px-3 pb-1.5">
-              {t("Метки")}
-            </h2>
+            <h2 className="mt-5 text-xs font-semibold text-muted px-3 pb-1.5">{t("Метки")}</h2>
           )}
           {tagRows}
-          {past.some(Boolean) && (
-            <div className="mt-3 flex flex-col gap-px border-t border-white/6 pt-3">{past}</div>
-          )}
+          {past.some(Boolean) && <div className="mt-4 flex flex-col gap-px">{past}</div>}
         </div>
       )}
       <TabMenu
