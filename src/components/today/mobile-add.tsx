@@ -26,7 +26,10 @@ export function useKeyboard(active: boolean) {
  * Добавление дела на телефоне, как в Todoist: в покое круглая кнопка «+» справа над меню.
  * Нажал — поле раскрывается во всю ширину над клавиатурой, с датой, приоритетом и очками.
  */
-export function MobileAdd(props: ComponentProps<typeof TaskAdd>) {
+export function MobileAdd({
+  hidden = false,
+  ...props
+}: ComponentProps<typeof TaskAdd> & { hidden?: boolean }) {
   const [open, setOpen] = useState(false);
   const keyboard = useKeyboard(open);
   const onOpenChange = useCallback((next: boolean) => setOpen(next), []);
@@ -51,7 +54,8 @@ export function MobileAdd(props: ComponentProps<typeof TaskAdd>) {
       </AnimatePresence>
       <div
         style={{ transform: `translateY(-${keyboard}px)` }}
-        className={`fixed z-40 transition-[left,right,bottom] duration-240 ease-[cubic-bezier(0.2,0.8,0.2,1)] md:hidden ${
+        // Спрятанная остаётся в дереве: черновик в поле не теряется.
+        className={`fixed z-40 transition-[left,right,bottom] duration-240 ease-[cubic-bezier(0.2,0.8,0.2,1)] md:hidden ${hidden && !open ? "hidden" : ""} ${
           open
             ? "inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))]"
             : "right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"

@@ -12,7 +12,7 @@ import { addDays } from "@/lib/rules/time";
 import type { TodayTask } from "@/lib/today/types";
 import { formatDay, formatDuration } from "./format";
 import { tagsOf } from "./lists";
-import { useToday } from "./today-provider";
+import { useServerNow, useToday } from "./today-provider";
 import { ListMark } from "./list-mark";
 
 const format = (day: string, options: Intl.DateTimeFormatOptions) =>
@@ -61,7 +61,12 @@ export function DatePicker({
   value: Schedule;
   onPick: (schedule: Schedule) => void;
 }) {
-  const today = useToday().state.dayDate;
+  const { dayDate: today, timeZone } = useToday().state;
+  const serverNow = useServerNow();
+  // После полуночи день ещё не сменился: «Сегодня» — вчерашнее число по календарю. Подсказываем,
+  // иначе дело на календарное «сегодня» уходит в «Предстоящие» и будто пропадает.
+  const calendarToday = new Intl.DateTimeFormat("en-CA", { timeZone }).format(serverNow);
+  const night = calendarToday > today;
   const [draft, setDraft] = useState<Schedule>({
     day: value.day,
     time: value.time ?? null,
@@ -97,6 +102,11 @@ export function DatePicker({
           </button>
         ))}
       </div>
+      {night && (
+        <p className="px-1 text-xs text-muted">
+          {t("Ночью «Сегодня» — это ещё {0}", formatDay(today))}
+        </p>
+      )}
       <div className="flex items-center justify-between">
         <button
           type="button"

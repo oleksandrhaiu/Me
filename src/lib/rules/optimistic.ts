@@ -40,7 +40,12 @@ export const withTaskPatch =
   (id: string, patch: Partial<TodayTask>): Optimistic =>
   (state) => ({
     ...state,
-    tasks: state.tasks.map((task) => (task.id === id ? { ...task, ...patch } : task)),
+    tasks: state.tasks.map((task) =>
+      task.id === id
+        ? // Дату поставили руками — дело уже не «перенесено со вчера».
+          { ...task, ...patch, ...("day" in patch && { carriedFrom: null }) }
+        : task,
+    ),
   });
 
 export const withoutTask =

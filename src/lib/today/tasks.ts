@@ -223,6 +223,8 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
         priority: patch.priority ?? task.priority,
         difficulty,
         day_date: day,
+        // Дату поставили руками — дело больше не просрочено с прошлого дня.
+        ...(patch.day !== undefined && { carried_from_date: null }),
         ...schedule(
           day,
           patch.time === undefined ? (task.due_time?.slice(0, 5) ?? null) : patch.time,

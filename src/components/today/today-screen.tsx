@@ -157,6 +157,8 @@ export function TodayScreen() {
           {phone ? (
             <MobileAdd
               key={`${list}-${dayDate}`}
+              // Открыта карточка дела или привычки — круглая «+» её не перекрывает.
+              hidden={Boolean(selected || habit)}
               defaultDay={defaultDay}
               listId={own?.id ?? null}
               tags={list.startsWith("tag:") ? [list.slice(4)] : []}

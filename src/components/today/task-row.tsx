@@ -22,7 +22,7 @@ const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =
       ? ("range" as const)
       : undefined;
 
-const ACTION = "grid size-9 place-items-center rounded-lg transition-colors hover:bg-white/10";
+const ACTION = "grid size-8 place-items-center rounded-lg transition-colors hover:bg-white/10";
 
 /** Приоритет виден только цветом кружка, как в Todoist: без флажков в строке. */
 const PRIORITY_CHECK: Record<Priority, string | undefined> = {
@@ -195,7 +195,8 @@ export const TaskRow = memo(function TaskRow({
             {place && (
               <span
                 title={place.title}
-                className="ml-auto flex max-w-[45%] min-w-0 shrink items-center gap-1.5"
+                // Правый край — под кружком очков: строка заходит в его колонку (pr-3.5 + 7 = 2.5rem).
+                className="-mr-10 ml-auto flex max-w-[45%] min-w-0 shrink items-center gap-1.5"
               >
                 <span className="truncate">{place.title}</span>
                 {place.parent ? (
@@ -217,7 +218,10 @@ export const TaskRow = memo(function TaskRow({
           <DifficultyMark difficulty={task.difficulty} done={task.done} />
         </span>
       </span>
-      <span className="pointer-events-none absolute top-1.5 right-1 flex items-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden">
+      {/* Кнопки — на уровне первой строки названия: ниже, во второй строке, стоит список. */}
+      <span
+        className={`pointer-events-none absolute right-1 ${nested ? "top-1" : "top-2"} flex items-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden`}
+      >
         {onFocus && (
           <button
             type="button"

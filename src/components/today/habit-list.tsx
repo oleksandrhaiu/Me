@@ -135,11 +135,9 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                         <span className="tabular-nums md:hidden" title={t("За неделю")}>
                           {weekScore(habit, state.dayDate)}
                         </span>
-                        {/* На телефоне друзья — в тихой строке, а не пятном посреди строки. */}
+                        {/* Друзья — в тихой строке, а не пятном посреди строки. */}
                         {together?.partners[habit.id] && (
-                          <span className="md:hidden">
-                            <PartnerFaces partners={together.partners[habit.id]} small />
-                          </span>
+                          <PartnerFaces partners={together.partners[habit.id]} small />
                         )}
                       </span>
                     </span>
@@ -161,10 +159,8 @@ export function HabitList({ standalone = false }: { standalone?: boolean }) {
                       )}
                     </>
                   )}
-                  {together?.partners[habit.id] && (
-                    <span className={standalone ? "max-md:hidden" : "contents"}>
-                      <PartnerFaces partners={together.partners[habit.id]} />
-                    </span>
+                  {!standalone && together?.partners[habit.id] && (
+                    <PartnerFaces partners={together.partners[habit.id]} />
                   )}
                   {standalone && (
                     <span className="max-md:hidden">

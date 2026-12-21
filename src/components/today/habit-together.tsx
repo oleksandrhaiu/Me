@@ -51,7 +51,7 @@ export function PartnerFaces({
         )}
       </span>
       {small && (
-        <span className="max-w-24 truncate">
+        <span className="max-w-32 truncate md:max-w-56">
           {partners.length === 1 ? t("вместе с {0}", partners[0].name) : t("с друзьями")}
         </span>
       )}

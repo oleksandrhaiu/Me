@@ -30,3 +30,21 @@ it("действия видны до ответа сервера, но игры 
   expect(withoutTask("a")(next).tasks.map((task) => task.id)).toEqual(["b"]);
   expect(withoutHabit("h")(next).habits.map((habit) => habit.id)).toEqual(["i"]);
 });
+
+it("дата, поставленная руками, снимает «перенесено со вчера»", () => {
+  const state = {
+    ...STATE,
+    tasks: [
+      {
+        id: "a",
+        title: "А",
+        done: false,
+        priority: 0,
+        day: "2026-03-04",
+        carriedFrom: "2026-03-03",
+      },
+    ],
+  } as unknown as TodayState;
+  expect(withTaskPatch("a", { day: "2026-03-04" })(state).tasks[0].carriedFrom).toBeNull();
+  expect(withTaskPatch("a", { priority: 3 })(state).tasks[0].carriedFrom).toBe("2026-03-03");
+});

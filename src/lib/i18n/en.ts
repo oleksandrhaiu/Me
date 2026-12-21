@@ -973,4 +973,5 @@ export const EN: Words = {
   "с друзьями": "with friends",
   "Например, зарядка": "For example, morning workout",
   "вместе с {0}": "with {0}",
+  "Ночью «Сегодня» — это ещё {0}": "At night “Today” is still {0}",
 };

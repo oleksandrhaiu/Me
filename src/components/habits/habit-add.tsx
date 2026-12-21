@@ -19,7 +19,7 @@ type Link = (typeof LINKS)[number]["key"];
  * форма: название, дни недели и как отмечать — руками или сама по экрану сна.
  */
 export function HabitAdd() {
-  const { state, act, openHabit } = useToday();
+  const { state, act, openHabit, habitId } = useToday();
   const still = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [weekdays, setWeekdays] = useState<Weekdays>(null);
@@ -70,7 +70,8 @@ export function HabitAdd() {
           />
         )}
       </AnimatePresence>
-      {!open && (
+      {/* Открыта карточка привычки — кнопка её не перекрывает. */}
+      {!open && !habitId && (
         <button
           type="button"
           aria-label={t("Новая привычка")}
