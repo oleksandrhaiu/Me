@@ -44,11 +44,14 @@ export function PointsMark({
   label,
   tone = "text-muted",
   done = false,
+  small = false,
 }: {
   points: number;
   label?: string;
   tone?: string;
   done?: boolean;
+  /** У подзадач кружок мельче. */
+  small?: boolean;
 }) {
   const text = t("{0}{1} за выполнение", label ? `${label}: ` : "", formatPoints(points));
   return (
@@ -56,7 +59,7 @@ export function PointsMark({
       role="img"
       aria-label={text}
       title={text}
-      className={`grid size-7 shrink-0 place-items-center rounded-full text-xs leading-none font-bold tabular-nums ring-[1.5px] transition-colors duration-200 ring-inset ${
+      className={`grid ${small ? "size-5.5 text-[0.625rem]" : "size-7 text-xs"} shrink-0 place-items-center rounded-full leading-none font-bold tabular-nums ring-[1.5px] transition-colors duration-200 ring-inset ${
         done ? "bg-success/15 text-success ring-transparent" : `${tone} ring-current/45`
       }`}
     >
@@ -65,10 +68,25 @@ export function PointsMark({
   );
 }
 
-export function DifficultyMark({ difficulty, done }: { difficulty: Difficulty; done?: boolean }) {
+export function DifficultyMark({
+  difficulty,
+  done,
+  small,
+}: {
+  difficulty: Difficulty;
+  done?: boolean;
+  small?: boolean;
+}) {
   // Без очков в настройках кружков нет.
   if (!usePointsOn()) return null;
-  return <PointsMark points={REWARD[difficulty].bonus} done={done} {...DIFFICULTY[difficulty]} />;
+  return (
+    <PointsMark
+      points={REWARD[difficulty].bonus}
+      done={done}
+      small={small}
+      {...DIFFICULTY[difficulty]}
+    />
+  );
 }
 
 export function DifficultyPicker({

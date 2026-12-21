@@ -15,6 +15,8 @@ import { DatePicker, ListOptions, ParentOptions, TagOptions, scheduleOf } from "
 import { useToday } from "./today-provider";
 import { useArchive } from "./use-archive";
 import { useTaskActions } from "./use-task-actions";
+import { DIFFICULTY, DifficultyMark } from "./difficulty";
+import { DIFFICULTIES } from "@/lib/rules/points";
 
 const VIEWS = {
   get date() {
@@ -169,6 +171,27 @@ export function TaskMenu({
           ))}
         </div>
       </section>
+      {/* Очки — как у нескольких дел: в одно нажатие. После начала работы сложность не меняют. */}
+      {state.prefs.pointsMode === "points" && !task.done && task.focusMinutes === 0 && (
+        <section aria-label={t("Очки")} className="px-1.5 pt-2 pb-1">
+          <h3 className="mb-2 text-[0.8125rem] font-bold">{t("Очки")}</h3>
+          <div role="group" aria-label={t("Очки")} className="flex rounded-xl bg-white/4 p-0.5">
+            {DIFFICULTIES.map((difficulty) => (
+              <button
+                key={difficulty}
+                type="button"
+                title={DIFFICULTY[difficulty].label}
+                aria-label={DIFFICULTY[difficulty].label}
+                aria-pressed={task.difficulty === difficulty}
+                onClick={() => set({ difficulty })}
+                className="grid flex-1 place-items-center rounded-[0.6rem] py-1.5 transition-colors hover:bg-white/8 aria-pressed:bg-white/12 aria-pressed:shadow-sm"
+              >
+                <DifficultyMark difficulty={difficulty} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <hr className="my-1.5 border-white/8" />
       {!task.parentId &&
         !task.done &&

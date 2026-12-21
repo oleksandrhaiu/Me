@@ -200,6 +200,7 @@ export function DifficultyMenu({
   exceptId,
   disabled,
   compact = false,
+  small = false,
 }: {
   value: Difficulty;
   onChange: (difficulty: Difficulty) => void;
@@ -208,6 +209,8 @@ export function DifficultyMenu({
   disabled?: boolean;
   /** Только кружок с очками. */
   compact?: boolean;
+  /** Кружок мельче — у подзадач. */
+  small?: boolean;
 }) {
   const { tasks, prefs } = useToday().state;
   const hard = tasks.filter(
@@ -222,7 +225,7 @@ export function DifficultyMenu({
       disabled={disabled}
       trigger={
         <>
-          <DifficultyMark difficulty={value} />
+          <DifficultyMark difficulty={value} small={small} />
           {!compact && DIFFICULTY[value].label}
         </>
       }

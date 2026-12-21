@@ -5,9 +5,15 @@ import { Icon, ICONS } from "@/components/icon";
 import { useStoredSet } from "@/components/use-stored-set";
 
 /** Свёрнутые разделы списка помнит устройство. */
-export function useSection(key: string): [closed: boolean, toggle: () => void] {
-  const [closed, toggle] = useStoredSet("me:closed-sections");
-  return [closed.has(key), () => toggle(key)];
+/** folded — раздел свёрнут, пока его не раскрыли: тогда устройство помнит раскрытые. */
+export function useSection(
+  key: string,
+  { folded = false } = {},
+): [closed: boolean, toggle: () => void] {
+  const [closed, toggleClosed] = useStoredSet("me:closed-sections");
+  const [opened, toggleOpened] = useStoredSet("me:opened-sections");
+  if (folded) return [!opened.has(key), () => toggleOpened(key)];
+  return [closed.has(key), () => toggleClosed(key)];
 }
 
 /** Заголовок раздела: название, сколько внутри, по нажатию сворачивается. */

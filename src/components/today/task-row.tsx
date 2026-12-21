@@ -36,6 +36,9 @@ const PRIORITY_CHECK: Record<Priority, string | undefined> = {
 const WHEN_TONE = { late: "text-danger", today: "text-success", plain: "" } as const;
 export type When = { text: string; tone: keyof typeof WHEN_TONE };
 /** Где ещё лежит дело: список со своим значком или главное дело. */
+/** Место в ветке подзадач: parent — у главного дела, mid и last — у подзадач. */
+export type Branch = "parent" | "mid" | "last" | null;
+
 export type Place = { title: string; color: ListColor | null; parent?: boolean };
 
 /**
@@ -45,6 +48,7 @@ export type Place = { title: string; color: ListColor | null; parent?: boolean }
 export const TaskRow = memo(function TaskRow({
   task,
   nested,
+  branch = null,
   when,
   place,
   subtasks,
@@ -60,6 +64,7 @@ export const TaskRow = memo(function TaskRow({
   task: TodayTask;
   /** Подзадача под своим главным делом. */
   nested: boolean;
+  branch?: Branch;
   /** Срок, если его стоит показать: в «Сегодня» сегодняшняя дата не пишется. */
   when: When | null;
   /** Где ещё лежит дело. Справа во второй строке, как проект в Todoist. */
@@ -109,6 +114,31 @@ export const TaskRow = memo(function TaskRow({
         nested ? "ml-8" : ""
       } ${selected || picked ? "bg-primary/15" : "hover:bg-white/5"}`}
     >
+      {/* Ветка подзадач тонкими линиями, как дерево: от кружка главного дела к кружкам подзадач. */}
+      {branch === "parent" && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-9 bottom-0 left-6 w-px bg-white/12"
+        />
+      )}
+      {branch === "mid" && (
+        <>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 -left-2 w-px bg-white/12"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-4.5 -left-2 h-px w-3.5 bg-white/12"
+          />
+        </>
+      )}
+      {branch === "last" && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-0 -left-2 h-4.5 w-3.5 rounded-bl-lg border-b border-l border-white/12"
+        />
+      )}
       <button
         type="button"
         role="checkbox"
@@ -123,7 +153,7 @@ export const TaskRow = memo(function TaskRow({
         type="button"
         aria-pressed={selected}
         onClick={(event) => onSelect(task.id, how(event))}
-        className={`flex min-w-0 flex-1 flex-col gap-1 self-stretch rounded-control pr-3 text-left select-none ${
+        className={`flex min-w-0 flex-1 flex-col gap-1 self-stretch rounded-control pr-3 text-left select-none ${onFocus ? "pointer-fine:pr-7" : ""} ${
           nested ? "py-2 text-[0.9375rem]" : "py-3"
         }`}
       >
@@ -195,8 +225,9 @@ export const TaskRow = memo(function TaskRow({
             {place && (
               <span
                 title={place.title}
-                // Правый край — под кружком очков: строка заходит в его колонку (pr-3.5 + 7 = 2.5rem).
-                className="-mr-10 ml-auto flex max-w-[45%] min-w-0 shrink items-center gap-1.5"
+                // Правый край — под кружком очков: строка заходит в его колонку (pr-3.5 + 7 = 2.5rem),
+                // а на компьютере ещё и в запас под две кнопки, которые всплывают под мышью.
+                className={`-mr-10 ml-auto flex max-w-[45%] min-w-0 shrink items-center gap-1.5 ${onFocus ? "pointer-fine:-mr-14" : ""}`}
               >
                 <span className="truncate">{place.title}</span>
                 {place.parent ? (
@@ -215,7 +246,7 @@ export const TaskRow = memo(function TaskRow({
         className={`flex shrink-0 cursor-pointer pr-3.5 select-none ${nested ? "pt-1.5" : "pt-2.5"}`}
       >
         <span className="transition-opacity duration-150 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
-          <DifficultyMark difficulty={task.difficulty} done={task.done} />
+          <DifficultyMark difficulty={task.difficulty} done={task.done} small={nested} />
         </span>
       </span>
       {/* Кнопки — на уровне первой строки названия: ниже, во второй строке, стоит список. */}

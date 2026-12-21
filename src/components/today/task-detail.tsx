@@ -2,12 +2,12 @@
 
 import { t } from "@/lib/i18n";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AutosaveField } from "@/components/autosave-field";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
 import { withTask, withTaskPatch } from "@/lib/rules/optimistic";
-import { FELT, REWARD } from "@/lib/rules/points";
+import { FELT, REWARD, type Difficulty } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
 import { Check } from "./check";
 import { DifficultyPicker } from "./difficulty";
@@ -305,7 +305,10 @@ export function TaskDetail({
 
 function Subtasks({ task }: { task: TodayTask }) {
   const { state, act, openTask } = useToday();
+  const { change } = useTaskActions();
   const subtasks = state.tasks.filter((item) => item.parentId === task.id && !item.archived);
+  // Очки новой подзадачи: последний выбор остаётся, чтобы не менять у каждой.
+  const [points, setPoints] = useState<Difficulty>("easy");
 
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -315,7 +318,7 @@ function Subtasks({ task }: { task: TodayTask }) {
     const subtask = {
       id: crypto.randomUUID(),
       title,
-      difficulty: "easy" as const,
+      difficulty: points,
       priority: 0 as const,
       day: task.day,
       listId: task.listId,
@@ -363,6 +366,18 @@ function Subtasks({ task }: { task: TodayTask }) {
                   {item.title}
                 </span>
               </button>
+              {/* Очки меняются прямо здесь, без захода в каждую подзадачу. */}
+              <span className="pr-1.5">
+                <DifficultyMenu
+                  compact
+                  small
+                  value={item.difficulty}
+                  onChange={(difficulty) => change(item.id, { difficulty })}
+                  day={item.day}
+                  exceptId={item.id}
+                  disabled={past || item.done || item.focusMinutes > 0}
+                />
+              </span>
             </li>
           );
         })}
@@ -381,6 +396,9 @@ function Subtasks({ task }: { task: TodayTask }) {
             enterKeyHint="done"
             className="min-w-0 flex-1 bg-transparent py-1.5 text-[0.9375rem] outline-none placeholder:text-muted"
           />
+          <span className="-mr-1">
+            <DifficultyMenu compact small value={points} onChange={setPoints} day={task.day} />
+          </span>
         </form>
       )}
     </section>

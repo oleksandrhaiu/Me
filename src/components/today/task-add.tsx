@@ -65,6 +65,8 @@ export function TaskAdd({
   const { day } = schedule;
   const [priority, setPriority] = useState<Priority>(0);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  // Очки выбрали руками — при добавлении больше не спрашиваем.
+  const [rated, setRated] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
 
@@ -97,7 +99,9 @@ export function TaskAdd({
     event.preventDefault();
     if (!field.current?.value.trim()) return;
     // По настройке сначала спрашиваем, сколько очков стоит дело.
-    if (state.prefs.askPoints && state.prefs.pointsMode === "points") return setAsking(true);
+    if (state.prefs.askPoints && state.prefs.pointsMode === "points" && !rated) {
+      return setAsking(true);
+    }
     save(difficulty);
   }
 
@@ -124,6 +128,7 @@ export function TaskAdd({
     input?.focus();
     setPriority(0);
     setDifficulty("medium");
+    setRated(false);
     setSchedule({ day: defaultDay });
   }
 
@@ -217,7 +222,14 @@ export function TaskAdd({
             <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
               <DayMenu value={schedule} onChange={setSchedule} />
               <PriorityMenu value={priority} onChange={setPriority} />
-              <DifficultyMenu value={difficulty} onChange={setDifficulty} day={day} />
+              <DifficultyMenu
+                value={difficulty}
+                onChange={(value) => {
+                  setDifficulty(value);
+                  setRated(true);
+                }}
+                day={day}
+              />
               <button type="submit" className="btn btn-primary ml-auto px-3 py-2 text-sm">
                 {t("Добавить")}
               </button>

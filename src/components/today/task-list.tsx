@@ -11,7 +11,7 @@ import { formatShortDay } from "./format";
 import { listInfo, nest, overdueSince, tasksOf } from "./lists";
 import { SectionHead, useSection } from "./section-head";
 import { useStartFocus } from "./start-focus";
-import { TaskRow, type Place, type When } from "./task-row";
+import { TaskRow, type Branch, type Place, type When } from "./task-row";
 import Link from "next/link";
 import { useToday, type Toast } from "./today-provider";
 
@@ -60,7 +60,8 @@ export function TaskList({
         // Без времени — только что отмеченное, оно самое свежее.
         .toSorted((a, b) => (b.doneAt ?? "9").localeCompare(a.doneAt ?? "9"))
     : [];
-  const [doneClosed, toggleDone] = useSection("done");
+  // «Выполнено» по умолчанию свёрнуто: внимание на открытых делах.
+  const [doneClosed, toggleDone] = useSection("done", { folded: true });
   // Сделанного может быть много: показываем по 10, остальное — «Показать ещё». Другой список
   // начинает снова с десяти.
   const [doneShown, setDoneShown] = useState({ list, count: DONE_PAGE });
@@ -159,7 +160,7 @@ export function TaskList({
     return () => document.removeEventListener("pointerdown", onDown);
   }, [anyPicked, setPicked]);
 
-  const row = (task: TodayTask, nested = false) => {
+  const row = (task: TodayTask, nested = false, branch: Branch = null) => {
     const parts = subtasks.get(task.id);
     const parent = !nested && task.parentId ? byId.get(task.parentId) : undefined;
     const late = overdueSince(task, dayDate);
@@ -185,6 +186,7 @@ export function TaskList({
         key={task.id}
         task={task}
         nested={nested}
+        branch={branch}
         when={when}
         place={place}
         subtasks={parts ? `${parts.filter((item) => item.done).length}/${parts.length}` : null}
@@ -237,14 +239,17 @@ export function TaskList({
         {!(titled && openClosed) && open.length > 0 && (
           <ul key={list}>
             <AnimatePresence initial={false}>
-              {open.flatMap(({ task, nested }, index) =>
-                list === "upcoming" && task.day !== open[index - 1]?.task.day
+              {open.flatMap(({ task, nested }, index) => {
+                // Линии от главного дела к подзадачам: у главного — вниз, у подзадачи — уголок.
+                const next = open[index + 1]?.nested;
+                const branch: Branch = nested ? (next ? "mid" : "last") : next ? "parent" : null;
+                return list === "upcoming" && task.day !== open[index - 1]?.task.day
                   ? [
                       heading(`day-${task.day}`, formatShortDay(task.day, dayDate)),
-                      row(task, nested),
+                      row(task, nested, branch),
                     ]
-                  : [row(task, nested)],
-              )}
+                  : [row(task, nested, branch)];
+              })}
             </AnimatePresence>
           </ul>
         )}

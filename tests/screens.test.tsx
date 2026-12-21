@@ -266,6 +266,9 @@ describe("экран дел", () => {
     expect(html).toContain("1/2");
     expect(html).toContain("#дом");
     expect(html).not.toContain("Задача старая");
+    // Ветка: линия вниз от главного дела и уголок у последней подзадачи.
+    expect(html).toContain("top-9 bottom-0 left-6 w-px");
+    expect(html).toContain("rounded-bl-lg border-b border-l");
   });
 
   it("свои таймеры и записи за день", () => {
