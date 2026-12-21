@@ -91,8 +91,10 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
     const shared = {
       ...props,
       "data-active": current,
-      className: `relative flex items-center gap-2 rounded-control font-semibold transition-colors select-none ${shape} ${place} ${
-        current ? "text-foreground" : "text-muted hover:text-foreground"
+      className: `relative flex items-center gap-2 rounded-control transition-colors select-none ${shape} ${place} ${
+        current
+          ? "font-semibold text-foreground"
+          : "font-medium text-foreground/75 hover:text-foreground"
       }`,
       children: (
         <>
@@ -101,13 +103,15 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
           ) : (
             <Icon
               path={icon}
-              className={`size-4.5 transition-colors ${current ? "text-primary" : ""}`}
+              className={`size-4.5 transition-colors ${current ? "text-primary" : "text-muted"}`}
             />
           )}
           <span className={`min-w-0 truncate text-left ${horizontal ? "" : "flex-1"}`}>
             {label}
           </span>
-          {count > 0 && <span className="font-mono text-xs text-muted tabular-nums">{count}</span>}
+          {count > 0 && (
+            <span className="font-mono text-xs text-muted/70 tabular-nums">{count}</span>
+          )}
         </>
       ),
     };
@@ -165,7 +169,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
       <Fragment key={key}>
         <div
           {...props}
-          className={`group/folder relative flex shrink-0 items-center rounded-control text-muted transition-colors select-none hover:text-foreground ${place} ${
+          className={`group/folder relative flex shrink-0 items-center rounded-control text-foreground/75 transition-colors select-none hover:text-foreground ${place} ${
             horizontal ? "text-sm" : ""
           }`}
         >
@@ -173,7 +177,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             type="button"
             aria-expanded={open}
             onClick={() => toggleFolder(folder.id)}
-            className={`flex min-w-0 flex-1 items-center gap-2 text-left font-semibold ${
+            className={`flex min-w-0 flex-1 items-center gap-2 text-left font-medium ${
               horizontal ? "py-1.5 pl-3" : "py-1.5 pl-3 pointer-coarse:py-2.5"
             }`}
           >
@@ -258,17 +262,20 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
         <div className="relative flex flex-col gap-px">
           <Highlight />
           {main}
-          <div className="mt-2.5 flex items-center justify-between pr-1 pl-3 text-xs font-bold text-muted">
+          {/* Группы делит тонкая линия, заголовок — тихая подпись капсом, а не ещё один пункт. */}
+          <div className="mt-3 border-t border-white/6 pt-3 text-[0.6875rem] font-semibold tracking-wider text-muted/80 uppercase flex items-center justify-between pr-1 pl-3">
             <h2>{t("Списки")}</h2>
             {add("size-7")}
           </div>
           {ownRows}
           {tagRows.some(Boolean) && (
-            <h2 className="mt-2.5 px-3 pb-1 text-xs font-bold text-muted">{t("Метки")}</h2>
+            <h2 className="mt-3 border-t border-white/6 pt-3 text-[0.6875rem] font-semibold tracking-wider text-muted/80 uppercase px-3 pb-1.5">
+              {t("Метки")}
+            </h2>
           )}
           {tagRows}
           {past.some(Boolean) && (
-            <div className="mt-2.5 flex flex-col gap-px border-t border-white/5 pt-2.5">{past}</div>
+            <div className="mt-3 flex flex-col gap-px border-t border-white/6 pt-3">{past}</div>
           )}
         </div>
       )}
