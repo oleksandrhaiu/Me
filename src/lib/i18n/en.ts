@@ -846,7 +846,7 @@ export const EN: Words = {
   "Отметится сама, когда нажмёшь «Встаю» вовремя": "Checks itself when you tap “I'm up” on time",
   "Сколько очков": "How many points",
   "Сколько очков?": "How many points?",
-  "← → выбрать, Enter — сохранить": "← → choose, Enter saves",
+  "1–5 — сразу сохранить, ← → и Enter — выбрать": "1–5 to save at once, ← → and Enter to choose",
   "В меню от одного до трёх разделов": "One to three sections in the menu",
   "Игры выключены в настройках": "Games are off in Settings",
   "Язык и меню": "Language and menu",

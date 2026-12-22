@@ -251,7 +251,7 @@ export function TaskAdd({
 
 /**
  * Сколько очков стоит дело: всплывает при создании, если так выбрано в настройках.
- * Стрелки меняют выбор, Enter сохраняет, Esc возвращает к тексту.
+ * Цифра 1–5 выбирает и сразу сохраняет, стрелки меняют выбор, Enter сохраняет, Esc возвращает к тексту.
  */
 function PointsAsk({
   value,
@@ -279,6 +279,15 @@ function PointsAsk({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.16 }}
       onKeyDown={(event) => {
+        // code, а не key: на французской раскладке цифры — с Shift. С Cmd и Ctrl это вкладки браузера.
+        const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
+        const quick = digit && DIFFICULTIES[Number(digit[1]) - 1];
+        if (quick && !event.metaKey && !event.ctrlKey && !event.altKey) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) onPick(quick);
+          return;
+        }
         const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
         if (step) {
           event.preventDefault();
@@ -297,26 +306,35 @@ function PointsAsk({
     >
       <p className="px-1 text-sm font-bold">{t("Сколько очков?")}</p>
       <div className="grid grid-cols-5 gap-1.5">
-        {DIFFICULTIES.map((difficulty) => (
+        {DIFFICULTIES.map((difficulty, index) => (
           <button
             key={difficulty}
             type="button"
+            aria-keyshortcuts={String(index + 1)}
             role="radio"
             aria-checked={difficulty === value}
             tabIndex={-1}
             onClick={() => onPick(difficulty)}
-            className={`flex flex-col items-center gap-1.5 rounded-control py-2.5 text-xs font-semibold transition-colors ${
+            className={`relative flex flex-col items-center gap-1.5 rounded-control py-2.5 text-xs font-semibold transition-colors ${
               difficulty === value
                 ? "bg-primary/22 text-foreground ring-1 ring-primary/60"
                 : "bg-white/4 text-muted hover:bg-white/8 hover:text-foreground"
             }`}
           >
+            <span
+              aria-hidden
+              className="absolute top-1 left-2 text-[0.6875rem] font-semibold text-muted pointer-coarse:hidden"
+            >
+              {index + 1}
+            </span>
             <DifficultyMark difficulty={difficulty} />
             {DIFFICULTY[difficulty].label}
           </button>
         ))}
       </div>
-      <p className="px-1 text-xs text-muted">{t("← → выбрать, Enter — сохранить")}</p>
+      <p className="px-1 text-xs text-muted pointer-coarse:hidden">
+        {t("1–5 — сразу сохранить, ← → и Enter — выбрать")}
+      </p>
     </motion.div>
   );
 }
