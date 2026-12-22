@@ -79,12 +79,14 @@ const BASE: TodayState = {
   },
   sleepMarks: {
     bed: {
+      day: "2026-03-05",
       state: "closed",
       at: null,
       opensAt: "2026-03-04T20:30:00Z",
       closesAt: "2026-03-04T22:30:00Z",
     },
     wake: {
+      day: "2026-03-04",
       state: "done",
       at: "2026-03-04T05:00:00Z",
       opensAt: "2026-03-04T04:30:00Z",

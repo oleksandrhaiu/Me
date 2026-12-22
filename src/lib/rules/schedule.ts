@@ -7,12 +7,6 @@ import { zonedClock } from "./time";
 export const MARK_MARGIN = 60;
 /** Столько обычно уходит на то, чтобы уснуть. */
 const FALL_ASLEEP = 15;
-/** Отбой переносим постепенно: резкий сдвиг редко приживается. */
-const FIRST_SHIFT = 30;
-export const NEXT_SHIFT = 15;
-/** Чем ближе выходные к будням, тем ровнее ритм. */
-const WEEKEND_SHIFT = 60;
-const STEP = 15;
 const DAY = 1440;
 
 export interface SleepTimes {
@@ -133,60 +127,9 @@ export const MORNINGS = {
 } as const;
 export type Morning = keyof typeof MORNINGS;
 
-export interface SleepAnswers {
-  age: Age;
-  /** Когда нужно вставать в будни. */
-  wake: string;
-  /** Сколько выходит спать в будни и в свободные дни без будильника, в минутах. */
-  usual: number;
-  free: number;
-  morning: Morning;
-}
-
-export interface SleepAdvice {
-  schedule: SleepSchedule;
-  /** Отбой, к которому идём. Отличается от отбоя в графике, если сдвиг большой. */
-  targetBed: string;
-}
-
-/**
- * Подбирает сон по ответам. В свободные дни люди досыпают недобранное, поэтому
- * потребность ближе к среднему за неделю. Итог не выходит за норму возраста.
- */
-export function recommendSleep({ age, wake, usual, free, morning }: SleepAnswers): SleepAdvice {
-  const [min, max] = AGES[age].range;
-  const average = (usual * 5 + Math.max(usual, free) * 2) / 7;
-  const need = Math.round((average + MORNINGS[morning].extra) / STEP) * STEP;
-  const goalMinutes = Math.min(max, Math.max(min, need));
-
-  const targetBed = shiftTime(wake, -goalMinutes - FALL_ASLEEP);
-  const bed =
-    goalMinutes - usual > FIRST_SHIFT
-      ? shiftTime(wake, -usual - FALL_ASLEEP - FIRST_SHIFT)
-      : targetBed;
-  return {
-    schedule: {
-      weekday: { bed, wake },
-      weekend: { bed: shiftTime(bed, WEEKEND_SHIFT), wake: shiftTime(wake, WEEKEND_SHIFT) },
-      goalMinutes,
-    },
-    targetBed,
-  };
-}
-
 /** Сколько минут в будни не хватает графику до цели вместе со временем на засыпание. */
 export const scheduleGap = ({ weekday, goalMinutes }: SleepSchedule) =>
   Math.max(0, goalMinutes + FALL_ASLEEP - minutesBetween(weekday.bed, weekday.wake));
-
-export function shiftBed(schedule: SleepSchedule): SleepSchedule {
-  const step = Math.min(NEXT_SHIFT, scheduleGap(schedule));
-  const earlier = (times: SleepTimes) => ({ ...times, bed: shiftTime(times.bed, -step) });
-  return {
-    ...schedule,
-    weekday: earlier(schedule.weekday),
-    weekend: earlier(schedule.weekend),
-  };
-}
 
 export interface Night {
   day: string;
@@ -247,27 +190,4 @@ export function averageNight(nights: Night[]): WeekSleep | null {
     bed: shiftTime(NOON, bed),
     wake: shiftTime(NOON, wake),
   };
-}
-
-const MIN_NIGHTS = 3;
-
-/** Одна подсказка по последним ночам: самое заметное, что можно улучшить. */
-export function nightsAdvice(nights: Night[], goalMinutes: number): string {
-  const full = nights.filter((night) => night.minutes !== null);
-  if (full.length < MIN_NIGHTS) {
-    return t("Подсказки появятся после {0} отмеченных ночей. Сейчас: {1}", MIN_NIGHTS, full.length);
-  }
-  const average = full.reduce((sum, night) => sum + night.minutes!, 0) / full.length;
-  // От полудня: так 23:00 и 01:00 стоят рядом.
-  const beds = full.map((night) => minutesBetween(NOON, night.bed!));
-  if (average < goalMinutes - 30) {
-    return t("Сна не хватает. Начни ложиться на 15 минут раньше и держись этого несколько дней");
-  }
-  if (Math.max(...beds) - Math.min(...beds) > 90) {
-    return t("Время отбоя скачет. Ложись в одно и то же время, и вставать станет легче");
-  }
-  if (average > goalMinutes + 60) {
-    return t("Спишь заметно дольше цели. Похоже, тебе нужно больше: подбери сон заново");
-  }
-  return t("Ритм ровный, сна хватает. Так держать");
 }

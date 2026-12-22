@@ -2,11 +2,11 @@
 
 import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
-import { formatTime } from "@/components/today/format";
-import { useAction, useServerNow, useToday } from "@/components/today/today-provider";
-import { minutesBetween, shiftTime } from "@/lib/rules/schedule";
+import { useState, type FormEvent } from "react";
+import { formatDuration, formatTime } from "@/components/today/format";
+import { useAction, useToday } from "@/components/today/today-provider";
 import type { SleepKind } from "@/lib/rules/sleep";
+import type { Coach } from "@/lib/rules/sleep-plan";
 import { SleepIcon, useNextMark } from "./sleep-now";
 import { Icon, ICONS } from "@/components/icon";
 
@@ -25,9 +25,6 @@ const STARS = [
   [91, 16, 1],
   [95, 66, 1],
 ];
-/** Кофеин держится долго: последняя чашка за восемь часов до сна. */
-const COFFEE_BEFORE = 8 * 60;
-const SCREENS_BEFORE = 60;
 const ACTIONS: { kind: SleepKind; label: string }[] = [
   {
     kind: "bed",
@@ -65,60 +62,95 @@ export function SleepSky() {
 }
 
 /**
- * Верх экрана сна: ближайшее время и одна кнопка — та отметка, которую сейчас можно сделать. С
- * опозданием отметить тоже можно, но кнопка уже не главная и сразу говорит, что ночь не засчитается.
+ * Верх экрана сна: когда лечь или встать, почему так и одна кнопка — отметка, которую сейчас можно
+ * сделать. С опозданием отметить тоже можно, но кнопка уже не главная.
  */
 export function SleepHero({
-  bed,
+  coach,
   manual,
-  children,
 }: {
-  bed: string;
+  coach: Coach;
   /** Последняя ночь записана вручную: подъём у неё не поправляют. */
   manual: boolean;
-  children: ReactNode;
 }) {
   const { state } = useToday();
-  const { isBed, isOpen, target, title, hint, missed, mark, pending, error } = useNextMark();
-  const time = (iso: string) => formatTime(iso, state.timeZone);
+  const { isBed, isOpen, resting, title, target, hint, missed, mark, pending, error } =
+    useNextMark();
+  const iso = (at: string) => formatTime(at, state.timeZone);
+  const time = (at: Date) => iso(at.toISOString());
   const marks = ACTIONS.map((action) => ({ ...action, ...state.sleepMarks[action.kind] }));
   const open = marks.filter((item) => item.state === "open");
   const late = marks.filter((item) => item.state === "late");
   const done = marks.filter((item) => item.state === "done" && item.at);
 
+  // Утреннее окно открыто — главное подъём, о вечере поговорим потом.
+  const morning = isOpen && !isBed;
+  const asleep = coach.kind === "asleep";
+  const now = coach.kind === "late";
+  const sun = morning || asleep;
+  const [head, value, text] = morning
+    ? [title, target, hint]
+    : asleep
+      ? [
+          t("Подъём"),
+          time(coach.wakeAt),
+          coach.rescue
+            ? t("Поставь будильник и спи. Выйдет {0}", formatDuration(coach.sleep))
+            : t("Поставь будильник и спи. Отметить подъём можно за час до него"),
+        ]
+      : now
+        ? [
+            t("Пора спать"),
+            formatDuration(coach.sleep),
+            t("Столько поспишь, если ляжешь сейчас и встанешь в {0}", time(coach.wakeAt)),
+          ]
+        : coach.kind === "drift"
+          ? [t("Режим съехал на"), formatDuration(coach.drift), null]
+          : [t("Ложись сегодня в"), time(coach.bedAt), null];
+
   return (
     <section
       aria-label={t("Сон сейчас")}
-      className="relative flex flex-col items-center gap-6 pt-2 pb-6 text-center md:pt-6"
+      className="relative flex flex-col items-center gap-6 pt-2 pb-8 text-center md:pt-6"
     >
       <div>
         <p className="flex items-center justify-center gap-2 text-lg font-bold">
-          <SleepIcon
-            isBed={isBed}
-            className={`size-5 ${isBed ? "text-primary" : "text-amber"}`}
-          />
-          {title ?? (isBed ? t("Отбой") : t("Подъём"))}
+          <SleepIcon isBed={!sun} className={`size-5 ${sun ? "text-amber" : "text-primary"}`} />
+          {head}
         </p>
-        <p className="mt-1 text-7xl leading-none font-extrabold tracking-tight tabular-nums md:text-8xl">
-          {target}
+        <p className="mt-1 text-6xl leading-none font-extrabold tracking-tight tabular-nums md:text-8xl">
+          {value}
         </p>
-        <p className="mt-3 text-muted">{hint}</p>
+        {text && <p className="mt-3 text-muted">{text}</p>}
+        {!morning && (!asleep || coach.rescue) && (
+          <p className="mx-auto mt-3 max-w-xl leading-relaxed text-balance">
+            <Advice coach={coach} time={time} />
+          </p>
+        )}
         {done.map(({ kind, at }) => (
-          <p key={kind} className="mt-1 flex items-center justify-center gap-1.5 text-sm text-muted">
+          <p
+            key={kind}
+            className="mt-2 flex items-center justify-center gap-1.5 text-sm text-muted"
+          >
             <Icon path={ICONS.check} className="size-3.5 text-success" />
-            {kind === "bed" ? t("Отбой отмечен в {0}", time(at!)) : t("Подъём отмечен в {0}", time(at!))}
+            {kind === "bed"
+              ? t("Отбой отмечен в {0}", iso(at!))
+              : t("Подъём отмечен в {0}", iso(at!))}
           </p>
         ))}
-        {missed && <p className="mt-1 text-sm text-glow">{missed}</p>}
+        {missed && <p className="mt-2 text-sm text-glow">{missed}</p>}
       </div>
 
+      {coach.kind === "drift" && !morning && (
+        <Realign late={coach.drift} main={open.length === 0} />
+      )}
       {open.map(({ kind, label }) => (
         <button
           key={kind}
           type="button"
           disabled={pending}
           onClick={() => mark(kind)}
-          className="btn btn-primary btn-lg snow-cap"
+          className={`btn btn-lg snow-cap ${resting ? "" : "btn-primary"}`}
         >
           {label}
         </button>
@@ -129,7 +161,7 @@ export function SleepHero({
             type="button"
             disabled={pending}
             onClick={() => mark(kind)}
-            className={`btn ${open.length === 0 ? "btn-lg" : "min-h-11"}`}
+            className={`btn ${open.length === 0 ? "btn-lg snow-cap" : "min-h-11"}`}
           >
             {label}
           </button>
@@ -141,43 +173,104 @@ export function SleepHero({
           {error}
         </p>
       )}
-      {state.sleep.wakeAt && !manual && !(isOpen && isBed) && <EarlierWake wakeAt={state.sleep.wakeAt} />}
-      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-        {children}
-        {state.sleepMarks.bed.state !== "done" && !isOpen && <Evening bed={bed} />}
-      </div>
+      {state.sleep.wakeAt && !manual && !(isOpen && isBed) && !now && (
+        <EarlierWake wakeAt={state.sleep.wakeAt} />
+      )}
     </section>
   );
 }
 
-/** Что успеть до отбоя: последний кофе и экраны. Прошедшее гаснет. */
-function Evening({ bed }: { bed: string }) {
-  const { state } = useToday();
-  const now = useServerNow();
-  const clock = (value: string) => formatTime(value, state.timeZone);
-  // День начинается не в полночь: так отбой в 00:30 стоит после кофе.
-  const start = clock(state.closesAt);
-  const passed = minutesBetween(start, clock(new Date(now).toISOString()));
-  const steps = [
-    { time: shiftTime(bed, -COFFEE_BEFORE), icon: ICONS.coffee, text: t("Последний кофе") },
-    { time: shiftTime(bed, -SCREENS_BEFORE), icon: ICONS.noScreen, text: t("Без экранов") },
-  ];
+/** Почему именно такое время: по прошлым ночам, а не общими словами. */
+function Advice({ coach, time }: { coach: Coach; time: (at: Date) => string }) {
+  const { kind, last, early, debt, sleepIn, wakeAt, rescue } = coach;
+  const wake = time(wakeAt);
+  if (rescue && sleepIn) {
+    return rescue.work
+      ? t(
+          "Это мало, но позже не успеешь к началу. Можно прийти позже — поспи до {0}. Нельзя — вздремни днём 20 минут и не садись за руль.",
+          time(sleepIn),
+        )
+      : t(
+          "Подъём по графику оставил бы {0} сна. Лучше поспи, но встань не позже {1}: иначе вечером не уснёшь.",
+          formatDuration(rescue.minutes),
+          time(sleepIn),
+        );
+  }
+  if (kind === "late") {
+    return sleepIn
+      ? t(
+          "Утром можно доспать, но не позже {0}: так вечером снова захочется спать вовремя.",
+          time(sleepIn),
+        )
+      : t("Утром вставай как обычно, и режим не собьётся.");
+  }
+  if (kind === "drift") {
+    return t(
+      "Настолько позже графика ты ложишься последние ночи. Сразу вернуться не выйдет: просто не уснёшь. Поставим график на твоё время и за каждую ночь вовремя будем сдвигать его на 15 минут.",
+    );
+  }
+  if (kind === "short" && last) {
+    const slept = t(
+      "Прошлой ночью отбой был в {0}, вышло {1}.",
+      last.bed,
+      formatDuration(last.minutes),
+    );
+    const plan =
+      early > 0
+        ? t(
+            "Сегодня ложись на {0} раньше графика, а вставай как обычно, в {1}.",
+            formatDuration(early),
+            wake,
+          )
+        : t("Ложись по графику и встань в {0}: раньше обычного скорее всего не уснёшь.", wake);
+    return `${slept} ${plan}`;
+  }
+  if (kind === "debt") {
+    return early > 0
+      ? t(
+          "За неделю не хватило {0} сна. Добирай понемногу: сегодня на {1} раньше графика, подъём прежний.",
+          formatDuration(debt),
+          formatDuration(early),
+        )
+      : t(
+          "За неделю не хватило {0} сна. Ложись по графику несколько ночей подряд.",
+          formatDuration(debt),
+        );
+  }
+  if (kind === "step") {
+    return t(
+      "Это шаг к твоей цели. Ляжешь вовремя и встанешь в {0} — завтра на 15 минут раньше.",
+      wake,
+    );
+  }
+  if (kind === "empty") {
+    return t("Отметь отбой вечером и подъём утром. После первой ночи совет будет про твой сон.");
+  }
+  return t("Ты в режиме. Встань в {0}, и так же завтра.", wake);
+}
 
+/** Режим уехал: график ставится туда, где человек сейчас, и шагами идёт обратно. */
+function Realign({ late, main }: { late: number; main: boolean }) {
+  const { run, pending, error } = useAction();
+  const router = useRouter();
   return (
-    <ul aria-label={t("Сегодня вечером")} className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-      {steps.map(({ time, icon, text }) => (
-        <li
-          key={text}
-          className={`flex items-center gap-2 text-sm text-muted ${
-            minutesBetween(start, time) < passed ? "opacity-45" : ""
-          }`}
-        >
-          <Icon path={icon} className="size-4.5" />
-          {text}
-          <span className="font-bold text-foreground tabular-nums">{time}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col items-center gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={async () => {
+          if (await run("POST", "/api/sleep/plan", { late })) router.refresh();
+        }}
+        className={`btn min-h-11 px-6 ${main ? "btn-primary" : ""}`}
+      >
+        {t("Вернуть режим шагами")}
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

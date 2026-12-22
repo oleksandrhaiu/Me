@@ -15,6 +15,13 @@ type Input = Parameters<typeof dueNotifications>[0];
 const QUIET: Input = {
   mode: "normal",
   gate: { status: "LOCKED_TASKS", limitMinutes: 0, remainingMinutes: 0, capMinutes: 120 },
+  sleep: {
+    status: "pending",
+    bedtimeAt: null,
+    wakeAt: null,
+    durationMinutes: null,
+    goalMinutes: 480,
+  },
   nextSleep: {
     kind: "bed",
     opensAt: "2026-03-04T20:30:00Z",
@@ -48,6 +55,13 @@ describe("уведомления", () => {
     const nextSleep = { ...QUIET.nextSleep, kind: "wake" as const, isOpen: true };
     expect(kinds("04:30:00", { nextSleep })).toEqual(["wake_open"]);
     expect(kinds("04:30:00", { nextSleep, mode: "sick" })).toEqual([]);
+  });
+
+  it("лёг под утро — подъёмом не будит, пока не прошло 5 часов", () => {
+    const nextSleep = { ...QUIET.nextSleep, kind: "wake" as const, isOpen: true };
+    const sleep = { ...QUIET.sleep, bedtimeAt: "2026-03-04T01:00:00Z" };
+    expect(kinds("05:59:00", { nextSleep, sleep })).toEqual([]);
+    expect(kinds("06:00:00", { nextSleep, sleep })).toEqual(["wake_open"]);
   });
 
   it("нехватка очков только в часы напоминания", () => {

@@ -10,11 +10,11 @@ import { RECORD_DAYS } from "@/lib/rules/focus-record";
 import {
   averageNight,
   minutesBetween,
-  nightsAdvice,
   NOON,
   type Night,
   type SleepSchedule,
 } from "@/lib/rules/schedule";
+import { sleepDebt } from "@/lib/rules/sleep-plan";
 import { addDays, isWeekend } from "@/lib/rules/time";
 import { NightDialog } from "./night-dialog";
 
@@ -42,10 +42,13 @@ const spanOf = (bed: string, wake: string) => {
 export function Nights({
   nights,
   schedule,
+  latency,
   today,
 }: {
   nights: Night[];
   schedule: SleepSchedule;
+  /** За сколько засыпает: лежать — ещё не спать. */
+  latency: number;
   today: string;
 }) {
   const { state } = useToday();
@@ -57,6 +60,7 @@ export function Nights({
   const week = days.flatMap((day) => byDay.get(day) ?? []);
   const usual = (day: string) => (isWeekend(day) ? schedule.weekend : schedule.weekday);
   const average = averageNight(week);
+  const debt = sleepDebt(week, schedule.goalMinutes, latency);
 
   // Шкала одна на всю неделю и подстраивается под самые ранние и поздние ночи.
   const spans = [
@@ -70,7 +74,10 @@ export function Nights({
     left: at(from),
     width: `${((to - from) / (end - start)) * 100}%`,
   });
-  const ticks = Array.from({ length: (end - start) / STEP + 1 }, (_, index) => start + index * STEP);
+  const ticks = Array.from(
+    { length: (end - start) / STEP + 1 },
+    (_, index) => start + index * STEP,
+  );
 
   /** Кнопкой эту ночь уже не отметить, а неделя ещё не прошла. */
   const canRecord = (day: string) =>
@@ -103,11 +110,16 @@ export function Nights({
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <dl className="grid grid-cols-3 content-start gap-x-4 gap-y-6 lg:grid-cols-1">
+        <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-6 lg:grid-cols-1">
           <Figure
             name={t("В среднем")}
             value={average ? formatDuration(average.minutes) : "—"}
-            note={t("цель {0}", formatDuration(schedule.goalMinutes))}
+            note={t("нужно {0}", formatDuration(schedule.goalMinutes))}
+          />
+          <Figure
+            name={t("Недосып")}
+            value={average ? formatDuration(debt) : "—"}
+            note={t("за эти 7 дней")}
           />
           <Figure
             name={t("По графику")}
@@ -209,10 +221,7 @@ export function Nights({
               );
             })}
           </ol>
-          <div
-            aria-hidden
-            className="mt-2 mr-23 ml-15 h-4 text-xs text-muted/80 tabular-nums"
-          >
+          <div aria-hidden className="mt-2 mr-23 ml-15 h-4 text-xs text-muted/80 tabular-nums">
             <div className="relative">
               {ticks.map((tick) => (
                 <span key={tick} style={{ left: at(tick) }} className="absolute -translate-x-1/2">
@@ -232,9 +241,6 @@ export function Nights({
           </div>
         </div>
       </div>
-      {back === 0 && (
-        <p className="text-sm text-muted">{nightsAdvice(week, schedule.goalMinutes)}</p>
-      )}
       {editing && (
         <NightDialog
           day={editing}

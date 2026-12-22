@@ -2,6 +2,7 @@ import { plural, t } from "@/lib/i18n";
 import type { TodayState } from "@/lib/today/types";
 import { formatDuration } from "./duration";
 import { DAY_GOAL_POINTS } from "./points";
+import { isResting } from "./sleep";
 
 export type NotificationKind =
   | "bed_open"
@@ -30,7 +31,7 @@ const MINUTE = 60_000;
 
 type NotificationInput = Pick<
   TodayState,
-  "mode" | "gate" | "nextSleep" | "habits" | "points" | "session" | "expiredSession"
+  "mode" | "gate" | "sleep" | "nextSleep" | "habits" | "points" | "session" | "expiredSession"
 >;
 
 /**
@@ -55,8 +56,8 @@ export function dueNotifications(
   const isNow = ({ from, to }: Period) => from <= now && now < to;
 
   if (nextSleep.isOpen && nextSleep.kind === "wake") {
-    // На больничном окна сна не действуют, будить незачем.
-    if (mode !== "sick") add("wake_open", t("Доброе утро"), t("Отметь подъём"));
+    // На больничном окна сна не действуют, а кто лёг под утро, пусть спит: будить незачем.
+    if (mode !== "sick" && !isResting(state, now.getTime())) add("wake_open", t("Доброе утро"), t("Отметь подъём"));
   } else if (nextSleep.isOpen) {
     const left = Math.ceil((Date.parse(nextSleep.closesAt) - now.getTime()) / MINUTE);
     if (left > 30) add("bed_open", t("Скоро спать"), t("Отметь отбой, когда ляжешь"));

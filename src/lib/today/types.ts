@@ -91,6 +91,8 @@ export interface FocusPreset {
 
 /** Кнопка отбоя или подъёма: можно ли нажать и что уже отмечено. */
 export interface SleepMarkState {
+  /** Утро, которым кончается эта ночь. */
+  day: string;
   state: SleepMark["state"];
   at: string | null;
   opensAt: string;

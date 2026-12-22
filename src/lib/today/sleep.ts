@@ -10,12 +10,53 @@ import {
   sleepStatus,
   type SleepKind,
 } from "@/lib/rules/sleep";
-import { addDays } from "@/lib/rules/time";
+import { readSchedule, scheduleSettings, type SleepSchedule } from "@/lib/rules/schedule";
+import { assertWindows } from "@/lib/rules/settings";
+import { readPlan, readyForStep, stepSchedule, type SleepPlan } from "@/lib/rules/sleep-plan";
+import { addDays, isWeekend, zonedClock } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "./context";
 import { checkSleepHabits } from "./habits";
 
 /** Ночь записали вручную: она в истории, но не засчитана. */
 export const MANUAL = "manual";
+
+/** Ставит график и план. Состояние дня после этого считается уже по новому графику. */
+export async function saveSchedule(
+  context: TodayContext,
+  schedule: SleepSchedule,
+  plan: SleepPlan,
+) {
+  const windows = scheduleSettings(schedule);
+  const closeTime = zonedClock(context.closesAt, context.timeZone);
+  assertWindows(windows, closeTime);
+  // К цели график придёт сам, поэтому и она должна помещаться в день.
+  if (plan.target) assertWindows(scheduleSettings({ ...schedule, ...plan.target }), closeTime);
+  const changes = {
+    ...windows,
+    sleep_tuned: true,
+    sleep_plan: JSON.parse(JSON.stringify(plan)),
+    updated_at: context.now.toISOString(),
+  };
+  unwrap(await context.db.from("settings").update(changes).eq("user_id", context.userId));
+  context.settings = { ...context.settings, ...changes };
+}
+
+/** Ночь по графику засчитана: следующая ближе к цели на один шаг. */
+async function stepAfterNight(context: TodayContext, bedtime: string) {
+  const { settings, timeZone, dayDate } = context;
+  const plan = readPlan(settings.sleep_plan);
+  if (!plan.target) return;
+  const schedule = readSchedule(settings);
+  const planned = (isWeekend(dayDate) ? schedule.weekend : schedule.weekday).bed;
+  if (!readyForStep(zonedClock(new Date(bedtime), timeZone).slice(0, 5), planned)) return;
+  const next = stepSchedule(schedule, plan.target);
+  try {
+    await saveSchedule(context, next.schedule, { ...plan, target: next.target });
+  } catch (error) {
+    // Закрытие дня с тех пор перенесли, и шаг в него не помещается. Подъём уже отмечен, график прежний.
+    if (!(error instanceof RuleError)) throw error;
+  }
+}
 
 /**
  * Отмечает отбой или подъём серверным временем. Кнопкой можно отметить и с опозданием:
@@ -90,7 +131,9 @@ export async function recordSleep(
   // Встал вовремя — привычки вроде «Проснуться в 8» отмечаются сами, а если и лёг вовремя —
   // ещё и режим сна.
   if (mark.kind === "wake" && !late) {
-    await checkSleepHabits(context, Boolean(log?.bedtime_at) && log?.status !== "failed");
+    const inTime = Boolean(log?.bedtime_at) && log?.status !== "failed";
+    await checkSleepHabits(context, inTime);
+    if (inTime) await stepAfterNight(context, log!.bedtime_at!);
   }
   return mark.kind;
 }
@@ -119,6 +162,10 @@ export async function fixWake(context: TodayContext, time: string) {
   );
   // Подъём вовремя — привычки сна отмечаются сами, как при обычной отметке.
   if (fixed.onTime) await checkSleepHabits(context, fixed.status === "ok");
+  // Если ночь засчиталась только сейчас, шаг к цели ещё не сделан.
+  if (fixed.status === "ok" && log.status !== "ok" && log.bedtime_at) {
+    await stepAfterNight(context, log.bedtime_at);
+  }
 }
 
 /** Записать или поправить можно только незасчитанную ночь за последнюю неделю. */

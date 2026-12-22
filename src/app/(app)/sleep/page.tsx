@@ -2,11 +2,11 @@ import { loadLanguage, pageTitle } from "@/lib/i18n/server";
 import { t } from "@/lib/i18n";
 import { redirect } from "next/navigation";
 import { Screen } from "@/components/shell/screen";
-import { Nights } from "@/components/sleep/nights";
-import { SleepHero, SleepSky } from "@/components/sleep/sleep-hero";
-import { SleepGap, SleepSettings } from "@/components/sleep/sleep-plan";
+import { SleepSky } from "@/components/sleep/sleep-hero";
+import { SleepScreen } from "@/components/sleep/sleep-screen";
 import { readSchedule, toNight } from "@/lib/rules/schedule";
-import { addDays, isWeekend } from "@/lib/rules/time";
+import { readPlan } from "@/lib/rules/sleep-plan";
+import { addDays } from "@/lib/rules/time";
 import { currentUserId } from "@/lib/supabase/user";
 import { loadContext, unwrap } from "@/lib/today/context";
 
@@ -31,29 +31,15 @@ export default async function SleepPage() {
       .order("day_date"),
   );
   const schedule = readSchedule(settings);
-  // Ближайший отбой относится к завтрашнему утру.
-  const tonight = isWeekend(addDays(dayDate, 1)) ? schedule.weekend : schedule.weekday;
-
-  const nights = (logs ?? []).map((log) => toNight(log, timeZone));
-
   return (
     <Screen title={t("Сон")} head={null} backdrop={<SleepSky />}>
-      <SleepHero
-        bed={tonight.bed}
-        manual={nights.some(({ day, manual }) => day === dayDate && manual)}
-      >
-        <SleepSettings
-          schedule={schedule}
-          tonight={tonight}
-          tuned={Boolean(settings.sleep_tuned)}
-        />
-      </SleepHero>
-      <Nights
-        nights={nights}
+      <SleepScreen
+        nights={(logs ?? []).map((log) => toNight(log, timeZone))}
         schedule={schedule}
+        plan={readPlan(settings.sleep_plan)}
+        tuned={Boolean(settings.sleep_tuned)}
         today={dayDate}
       />
-      <SleepGap schedule={schedule} />
     </Screen>
   );
 }

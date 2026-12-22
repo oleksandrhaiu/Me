@@ -92,7 +92,10 @@ export function SleepSkeleton() {
       <div className="flex flex-col items-center gap-6 pt-2 pb-6 md:pt-6">
         <Bone className="h-36 w-64 rounded-card" />
         <Bone className="h-14 w-52 rounded-full" />
-        <Bone className="h-11 w-72 rounded-full" />
+      </div>
+      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Bone className="h-64 rounded-card" />
+        <Bone className="h-64 rounded-card" />
       </div>
       <Bone className="h-80 rounded-card" />
     </Loading>

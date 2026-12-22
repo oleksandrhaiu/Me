@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { formatDuration, formatTime } from "@/components/today/format";
 import { useAction, useServerNow, useToday } from "@/components/today/today-provider";
-import type { SleepKind } from "@/lib/rules/sleep";
+import { isResting, type SleepKind } from "@/lib/rules/sleep";
 
 /** Ближайшая отметка сна: что это, когда и что о ней сказать. */
 export function useNextMark() {
@@ -19,6 +19,9 @@ export function useNextMark() {
   const target = (opens + closes) / 2;
   const time = (value: number | string) => formatTime(new Date(value).toISOString(), timeZone);
   const isBed = nextSleep.kind === "bed";
+  // Лёг под утро: окно подъёма уже открыто, но будить рано.
+  const resting = nextSleep.kind === "wake" && isResting(state, now);
+  const isOpen = nextSleep.isOpen && !resting;
   const left = Math.max(0, Math.round((target - now) / 60_000));
 
   async function mark(kind: SleepKind = nextSleep.kind) {
@@ -28,9 +31,10 @@ export function useNextMark() {
 
   return {
     isBed,
-    isOpen: nextSleep.isOpen,
+    isOpen,
+    resting,
     target: time(target),
-    title: nextSleep.isOpen ? (isBed ? t("Пора спать") : t("Доброе утро")) : null,
+    title: isOpen ? (isBed ? t("Пора спать") : t("Доброе утро")) : null,
     hint: nextSleep.isOpen
       ? t("Отметь до {0}", time(nextSleep.closesAt))
       : t("Через {0}. Отметить можно с {1}", formatDuration(left), time(nextSleep.opensAt)),
@@ -41,7 +45,7 @@ export function useNextMark() {
           ? t("Прошлая ночь не считается: поблажка")
           : t(
               "{0}. Сегодня {1}",
-              sleep.wakeAt && sleep.bedtimeAt
+              sleep.bedtimeAt && (sleep.wakeAt || isResting(state, now))
                 ? t("Прошлая ночь не по графику")
                 : t("Прошлая ночь не отмечена"),
               gate.capMinutes > 0 ? t("игр меньше") : t("без игр"),
@@ -55,8 +59,9 @@ export function useNextMark() {
 
 /** Напоминание об отметке среди дел. */
 export function SleepNow() {
-  const { isBed, isOpen, target, title, hint, missed, action, mark, pending, error } =
+  const { isBed, isOpen, resting, target, title, hint, missed, action, mark, pending, error } =
     useNextMark();
+  if (resting) return null;
 
   return (
     <section aria-label={t("Сон сейчас")} className="card flex flex-col gap-4 p-4">

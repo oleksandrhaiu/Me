@@ -157,6 +157,18 @@ export function nextSleepWindow(
   return candidates.find((item) => now < item.closesAt && !isDone(item)) ?? wakeTomorrow;
 }
 
+/** Меньше спать не советуем и раньше не будим, даже если по графику уже подъём. */
+export const MIN_SLEEP = 300;
+
+/** Отбой отмечен недавно, человек только уснул: звать его отмечать подъём рано. */
+export const isResting = (
+  { sleep }: { sleep: { bedtimeAt: string | null; wakeAt: string | null } },
+  now: number,
+): boolean =>
+  sleep.bedtimeAt !== null &&
+  sleep.wakeAt === null &&
+  now - Date.parse(sleep.bedtimeAt) < MIN_SLEEP * 60_000;
+
 export function durationMinutes(bedtime: Date, wake: Date): number {
   return Math.round((wake.getTime() - bedtime.getTime()) / 60_000);
 }
@@ -176,7 +188,12 @@ export function nightTimes(
   timeZone: string,
   now: Date,
 ): { bedtime: Date; wake: Date; duration: number } {
-  if (typeof bed !== "string" || typeof wake !== "string" || !CLOCK.test(bed) || !CLOCK.test(wake)) {
+  if (
+    typeof bed !== "string" ||
+    typeof wake !== "string" ||
+    !CLOCK.test(bed) ||
+    !CLOCK.test(wake)
+  ) {
     throw new RuleError(t("Укажи время отбоя и подъёма"), 422);
   }
   const bedtime = zonedInstant(bed < wake ? dayDate : addDays(dayDate, -1), bed, timeZone);

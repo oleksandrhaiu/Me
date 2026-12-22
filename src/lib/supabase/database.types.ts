@@ -868,6 +868,7 @@ export type Database = {
           day_plan: number;
           points_mode: string;
           sidebar: Json;
+          sleep_plan: Json;
           sleep_tuned: boolean;
           emergency_bank_cost_percent: number;
           emergency_limit_minutes: number;
@@ -910,6 +911,7 @@ export type Database = {
           day_plan?: number;
           points_mode?: string;
           sidebar?: Json;
+          sleep_plan?: Json;
           sleep_tuned?: boolean;
           emergency_bank_cost_percent?: number;
           emergency_limit_minutes?: number;
@@ -951,6 +953,7 @@ export type Database = {
           day_plan?: number;
           points_mode?: string;
           sidebar?: Json;
+          sleep_plan?: Json;
           sleep_tuned?: boolean;
           emergency_bank_cost_percent?: number;
           emergency_limit_minutes?: number;

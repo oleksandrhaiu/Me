@@ -162,6 +162,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
   const markOf = (kind: SleepKind) => {
     const mark = sleepMark(kind, dayDate, logs, settings, timeZone, now);
     return {
+      day: mark.dayDate,
       state: mark.state,
       at: mark.at,
       opensAt: mark.opensAt.toISOString(),
