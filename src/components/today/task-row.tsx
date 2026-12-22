@@ -134,7 +134,7 @@ export const TaskRow = memo(function TaskRow({
           </span>
         </span>
         {meta && (
-          <span className="fade-end flex items-center gap-3 text-xs leading-4 text-muted">
+          <span className="flex min-w-0 items-center gap-3 text-xs leading-4 text-muted">
             {(when || time) && (
               <span
                 title={when?.tone === "late" ? t("Просрочено") : undefined}
@@ -183,17 +183,19 @@ export const TaskRow = memo(function TaskRow({
               </span>
             )}
             {tagged && (
-              <span className="shrink-0">{task.tags.map((tag) => `#${tag}`).join(" ")}</span>
+              <span className={place ? "truncate" : "fade-end flex-1"}>
+                {task.tags.map((tag) => `#${tag}`).join(" ")}
+              </span>
             )}
             {/* Список всегда последним: в одном месте у всех строк, а название — во всю ширину. */}
             {place && (
-              <span title={place.title} className="flex shrink-0 items-center gap-1">
+              <span title={place.title} className="flex min-w-0 flex-1 items-center gap-1">
                 {place.parent ? (
                   <Icon path={ICONS.parent} className="size-3.5 shrink-0" />
                 ) : (
                   <ListMark color={place.color} className="size-3.5" />
                 )}
-                {place.title}
+                <span className="fade-end flex-1">{place.title}</span>
               </span>
             )}
           </span>

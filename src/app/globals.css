@@ -227,11 +227,13 @@ summary {
 }
 
 /* Линия между строками списка. У последней её нет. */
-/* Одна строка. Что не влезло, растворяется у правого края: видно, что есть продолжение. */
+/* Одна строка. Не влезло — в конце многоточие, и его точки гаснут одна за другой. Ширина нужна
+   с запасом (block или flex-1): у блока по размеру текста погасли бы последние буквы. */
 @utility fade-end {
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 1.4rem), rgb(0 0 0 / 0.12));
 }
 
 @utility row-line {
