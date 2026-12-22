@@ -108,7 +108,7 @@ function Running() {
         <ProgressBar
           label={t("Осталось времени")}
           value={left / (session.plannedMinutes * 60_000)}
-          className="magma-bar"
+          className="goal-bar"
         />
       </div>
       <StopButton className="btn btn-lg relative" />
@@ -145,7 +145,7 @@ function Locked() {
       </div>
       {!onlyWake && (
         <div className="w-full">
-          <ProgressBar label={t("Очки за сегодня")} value={part} className="magma-bar" />
+          <ProgressBar label={t("Очки за сегодня")} value={part} className="goal-bar" />
           <p className="mt-2 text-sm font-bold tabular-nums">
             {points.total}{" "}
             <span className="font-normal text-muted">{t("из {0}", DAY_GOAL_POINTS)}</span>

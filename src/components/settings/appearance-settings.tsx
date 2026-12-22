@@ -25,8 +25,8 @@ const LOOK_NAMES: Record<Look, () => string> = {
   minimal: () => t("Минимальный"),
 };
 const LOOK_NOTES: Record<Look, () => string> = {
-  live: () => t("Свет по рамке поля, магма и блики на кнопках"),
-  minimal: () => t("Только цвет и форма: без света, магмы и бликов"),
+  live: () => t("Свет по рамке поля и блики на кнопках"),
+  minimal: () => t("Только цвет и форма: без света и бликов"),
 };
 /** Оформление аккаунта: превью сверху, под ним вид, тема и свой цвет. На всех устройствах. */
 export function AppearanceSettings() {
@@ -148,7 +148,7 @@ function Preview() {
             <span className="btn btn-primary btn-sm">{t("Начать")}</span>
             <span className="btn btn-sm">{t("Отмена")}</span>
             <span className="ml-auto h-2 w-16 overflow-hidden rounded-full bg-white/8 sm:w-24">
-              <span className="magma-bar block h-full w-3/5 rounded-full" />
+              <span className="goal-bar block h-full w-3/5 rounded-full" />
             </span>
           </div>
         </div>

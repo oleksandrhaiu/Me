@@ -149,15 +149,11 @@ html.appearance-switch ::after {
   transition: none !important;
 }
 
-/* Минимальный вид, он же основной: ни бегущего света, ни магмы. Кнопки плоские,
+/* Минимальный вид, он же основной: без бегущего света. Кнопки плоские,
    поле в фокусе — тонкая рамка акцента. Остаются только цвет и форма. */
 html[data-look="minimal"] {
-  & .border-light,
-  & .magma-live canvas {
+  & .border-light {
     display: none;
-  }
-  & .magma-live {
-    box-shadow: none !important;
   }
   & .field:focus {
     background: var(--color-raised);
@@ -178,9 +174,6 @@ html[data-look="minimal"] {
   & .btn-primary:hover:not(:disabled),
   & .btn-success:hover:not(:disabled) {
     box-shadow: none;
-  }
-  & .magma-bar {
-    background: var(--color-glow);
   }
 }
 
@@ -354,9 +347,9 @@ summary {
   }
 }
 
-/* Полосы очков и игр — цвета магмы с плашки цели. */
-@utility magma-bar {
-  background: linear-gradient(90deg, #a3200f, #ef5a1c 60%, #ffb347);
+/* Полосы очков и игр — цветом темы. */
+@utility goal-bar {
+  background: var(--color-primary);
 }
 
 /* Толщина бегущей рамки: одна точка экрана, на ретине это полпикселя. */

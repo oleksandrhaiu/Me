@@ -147,7 +147,7 @@ export function Friends() {
                       {/* Доля от лидера: видно, насколько близко. */}
                       <span className="h-1.5 overflow-hidden rounded-full bg-white/8">
                         <span
-                          className="magma-bar block h-full rounded-full transition-[width] duration-500 ease-out"
+                          className="goal-bar block h-full rounded-full transition-[width] duration-500 ease-out"
                           style={{ width: `${(person[period] / best) * 100}%` }}
                         />
                       </span>

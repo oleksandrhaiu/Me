@@ -5,7 +5,6 @@ import { AnimatePresence, motion, type Variants } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
-import { Magma } from "@/components/magma";
 import { DockItem } from "@/components/shell/dock";
 import { DAY_GOAL_POINTS, MAX_UNTIMED_POINTS } from "@/lib/rules/points";
 import { dayGoal, goalHint } from "./day-goal";
@@ -140,17 +139,14 @@ export function DayWidget() {
               initial="hidden"
               animate="shown"
               exit="gone"
-              className={`pointer-events-auto w-full origin-bottom-right rounded-card p-5 shadow-2xl shadow-black/60 ${
-                cheer ? "relative isolate text-white text-shadow-sm/40" : "bg-raised"
-              }`}
+              className="pointer-events-auto w-full origin-bottom-right rounded-card bg-raised p-5 shadow-2xl shadow-black/60"
             >
-              {cheer && <Magma heat={1} />}
               {cheer ? (
                 <div role="status">
                   <p className="text-lg leading-tight font-bold">
                     {t("Поздравляю, база на сегодня есть")}
                   </p>
-                  <p className="mt-2 text-sm text-white/85">
+                  <p className="mt-2 text-sm text-muted">
                     {t("Можно играть {0}.", formatDuration(gate.remainingMinutes))}
                     {gate.limitMinutes < gate.capMinutes &&
                       t(" Сделаешь ещё задачу — времени станет больше.")}
@@ -159,14 +155,14 @@ export function DayWidget() {
                     <Link
                       href="/games"
                       onClick={carryOn}
-                      className="btn flex-1 bg-white text-center text-background text-shadow-none hover:bg-white/90"
+                      className="btn btn-primary flex-1 text-center"
                     >
                       {t("Играть")}
                     </Link>
                     <button
                       type="button"
                       onClick={carryOn}
-                      className="btn flex-1 bg-black/35 hover:bg-black/45"
+                      className="btn flex-1 bg-white/8 hover:bg-white/12"
                     >
                       {t("Продолжить")}
                     </button>
@@ -196,7 +192,7 @@ export function DayWidget() {
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: part }}
                       transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1], delay: 0.1 }}
-                      className="magma-bar h-full origin-left rounded-full"
+                      className="goal-bar h-full origin-left rounded-full"
                     />
                   </motion.div>
                   <dl className="mt-4 flex flex-col gap-2.5 text-sm">
@@ -272,9 +268,8 @@ export function DayWidget() {
                 pressedBy.current = "";
               }}
               aria-label={`${title}. ${note}`}
-              className="pointer-events-auto relative isolate flex items-center gap-3 rounded-full py-2 pr-6 pl-2 text-left text-white shadow-xl shadow-black/45 transition-transform text-shadow-sm/50 hover:scale-102 active:scale-98"
+              className="pointer-events-auto flex items-center gap-3 rounded-full bg-raised py-2 pr-6 pl-2 text-left shadow-xl ring-1 shadow-black/45 ring-white/8 transition-transform ring-inset hover:scale-102 active:scale-98"
             >
-              <Magma heat={plan ? part : canPlay ? 1 : part * 0.8} />
               <span className="relative grid size-11 place-items-center md:size-12">
                 <svg
                   aria-hidden
@@ -283,7 +278,7 @@ export function DayWidget() {
                   fill="none"
                   strokeWidth="4"
                 >
-                  <circle cx="24" cy="24" r={RADIUS} className="stroke-black/35" />
+                  <circle cx="24" cy="24" r={RADIUS} className="stroke-white/10" />
                   <circle
                     cx="24"
                     cy="24"
@@ -292,11 +287,19 @@ export function DayWidget() {
                     strokeLinecap="round"
                     strokeDasharray={`${part} 1`}
                     opacity={part > 0 ? 1 : 0}
-                    className="stroke-[#ffe3b0] transition-[stroke-dasharray] duration-500 ease-out"
+                    className="stroke-primary transition-[stroke-dasharray] duration-500 ease-out"
                   />
                 </svg>
                 {left === 0 ? (
-                  <Icon path={ICONS.check} className="relative size-5 [stroke-width:2.4]" />
+                  // Набрано — кружок залит цветом темы.
+                  <motion.span
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+                    className="relative grid size-full place-items-center rounded-full bg-primary text-background"
+                  >
+                    <Icon path={ICONS.check} className="size-5 [stroke-width:2.4]" />
+                  </motion.span>
                 ) : (
                   <motion.span
                     key={points.total}
@@ -310,7 +313,7 @@ export function DayWidget() {
               </span>
               <span className="relative leading-tight">
                 <span className="block font-bold whitespace-nowrap">{title}</span>
-                <span className="block text-sm whitespace-nowrap text-white/85">{note}</span>
+                <span className="block text-sm whitespace-nowrap text-muted">{note}</span>
               </span>
               {flash && gain > 0 && (
                 // Как ачивка: сколько только что прибавилось.
@@ -318,7 +321,7 @@ export function DayWidget() {
                   key={total}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="relative -mr-2 ml-1 rounded-full bg-black/30 whitespace-nowrap px-2.5 py-1 text-sm font-bold text-[#ffe3b0] tabular-nums"
+                  className="relative -mr-2 ml-1 rounded-full bg-primary/15 px-2.5 py-1 text-sm font-bold whitespace-nowrap text-primary tabular-nums"
                 >
                   +{formatPoints(gain)}
                 </motion.span>
