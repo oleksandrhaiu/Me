@@ -7,19 +7,26 @@ import { Icon, ICONS } from "@/components/icon";
 import { Overview } from "@/components/overview";
 import { useRemote } from "@/components/people/remote";
 import { formatDuration, formatShortDay, formatTime } from "@/components/today/format";
-import { useToday } from "@/components/today/today-provider";
-import { gameTitle } from "@/lib/games";
+import { useServerNow, useToday } from "@/components/today/today-provider";
+import { EntryDialog } from "@/components/focus/entry-dialog";
+import { ANY_GAME, gameTitle } from "@/lib/games";
+import { RECORD_DAYS } from "@/lib/rules/focus-record";
+import { GameField } from "./game-field";
 import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import { weekStart } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import { useState } from "react";
 import { ShowMore } from "@/components/show-more";
-import type { GamesHistory, GamesPage } from "@/lib/today/types";
+import type { GameEntry, GamesHistory, GamesPage } from "@/lib/today/types";
+
+const NEW_MINUTES = 60;
 
 /** Успешные дни и во что играл. */
 export function GamesStats() {
-  const { dayDate, points, mode, timeZone } = useToday().state;
-  const { data } = useRemote<GamesHistory>(`/api/games/history?day=${dayDate}`);
+  const { dayDate, points, mode, timeZone, recentGames, closesAt } = useToday().state;
+  const now = useServerNow();
+  const [entry, setEntry] = useState<{ record?: GameEntry } | null>(null);
+  const { data, reload } = useRemote<GamesHistory>(`/api/games/history?day=${dayDate}`);
   const good = points.total >= DAY_GOAL_POINTS;
   // Сегодняшний день ещё не закрыт, но цель уже видна. В болезнь стрик стоит.
   const today = good ? 1 : 0;
@@ -38,6 +45,14 @@ export function GamesStats() {
     if (!response.ok) throw new Error(String(response.status));
     setOlder({ from: data, pages: [...pages, (await response.json()) as GamesPage] });
   }
+
+  const record = entry?.record;
+  const time = (at: number) => formatTime(new Date(at).toISOString(), timeZone);
+  // В первый час после смены дня предлагаем только то, что уместилось в новый день.
+  const sinceClose = Math.floor((now - Date.parse(closesAt)) / 60_000) + 24 * 60;
+  const fresh = Math.max(1, Math.min(NEW_MINUTES, sinceClose));
+  // Время таймера измерено, правится только записанное вручную за последнюю неделю.
+  const editable = ({ manual, day }: GameEntry) => manual && day >= addDays(dayDate, -RECORD_DAYS);
 
   const past = new Map(data?.recent.map((item) => [item.day, item]));
   const first = addDays(weekStart(dayDate), -7);
@@ -112,7 +127,18 @@ export function GamesStats() {
       </section>
       {data && (
         <section aria-label={t("Во что играл")} className="flex flex-col gap-4">
-          <h2 className="section-title">{t("История")}</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="section-title">{t("История")}</h2>
+            <button
+              type="button"
+              aria-label={t("Добавить игру")}
+              title={t("Добавить игру")}
+              onClick={() => setEntry({})}
+              className="icon-btn -mr-2"
+            >
+              <Icon path={ICONS.plus} className="size-4.5" />
+            </button>
+          </div>
           {sessions.length === 0 && (
             <p className="text-sm text-muted">{t("Появится после первой игры")}</p>
           )}
@@ -122,18 +148,26 @@ export function GamesStats() {
                 {formatShortDay(day, dayDate)}
               </h3>
               <ul>
-                {items.map(({ id, name, startedAt, minutes }) => (
-                  <li key={id} className="flex items-center gap-3 py-2">
-                    <GameIcon name={name} className="size-9 text-sm" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{gameTitle(name)}</span>
-                      <span className="block text-xs text-muted tabular-nums">
-                        {t("в {0}", formatTime(startedAt, timeZone))}
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      disabled={!editable(item)}
+                      onClick={() => setEntry({ record: item })}
+                      className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-control px-2 py-2 text-left transition-colors enabled:hover:bg-white/5"
+                    >
+                      <GameIcon name={item.name} className="size-9 text-sm" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{gameTitle(item.name)}</span>
+                        <span className="block text-xs text-muted tabular-nums">
+                          {t("в {0}", formatTime(item.startedAt, timeZone))}
+                          {item.manual && t(", вручную")}
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-sm text-muted tabular-nums">
-                      {formatDuration(minutes)}
-                    </span>
+                      <span className="text-sm text-muted tabular-nums">
+                        {formatDuration(item.minutes)}
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -141,6 +175,30 @@ export function GamesStats() {
           ))}
           {more && <ShowMore onMore={loadMore} />}
         </section>
+      )}
+      {entry && (
+        <EntryDialog
+          title={record ? t("Запись") : t("Новая запись")}
+          path="/api/games/records"
+          entry={{ title: "", minutes: record?.minutes ?? fresh }}
+          field={<GameField game={record?.name ?? recentGames[0] ?? ANY_GAME} />}
+          id={record?.id}
+          start={time(record ? Date.parse(record.startedAt) : now - fresh * 60_000)}
+          hint={
+            !record || record.day === dayDate
+              ? t("Сыгранное сегодня уменьшит доступное время")
+              : undefined
+          }
+          days={
+            record
+              ? undefined
+              : Array.from({ length: RECORD_DAYS + 1 }, (_, index) => addDays(dayDate, -index)).map(
+                  (day) => ({ day, label: formatShortDay(day, dayDate) }),
+                )
+          }
+          onSaved={reload}
+          onClose={() => setEntry(null)}
+        />
       )}
     </>
   );

@@ -1,13 +1,13 @@
 "use client";
 
 import { t } from "@/lib/i18n";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { DurationInput } from "@/components/duration-input";
 import { Modal } from "@/components/modal";
 import { useAction } from "@/components/today/today-provider";
 import { TaskField } from "./task-field";
 
-/** Окно для своего таймера и для записи фокуса: название, время и, если нужно, начало. */
+/** Окно для своего таймера и для записи фокуса или игры: название, время и, если нужно, начало. */
 export function EntryDialog({
   title,
   path,
@@ -18,6 +18,7 @@ export function EntryDialog({
   days,
   day = days?.[0].day,
   taskId,
+  field,
   onSaved,
   onClose,
 }: {
@@ -34,6 +35,8 @@ export function EntryDialog({
   day?: string;
   /** Связанное дело. undefined — у этой записи дело не выбирают. */
   taskId?: string | null;
+  /** Своё поле вместо названия, с именем title. */
+  field?: ReactNode;
   onSaved?: () => void;
   onClose: () => void;
 }) {
@@ -63,7 +66,9 @@ export function EntryDialog({
   return (
     <Modal title={title} onClose={onClose}>
       <form onSubmit={save} className="mt-4 flex flex-col gap-4">
-        {task === undefined || !pickedDay ? (
+        {field ? (
+          field
+        ) : task === undefined || !pickedDay ? (
           <input
             name="title"
             aria-label={t("Название")}

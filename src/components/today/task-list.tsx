@@ -180,13 +180,17 @@ export function TaskList({
   /** split — подзадачи стоят прямо под делом: их и так видно, счёт в строке лишний. */
   const row = (task: TodayTask, nested = false, split = false) => {
     const parts = subtasks.get(task.id);
-    const parent = !nested && task.parentId ? byId.get(task.parentId) : undefined;
+    const main = task.parentId ? byId.get(task.parentId) : undefined;
+    const parent = nested ? undefined : main;
     const late = overdueSince(task, dayDate);
-    // Срок пишем, если дело просрочено или в списке дела с разными днями.
-    const shown = late ?? (mixed && !nested ? task.day : null);
+    // Срок пишем, если дело просрочено или в списке дела с разными днями. У подзадачи — только свой:
+    // такой же, как у главного дела, уже написан строкой выше.
+    const due = late ?? task.day;
+    const same = nested && main && due === (overdueSince(main, dayDate) ?? main.day);
+    const shown = same ? null : (late ?? (mixed || (nested && due !== dayDate) ? task.day : null));
     const when: When | null = shown
       ? {
-          text: formatShortDay(shown, dayDate),
+          text: formatShortDay(shown, dayDate, true),
           tone: late ? "late" : shown === dayDate ? "today" : "plain",
         }
       : null;

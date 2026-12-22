@@ -205,9 +205,19 @@ export interface FocusHistory extends FocusPage {
   pomodoros: number;
 }
 
+export interface GameEntry {
+  id: string;
+  day: string;
+  name: string;
+  startedAt: string;
+  minutes: number;
+  /** Записано вручную. */
+  manual: boolean;
+}
+
 /** Сыгранное порцией, последние сверху. more — есть ли старше. */
 export interface GamesPage {
-  sessions: { id: string; day: string; name: string; startedAt: string; minutes: number }[];
+  sessions: GameEntry[];
   more: boolean;
 }
 

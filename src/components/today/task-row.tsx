@@ -123,22 +123,18 @@ export const TaskRow = memo(function TaskRow({
         type="button"
         aria-pressed={selected}
         onClick={(event) => onSelect(task.id, how(event))}
-        className={`flex min-w-0 flex-1 flex-col justify-center gap-1.5 self-stretch rounded-control pr-3 text-left select-none ${
-          nested ? "py-2 text-base" : "py-3"
+        className={`flex min-w-0 flex-1 flex-col justify-center gap-0.5 self-stretch rounded-control pr-3 text-left select-none ${
+          nested ? "py-1.5 text-base" : "py-2.5"
         }`}
       >
-        {/* Название переносится, но не длиннее трёх строк: целиком оно в карточке дела. */}
-        <span
-          title={task.title}
-          className="line-clamp-3 min-w-0 leading-6 [overflow-wrap:anywhere]"
-        >
-          {/* Линия на строчном span: так зачёркнута каждая строка, а не одна посередине. */}
+        {/* Название в одну строку, целиком оно в карточке дела. */}
+        <span title={task.title} className="fade-end leading-6">
           <span data-done={task.done} className="strike">
             {task.title}
           </span>
         </span>
         {meta && (
-          <span className="flex min-w-0 items-center gap-x-3 gap-y-1 text-xs leading-4 text-muted max-md:flex-wrap">
+          <span className="fade-end flex items-center gap-3 text-xs leading-4 text-muted">
             {(when || time) && (
               <span
                 title={when?.tone === "late" ? t("Просрочено") : undefined}
@@ -187,19 +183,17 @@ export const TaskRow = memo(function TaskRow({
               </span>
             )}
             {tagged && (
-              <span className="min-w-0 truncate">
-                {task.tags.map((tag) => `#${tag}`).join(" ")}
-              </span>
+              <span className="shrink-0">{task.tags.map((tag) => `#${tag}`).join(" ")}</span>
             )}
             {/* Список всегда последним: в одном месте у всех строк, а название — во всю ширину. */}
             {place && (
-              <span title={place.title} className="flex min-w-0 shrink items-center gap-1">
+              <span title={place.title} className="flex shrink-0 items-center gap-1">
                 {place.parent ? (
                   <Icon path={ICONS.parent} className="size-3.5 shrink-0" />
                 ) : (
                   <ListMark color={place.color} className="size-3.5" />
                 )}
-                <span className="truncate">{place.title}</span>
+                {place.title}
               </span>
             )}
           </span>

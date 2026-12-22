@@ -191,6 +191,30 @@ describe("игровые сессии", () => {
     ]);
   });
 
+  it("запись вручную входит в сыгранное и не мешает таймеру", async () => {
+    await db.query(
+      `insert into game_bank (user_id, day_date, source, granted_minutes) values ($1, $2, 'normal', 0)`,
+      [BOB, DAY],
+    );
+    await db.query(
+      `insert into game_sessions
+         (user_id, bank_id, game, motive, planned_minutes, started_at, ended_at, ended_reason)
+       select $1, id, 'Dota 2', 'record', 60, '2026-04-01T10:00Z', '2026-04-01T11:00Z', 'manual'
+       from game_bank where user_id = $1`,
+      [BOB],
+    );
+    await db.query(
+      "update game_bank set used_minutes = 60, granted_minutes = 60 where user_id = $1",
+      [BOB],
+    );
+    await start("15:00:00", 30);
+    await finish("15:30:00", false);
+    expect(await sessions()).toEqual([
+      { planned_minutes: 60, ended_reason: "manual", used_minutes: 90, seconds: 3600 },
+      { planned_minutes: 30, ended_reason: "bank_empty", used_minutes: 90, seconds: 1800 },
+    ]);
+  });
+
   it("не завершает сессию раньше времени без команды пользователя", async () => {
     await start("15:00:00");
     await finish("16:59:59", false);

@@ -22,15 +22,15 @@ export function formatDay(dayDate: string): string {
   }).format(new Date(`${dayDate}T00:00:00Z`));
 }
 
-/** «Сегодня», «Завтра», «Пт, 18 дек.» или «Без даты». */
-export function formatShortDay(day: string | null, today: string): string {
+/** «Сегодня», «Завтра», «Пт, 18 дек.» или «Без даты». brief — без дня недели: «18 дек.». */
+export function formatShortDay(day: string | null, today: string, brief = false): string {
   if (day === null) return t("Без даты");
   if (day === today) return t("Сегодня");
   if (day === addDays(today, 1)) return t("Завтра");
   if (day === addDays(today, -1)) return t("Вчера");
   return new Intl.DateTimeFormat(dateLocale(), {
     timeZone: "UTC",
-    weekday: "short",
+    weekday: brief ? undefined : "short",
     day: "numeric",
     month: "short",
   }).format(new Date(`${day}T00:00:00Z`));

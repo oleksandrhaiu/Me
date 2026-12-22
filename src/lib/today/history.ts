@@ -4,6 +4,7 @@ import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import { addDays } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "./context";
 import { toRecords } from "./focus-extras";
+import { MANUAL } from "./game-records";
 import type { FocusHistory, FocusPage, GamesHistory, GamesPage } from "./types";
 
 const DAYS_STRIP = 14;
@@ -148,7 +149,7 @@ export async function getGamesPage(
 ): Promise<GamesPage> {
   let query = db
     .from("game_sessions")
-    .select("id, started_at, ended_at, game, game_bank!inner(day_date)")
+    .select("id, started_at, ended_at, game, motive, game_bank!inner(day_date)")
     .eq("user_id", userId)
     .not("ended_at", "is", null)
     .order("started_at", { ascending: false })
@@ -163,6 +164,7 @@ export async function getGamesPage(
       name: row.game ?? t("Без названия"),
       startedAt: row.started_at,
       minutes: minutesOf(row.started_at, row.ended_at!),
+      manual: row.motive === MANUAL,
     })),
   };
 }
