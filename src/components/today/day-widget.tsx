@@ -139,7 +139,7 @@ export function DayWidget() {
               initial="hidden"
               animate="shown"
               exit="gone"
-              className="pointer-events-auto w-full origin-bottom-right rounded-card bg-raised p-5 shadow-2xl shadow-black/60"
+              className="pointer-events-auto w-full origin-bottom-right rounded-card bg-raised p-5 shadow-2xl shadow-shade/60"
             >
               {cheer ? (
                 <div role="status">
@@ -162,7 +162,7 @@ export function DayWidget() {
                     <button
                       type="button"
                       onClick={carryOn}
-                      className="btn flex-1 bg-white/8 hover:bg-white/12"
+                      className="btn flex-1 bg-foreground/8 hover:bg-foreground/12"
                     >
                       {t("Продолжить")}
                     </button>
@@ -186,7 +186,7 @@ export function DayWidget() {
                   <motion.div
                     variants={LINE}
                     aria-hidden
-                    className="mt-3 h-2 overflow-hidden rounded-full bg-white/8"
+                    className="mt-3 h-2 overflow-hidden rounded-full bg-foreground/8"
                   >
                     <motion.div
                       initial={{ scaleX: 0 }}
@@ -268,7 +268,7 @@ export function DayWidget() {
                 pressedBy.current = "";
               }}
               aria-label={`${title}. ${note}`}
-              className="pointer-events-auto flex items-center gap-3 rounded-full bg-raised py-2 pr-6 pl-2 text-left shadow-xl ring-1 shadow-black/45 ring-white/8 transition-transform ring-inset hover:scale-102 active:scale-98"
+              className="pointer-events-auto flex items-center gap-3 rounded-full bg-raised py-2 pr-6 pl-2 text-left shadow-xl ring-1 shadow-shade/45 ring-foreground/8 transition-transform ring-inset hover:scale-102 active:scale-98"
             >
               <span className="relative grid size-11 place-items-center md:size-12">
                 <svg
@@ -278,7 +278,7 @@ export function DayWidget() {
                   fill="none"
                   strokeWidth="4"
                 >
-                  <circle cx="24" cy="24" r={RADIUS} className="stroke-white/10" />
+                  <circle cx="24" cy="24" r={RADIUS} className="stroke-foreground/10" />
                   <circle
                     cx="24"
                     cy="24"

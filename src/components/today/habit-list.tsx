@@ -97,7 +97,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                     setMenu({ habit, at: { x: event.clientX, y: event.clientY } });
                   }}
                   data-selected={habitId === habit.id || undefined}
-                  className={`row-line group flex items-center rounded-control transition-colors duration-500 ${habitId === habit.id ? "bg-primary/15" : "hover:bg-white/5"} ${rest ? "text-muted" : ""}`}
+                  className={`row-line group flex items-center rounded-control transition-colors duration-500 ${habitId === habit.id ? "bg-primary/15" : "hover:bg-foreground/5"} ${rest ? "text-muted" : ""}`}
                 >
                   <button
                     type="button"
@@ -194,7 +194,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                       setMenu({ habit, at: { x: box.right - 264, y: box.bottom + 4 } });
                     }}
                     // Как у дел: под мышью кнопка встаёт на место кружка очков и ничего не закрывает.
-                    className={`absolute grid size-9 ${scored || standalone ? "right-2.5" : "right-2"} place-items-center rounded-lg text-muted opacity-0 transition group-hover:opacity-100 hover:bg-white/10 hover:text-foreground focus-visible:opacity-100 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:opacity-100`}
+                    className={`absolute grid size-9 ${scored || standalone ? "right-2.5" : "right-2"} place-items-center rounded-lg text-muted opacity-0 transition group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:opacity-100`}
                   >
                     <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
                   </button>
@@ -221,7 +221,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
         <button
           type="button"
           onClick={add}
-          className="flex w-full items-center rounded-control text-left text-muted transition-colors hover:bg-white/5 hover:text-foreground"
+          className="flex w-full items-center rounded-control text-left text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
         >
           <span aria-hidden className="grid size-11 shrink-0 place-items-center pl-0.5">
             <Icon path={ICONS.plus} className="size-4.5" />

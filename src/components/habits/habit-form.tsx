@@ -156,7 +156,7 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
                       : weeks.at(-1)!,
                   ])
                 }
-                className="-ml-2 flex items-center gap-1.5 self-start rounded-lg px-2 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground pointer-coarse:min-h-11"
+                className="-ml-2 flex items-center gap-1.5 self-start rounded-lg px-2 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground pointer-coarse:min-h-11"
               >
                 <Icon path={ICONS.plus} />
                 {weeks.length === 1 ? t("Чередовать недели") : t("Ещё неделя")}
@@ -171,7 +171,7 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
                 aria-label={t("Меньше")}
                 disabled={step <= 2}
                 onClick={() => setStep(step - 1)}
-                className="icon-btn bg-white/6 disabled:opacity-40"
+                className="icon-btn bg-foreground/6 disabled:opacity-40"
               >
                 <Icon path="M3 8h10" />
               </button>
@@ -183,7 +183,7 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
                 aria-label={t("Больше")}
                 disabled={step >= MAX_EVERY}
                 onClick={() => setStep(step + 1)}
-                className="icon-btn bg-white/6 disabled:opacity-40"
+                className="icon-btn bg-foreground/6 disabled:opacity-40"
               >
                 <Icon path={ICONS.plus} />
               </button>

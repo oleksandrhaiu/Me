@@ -28,6 +28,13 @@ export const SNOW: readonly SnowLayer[] = [
   { count: 5, size: [8, 15], fall: [38, 62], drift: [-5, 5], alpha: [0.06, 0.13], soft: 0.9 },
 ];
 
+/** На белом мелкие чёткие снежинки похожи на пыль: там они крупнее, мягче и голубые. */
+export const LIGHT_SNOW: readonly SnowLayer[] = [
+  { ...SNOW[0], count: 16, size: [3, 5], alpha: [0.35, 0.6], soft: 0.6, color: "#a8c8f0" },
+  { ...SNOW[1], count: 12, size: [5, 7.5], alpha: [0.35, 0.6], soft: 0.6, color: "#a8c8f0" },
+  { ...SNOW[2], size: [12, 20], alpha: [0.15, 0.28], color: "#a8c8f0" },
+];
+
 /** Пепел темы Silent Hill: редкий и медленный, изредка тлеющий. */
 export const ASH: readonly SnowLayer[] = [
   {

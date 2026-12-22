@@ -50,7 +50,7 @@ export function WeekdayPicker({
             className={`grid size-9 place-items-center rounded-full text-xs font-semibold transition-colors pointer-coarse:size-11 ${
               on
                 ? "bg-primary/25 text-foreground"
-                : "text-muted hover:bg-white/8 hover:text-foreground"
+                : "text-muted hover:bg-foreground/8 hover:text-foreground"
             }`}
           >
             {names[day - 1]}

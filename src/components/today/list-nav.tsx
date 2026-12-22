@@ -99,7 +99,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
         : `py-1.5 pr-3 pointer-coarse:py-2.5 ${
             // Списки папки связаны с ней тонкой линией от её значка.
             nested
-              ? "pl-9 before:absolute before:top-0 before:-bottom-px before:left-5 before:w-px before:bg-white/10"
+              ? "pl-9 before:absolute before:top-0 before:-bottom-px before:left-5 before:w-px before:bg-foreground/10"
               : "pl-3"
           }`;
     const shared = {
@@ -202,7 +202,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
             title={t("Добавить сюда список")}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => addList(folder.id)}
-            className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg transition group-hover/folder:opacity-100 hover:bg-white/8 focus-visible:opacity-100 md:opacity-0"
+            className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg transition group-hover/folder:opacity-100 hover:bg-foreground/8 focus-visible:opacity-100 md:opacity-0"
           >
             <Icon path={ICONS.plus} />
           </button>
@@ -240,7 +240,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
         className={`flex h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] transition-colors select-none pointer-coarse:h-11 pointer-coarse:px-4 ${place} ${
           key === active
             ? "bg-primary/20 font-semibold text-foreground"
-            : "bg-white/5 text-foreground/75 hover:bg-white/10 hover:text-foreground"
+            : "bg-foreground/5 text-foreground/75 hover:bg-foreground/10 hover:text-foreground"
         }`}
       >
         <span className="min-w-0 truncate">#{tag}</span>
@@ -262,7 +262,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
       aria-label={t("Добавить список или папку")}
       title={t("Добавить список или папку")}
       onClick={() => addList()}
-      className={`relative grid shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/8 hover:text-foreground ${className}`}
+      className={`relative grid shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-foreground/8 hover:text-foreground ${className}`}
     >
       <Icon path={ICONS.plus} />
     </button>
@@ -273,10 +273,10 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
       {horizontal ? (
         <>
           <div className="relative -mx-4 flex items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_88%,transparent)]">
-            <Highlight className="rounded-full bg-white/8" />
+            <Highlight className="rounded-full bg-foreground/8" />
             {main}
             {listsShown && ownRows.some(Boolean) && (
-              <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-white/10" />
+              <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-foreground/10" />
             )}
             {listsShown && ownRows}
             {tagsShown && tagRows}

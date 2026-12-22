@@ -88,7 +88,7 @@ export function TaskField({
             animate={{ height: "auto", opacity: 1, marginTop: 6 }}
             exit={{ height: 0, opacity: 0, marginTop: 0 }}
             transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
-            className="flex max-h-48 flex-col overflow-y-auto overscroll-contain rounded-control bg-white/4 p-1 [scrollbar-width:thin]"
+            className="flex max-h-48 flex-col overflow-y-auto overscroll-contain rounded-control bg-foreground/4 p-1 [scrollbar-width:thin]"
           >
             {found.map(([id, name]) => (
               <li key={id}>
@@ -102,7 +102,7 @@ export function TaskField({
                     onTask(id);
                     setOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold transition-colors hover:bg-white/8 aria-pressed:bg-primary/20 pointer-coarse:py-3"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold transition-colors hover:bg-foreground/8 aria-pressed:bg-primary/20 pointer-coarse:py-3"
                 >
                   <span className="min-w-0 flex-1 truncate">{name}</span>
                   {done.has(id) && (

@@ -155,13 +155,13 @@ export function Nights({
                         key={tick}
                         aria-hidden
                         style={{ left: at(tick) }}
-                        className="absolute inset-y-0 w-px bg-white/6"
+                        className="absolute inset-y-0 w-px bg-foreground/6"
                       />
                     ))}
                     <span
                       aria-hidden
                       style={place(spanOf(usual(day).bed, usual(day).wake))}
-                      className="absolute inset-y-1.5 rounded-full bg-white/7"
+                      className="absolute inset-y-1.5 rounded-full bg-foreground/7"
                     />
                     {full ? (
                       <span
@@ -208,7 +208,7 @@ export function Nights({
                       title={text}
                       aria-label={t("{0}: {1}. Записать", formatShortDay(day, today), text)}
                       onClick={() => setEditing(day)}
-                      className={`${grid} rounded-control transition-colors hover:bg-white/5`}
+                      className={`${grid} rounded-control transition-colors hover:bg-foreground/5`}
                     >
                       {row}
                     </button>
@@ -235,7 +235,7 @@ export function Nights({
               items={[
                 [ON_TIME, t("вовремя")],
                 [OFF_TIME, t("не засчитано")],
-                ["bg-white/15", t("график")],
+                ["bg-foreground/15", t("график")],
               ]}
             />
           </div>

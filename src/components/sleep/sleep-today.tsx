@@ -55,7 +55,7 @@ export function SleepToday({ coach }: { coach: Coach }) {
             <li key={key} className="row-line">
               <Link
                 href={`/sleep/guides/${guide}`}
-                className="-mx-3 grid grid-cols-[3.5rem_1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control px-3 py-3 transition-colors hover:bg-white/5"
+                className="-mx-3 grid grid-cols-[3.5rem_1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control px-3 py-3 transition-colors hover:bg-foreground/5"
               >
                 <span className="text-lg font-extrabold tabular-nums">
                   {formatTime(at.toISOString(), state.timeZone)}

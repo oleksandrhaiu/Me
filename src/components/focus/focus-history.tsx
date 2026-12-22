@@ -98,7 +98,7 @@ export function FocusHistory() {
                     type="button"
                     disabled={locked(day, item)}
                     onClick={() => setEntry({ day, record: item })}
-                    className="flex w-full items-start gap-3.5 rounded-control px-2 py-2 text-left transition-colors enabled:hover:bg-white/5"
+                    className="flex w-full items-start gap-3.5 rounded-control px-2 py-2 text-left transition-colors enabled:hover:bg-foreground/5"
                   >
                     <span
                       aria-hidden

@@ -15,9 +15,9 @@ import { useToday } from "./today-provider";
  * нынешний выбор, у нескольких его нет.
  */
 const OPTION =
-  "grid flex-1 place-items-center rounded-lg py-1.5 transition-colors hover:bg-white/8 aria-pressed:bg-white/12 aria-pressed:shadow-sm";
+  "grid flex-1 place-items-center rounded-lg py-1.5 transition-colors hover:bg-foreground/8 aria-pressed:bg-foreground/12 aria-pressed:shadow-sm";
 const DAY =
-  "flex flex-col items-center gap-1 rounded-control bg-white/4 py-2 text-[0.6875rem] font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground aria-pressed:bg-primary/20 aria-pressed:text-foreground";
+  "flex flex-col items-center gap-1 rounded-control bg-foreground/4 py-2 text-[0.6875rem] font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground aria-pressed:bg-primary/20 aria-pressed:text-foreground";
 
 export function WhenPart({
   value,
@@ -47,7 +47,7 @@ export function WhenPart({
           <button
             type="button"
             onClick={onClear}
-            className="-mr-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground"
+            className="-mr-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground"
           >
             {t("Без даты")}
           </button>
@@ -88,7 +88,7 @@ export function PriorityPart({
       <div
         role="group"
         aria-label={t("Приоритет")}
-        className="flex rounded-control bg-white/4 p-0.5"
+        className="flex rounded-control bg-foreground/4 p-0.5"
       >
         {PRIORITIES.map((priority) => (
           <button
@@ -118,7 +118,11 @@ export function PointsPart({
   return (
     <section aria-label={t("Очки")} className="px-1.5 pt-2 pb-1">
       <h3 className="mb-2 text-sm font-bold">{t("Очки")}</h3>
-      <div role="group" aria-label={t("Очки")} className="flex rounded-control bg-white/4 p-0.5">
+      <div
+        role="group"
+        aria-label={t("Очки")}
+        className="flex rounded-control bg-foreground/4 p-0.5"
+      >
         {DIFFICULTIES.map((difficulty) => (
           <button
             key={difficulty}

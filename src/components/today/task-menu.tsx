@@ -115,7 +115,7 @@ export function TaskMenu({
       {state.prefs.pointsMode === "points" && !task.done && task.focusMinutes === 0 && (
         <PointsPart value={task.difficulty} onPick={(difficulty) => set({ difficulty })} />
       )}
-      <hr className="my-1.5 border-white/8" />
+      <hr className="my-1.5 border-foreground/8" />
       {!task.parentId &&
         !task.done &&
         item("subtask", t("Добавить подзадачу"), () => {
@@ -130,11 +130,11 @@ export function TaskMenu({
       )}
       {item("list", t("Переложить в список"), () => setView("list"), { opens: true })}
       {item("tag", t("Метки"), () => setView("tags"), { opens: true })}
-      <hr className="my-1.5 border-white/8" />
+      <hr className="my-1.5 border-foreground/8" />
       {startFocus && !task.done && item("focus", t("Начать фокус"), () => startFocus(task.id))}
       {item("copy", t("Сделать копию"), () => duplicate(task))}
       {item("link", t("Скопировать ссылку"), () => void copyLink(task))}
-      <hr className="my-1.5 border-white/8" />
+      <hr className="my-1.5 border-foreground/8" />
       {item(
         "trash",
         t("Удалить"),

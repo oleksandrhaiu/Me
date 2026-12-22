@@ -11,7 +11,7 @@ export function GoogleButton() {
       <button
         type="submit"
         disabled={pending}
-        className="flex items-center justify-center gap-3 rounded-control bg-white px-4 py-3 font-bold text-[#1f1f1f] transition hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
+        className="flex items-center justify-center gap-3 rounded-control bg-white px-4 py-3 font-bold text-[#1f1f1f] transition light:ring-1 light:ring-foreground/15 hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5">
           <path

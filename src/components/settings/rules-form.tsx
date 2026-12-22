@@ -183,7 +183,7 @@ export function RulesForm({ initial, part }: { initial: Values; part: "games" | 
               setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
               setStatus("changed");
             }}
-            className="ml-auto block rounded-control px-3 py-2 text-sm font-bold text-primary hover:bg-white/5 pointer-coarse:py-3"
+            className="ml-auto block rounded-control px-3 py-2 text-sm font-bold text-primary hover:bg-foreground/5 pointer-coarse:py-3"
           >
             {t("Как на этом устройстве")}
           </button>

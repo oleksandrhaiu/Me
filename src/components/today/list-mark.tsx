@@ -24,7 +24,14 @@ export function ListMark({
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      style={color ? { color: LIST_COLORS[color] } : undefined}
+      style={
+        // На белом те же цвета темнее: сколько подмешать, решает тема.
+        color
+          ? {
+              color: `color-mix(in oklab, ${LIST_COLORS[color]}, var(--color-foreground) var(--list-ink, 0%))`,
+            }
+          : undefined
+      }
       className={`shrink-0 ${color ? "" : "text-muted"} ${className}`}
     >
       <path d={SHAPES[kind]} />

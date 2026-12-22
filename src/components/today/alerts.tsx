@@ -157,7 +157,7 @@ export function Alerts() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.16 } }}
                 transition={{ type: "spring", stiffness: 480, damping: 34 }}
-                className="pointer-events-auto flex max-w-full items-center gap-3 rounded-full bg-raised/80 py-2 pr-2 pl-2 shadow-lg shadow-black/40 ring-1 ring-white/8 backdrop-blur-xl"
+                className="pointer-events-auto flex max-w-full items-center gap-3 rounded-full bg-raised/80 py-2 pr-2 pl-2 shadow-lg shadow-shade/40 ring-1 ring-foreground/8 backdrop-blur-xl"
               >
                 <span
                   aria-hidden
@@ -182,7 +182,7 @@ export function Alerts() {
                   <button
                     type="button"
                     onClick={toast.undo ?? toast.open}
-                    className="pointer-events-auto shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-white/8 pointer-coarse:py-3"
+                    className="pointer-events-auto shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-foreground/8 pointer-coarse:py-3"
                   >
                     {toast.undo ? t("Отменить") : t("Открыть")}
                   </button>

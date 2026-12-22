@@ -94,7 +94,7 @@ export function Dial({
       >
         <defs>
           <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="90" y1="10" x2="10" y2="90">
-            <stop offset="0" stopColor="var(--color-glow)" />
+            <stop offset="0" stopColor="var(--dial-from, var(--color-glow))" />
             <stop offset="1" stopColor="var(--color-primary)" />
           </linearGradient>
         </defs>
@@ -112,7 +112,7 @@ export function Dial({
               y2={y2}
               strokeWidth="0.8"
               strokeLinecap="round"
-              className={`transition-colors duration-300 ${lit ? "stroke-glow/80" : "stroke-white/15"}`}
+              className={`transition-colors duration-300 ${lit ? "stroke-glow/80" : "stroke-foreground/15"}`}
             />
           );
         })}
@@ -122,7 +122,7 @@ export function Dial({
           r={RADIUS}
           fill="none"
           strokeWidth="2.5"
-          className="stroke-white/8"
+          className="stroke-foreground/8"
         />
         <circle
           cx="50"
@@ -155,7 +155,7 @@ export function Dial({
                 cy={50 - RADIUS}
                 r="4"
                 strokeWidth="1.6"
-                className="fill-foreground stroke-primary"
+                className="fill-foreground stroke-primary light:fill-raised"
               />
             </g>
             {/* Широкая невидимая дорожка: за тонкое кольцо пальцем не ухватиться. */}

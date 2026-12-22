@@ -34,7 +34,7 @@ export function Switch({
       />
       <span
         aria-hidden
-        className="relative h-6.5 w-11 shrink-0 rounded-full bg-white/12 transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary after:absolute after:top-0.75 after:left-0.75 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4.5 peer-checked:after:bg-background"
+        className="relative h-6.5 w-11 shrink-0 rounded-full bg-foreground/12 transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary after:absolute after:top-0.75 after:left-0.75 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4.5 peer-checked:after:bg-background"
       />
     </label>
   );

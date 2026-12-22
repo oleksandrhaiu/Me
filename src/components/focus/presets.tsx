@@ -36,7 +36,7 @@ export function Presets({
           className={`group flex max-w-full items-center rounded-full transition-colors ${
             selected === preset.id
               ? "bg-primary/25 ring-1 ring-primary/60"
-              : "bg-white/5 hover:bg-white/10"
+              : "bg-foreground/5 hover:bg-foreground/10"
           }`}
         >
           <button
@@ -63,7 +63,7 @@ export function Presets({
       <button
         type="button"
         onClick={() => setEditing("new")}
-        className="rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-white/5 hover:text-foreground"
+        className="rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
       >
         {t("+ Свой таймер")}
       </button>

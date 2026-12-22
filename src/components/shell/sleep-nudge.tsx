@@ -36,7 +36,7 @@ export function SleepNudge() {
             initial={{ opacity: 0, y: 16, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
-            className={`pointer-events-auto relative flex w-76 max-w-full items-center gap-3 rounded-card border border-white/10 bg-raised p-3 pl-3.5 shadow-2xl shadow-black/60 ${
+            className={`pointer-events-auto relative flex w-76 max-w-full items-center gap-3 rounded-card border border-foreground/10 bg-raised p-3 pl-3.5 shadow-2xl shadow-shade/60 ${
               // На телефоне — только на главном экране дел, чтобы не закрывать другие экраны. На
               // компьютере у дел та же карточка уже стоит в колонке слева, поэтому там плашки нет.
               `${onTasks ? "md:hidden" : ""} ${path === "/" ? "" : "max-md:hidden"}`
@@ -72,7 +72,7 @@ export function SleepNudge() {
                 sessionStorage.setItem(HIDDEN, slot);
                 setHidden(true);
               }}
-              className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full border border-white/10 bg-raised text-muted shadow transition-colors hover:text-foreground"
+              className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full border border-foreground/10 bg-raised text-muted shadow transition-colors hover:text-foreground"
             >
               <Icon path={ICONS.cross} className="size-3" />
             </button>

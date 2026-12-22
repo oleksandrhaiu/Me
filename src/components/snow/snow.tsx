@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useToday } from "@/components/today/today-provider";
-import { findTheme, type Theme } from "@/lib/rules/appearance";
-import { ASH, isWinter, SNOW } from "@/lib/rules/snow";
+import { findTheme, modeOf, type Theme } from "@/lib/rules/appearance";
+import { ASH, isWinter, LIGHT_SNOW, SNOW, type SnowLayer } from "@/lib/rules/snow";
 import { onSnow, snowOn } from "./setting";
 
 const STILL = "(prefers-reduced-motion: reduce)";
@@ -27,12 +27,14 @@ export function Snow() {
     () => true,
   );
   if (still) return null;
-  if (fog) return <Falling key="ash" ash />;
-  return wanted && isWinter(dayDate) ? <Falling key="snow" /> : null;
+  if (fog) return <Falling key="ash" layers={ASH} ash />;
+  if (!wanted || !isWinter(dayDate)) return null;
+  const mode = modeOf(prefs.theme);
+  return <Falling key={mode} layers={mode === "light" ? LIGHT_SNOW : SNOW} />;
 }
 
 /** Рисунок и шапки грузятся, только когда есть чему падать. */
-function Falling({ ash = false }: { ash?: boolean }) {
+function Falling({ layers, ash = false }: { layers: readonly SnowLayer[]; ash?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -41,7 +43,7 @@ function Falling({ ash = false }: { ash?: boolean }) {
     void Promise.all([import("./engine"), import("./caps")]).then(
       ([{ startSnow }, { startCaps }]) => {
         if (gone || !ref.current) return;
-        const snow = startSnow(ref.current, ash ? ASH : SNOW);
+        const snow = startSnow(ref.current, layers);
         const stopCaps = ash ? undefined : startCaps(snow.puff, snow.burst);
         stop = () => {
           snow.stop();
@@ -53,7 +55,7 @@ function Falling({ ash = false }: { ash?: boolean }) {
       gone = true;
       stop?.();
     };
-  }, [ash]);
+  }, [layers, ash]);
 
   return (
     <canvas

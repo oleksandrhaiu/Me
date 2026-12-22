@@ -282,7 +282,7 @@ function Thought({ onSave }: { onSave: (text: string) => void }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-white/5 hover:text-foreground"
+        className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
       >
         <Icon path={ICONS.edit} className="size-4" />
         {t("Записать мысль")}

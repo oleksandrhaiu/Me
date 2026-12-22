@@ -120,7 +120,7 @@ export function Friends() {
               return (
                 <li
                   key={person.id}
-                  className={`row-line flex items-center gap-4 rounded-control px-3 transition-colors ${person.me ? "bg-primary/15" : "hover:bg-white/5"}`}
+                  className={`row-line flex items-center gap-4 rounded-control px-3 transition-colors ${person.me ? "bg-primary/15" : "hover:bg-foreground/5"}`}
                 >
                   <span
                     className={`w-6 shrink-0 text-center text-lg font-extrabold tabular-nums ${place === 1 && person[period] > 0 ? "text-amber" : "text-muted"}`}
@@ -145,7 +145,7 @@ export function Friends() {
                         </span>
                       </span>
                       {/* Доля от лидера: видно, насколько близко. */}
-                      <span className="h-1.5 overflow-hidden rounded-full bg-white/8">
+                      <span className="h-1.5 overflow-hidden rounded-full bg-foreground/8">
                         <span
                           className="goal-bar block h-full rounded-full transition-[width] duration-500 ease-out"
                           style={{ width: `${(person[period] / best) * 100}%` }}
@@ -191,7 +191,7 @@ function Row({
 }) {
   return (
     <li
-      className={`row-line flex items-center gap-3 rounded-control px-3 transition-colors ${mine ? "bg-primary/15" : "hover:bg-white/5"}`}
+      className={`row-line flex items-center gap-3 rounded-control px-3 transition-colors ${mine ? "bg-primary/15" : "hover:bg-foreground/5"}`}
     >
       {before}
       <Link

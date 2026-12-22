@@ -49,7 +49,7 @@ export function FriendsRace() {
       className={`relative flex h-10 items-center gap-2.5 rounded-full px-3 transition-colors ${
         active
           ? "bg-primary/20 text-foreground"
-          : "text-muted hover:bg-white/8 hover:text-foreground"
+          : "text-muted hover:bg-foreground/8 hover:text-foreground"
       }`}
     >
       <Icon path={ICONS.people} className="size-4.5" />

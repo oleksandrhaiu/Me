@@ -26,7 +26,9 @@ export function ThemeCard({
         aria-hidden
         style={{ ...themeVars(spec), backgroundColor: spec.background }}
         className={`flex h-18 w-full flex-col justify-end gap-1.5 rounded-xl p-2.5 transition-shadow ${
-          on ? "ring-2 ring-foreground" : "ring-1 ring-white/12 group-hover/theme:ring-white/30"
+          on
+            ? "ring-2 ring-foreground"
+            : "ring-1 ring-foreground/12 group-hover/theme:ring-foreground/30"
         }`}
       >
         <span className="flex items-center gap-1.5 rounded-lg bg-raised p-1.5">

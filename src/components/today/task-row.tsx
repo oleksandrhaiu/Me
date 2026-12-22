@@ -22,7 +22,7 @@ const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =
       ? ("range" as const)
       : undefined;
 
-const ACTION = "grid size-7 place-items-center rounded-lg transition-colors hover:bg-white/10";
+const ACTION = "grid size-7 place-items-center rounded-lg transition-colors hover:bg-foreground/10";
 
 /** Приоритет виден только цветом кружка, как в Todoist: без флажков в строке. */
 export const PRIORITY_CHECK: Record<Priority, string | undefined> = {
@@ -107,7 +107,7 @@ export const TaskRow = memo(function TaskRow({
       data-selected={selected || picked || undefined}
       className={`row-line group flex items-center rounded-control transition-colors duration-150 ${
         nested ? "ml-9" : ""
-      } ${selected || picked ? "bg-primary/15" : "hover:bg-white/5"}`}
+      } ${selected || picked ? "bg-primary/15" : "hover:bg-foreground/5"}`}
     >
       <button
         type="button"

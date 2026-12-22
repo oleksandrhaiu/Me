@@ -89,7 +89,7 @@ export function Popover({
         (items[(next + items.length) % items.length] as HTMLElement).focus();
       }}
       data-overlay="always"
-      className="fixed z-40 flex max-h-[calc(100dvh-1rem)] w-66 flex-col overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-raised p-1.5 shadow-2xl shadow-black/60 outline-none"
+      className="fixed z-40 flex max-h-[calc(100dvh-1rem)] w-66 flex-col overflow-y-auto overscroll-contain rounded-2xl border border-foreground/10 bg-raised p-1.5 shadow-2xl shadow-shade/60 outline-none"
     >
       {children}
     </motion.div>,

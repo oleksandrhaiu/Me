@@ -69,7 +69,7 @@ export function HabitsScreen() {
                       const box = event.currentTarget.getBoundingClientRect();
                       setCalendar(calendar ? null : { x: box.left, y: box.bottom + 6 });
                     }}
-                    className="flex h-7 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground pointer-coarse:h-11"
+                    className="flex h-7 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground pointer-coarse:h-11"
                   >
                     <span className="first-letter:uppercase">
                       {monthName(week.day.slice(0, 7))}
@@ -105,7 +105,7 @@ export function HabitsScreen() {
               <button
                 type="button"
                 onClick={week.reset}
-                className="ml-auto rounded-lg px-2 py-1 font-semibold transition-colors hover:bg-white/8 hover:text-foreground pointer-coarse:min-h-11"
+                className="ml-auto rounded-lg px-2 py-1 font-semibold transition-colors hover:bg-foreground/8 hover:text-foreground pointer-coarse:min-h-11"
               >
                 {t("К сегодня")}
               </button>

@@ -27,8 +27,8 @@ export function SettingsNav() {
               aria-current={open === id ? "page" : undefined}
               className={`block rounded-control px-3 py-2 text-sm font-semibold transition-colors ${
                 open === id
-                  ? "bg-white/8 text-foreground"
-                  : "text-muted hover:bg-white/5 hover:text-foreground"
+                  ? "bg-foreground/8 text-foreground"
+                  : "text-muted hover:bg-foreground/5 hover:text-foreground"
               }`}
             >
               {sectionTitle(id)}

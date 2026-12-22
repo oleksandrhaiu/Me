@@ -36,7 +36,7 @@ export default async function GuidePage({ params }: PageProps<"/sleep/guides/[sl
           </li>
         ))}
       </ol>
-      <p className="border-t border-white/8 pt-5 text-sm text-muted">
+      <p className="border-t border-foreground/8 pt-5 text-sm text-muted">
         {t("Источники:")}{" "}
         {guide.sources.map(({ name, url }, index) => (
           <span key={url}>

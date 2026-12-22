@@ -134,14 +134,14 @@ export function DayRing({
     <span
       className={`relative grid place-items-center rounded-full tabular-nums transition-colors ${className} ${
         picked
-          ? "bg-white/12 font-bold text-foreground"
+          ? "bg-foreground/12 font-bold text-foreground"
           : day === week.today
             ? "font-semibold text-primary"
             : "text-muted group-hover/day:text-foreground"
       }`}
     >
       <svg aria-hidden viewBox="0 0 28 28" className="absolute inset-0 -rotate-90" fill="none">
-        <circle cx="14" cy="14" r={R} strokeWidth="1.5" className="stroke-white/8" />
+        <circle cx="14" cy="14" r={R} strokeWidth="1.5" className="stroke-foreground/8" />
         {share > 0 && (
           <circle
             cx="14"
@@ -327,9 +327,9 @@ export function WeekCells({ habit, week }: { habit: TodayHabit; week: HabitWeek 
               done
                 ? "bg-success/20 text-success enabled:hover:bg-success/30"
                 : rest
-                  ? "text-white/20"
-                  : "bg-white/5 text-transparent enabled:hover:bg-white/12"
-            } ${day === week.day ? "ring-1 ring-white/20 ring-inset" : ""}`}
+                  ? "text-foreground/20"
+                  : "bg-foreground/5 text-transparent enabled:hover:bg-foreground/12"
+            } ${day === week.day ? "ring-1 ring-foreground/20 ring-inset" : ""}`}
           >
             {rest && !done ? (
               <span className="size-1 rounded-full bg-current" />

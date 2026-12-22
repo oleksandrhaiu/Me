@@ -80,12 +80,12 @@ export function DatePicker({
     [t("Понедельник"), addDays(weekStart(today), 7)],
   ];
   const arrow =
-    "grid size-8 place-items-center rounded-lg text-muted hover:bg-white/8 hover:text-foreground disabled:opacity-30";
+    "grid size-8 place-items-center rounded-lg text-muted hover:bg-foreground/8 hover:text-foreground disabled:opacity-30";
   const first = addDays(today, -MAX_DAYS_BACK);
   const pickDay = (day: string) => setDraft((current) => ({ ...current, day }));
   const row = "flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm";
   const control =
-    "w-32 shrink-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary disabled:opacity-40";
+    "w-32 shrink-0 rounded-lg bg-foreground/5 px-2 py-1.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary disabled:opacity-40";
 
   return (
     <div className="flex flex-col gap-2 p-1">
@@ -96,7 +96,7 @@ export function DatePicker({
             type="button"
             aria-pressed={day === draft.day}
             onClick={() => pickDay(day)}
-            className="flex-1 rounded-lg bg-white/4 px-2 py-1.5 text-xs font-semibold transition-colors hover:bg-white/10 aria-pressed:bg-primary/25"
+            className="flex-1 rounded-lg bg-foreground/4 px-2 py-1.5 text-xs font-semibold transition-colors hover:bg-foreground/10 aria-pressed:bg-primary/25"
           >
             {label}
           </button>
@@ -148,10 +148,10 @@ export function DatePicker({
                 day === draft.day
                   ? `font-bold text-background ${day < today ? "bg-danger" : "bg-primary"}`
                   : day === today
-                    ? "font-bold text-primary hover:bg-white/10"
+                    ? "font-bold text-primary hover:bg-foreground/10"
                     : day < today
-                      ? "text-muted/70 hover:bg-white/10"
-                      : "hover:bg-white/10"
+                      ? "text-muted/70 hover:bg-foreground/10"
+                      : "hover:bg-foreground/10"
               }`}
             >
               {Number(day.slice(8))}
@@ -161,7 +161,7 @@ export function DatePicker({
           ),
         )}
       </div>
-      <div className="flex flex-col border-t border-white/8 pt-1.5">
+      <div className="flex flex-col border-t border-foreground/8 pt-1.5">
         <label className={row}>
           <Icon path={ICONS.focus} className="size-4 text-muted" />
           <span className="min-w-0 flex-1 truncate text-muted">{t("Время")}</span>

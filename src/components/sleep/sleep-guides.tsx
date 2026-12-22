@@ -23,12 +23,12 @@ export function SleepGuides({ suited }: { suited: string[] }) {
             <li key={slug}>
               <Link
                 href={`/sleep/guides/${slug}`}
-                className="-mx-3 flex items-center gap-3.5 rounded-control px-3 py-3 transition-colors hover:bg-white/5"
+                className="-mx-3 flex items-center gap-3.5 rounded-control px-3 py-3 transition-colors hover:bg-foreground/5"
               >
                 <span
                   aria-hidden
                   className={`grid size-10 shrink-0 place-items-center rounded-full ${
-                    mine ? "bg-primary/20 text-primary" : "bg-white/6 text-muted"
+                    mine ? "bg-primary/20 text-primary" : "bg-foreground/6 text-muted"
                   }`}
                 >
                   <Icon path={icon} className="size-5" />

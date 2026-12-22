@@ -54,7 +54,7 @@ export function LoginForm({ note, forget = false, password = false }: LoginFormP
               <div
                 role="group"
                 aria-label={t("Вход")}
-                className="flex gap-1 rounded-control bg-white/5 p-1"
+                className="flex gap-1 rounded-control bg-foreground/5 p-1"
               >
                 {(["login", "signup"] as const).map((option) => (
                   <button

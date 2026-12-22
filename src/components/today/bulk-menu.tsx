@@ -65,7 +65,7 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
       {state.prefs.pointsMode === "points" && open.length > 0 && (
         <PointsPart onPick={(difficulty) => set({ difficulty }, open)} />
       )}
-      <hr className="my-1.5 border-white/8" />
+      <hr className="my-1.5 border-foreground/8" />
       {open.length > 0 && (
         <MenuItem
           selected={false}
@@ -110,7 +110,7 @@ export function PickedBar({ onMenu }: { onMenu: (at: Point) => void }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.18 }}
-            className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/10 bg-raised py-1.5 pr-1.5 pl-4 shadow-2xl shadow-black/60 md:bottom-8"
+            className="pointer-events-auto flex items-center gap-1 rounded-full border border-foreground/10 bg-raised py-1.5 pr-1.5 pl-4 shadow-2xl shadow-shade/60 md:bottom-8"
           >
             <span className="pr-2 text-sm font-bold tabular-nums">
               {t("Выбрано {0}", plural(picked.length, "задача|задачи|задач"))}

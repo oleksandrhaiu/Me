@@ -32,7 +32,7 @@ export function Check({
             ? tone
             : accent
               ? "border-primary group-hover/check:bg-primary/20"
-              : "border-white/30 group-hover/check:border-white/60"
+              : "border-foreground/30 group-hover/check:border-foreground/60"
       }`}
     >
       <svg

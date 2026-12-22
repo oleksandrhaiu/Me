@@ -109,7 +109,7 @@ export function DifficultyPicker({
           aria-pressed={value === difficulty}
           onClick={() => onChange(difficulty)}
           className={`rounded-lg px-3 py-2 text-sm font-bold transition-colors ${
-            value === difficulty ? "bg-white/12" : "text-muted hover:text-foreground"
+            value === difficulty ? "bg-foreground/12" : "text-muted hover:text-foreground"
           }`}
         >
           {DIFFICULTY[difficulty].label}

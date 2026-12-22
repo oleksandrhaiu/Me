@@ -97,7 +97,7 @@ export function BrowseSheet() {
             exit={{ opacity: 0 }}
             onClick={() => setBrowse(false)}
             data-overlay="always"
-            className="fixed inset-x-0 top-0 -bottom-[50vh] z-40 bg-black/55 md:hidden"
+            className="fixed inset-x-0 top-0 -bottom-[50vh] z-40 bg-shade/55 md:hidden"
           />
           <motion.aside
             aria-label={t("Обзор")}
@@ -105,7 +105,7 @@ export function BrowseSheet() {
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ duration: still ? 0 : 0.28, ease: [0.2, 0.8, 0.2, 1] }}
-            className="fixed inset-x-0 bottom-0 z-40 flex max-h-[calc(100dvh-env(safe-area-inset-top)-1.5rem)] flex-col overflow-y-auto overscroll-contain rounded-t-card bg-pane px-3 pt-2 pb-[calc(5rem+env(safe-area-inset-bottom))] shadow-2xl shadow-black/60 [&>*]:shrink-0 md:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 flex max-h-[calc(100dvh-env(safe-area-inset-top)-1.5rem)] flex-col overflow-y-auto overscroll-contain rounded-t-card bg-pane px-3 pt-2 pb-[calc(5rem+env(safe-area-inset-bottom))] shadow-2xl shadow-shade/60 [&>*]:shrink-0 md:hidden"
           >
             <SheetGrip />
             <div className="flex flex-col gap-4 pt-2">
@@ -150,7 +150,7 @@ function SheetGrip() {
       }}
       className="sticky top-0 z-10 -mx-3 -mt-2 grid h-7 touch-none place-items-center bg-pane"
     >
-      <span className="h-1 w-9 rounded-full bg-white/20" />
+      <span className="h-1 w-9 rounded-full bg-foreground/20" />
     </div>
   );
 }

@@ -84,7 +84,7 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
         <div className="flex items-center gap-3">
           <span
             aria-hidden
-            className="grid size-11 shrink-0 place-items-center rounded-control bg-white/8"
+            className="grid size-11 shrink-0 place-items-center rounded-control bg-foreground/8"
           >
             <ListMark kind={kind} color={color} className="size-5.5" />
           </span>
@@ -155,11 +155,11 @@ function ColorPicker({
           aria-label={key ?? t("Без цвета")}
           title={key ? undefined : t("Без цвета")}
           onClick={() => onChange(key)}
-          className="grid aspect-square w-full max-w-10 place-items-center rounded-full transition-colors hover:bg-white/8"
+          className="grid aspect-square w-full max-w-10 place-items-center rounded-full transition-colors hover:bg-foreground/8"
         >
           <span
             style={key ? { background: LIST_COLORS[key] } : undefined}
-            className={`size-5 rounded-full ${key ? "" : "border-2 border-white/25"} ${
+            className={`size-5 rounded-full ${key ? "" : "border-2 border-foreground/25"} ${
               value === key ? "ring-2 ring-foreground ring-offset-2 ring-offset-raised" : ""
             }`}
           />

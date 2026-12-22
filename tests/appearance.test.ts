@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readableAccent, themeCss, THEMES, themeVars } from "@/lib/rules/appearance";
+import {
+  pairOf,
+  readableAccent,
+  themeCss,
+  THEMES,
+  themesOf,
+  themeVars,
+} from "@/lib/rules/appearance";
 import { CAP_CELL_PX, isWinter, refill, sweep } from "@/lib/rules/snow";
 import { DEFAULT_PREFS, prefsOf, readPrefs } from "@/lib/rules/prefs";
 
@@ -64,7 +71,7 @@ describe("темы", () => {
     expect(new Set(THEMES.map(({ key }) => key)).size).toBe(THEMES.length);
   });
 
-  it("акцент достаточно светлый: на нём лежит тёмный текст", () => {
+  it("акцент читается на фоне, а текст цвета фона — на акценте", () => {
     const light = (hex: string) => {
       const [r, g, b] = [1, 3, 5].map((at) => {
         const part = parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -73,9 +80,19 @@ describe("темы", () => {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     for (const { key, accent, background } of THEMES) {
-      const contrast = (light(accent) + 0.05) / (light(background) + 0.05);
-      expect(contrast, key).toBeGreaterThan(4.5);
+      const [low, high] = [light(accent), light(background)].sort((a, b) => a - b);
+      expect((high + 0.05) / (low + 0.05), key).toBeGreaterThan(4.5);
     }
+  });
+
+  it("у светлой темы есть тёмная пара и обратно", () => {
+    for (const { key } of themesOf("light")) {
+      const dark = pairOf(key, "dark");
+      expect(dark).toBe(key.replace("-light", ""));
+      expect(pairOf(dark, "light")).toBe(key);
+    }
+    expect(pairOf("silent-hill", "light")).toBe("gloria-light");
+    expect(pairOf("ocean", "dark")).toBe("ocean");
   });
 
   it("цвета основной темы стоят и в globals.css", () => {

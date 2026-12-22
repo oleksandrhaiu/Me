@@ -136,7 +136,7 @@ export function HabitDetail({
           onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
           aria-label={t("Название привычки")}
           maxLength={60}
-          className="min-w-0 flex-1 rounded-control bg-transparent px-2 py-1 text-2xl font-bold outline-none focus:bg-white/6"
+          className="min-w-0 flex-1 rounded-control bg-transparent px-2 py-1 text-2xl font-bold outline-none focus:bg-foreground/6"
         />
       </div>
 
@@ -191,7 +191,7 @@ export function HabitDetail({
                 >
                   <span className="text-xs text-muted tabular-nums">{count || ""}</span>
                   <span
-                    className={`w-full max-w-7 rounded-full ${count ? CAPS.primary : "bg-white/6"}`}
+                    className={`w-full max-w-7 rounded-full ${count ? CAPS.primary : "bg-foreground/6"}`}
                     style={{ height: `${Math.max(6, (count / most) * 100)}%` }}
                   />
                   <span className="text-xs text-muted">{weekdayNames()[index]}</span>
@@ -208,7 +208,7 @@ export function HabitDetail({
                   <span
                     key={week[0].day}
                     title={`${week[0].day}: ${count}/7`}
-                    className={`flex-1 rounded-t-md rounded-b-sm ${count ? CAPS.primary : "bg-white/6"}`}
+                    className={`flex-1 rounded-t-md rounded-b-sm ${count ? CAPS.primary : "bg-foreground/6"}`}
                     style={{ height: `${Math.max(6, (count / 7) * 100)}%` }}
                   />
                 );
@@ -218,7 +218,7 @@ export function HabitDetail({
         </>
       </div>
 
-      <div className="mt-auto flex flex-wrap gap-2 border-t border-white/6 pt-4">
+      <div className="mt-auto flex flex-wrap gap-2 border-t border-foreground/6 pt-4">
         {together && (
           <button type="button" onClick={() => setAsking("together")} className="btn btn-sm">
             <Icon path={ICONS.people} className="size-4.5" />

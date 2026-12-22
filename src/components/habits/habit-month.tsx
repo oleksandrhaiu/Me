@@ -48,11 +48,11 @@ export function HabitMonth({
                 marked
                   ? "bg-success/20 font-semibold text-success enabled:hover:bg-success/30"
                   : missed
-                    ? "bg-white/5 enabled:hover:bg-white/12"
+                    ? "bg-foreground/5 enabled:hover:bg-foreground/12"
                     : needed && day <= today
-                      ? "enabled:hover:bg-white/12"
+                      ? "enabled:hover:bg-foreground/12"
                       : "text-muted/50"
-              } ${day === today ? "ring-1 ring-white/30 ring-inset" : ""}`}
+              } ${day === today ? "ring-1 ring-foreground/30 ring-inset" : ""}`}
             >
               {Number(day.slice(8))}
             </button>

@@ -52,7 +52,7 @@ export function Modal({
         if (onClose) onClose();
         else ref.current.showModal();
       }}
-      className={`m-auto w-[calc(100%-2rem)] ${wide ? "max-w-2xl" : "max-w-sm"} rounded-card border border-white/10 bg-surface p-6 text-foreground overscroll-contain backdrop:bg-background/85`}
+      className={`m-auto w-[calc(100%-2rem)] ${wide ? "max-w-2xl" : "max-w-sm"} rounded-card border border-foreground/10 bg-surface p-6 text-foreground overscroll-contain backdrop:bg-background/85`}
     >
       <h2 className="text-xl font-bold">{title}</h2>
       {children}

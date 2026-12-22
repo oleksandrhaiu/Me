@@ -11,7 +11,7 @@ export function Overview({ items }: { items: [label: string, value: ReactNode][]
         {items.map(([label, value], index) => (
           <div
             key={label}
-            className={`flex flex-col gap-1 border-white/6 px-4 py-3.5 ${index % 2 === 0 ? "border-r" : ""} ${
+            className={`flex flex-col gap-1 border-foreground/6 px-4 py-3.5 ${index % 2 === 0 ? "border-r" : ""} ${
               index < items.length - 2 ? "border-b" : ""
             }`}
           >

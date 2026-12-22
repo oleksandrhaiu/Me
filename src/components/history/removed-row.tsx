@@ -16,7 +16,7 @@ export function RemovedRow({
   onDelete: () => void;
 }) {
   return (
-    <li className="row-line flex min-h-12 items-center gap-1 rounded-control py-1 pr-1.5 pl-3.5 transition-colors duration-150 hover:bg-white/5">
+    <li className="row-line flex min-h-12 items-center gap-1 rounded-control py-1 pr-1.5 pl-3.5 transition-colors duration-150 hover:bg-foreground/5">
       <span className={`min-w-0 flex-1 truncate ${done ? "text-muted line-through" : ""}`}>
         {title}
       </span>
@@ -24,7 +24,7 @@ export function RemovedRow({
         type="button"
         aria-label={`${t("Вернуть")}: ${title}`}
         onClick={onRestore}
-        className="rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground pointer-coarse:min-h-11"
+        className="rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground pointer-coarse:min-h-11"
       >
         {t("Вернуть")}
       </button>

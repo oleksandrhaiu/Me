@@ -98,7 +98,7 @@ function Items({
       {opens && <Icon path={ICONS.next} className="size-3.5 text-muted" />}
     </MenuItem>
   );
-  const line = <hr className="my-1.5 border-white/8" />;
+  const line = <hr className="my-1.5 border-foreground/8" />;
 
   function copy(source: TaskList) {
     const listId = crypto.randomUUID();
@@ -180,7 +180,7 @@ function Items({
       <Link
         href="/settings/tasks#tabs"
         onClick={onClose}
-        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/8"
+        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-foreground/8"
       >
         <Icon path={ICONS.settings} className="size-4.5 text-muted" />
         {t("Все вкладки")}

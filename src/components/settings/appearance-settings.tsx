@@ -4,18 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { applyNow, previewAccent } from "@/components/appearance";
 import { Segments } from "@/components/segments";
 import { t } from "@/lib/i18n";
-import {
-  findTheme,
-  type Look,
-  LOOKS,
-  readableAccent,
-  type Theme,
-  THEMES,
-} from "@/lib/rules/appearance";
+import { findTheme, type Look, LOOKS, readableAccent, type Theme } from "@/lib/rules/appearance";
 import { SettingGroup, SettingRow } from "./group";
 import { BackdropPicker, usePrefs } from "./prefs-settings";
 import { SnowSwitch } from "./snow-switch";
-import { ThemeCard } from "./theme-card";
+import { ThemePicker } from "./theme-picker";
 
 /** Цвет тянут мышью: в аккаунт уходит последний, когда рука остановилась. */
 const ACCENT_PAUSE_MS = 400;
@@ -77,17 +70,18 @@ export function AppearanceSettings() {
       </SettingGroup>
 
       <SettingGroup title={t("Тема")}>
-        <div role="radiogroup" aria-label={t("Тема")} className="row-line p-3">
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2.5">
-            {THEMES.map((item) => (
-              <ThemeCard
-                key={item.key}
-                theme={item.key}
-                on={theme === item.key && !accent}
-                onPick={() => themeColor({ theme: item.key })}
-              />
-            ))}
-          </div>
+        <div className="row-line p-3">
+          <ThemePicker
+            theme={theme}
+            own={Boolean(accent)}
+            className="grid-cols-[repeat(auto-fill,minmax(6rem,1fr))]"
+            onPick={(next) => themeColor({ theme: next })}
+            // Свой цвет остаётся: светлая тема сама его затемнит.
+            onMode={(next) => {
+              applyNow({ theme: next });
+              void change({ theme: next });
+            }}
+          />
         </div>
         <SettingRow
           title={t("Свой цвет")}
@@ -99,7 +93,7 @@ export function AppearanceSettings() {
                 {t("Цвет темы")}
               </button>
             )}
-            <label className="relative grid size-11 cursor-pointer place-items-center rounded-full bg-white/6 hover:bg-white/10">
+            <label className="relative grid size-11 cursor-pointer place-items-center rounded-full bg-foreground/6 hover:bg-foreground/10">
               <span
                 aria-hidden
                 className={`size-7 rounded-full bg-primary ${accent ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
@@ -125,7 +119,7 @@ export function AppearanceSettings() {
  */
 function Preview() {
   return (
-    <div className="overflow-hidden rounded-card bg-background ring-1 ring-white/8">
+    <div className="overflow-hidden rounded-card bg-background ring-1 ring-foreground/8">
       <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)]">
         <div aria-hidden className="flex flex-col gap-1 bg-rail p-2 text-sm">
           <span className="rounded-lg bg-primary/15 px-2.5 py-1.5 font-semibold text-primary">
@@ -147,7 +141,7 @@ function Preview() {
           <div aria-hidden className="flex items-center gap-2">
             <span className="btn btn-primary btn-sm">{t("Начать")}</span>
             <span className="btn btn-sm">{t("Отмена")}</span>
-            <span className="ml-auto h-2 w-16 overflow-hidden rounded-full bg-white/8 sm:w-24">
+            <span className="ml-auto h-2 w-16 overflow-hidden rounded-full bg-foreground/8 sm:w-24">
               <span className="goal-bar block h-full w-3/5 rounded-full" />
             </span>
           </div>

@@ -97,7 +97,7 @@ function Running() {
       {game && (
         <>
           <GameGlow name={game} />
-          <GameCover name={game} className="w-44 shadow-2xl shadow-black/60" />
+          <GameCover name={game} className="w-44 shadow-2xl shadow-shade/60" />
           <p className="relative text-xl font-bold">{gameTitle(game)}</p>
         </>
       )}

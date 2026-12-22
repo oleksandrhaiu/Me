@@ -62,7 +62,7 @@ export function AddButton({
       animate={shown ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0.5, rotate: 90 }}
       whileTap={{ scale: 0.92 }}
       transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
-      className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-black/40 md:hidden"
+      className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-shade/40 md:hidden"
     >
       <Icon path={ICONS.plus} className="size-6 [stroke-width:2.2]" />
     </motion.button>
@@ -103,7 +103,7 @@ export function MobileAdd({
             transition={{ duration: 0.2 }}
             onPointerDown={close}
             data-overlay="always"
-            className="fixed inset-x-0 top-0 -bottom-[50vh] z-30 bg-black/50 md:hidden"
+            className="fixed inset-x-0 top-0 -bottom-[50vh] z-30 bg-shade/50 md:hidden"
           />
         )}
       </AnimatePresence>

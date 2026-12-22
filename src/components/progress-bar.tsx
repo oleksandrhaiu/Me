@@ -17,7 +17,7 @@ export function ProgressBar({
       aria-valuenow={percent}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="h-1.5 overflow-hidden rounded-full bg-white/8"
+      className="h-1.5 overflow-hidden rounded-full bg-foreground/8"
     >
       <div
         style={{ transform: `translateX(${percent - 100}%)` }}

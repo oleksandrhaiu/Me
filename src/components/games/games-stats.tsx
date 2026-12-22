@@ -110,7 +110,7 @@ export function GamesStats() {
                     ? "bg-success text-background"
                     : cell.day > dayDate
                       ? "text-muted/50"
-                      : "bg-white/6 text-muted"
+                      : "bg-foreground/6 text-muted"
                 } ${cell.day === dayDate ? "ring-2 ring-primary" : ""}`}
               >
                 {cell.good ? (
@@ -154,7 +154,7 @@ export function GamesStats() {
                       type="button"
                       disabled={!editable(item)}
                       onClick={() => setEntry({ record: item })}
-                      className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-control px-2 py-2 text-left transition-colors enabled:hover:bg-white/5"
+                      className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-control px-2 py-2 text-left transition-colors enabled:hover:bg-foreground/5"
                     >
                       <GameIcon name={item.name} className="size-9 text-sm" />
                       <span className="min-w-0 flex-1">

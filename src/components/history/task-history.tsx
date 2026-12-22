@@ -151,7 +151,7 @@ export function TaskHistory({ kind, first }: { kind: "done" | "archive"; first: 
               ) : (
                 <li
                   key={task.id}
-                  className="row-line flex items-center gap-3 rounded-control px-3 py-2.5 transition-colors duration-150 hover:bg-white/5"
+                  className="row-line flex items-center gap-3 rounded-control px-3 py-2.5 transition-colors duration-150 hover:bg-foreground/5"
                 >
                   <DifficultyMark difficulty={task.difficulty} />
                   <div className="min-w-0 flex-1">

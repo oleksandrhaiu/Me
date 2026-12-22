@@ -26,7 +26,7 @@ export function HabitAdd({ open, onOpen }: { open: boolean; onOpen: (open: boole
             exit={{ opacity: 0 }}
             onPointerDown={close}
             data-overlay="always"
-            className="fixed inset-x-0 top-0 -bottom-[50vh] z-30 bg-black/50"
+            className="fixed inset-x-0 top-0 -bottom-[50vh] z-30 bg-shade/50"
           />
         )}
       </AnimatePresence>
@@ -45,7 +45,7 @@ export function HabitAdd({ open, onOpen }: { open: boolean; onOpen: (open: boole
             exit={sheetPose(false, 0)}
             onKeyDown={(event) => event.key === "Escape" && close()}
             style={{ maxHeight: `calc(100dvh - ${keyboard}px - 4rem)` }}
-            className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 origin-bottom-right overflow-y-auto overscroll-contain rounded-card bg-raised p-4 pt-0 shadow-2xl shadow-black/60"
+            className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 origin-bottom-right overflow-y-auto overscroll-contain rounded-card bg-raised p-4 pt-0 shadow-2xl shadow-shade/60"
           >
             <HabitForm onClose={close} />
           </motion.section>

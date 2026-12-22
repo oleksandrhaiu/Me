@@ -79,7 +79,7 @@ export function SplitScreen({
       </div>
       <SidePanel
         label={t("Статистика")}
-        className="border-white/5 max-lg:flex-1 max-lg:border-t max-md:-mb-24 lg:w-96"
+        className="border-foreground/5 max-lg:flex-1 max-lg:border-t max-md:-mb-24 lg:w-96"
       >
         <div className="flex flex-col gap-8 p-4 max-md:pb-28 md:p-6">{side}</div>
       </SidePanel>
@@ -103,7 +103,7 @@ export function SidePanel({
   return (
     <aside
       aria-label={label}
-      className={`snow-cap relative bg-pane [--snow-inset-end:0px] lg:mt-1.5 lg:h-[calc(100%-0.375rem)] lg:shrink-0 lg:rounded-tl-card lg:border-t lg:border-l lg:border-white/8 ${className}`}
+      className={`snow-cap relative bg-pane [--snow-inset-end:0px] lg:mt-1.5 lg:h-[calc(100%-0.375rem)] lg:shrink-0 lg:rounded-tl-card lg:border-t lg:border-l lg:border-foreground/8 ${className}`}
     >
       <div className="[scrollbar-width:thin] lg:h-full lg:overflow-y-auto lg:rounded-tl-card">
         {children}

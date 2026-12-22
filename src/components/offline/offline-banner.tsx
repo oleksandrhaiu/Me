@@ -18,7 +18,7 @@ export function OfflineBanner() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            className="pointer-events-auto w-full rounded-control border border-white/10 bg-raised px-4 py-3 text-sm text-muted shadow-xl shadow-black/50"
+            className="pointer-events-auto w-full rounded-control border border-foreground/10 bg-raised px-4 py-3 text-sm text-muted shadow-xl shadow-shade/50"
           >
             {t("Нет сети. Задачи и привычки отмечай, остальное подождёт связи.")}
             {waiting > 0 && t(" Ожидает отправки: {0}", waiting)}

@@ -139,7 +139,7 @@ export function DragProvider({
         <div
           ref={ghost}
           aria-hidden
-          className={`pointer-events-none fixed top-0 left-0 z-50 max-w-64 truncate rounded-control bg-raised px-3.5 py-2 text-sm font-semibold shadow-xl shadow-black/50 ring-1 ring-primary/60 ${dragged ? "" : "invisible"}`}
+          className={`pointer-events-none fixed top-0 left-0 z-50 max-w-64 truncate rounded-control bg-raised px-3.5 py-2 text-sm font-semibold shadow-xl shadow-shade/50 ring-1 ring-primary/60 ${dragged ? "" : "invisible"}`}
         >
           {dragged?.label}
         </div>

@@ -84,7 +84,7 @@ export function ModePicker() {
             aria-checked={on}
             onClick={() => !on && void change({ pointsMode: key }, { menu: true })}
             className={`flex flex-col items-start gap-2 rounded-card p-4 text-left transition-colors ${
-              on ? "bg-primary/15 ring-1 ring-primary/60" : "bg-tile hover:bg-white/8"
+              on ? "bg-primary/15 ring-1 ring-primary/60" : "bg-tile hover:bg-foreground/8"
             }`}
           >
             <Icon path={ICONS[icon]} className={`size-5 ${on ? "text-primary" : "text-muted"}`} />
@@ -176,7 +176,9 @@ export function MobileTabsPicker() {
               disabled={full || (on && chosen.length === 1)}
               onClick={() => toggle(tab)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-40 pointer-coarse:py-3 ${
-                on ? "bg-primary text-background" : "bg-white/6 text-muted hover:bg-white/10"
+                on
+                  ? "bg-primary text-background"
+                  : "bg-foreground/6 text-muted hover:bg-foreground/10"
               }`}
             >
               {TAB_NAMES[tab]()}

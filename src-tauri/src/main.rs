@@ -98,6 +98,9 @@ fn set_color(app: AppHandle, color: String) -> Result<(), String> {
 /// просьбе, а Windows 10 так не умеет: там полоса остаётся обычной тёмной.
 fn paint(window: &WebviewWindow, color: Color) {
     let _ = window.set_background_color(Some(color));
+    // Подпись и кнопки окна на светлой полосе тёмные, на тёмной — белые.
+    let light = color.0 as u32 + color.1 as u32 + color.2 as u32 > 3 * 128;
+    let _ = window.set_theme(Some(if light { tauri::Theme::Light } else { tauri::Theme::Dark }));
     #[cfg(windows)]
     {
         use std::ffi::c_void;

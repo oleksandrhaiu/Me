@@ -46,7 +46,7 @@ const COLORS: Record<DayColor, { label: string; dot: string }> = {
     get label() {
       return t("Отдых");
     },
-    dot: "bg-white/35",
+    dot: "bg-foreground/35",
   },
 };
 const MAX_TASKS = 6;
@@ -174,7 +174,7 @@ function Compare({
       <div aria-hidden className="mt-4 flex flex-col gap-1.5">
         {[
           { key: "now", minutes: now, tone: `h-2.5 ${color}` },
-          { key: "before", minutes: before, tone: "h-1.5 bg-white/20" },
+          { key: "before", minutes: before, tone: "h-1.5 bg-foreground/20" },
         ].map(({ key, minutes, tone }) => (
           <span
             key={key}
@@ -262,7 +262,7 @@ function Calendar({
                 aria-label={`${shortDate().format(date(day))}${color ? `: ${color.label}` : ""}`}
                 title={color?.label}
                 onClick={() => onSelect(day)}
-                className={`flex h-10 w-full max-w-12 flex-col items-center justify-center gap-1 rounded-control text-sm font-semibold tabular-nums transition-colors enabled:hover:bg-white/8 disabled:text-muted/40 aria-pressed:bg-white/12 ${
+                className={`flex h-10 w-full max-w-12 flex-col items-center justify-center gap-1 rounded-control text-sm font-semibold tabular-nums transition-colors enabled:hover:bg-foreground/8 disabled:text-muted/40 aria-pressed:bg-foreground/12 ${
                   day === today ? "font-extrabold text-primary" : ""
                 }`}
               >

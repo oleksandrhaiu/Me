@@ -893,6 +893,8 @@ export const EN: Words = {
   "Позвонить маме": "Call mom",
   Оформление: "Appearance",
   Вид: "Look",
+  Тёмная: "Dark",
+  Светлая: "Light",
   Тема: "Theme",
   "Свой цвет": "Custom color",
   "Цвет темы": "Theme color",

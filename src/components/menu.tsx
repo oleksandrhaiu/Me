@@ -81,7 +81,7 @@ export function Menu({
           });
           setOpen(!open);
         }}
-        className="flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted pointer-coarse:min-h-11 transition-colors hover:bg-white/8 hover:text-foreground disabled:opacity-50"
+        className="flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold text-muted pointer-coarse:min-h-11 transition-colors hover:bg-foreground/8 hover:text-foreground disabled:opacity-50"
       >
         {trigger}
       </button>
@@ -101,7 +101,7 @@ export function Menu({
               (items[(next + items.length) % items.length] as HTMLElement).focus();
             }}
             style={above ? undefined : { maxHeight: side.room }}
-            className={`absolute z-20 flex overflow-y-auto overscroll-contain border border-white/10 bg-raised shadow-xl shadow-black/50 ${
+            className={`absolute z-20 flex overflow-y-auto overscroll-contain border border-foreground/10 bg-raised shadow-xl shadow-shade/50 ${
               above
                 ? `inset-x-0 bottom-full mb-2 max-h-[calc(100dvh-12rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] rounded-card p-2 ${wide ? "flex-col" : "flex-wrap gap-1"}`
                 : `flex-col rounded-control p-1 ${wide ? "w-68" : "w-56"} ${side.right ? "right-0" : "left-0"} ${side.up ? "bottom-full mb-1" : "top-full mt-1"}`
@@ -137,7 +137,7 @@ export function MenuItem({
         above
           ? "min-h-16 flex-1 basis-0 flex-col justify-center gap-1.5 px-1 py-2 text-center text-xs leading-tight"
           : "gap-2.5 px-3 py-2 text-left text-sm"
-      } ${selected ? "bg-primary/20" : "hover:bg-white/8"}`}
+      } ${selected ? "bg-primary/20" : "hover:bg-foreground/8"}`}
     >
       {children}
     </button>

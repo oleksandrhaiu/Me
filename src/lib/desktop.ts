@@ -1,3 +1,5 @@
+import { isOlder } from "@/lib/rules/desktop";
+
 /** Связь с приложением для Mac и Windows (src-tauri). В браузере ничего не делает. */
 
 interface Shell {
@@ -46,8 +48,15 @@ export function setDesktopMenu(items: DesktopMenuItem[]) {
     .catch(() => undefined);
 }
 
-/** Полоса сверху окна — цвета фона темы. Приложения до 0.5.1 команду не знают. */
-export function setDesktopColor(color: string) {
+/**
+ * Полоса сверху окна — цвета фона темы. Приложения до 0.5.1 команду не знают, а 0.5.1 на Windows
+ * оставляет подпись и кнопки окна белыми: светлую полосу ему не даём.
+ */
+export async function setDesktopColor(color: string, light: boolean) {
+  if (light && navigator.userAgent.includes("Windows")) {
+    const version = await desktopVersion();
+    if (version === null || isOlder(version, "0.5.2")) return;
+  }
   shell()
     ?.core.invoke("set_color", { color })
     .catch(() => undefined);

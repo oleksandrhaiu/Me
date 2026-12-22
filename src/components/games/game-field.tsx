@@ -40,8 +40,8 @@ export function GameField({ game }: { game: string }) {
             onClick={() => setText(gameTitle(item))}
             className={`flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm transition-colors pointer-coarse:min-h-11 ${
               same(item)
-                ? "bg-white/12 text-foreground"
-                : "bg-white/5 text-muted hover:text-foreground"
+                ? "bg-foreground/12 text-foreground"
+                : "bg-foreground/5 text-muted hover:text-foreground"
             }`}
           >
             <GameIcon name={item} className="size-6 text-xs" />

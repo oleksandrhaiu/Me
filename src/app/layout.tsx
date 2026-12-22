@@ -1,3 +1,12 @@
+import { cookies } from "next/headers";
+import {
+  DEFAULT_THEME,
+  findTheme,
+  isTheme,
+  modeOf,
+  type Theme,
+  THEME_COOKIE,
+} from "@/lib/rules/appearance";
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Noto_Color_Emoji, Nunito, Outfit } from "next/font/google";
 import { APP_NAME } from "@/components/brand/logo";
@@ -34,7 +43,12 @@ export async function generateMetadata(): Promise<Metadata> {
     get description() {
       return t("Задачи, привычки, сон и игры в балансе");
     },
-    appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
+    appleWebApp: {
+      capable: true,
+      title: APP_NAME,
+      // Прозрачная строка пишет белым: на светлой теме часов не было бы видно.
+      statusBarStyle: modeOf(await savedTheme()) === "light" ? "default" : "black-translucent",
+    },
     icons: {
       icon: [
         { url: "/icons/mark.svg", type: "image/svg+xml" },
@@ -45,10 +59,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = {
-  themeColor: "#0e1318",
-  viewportFit: "cover",
-};
+/** Тема, которую это устройство видело последней. */
+async function savedTheme(): Promise<Theme> {
+  const theme = (await cookies()).get(THEME_COOKIE)?.value;
+  return isTheme(theme) ? theme : DEFAULT_THEME;
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: findTheme(await savedTheme()).background, viewportFit: "cover" };
+}
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const language = await loadLanguage();

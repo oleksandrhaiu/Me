@@ -13,5 +13,13 @@ export const THEME_NAMES: Record<Theme, () => string> = {
   coral: () => t("Коралл"),
   rose: () => t("Роза"),
   graphite: () => t("Графит"),
+  "gloria-light": () => t("Глория"),
+  "cloud-light": () => t("Облако"),
+  "dawn-light": () => t("Рассвет"),
+  "pine-light": () => t("Хвоя"),
+  "ink-light": () => t("Чернила"),
+  "mint-light": () => t("Мята"),
+  "rose-light": () => t("Роза"),
+  "kunzite-light": () => t("Кунцит"),
   "silent-hill": () => "Silent Hill",
 };

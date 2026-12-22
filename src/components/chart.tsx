@@ -66,7 +66,7 @@ export function Capsules({
             style={{ top: `${tick.at * 100}%` }}
             className="absolute inset-x-0 flex -translate-y-1/2 items-center gap-2"
           >
-            <span className="h-px flex-1 border-t border-dashed border-white/10" />
+            <span className="h-px flex-1 border-t border-dashed border-foreground/10" />
             <span className={`w-9 shrink-0 whitespace-nowrap ${TICK}`}>{tick.label}</span>
           </div>
         ))}
@@ -80,7 +80,7 @@ export function Capsules({
             aria-label={title}
             aria-pressed={selected === key}
             onClick={() => onSelect(selected === key ? null : key)}
-            className="group flex min-w-0 flex-1 flex-col items-center gap-2.5 rounded-control pb-1.5 transition-colors hover:bg-white/5 aria-pressed:bg-white/8"
+            className="group flex min-w-0 flex-1 flex-col items-center gap-2.5 rounded-control pb-1.5 transition-colors hover:bg-foreground/5 aria-pressed:bg-foreground/8"
           >
             <span className="flex w-full justify-center gap-1" style={{ height }}>
               {bars.map(({ key: bar, top, bottom, color }) => (

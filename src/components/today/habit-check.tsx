@@ -30,7 +30,7 @@ export function HabitCheck({ done }: { done: boolean }) {
           r={R}
           fill="none"
           strokeWidth="2.2"
-          className="stroke-white/25 transition-colors group-hover/check:stroke-white/50"
+          className="stroke-foreground/25 transition-colors group-hover/check:stroke-foreground/50"
         />
         <motion.circle
           cx="12"

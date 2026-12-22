@@ -191,10 +191,13 @@ export function TaskAdd({
       }`}
     >
       {/* В покое рамка едва видна, при фокусе по ней бежит свет. */}
-      <LightBorder className="bg-white/10" light="opacity-0 group-focus-within/add:opacity-100" />
+      <LightBorder
+        className="bg-foreground/10"
+        light="opacity-0 group-focus-within/add:opacity-100"
+      />
       <span
         aria-hidden
-        className={`absolute inset-0 -z-10 rounded-[inherit] ${
+        className={`absolute inset-0 -z-10 rounded-[inherit] light:shadow-md light:ring-1 light:shadow-shade/20 light:ring-foreground/10 light:group-focus-within/add:ring-primary/40 ${
           docked ? "bg-raised" : "bg-surface"
         }`}
       />
@@ -302,7 +305,7 @@ function PointsAsk({
           onCancel();
         }
       }}
-      className={`absolute inset-x-0 z-20 flex ${above ? "bottom-full mb-2" : "top-full mt-2"} flex-col gap-2 rounded-card border border-white/10 bg-raised p-3 shadow-2xl shadow-black/50 outline-none`}
+      className={`absolute inset-x-0 z-20 flex ${above ? "bottom-full mb-2" : "top-full mt-2"} flex-col gap-2 rounded-card border border-foreground/10 bg-raised p-3 shadow-2xl shadow-shade/50 outline-none`}
     >
       <p className="px-1 text-sm font-bold">{t("Сколько очков?")}</p>
       <div className="grid grid-cols-5 gap-1.5">
@@ -318,7 +321,7 @@ function PointsAsk({
             className={`relative flex flex-col items-center gap-1.5 rounded-control py-2.5 text-xs font-semibold transition-colors ${
               difficulty === value
                 ? "bg-primary/22 text-foreground ring-1 ring-primary/60"
-                : "bg-white/4 text-muted hover:bg-white/8 hover:text-foreground"
+                : "bg-foreground/4 text-muted hover:bg-foreground/8 hover:text-foreground"
             }`}
           >
             <span

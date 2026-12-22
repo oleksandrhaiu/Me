@@ -22,7 +22,7 @@ export function SideFoot() {
     `flex min-w-0 items-center gap-2 rounded-control py-1.5 pr-3 pl-3 text-sm font-medium transition-colors pointer-coarse:py-2.5 ${
       lit ? "text-foreground" : "text-muted hover:text-foreground"
     }`;
-  const fill = (current: boolean) => (current ? "bg-white/8" : "hover:bg-white/8");
+  const fill = (current: boolean) => (current ? "bg-foreground/8" : "hover:bg-foreground/8");
 
   return (
     <div className="flex flex-col gap-px">

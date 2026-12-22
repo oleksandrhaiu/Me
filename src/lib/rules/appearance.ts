@@ -15,6 +15,8 @@ interface ThemeSpec {
   shades: readonly [rail: string, pane: string, surface: string, raised: string];
   /** Тихий текст. */
   muted?: string;
+  /** Подложка списков и карточек, если не общая. */
+  tile?: string;
   /** Туман и пепел за карточками. Снега у такой темы нет. */
   fog?: boolean;
 }
@@ -107,6 +109,72 @@ export const THEMES = [
     shades: ["#101212", "#1a1e1d", "#212625", "#2c3231"],
     fog: true,
   },
+  // Светлые: ключ кончается на -light, по нему globals.css ставит тёмный текст и мягкие тени. Имя до
+  // -light — тёмная пара. Первая полностью белая, у остальных фон с оттенком, а карточки белые.
+  {
+    key: "gloria-light",
+    accent: "#2866ae",
+    background: "#ffffff",
+    shades: ["#f5f7fa", "#fbfcfd", "#ffffff", "#ffffff"],
+    muted: "#5c6975",
+    tile: "#f5f7fa",
+  },
+  {
+    key: "cloud-light",
+    accent: "#45525f",
+    background: "#f3f4f6",
+    shades: ["#eaecef", "#f9fafb", "#ffffff", "#ffffff"],
+    muted: "#5b636c",
+    tile: "#ffffff",
+  },
+  {
+    key: "dawn-light",
+    accent: "#ab4c1c",
+    background: "#faf5ef",
+    shades: ["#f3ebe2", "#fdfaf6", "#ffffff", "#ffffff"],
+    muted: "#6f6258",
+    tile: "#ffffff",
+  },
+  {
+    key: "pine-light",
+    accent: "#3d6b35",
+    background: "#f2f6ef",
+    shades: ["#e8eee3", "#f9fbf7", "#ffffff", "#ffffff"],
+    muted: "#5a6656",
+    tile: "#ffffff",
+  },
+  {
+    key: "ink-light",
+    accent: "#2356cf",
+    background: "#f3f5fa",
+    shades: ["#e9edf5", "#f9fafd", "#ffffff", "#ffffff"],
+    muted: "#59626f",
+    tile: "#ffffff",
+  },
+  {
+    key: "mint-light",
+    accent: "#0c6e64",
+    background: "#eff7f5",
+    shades: ["#e3f0ec", "#f8fcfb", "#ffffff", "#ffffff"],
+    muted: "#546863",
+    tile: "#ffffff",
+  },
+  {
+    key: "rose-light",
+    accent: "#b02e6b",
+    background: "#fcf3f7",
+    shades: ["#f6e8ef", "#fef9fb", "#ffffff", "#ffffff"],
+    muted: "#705c66",
+    tile: "#ffffff",
+  },
+  {
+    key: "kunzite-light",
+    accent: "#6a3fd0",
+    background: "#f6f3fc",
+    shades: ["#ece6f8", "#fbf9fe", "#ffffff", "#ffffff"],
+    muted: "#655d75",
+    tile: "#ffffff",
+  },
 ] as const satisfies readonly ThemeSpec[];
 export type Theme = (typeof THEMES)[number]["key"];
 export const DEFAULT_THEME: Theme = "gloria";
@@ -114,12 +182,27 @@ export const DEFAULT_THEME: Theme = "gloria";
 export const findTheme = (key: Theme): ThemeSpec =>
   THEMES.find((theme) => theme.key === key) ?? findTheme(DEFAULT_THEME);
 
+/** Тёмная или светлая: у каждой свои темы. */
+export const MODES = ["dark", "light"] as const;
+export type Mode = (typeof MODES)[number];
+export const modeOf = (key: string): Mode => (key.endsWith("-light") ? "light" : "dark");
+export const themesOf = (mode: Mode) => THEMES.filter(({ key }) => modeOf(key) === mode);
+
+/** Та же тема в другом варианте. Нет пары — основная тема этого варианта. */
+export function pairOf(key: Theme, mode: Mode): Theme {
+  if (modeOf(key) === mode) return key;
+  const pair = mode === "light" ? `${key}-light` : key.replace(/-light$/, "");
+  const themes = themesOf(mode);
+  return (themes.find((theme) => theme.key === pair) ?? themes[0]).key;
+}
+
 /** Цвета темы как переменные CSS: их же берёт карточка в настройках. */
 export function themeVars({
   accent,
   background,
   shades,
   muted = OLD_MUTED,
+  tile,
   fog,
 }: ThemeSpec): Record<string, string> {
   return {
@@ -130,6 +213,7 @@ export function themeVars({
     "--color-surface": shades[2],
     "--color-raised": shades[3],
     "--color-muted": muted,
+    ...(tile && { "--color-tile": tile }),
     // Туман и пепел проходят под карточками: сквозь текст ничего не летает.
     ...(fog && {
       "--fog": "url(/themes/fog.svg)",
@@ -153,7 +237,7 @@ export const isAccent = (value: unknown): value is string =>
 
 /**
  * На акценте лежит тёмный текст, поэтому слишком тёмный свой цвет поднимаем до читаемой
- * светлоты: оттенок остаётся тем, что выбрали.
+ * светлоты: оттенок остаётся тем, что выбрали. В светлых темах его затемняет accentCss.
  */
 export function readableAccent(hex: string): string {
   const match = /^#([0-9a-f]{6})$/i.exec(hex);
@@ -194,6 +278,13 @@ export function readableAccent(hex: string): string {
     )
     .join("")}`;
 }
+
+/** Свой цвет в CSS. В светлой теме на нём белый текст, поэтому он не светлее 0.52. */
+export const accentCss = (accent: string, theme: string): string =>
+  modeOf(theme) === "light" ? `oklch(from ${accent} min(l, 0.52) c h)` : accent;
+
+/** Cookie с темой: по ней сервер красит строку состояния телефона. */
+export const THEME_COOKIE = "theme";
 
 export interface Appearance {
   look: Look;

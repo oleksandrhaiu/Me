@@ -4,20 +4,13 @@ import { useActionState, useState } from "react";
 import { applyNow } from "@/components/appearance";
 import { setBackdrop } from "@/components/orbs";
 import { Segments } from "@/components/segments";
-import { ThemeCard } from "@/components/settings/theme-card";
+import { ThemePicker } from "@/components/settings/theme-picker";
 import { t } from "@/lib/i18n";
-import {
-  DEFAULT_LOOK,
-  DEFAULT_THEME,
-  type Look,
-  LOOKS,
-  type Theme,
-  THEMES,
-} from "@/lib/rules/appearance";
+import { DEFAULT_LOOK, DEFAULT_THEME, type Look, LOOKS, type Theme } from "@/lib/rules/appearance";
 import { introduce } from "./actions";
 
 /** На знакомстве хватает первых тем, остальные — в настройках. */
-const FIRST_THEMES = THEMES.slice(0, 6);
+const FIRST_THEMES = 6;
 
 const LOOK_NAMES: Record<Look, () => string> = {
   minimal: () => t("Спокойно"),
@@ -73,23 +66,15 @@ export function WelcomeForm({ name: known }: { name: string }) {
       ) : (
         <>
           <h1 className="section-title">{t("Как всё будет выглядеть?")}</h1>
-          <div
-            role="radiogroup"
-            aria-label={t("Тема")}
-            className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5"
-          >
-            {FIRST_THEMES.map(({ key }) => (
-              <ThemeCard
-                key={key}
-                theme={key}
-                on={theme === key}
-                onPick={() => {
-                  setTheme(key);
-                  applyNow({ theme: key });
-                }}
-              />
-            ))}
-          </div>
+          <ThemePicker
+            theme={theme}
+            limit={FIRST_THEMES}
+            className="grid-cols-[repeat(3,minmax(0,1fr))]"
+            onPick={(next) => {
+              setTheme(next);
+              applyNow({ theme: next });
+            }}
+          />
           <Segments
             label={t("Вид")}
             options={LOOKS.toReversed().map((key) => ({ key, label: LOOK_NAMES[key]() }))}

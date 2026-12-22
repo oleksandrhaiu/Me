@@ -81,7 +81,7 @@ export function Shelf({
       <button
         type="button"
         onClick={onMore}
-        className="mx-1.5 flex aspect-2/3 w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-2xl bg-white/6 text-sm font-semibold text-muted transition-colors hover:bg-white/10 hover:text-foreground"
+        className="mx-1.5 flex aspect-2/3 w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-2xl bg-foreground/6 text-sm font-semibold text-muted transition-colors hover:bg-foreground/10 hover:text-foreground"
       >
         <Icon path={ICONS.plus} className="size-6" />
         {t("Другая")}

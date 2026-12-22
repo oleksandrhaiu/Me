@@ -87,7 +87,7 @@ export function GameGlow({ name }: { name: string }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 h-160 overflow-hidden opacity-40 blur-3xl saturate-150 [mask-image:radial-gradient(closest-side,#000,transparent)]"
+      className="pointer-events-none absolute inset-x-0 top-0 h-160 overflow-hidden opacity-40 light:opacity-25 blur-3xl saturate-150 [mask-image:radial-gradient(closest-side,#000,transparent)]"
     >
       <Art key={name} src={gameCover(name)} className="scale-110" />
     </span>

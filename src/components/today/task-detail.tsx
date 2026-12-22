@@ -75,7 +75,7 @@ export function TaskPeek({
         exit={{ opacity: 0 }}
         // Под затемнением плашки из стопки внизу не нужны (globals.css).
         data-overlay={wide ? "always" : "narrow"}
-        className={`fixed inset-0 z-30 bg-black/50 ${wide ? "" : "xl:hidden"}`}
+        className={`fixed inset-0 z-30 bg-shade/50 ${wide ? "" : "xl:hidden"}`}
       />
       <motion.aside
         ref={ref}
@@ -84,7 +84,7 @@ export function TaskPeek({
         animate={{ "--peek": "0%" }}
         exit={{ "--peek": "100%" }}
         transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0.8, 0.2, 1] }}
-        className={`fixed inset-x-0 bottom-0 z-30 max-h-[88dvh] translate-y-(--peek) overflow-y-auto overscroll-contain rounded-t-card border-white/10 bg-raised pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-black/60 md:top-15 md:right-0 md:left-auto md:max-h-none md:translate-x-(--peek) md:translate-y-0 md:rounded-none md:rounded-tl-card md:border-t md:border-l md:transition-[width] md:duration-240 md:ease-out xl:bg-pane ${
+        className={`fixed inset-x-0 bottom-0 z-30 max-h-[88dvh] translate-y-(--peek) overflow-y-auto overscroll-contain rounded-t-card border-foreground/10 bg-raised pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-shade/60 md:top-15 md:right-0 md:left-auto md:max-h-none md:translate-x-(--peek) md:translate-y-0 md:rounded-none md:rounded-tl-card md:border-t md:border-l md:transition-[width] md:duration-240 md:ease-out xl:bg-pane ${
           wide ? "md:w-[min(100vw-5rem,60rem)]" : "md:w-md"
         }`}
       >
@@ -186,7 +186,7 @@ export function TaskDetail({
             <button
               type="button"
               onClick={() => openTask(parent.id)}
-              className="-ml-2 flex max-w-full items-center gap-1.5 self-start rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-white/8 hover:text-foreground"
+              className="-ml-2 flex max-w-full items-center gap-1.5 self-start rounded-lg px-2 py-1 text-sm text-muted transition-colors hover:bg-foreground/8 hover:text-foreground"
             >
               <Icon path={ICONS.parent} />
               <span className="truncate">{parent.title}</span>
@@ -266,7 +266,7 @@ export function TaskDetail({
         )}
       </div>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-0.5 border-t border-white/6 bg-raised px-3 py-2 md:px-6 xl:bg-pane">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-0.5 border-t border-foreground/6 bg-raised px-3 py-2 md:px-6 xl:bg-pane">
         <PriorityMenu compact value={task.priority} onChange={(priority) => change({ priority })} />
         <DifficultyMenu
           compact
@@ -336,7 +336,7 @@ function Subtasks({ task }: { task: TodayTask }) {
 
   if (task.done && subtasks.length === 0) return null;
   return (
-    <section aria-label={t("Подзадачи")} className="rounded-control bg-white/4 px-3 py-1.5">
+    <section aria-label={t("Подзадачи")} className="rounded-control bg-foreground/4 px-3 py-1.5">
       {subtasks.length > 0 && (
         <h3 className="flex items-baseline gap-2 pt-1.5 pb-1 text-sm font-bold">
           {t("Подзадачи")}
@@ -350,7 +350,7 @@ function Subtasks({ task }: { task: TodayTask }) {
           // Прошлые дни закрыты, их подзадачи видны только для счёта.
           const past = item.day !== null && item.day < state.dayDate;
           return (
-            <li key={item.id} className="flex items-center rounded-lg hover:bg-white/5">
+            <li key={item.id} className="flex items-center rounded-lg hover:bg-foreground/5">
               <button
                 type="button"
                 role="checkbox"

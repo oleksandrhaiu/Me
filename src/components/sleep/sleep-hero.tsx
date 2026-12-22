@@ -48,13 +48,13 @@ export function SleepSky() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 h-160 bg-[radial-gradient(closest-side,rgb(94_92_230/0.3),transparent)]"
+      className="pointer-events-none absolute inset-x-0 top-0 h-160 light:opacity-50 bg-[radial-gradient(closest-side,rgb(94_92_230/0.3),transparent)]"
     >
       {STARS.map(([left, top, size]) => (
         <span
           key={left}
           style={{ left: `${left}%`, top: `${top}%`, width: size * 1.5, height: size * 1.5 }}
-          className="absolute rounded-full bg-white/60"
+          className="absolute rounded-full bg-foreground/60 light:hidden"
         />
       ))}
     </div>

@@ -136,7 +136,7 @@ export function TodayScreen() {
                   {showMode && (
                     <Link
                       href="/state"
-                      className="flex items-center gap-1.5 rounded-full bg-white/6 px-3 py-1 font-semibold transition-colors hover:bg-white/12 hover:text-foreground pointer-coarse:py-2"
+                      className="flex items-center gap-1.5 rounded-full bg-foreground/6 px-3 py-1 font-semibold transition-colors hover:bg-foreground/12 hover:text-foreground pointer-coarse:py-2"
                     >
                       <Icon path={mood.icon} className="size-4" />
                       {mood.label}

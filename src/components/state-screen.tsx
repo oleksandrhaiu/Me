@@ -75,7 +75,7 @@ export function StateScreen() {
                   disabled={pending}
                   onClick={() => setPicked(choice)}
                   className={`flex size-full flex-col items-center gap-2.5 rounded-card px-1 py-4 text-center transition active:scale-95 ${
-                    selected ? "bg-primary/15" : "hover:bg-white/5"
+                    selected ? "bg-primary/15" : "hover:bg-foreground/5"
                   }`}
                 >
                   <span
@@ -84,8 +84,8 @@ export function StateScreen() {
                       selected
                         ? "scale-110 bg-primary/25 text-primary"
                         : blocked(choice)
-                          ? "bg-white/5 text-muted opacity-40"
-                          : "bg-white/6 text-muted group-hover:text-foreground"
+                          ? "bg-foreground/5 text-muted opacity-40"
+                          : "bg-foreground/6 text-muted group-hover:text-foreground"
                     }`}
                   >
                     <Icon path={CHOICES[choice].icon} className="size-6 sm:size-7" />
@@ -100,7 +100,7 @@ export function StateScreen() {
                 <div
                   id={`hint-${choice}`}
                   role="tooltip"
-                  className={`pointer-events-none invisible absolute top-full z-10 mt-2 w-60 rounded-control bg-raised p-4 text-left text-sm opacity-0 shadow-xl shadow-black/50 transition-opacity pointer-coarse:hidden pointer-fine:group-hover:visible pointer-fine:group-hover:opacity-100 pointer-fine:group-hover:delay-150 ${
+                  className={`pointer-events-none invisible absolute top-full z-10 mt-2 w-60 rounded-control bg-raised p-4 text-left text-sm opacity-0 shadow-xl shadow-shade/50 transition-opacity pointer-coarse:hidden pointer-fine:group-hover:visible pointer-fine:group-hover:opacity-100 pointer-fine:group-hover:delay-150 ${
                     index < choices.length / 2 ? "left-0" : "right-0"
                   } ${selected ? "hidden" : ""}`}
                 >

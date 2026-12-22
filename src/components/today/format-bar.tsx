@@ -198,7 +198,7 @@ export function FormatBar({
       aria-pressed={active}
       onClick={onPress}
       className={`grid h-8 min-w-8 place-items-center rounded-lg px-1.5 text-sm transition-colors pointer-coarse:h-11 pointer-coarse:w-8 ${
-        active ? "bg-primary/20 text-primary" : "text-foreground/85 hover:bg-white/10"
+        active ? "bg-primary/20 text-primary" : "text-foreground/85 hover:bg-foreground/10"
       } ${className}`}
     >
       {mark}
@@ -214,7 +214,7 @@ export function FormatBar({
       // Нажатие не должно снять выделение.
       onPointerDown={(event) => !isInput(event.target) && event.preventDefault()}
       onMouseDown={(event) => !isInput(event.target) && event.preventDefault()}
-      className="fixed z-40 flex max-w-[calc(100vw-1rem)] items-center gap-0.5 rounded-control border border-white/10 bg-raised p-1 shadow-xl shadow-black/50"
+      className="fixed z-40 flex max-w-[calc(100vw-1rem)] items-center gap-0.5 rounded-control border border-foreground/10 bg-raised p-1 shadow-xl shadow-shade/50"
     >
       {edit ? (
         <form onSubmit={submit} className="flex min-w-0 items-center gap-1">
@@ -240,7 +240,7 @@ export function FormatBar({
               edit.field.focus({ preventScroll: true });
               placeCaret(edit.field, edit.end);
             }}
-            className={`h-8 w-64 min-w-0 rounded-lg bg-white/5 px-2.5 text-sm outline-none pointer-coarse:h-11 pointer-coarse:text-base ${
+            className={`h-8 w-64 min-w-0 rounded-lg bg-foreground/5 px-2.5 text-sm outline-none pointer-coarse:h-11 pointer-coarse:text-base ${
               edit.wrong ? "text-danger" : ""
             }`}
           />
@@ -248,7 +248,7 @@ export function FormatBar({
             type="submit"
             aria-label={t("Готово")}
             title={t("Готово")}
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-primary transition-colors hover:bg-white/10 pointer-coarse:size-11"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-primary transition-colors hover:bg-foreground/10 pointer-coarse:size-11"
           >
             <Icon path={ICONS.check} />
           </button>
@@ -260,7 +260,7 @@ export function FormatBar({
             target="_blank"
             rel="noopener noreferrer"
             title={on.link.href}
-            className="flex h-8 max-w-56 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-primary transition-colors hover:bg-white/10 pointer-coarse:h-11"
+            className="flex h-8 max-w-56 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-primary transition-colors hover:bg-foreground/10 pointer-coarse:h-11"
           >
             <span className="truncate">{shortLink(on.link.href)}</span>
             <Icon path="M5 11l6-6M6 5h5v5" className="size-3.5 shrink-0" />
@@ -287,7 +287,7 @@ export function FormatBar({
               ),
             )}
           {button("link", t("Ссылка"), <Icon path={ICONS.link} />, on.link !== null, startEdit)}
-          <span aria-hidden className="mx-1 h-5 w-px bg-white/10" />
+          <span aria-hidden className="mx-1 h-5 w-px bg-foreground/10" />
           {BLOCKS.map((block) =>
             button(block.type, block.label(), block.mark, block.type === type, () =>
               onBlock(on.id, block.type === type ? "text" : block.type),

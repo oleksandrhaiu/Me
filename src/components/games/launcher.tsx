@@ -174,6 +174,14 @@ function FavoriteButton({
   const label = favorite
     ? t("Убрать из избранного: {0}", gameTitle(name))
     : t("В избранное: {0}", gameTitle(name));
+  // Маленькая звезда лежит на обложке, на тёмном кружке: её цвета от темы не зависят.
+  const tone = small
+    ? favorite
+      ? "text-[#fbbf24]"
+      : "text-white/70 hover:text-white"
+    : favorite
+      ? "text-amber"
+      : "text-foreground/70 hover:text-foreground";
   return (
     <button
       type="button"
@@ -185,8 +193,8 @@ function FavoriteButton({
         onToggle();
       }}
       className={`grid shrink-0 place-items-center rounded-full transition ${
-        small ? "size-7" : "size-8 hover:bg-white/8"
-      } ${favorite ? "text-amber" : "text-white/70 hover:text-foreground"} ${className}`}
+        small ? "size-7" : "size-8 hover:bg-foreground/8"
+      } ${tone} ${className}`}
     >
       <motion.svg
         aria-hidden
@@ -248,7 +256,7 @@ function GamePicker({
         <button
           type="button"
           onClick={() => onPick(typed)}
-          className="row-line mt-2 flex w-full items-center gap-3 rounded-control px-3 py-3 text-left transition-colors hover:bg-white/5"
+          className="row-line mt-2 flex w-full items-center gap-3 rounded-control px-3 py-3 text-left transition-colors hover:bg-foreground/5"
         >
           <Icon path={ICONS.plus} className="size-5 text-primary" />
           <span className="min-w-0 flex-1 truncate">{t("Своя игра: «{0}»", typed)}</span>
@@ -262,7 +270,7 @@ function GamePicker({
               aria-pressed={selected === name}
               onClick={() => onPick(name)}
               title={gameTitle(name)}
-              className="block w-full rounded-2xl transition duration-200 active:scale-95 aria-pressed:ring-3 aria-pressed:ring-primary pointer-fine:hover:-translate-y-0.5 pointer-fine:hover:shadow-xl pointer-fine:hover:shadow-black/50 pointer-fine:hover:brightness-110"
+              className="block w-full rounded-2xl transition duration-200 active:scale-95 aria-pressed:ring-3 aria-pressed:ring-primary pointer-fine:hover:-translate-y-0.5 pointer-fine:hover:shadow-xl pointer-fine:hover:shadow-shade/50 pointer-fine:hover:brightness-110"
             >
               <span className="sr-only">{gameTitle(name)}</span>
               <GameCover name={name} className="w-full" />

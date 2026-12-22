@@ -434,7 +434,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
               const box = event.currentTarget.getBoundingClientRect();
               setMenu({ id: row.id, at: { x: box.left, y: box.bottom + 4 } });
             }}
-            className="absolute top-1 left-0 grid h-6 w-5 md:left-1 md:w-6 place-items-center rounded-md text-muted opacity-0 transition group-focus-within/block:opacity-100 group-hover/block:opacity-100 hover:bg-white/10 hover:text-foreground focus-visible:opacity-100"
+            className="absolute top-1 left-0 grid h-6 w-5 md:left-1 md:w-6 place-items-center rounded-md text-muted opacity-0 transition group-focus-within/block:opacity-100 group-hover/block:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100"
           >
             <Icon path={ICONS.plus} />
           </button>
@@ -465,7 +465,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
           )}
           {row.type === "line" ? (
             <RemovableBlock label={t("линию")} onRemove={() => remove(row.id)}>
-              <hr className="my-3 border-white/15" />
+              <hr className="my-3 border-foreground/15" />
             </RemovableBlock>
           ) : row.type === "image" ? (
             <RemovableBlock label={t("картинку")} onRemove={() => remove(row.id)}>
@@ -628,7 +628,7 @@ function RichLine({
         if (event.metaKey || event.ctrlKey) window.open(link.href, "_blank", "noopener");
       }}
       {...events}
-      className={`min-w-0 flex-1 py-1 break-words whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:content-[attr(data-placeholder)] [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/40 [&_a]:underline-offset-3 [&_code]:rounded-md [&_code]:bg-white/8 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.9em] ${className}`}
+      className={`min-w-0 flex-1 py-1 break-words whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:content-[attr(data-placeholder)] [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/40 [&_a]:underline-offset-3 [&_code]:rounded-md [&_code]:bg-foreground/8 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.9em] ${className}`}
     />
   );
 }
