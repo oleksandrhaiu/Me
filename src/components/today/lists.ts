@@ -79,12 +79,12 @@ export const PAGES: { key: "done" | "archive"; label: string; note: string; icon
   {
     key: "archive",
     get label() {
-      return t("Архив");
+      return t("Корзина");
     },
     get note() {
-      return t("Убранное с глаз");
+      return t("Удалённые задачи");
     },
-    icon: ICONS.archive,
+    icon: ICONS.trash,
   },
 ];
 export const BUILT_IN: { key: TabKey; label: string; note: string; icon: string }[] = [
@@ -204,6 +204,14 @@ export function tagsOf(tasks: TodayTask[]): string[] {
     a.localeCompare(b, currentLocale()),
   );
 }
+
+/** Группы колонки, которые можно спрятать целиком. */
+export type GroupKey = "group:lists" | "group:tags";
+/** Свои списки целиком не прячут: иначе дела в них потерялись бы. Пустую группу — можно. */
+export const canHideGroup = (key: GroupKey, { lists, folders }: TodayState) =>
+  key !== "group:lists" || lists.length + folders.length === 0;
+export const isGroupHidden = (key: GroupKey, state: TodayState) =>
+  state.sidebar.show[key] === "never" && canHideGroup(key, state);
 
 type Own = { key: TabKey; list: TaskList } | { key: TabKey; folder: ListFolder; lists: TaskList[] };
 

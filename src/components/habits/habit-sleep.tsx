@@ -3,10 +3,7 @@
 import { Icon, ICONS } from "@/components/icon";
 import { formatTime } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
-import { weekdayNames } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
-import { isHabitDay } from "@/lib/rules/habit-days";
-import { addDays } from "@/lib/rules/time";
 import type { TodayHabit } from "@/lib/today/types";
 
 type Link = TodayHabit["link"];
@@ -80,65 +77,6 @@ export function SleepParts({ link, className = "" }: { link: Link; className?: s
           {text}
         </span>
       ))}
-    </span>
-  );
-}
-
-/** Неделя числом для телефона: «5 из 7», выходные привычки не считаются. */
-export function weekScore(habit: TodayHabit, dayDate: string) {
-  const days = [...habit.past, habit.done].filter((_, index) =>
-    isHabitDay(habit.weekdays, addDays(dayDate, index - 6)),
-  );
-  return t("{0} из {1}", days.filter(Boolean).length, days.length);
-}
-
-/**
- * Неделя привычки: шесть прошлых дней и сегодня. Отмеченный день — заливка, пропуск — пустая
- * клетка, выходной привычки — точка.
- */
-export function WeekCells({ habit }: { habit: TodayHabit }) {
-  const { dayDate } = useToday().state;
-  const days = [...habit.past, habit.done].map((done, index) => {
-    const day = addDays(dayDate, index - 6);
-    return { day, done, rest: !isHabitDay(habit.weekdays, day), today: index === 6 };
-  });
-
-  return (
-    <span aria-hidden className="flex gap-1">
-      {days.map(({ day, done, rest, today }) => (
-        <span
-          key={day}
-          className={`grid size-7 place-items-center rounded-md transition-colors duration-300 ${
-            done ? "bg-success/85" : rest ? "" : "bg-white/6"
-          } ${today && !done ? "ring-1 ring-white/25 ring-inset" : ""}`}
-        >
-          {done ? (
-            <Icon path={ICONS.check} className="size-3.5 text-background [stroke-width:2.4]" />
-          ) : (
-            rest && <span className="size-1 rounded-full bg-white/15" />
-          )}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/** Подписи над клетками недели: день недели и число, сегодня ярче. */
-export function WeekHead() {
-  const { dayDate } = useToday().state;
-  const names = weekdayNames();
-  return (
-    <span aria-hidden className="flex gap-1 text-center text-[0.6875rem] leading-tight">
-      {[6, 5, 4, 3, 2, 1, 0].map((back) => {
-        const day = addDays(dayDate, -back);
-        const weekday = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
-        return (
-          <span key={day} className={`w-7 ${back === 0 ? "text-foreground" : "text-muted"}`}>
-            {names[weekday]}
-            <span className="block tabular-nums">{Number(day.slice(8))}</span>
-          </span>
-        );
-      })}
     </span>
   );
 }

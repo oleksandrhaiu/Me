@@ -6,6 +6,7 @@ import { FocusScreen } from "@/components/focus/focus-screen";
 import { GamesScreen } from "@/components/games/games-screen";
 import { AppBody } from "@/components/shell/app-shell";
 import { StateScreen } from "@/components/state-screen";
+import { TaskHistory } from "@/components/history/task-history";
 import { SleepNow } from "@/components/sleep/sleep-now";
 import { TodayProvider } from "@/components/today/today-provider";
 import { TodayScreen } from "@/components/today/today-screen";
@@ -266,9 +267,10 @@ describe("экран дел", () => {
     expect(html).toContain("1/2");
     expect(html).toContain("#дом");
     expect(html).not.toContain("Задача старая");
-    // Ветка: линия вниз от главного дела и уголок у последней подзадачи.
-    expect(html).toContain("top-9 bottom-0 left-6 w-px");
-    expect(html).toContain("rounded-bl-lg border-b border-l");
+    // Подзадачи видны под делом: отступ без линий, счёт в строке не повторяем.
+    expect(html).toContain("data-nested");
+    expect(html).not.toContain(">1/2<");
+    expect(html).not.toContain("1/2</span>");
   });
 
   it("свои таймеры и записи за день", () => {
@@ -322,6 +324,7 @@ describe("экран дел", () => {
         order: ["inbox", "today"],
         show: { upcoming: "never", "list:a": "filled" },
         notes: { today: "Главное за день" },
+        nav: [],
       },
     });
     expect(html.indexOf("Входящие")).toBeLessThan(html.indexOf(">Сегодня<"));
@@ -329,4 +332,29 @@ describe("экран дел", () => {
     expect(html).not.toContain("Предстоящие");
     expect(html).not.toContain(">Работа<");
   });
+});
+
+it("корзина: подзадача, ушедшая вместе с главным делом, отдельной строкой не стоит", () => {
+  const removed = (id: string, extra = {}) => ({
+    id,
+    title: `Убрана ${id}`,
+    day: "2026-03-04",
+    note: null,
+    difficulty: "easy" as const,
+    done: false,
+    listId: null,
+    parentId: null as string | null,
+    archivedAt: "2026-03-04T10:00:00Z",
+    ...extra,
+  });
+  const tasks = [
+    removed("главная"),
+    removed("часть", { parentId: "главная" }),
+    removed("давняя", { parentId: "главная", archivedAt: "2026-03-03T10:00:00Z" }),
+  ];
+  const html = render({}, <TaskHistory kind="archive" first={{ tasks, more: false }} />);
+  expect(html).toContain("Убрана главная");
+  expect(html).toContain("Убрана давняя");
+  expect(html).not.toContain("Убрана часть");
+  expect(html).toContain("Очистить корзину");
 });

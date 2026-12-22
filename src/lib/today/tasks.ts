@@ -259,14 +259,34 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
   }
 }
 
+/** Насовсем. Из корзины — и сделанное давно, вместе с подзадачами, которые ушли туда с ним. */
 export async function deleteTask(context: TodayContext, id: string) {
-  await findTask(context, id);
-  unwrap(await context.db.from("focus_tasks").delete().match({ id, user_id: context.userId }));
+  const { db, userId } = context;
+  const key = { id, user_id: userId };
+  const found = unwrap(await db.from("focus_tasks").select("archived_at").match(key).maybeSingle());
+  if (found?.archived_at) {
+    unwrap(
+      await db
+        .from("focus_tasks")
+        .delete()
+        .match({ parent_id: id, user_id: userId, archived_at: found.archived_at }),
+    );
+  } else {
+    await findTask(context, id);
+  }
+  unwrap(await db.from("focus_tasks").delete().match(key));
+}
+
+export async function emptyTrash({ db, userId }: TodayContext) {
+  unwrap(
+    await db.from("focus_tasks").delete().eq("user_id", userId).not("archived_at", "is", null),
+  );
 }
 
 /**
- * Архив. Сделанное дело остаётся в своём дне, поэтому убрать можно и старое.
- * Несделанное теряет дату, иначе каждую ночь переносилось бы дальше.
+ * Корзина (archived_at). Сделанное дело остаётся в своём дне вместе с очками, поэтому убрать можно
+ * и старое. Несделанное теряет дату, иначе каждую ночь переносилось бы дальше. Подзадачи уходят
+ * и возвращаются с главным делом: их узнаём по тому же времени.
  */
 export async function archiveTask(
   { db, userId, now }: TodayContext,
@@ -275,16 +295,30 @@ export async function archiveTask(
 ) {
   const key = { id, user_id: userId };
   const task = unwrap(
-    await db.from("focus_tasks").select("status").match(key).neq("status", "carried").maybeSingle(),
-  );
-  if (!task) throw new RuleError(t("Задача не найдена"), 404);
-  unwrap(
     await db
       .from("focus_tasks")
-      .update({
-        archived_at: archived ? now.toISOString() : null,
-        ...(task.status === "open" && { day_date: null }),
-      })
-      .match(key),
+      .select("archived_at")
+      .match(key)
+      .neq("status", "carried")
+      .maybeSingle(),
   );
+  if (!task) throw new RuleError(t("Задача не найдена"), 404);
+  // Повторный запрос ничего не меняет.
+  if ((task.archived_at !== null) === archived) return;
+  const parts = db.from("focus_tasks").select("id").match({ parent_id: id, user_id: userId });
+  const children = unwrap(
+    await (archived ? parts.is("archived_at", null) : parts.eq("archived_at", task.archived_at!)),
+  );
+  const ids = [id, ...(children ?? []).map((child) => child.id)];
+  const change = { archived_at: archived ? now.toISOString() : null };
+  const [open, done] = await Promise.all([
+    db
+      .from("focus_tasks")
+      .update({ ...change, day_date: null })
+      .match({ user_id: userId, status: "open" })
+      .in("id", ids),
+    db.from("focus_tasks").update(change).match({ user_id: userId, status: "done" }).in("id", ids),
+  ]);
+  unwrap(open);
+  unwrap(done);
 }

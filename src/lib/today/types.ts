@@ -1,3 +1,4 @@
+import type { Schedule } from "@/lib/rules/habit-days";
 import type { DayMode, Gate, GraceTarget } from "@/lib/rules/gate";
 import type { FocusTimer } from "@/lib/rules/focus";
 import type { Prefs } from "@/lib/rules/prefs";
@@ -61,14 +62,18 @@ export interface TodayHabit {
   /** Стрик вместе с сегодняшней отметкой. */
   streak: number;
   best: number;
-  /** Дни недели, 1 — понедельник. null — каждый день. */
-  weekdays: number[] | null;
+  /** По каким дням нужна. null — каждый день. */
+  weekdays: Schedule;
+  /** Во сколько напомнить, «20:00». */
+  remind?: string | null;
   /** Сегодня у привычки выходной: её не отмечают, стрик ждёт. */
   rest: boolean;
   /** Отмечается сама: wake — подъём вовремя, sleep — отбой и подъём вовремя. */
   link: "wake" | "sleep" | null;
   /** Отмечена ли в шесть прошлых дней, от давнего к вчера. */
   past: boolean[];
+  /** День, когда привычку завели: раньше него кольцо дня её не ждёт. */
+  since?: string;
 }
 
 export interface ActiveFocus extends FocusTimer {
@@ -168,7 +173,7 @@ export interface TodayState {
   notices: Notice[];
 }
 
-/** Дело в истории: выполненное или в архиве. */
+/** Дело в истории: выполненное или в корзине. */
 export interface HistoryTask {
   id: string;
   title: string;
@@ -177,6 +182,9 @@ export interface HistoryTask {
   note: string | null;
   difficulty: Difficulty;
   done: boolean;
+  listId: string | null;
+  parentId: string | null;
+  archivedAt: string | null;
 }
 
 /** История дел порцией. more — есть ли ещё. */

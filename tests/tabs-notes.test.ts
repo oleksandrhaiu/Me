@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { findCommands, slashAt } from "@/components/today/note-commands";
 import { tabPlace } from "@/components/today/task-drag";
 import { imageType } from "@/lib/rules/image";
-import { noteImages, readNote, writeNote, readInline } from "@/lib/rules/note";
+import {
+  noteImages,
+  readNote,
+  writeNote,
+  joinInline,
+  plainText,
+  readInline,
+  sliceInline,
+  writeInline,
+} from "@/lib/rules/note";
 import { EMPTY_SIDEBAR, inOrder, moveTab, parseSidebar, readSidebar } from "@/lib/rules/sidebar";
 
 const LIST = "list:00000000-0000-4000-8000-000000000001";
@@ -16,7 +25,12 @@ describe("вкладки", () => {
         show: { today: "never", inbox: "filled", done: "иногда" },
         notes: { inbox: "  Разобрать  ", archive: " " },
       }),
-    ).toEqual({ order: ["inbox", LIST], show: { inbox: "filled" }, notes: { inbox: "Разобрать" } });
+    ).toEqual({
+      order: ["inbox", LIST],
+      show: { inbox: "filled" },
+      notes: { inbox: "Разобрать" },
+      nav: [],
+    });
     expect(readSidebar({})).toEqual(EMPTY_SIDEBAR);
     expect(readSidebar(null)).toEqual(EMPTY_SIDEBAR);
     expect(() => parseSidebar({ order: "inbox" })).toThrow();
@@ -88,21 +102,57 @@ describe("заметки", () => {
 describe("разметка внутри строки", () => {
   it("узнаёт жирный, курсив, зачёркнутый и код", () => {
     expect(readInline("к **пятнице**, *срочно* ~~нет~~ `npm`")).toEqual([
-      { text: "к " },
-      { text: "пятнице", style: "bold" },
-      { text: ", " },
-      { text: "срочно", style: "italic" },
-      { text: " " },
-      { text: "нет", style: "strike" },
-      { text: " " },
-      { text: "npm", style: "code" },
+      { text: "к ", styles: [] },
+      { text: "пятнице", styles: ["bold"] },
+      { text: ", ", styles: [] },
+      { text: "срочно", styles: ["italic"] },
+      { text: " ", styles: [] },
+      { text: "нет", styles: ["strike"] },
+      { text: " ", styles: [] },
+      { text: "npm", styles: ["code"] },
     ]);
   });
 
   it("умножение и одинокие звёздочки остаются текстом", () => {
-    for (const text of ["2*3*4", "5 * 6 * 7", "**", "a ** b ** c", "обычный текст"]) {
-      expect(readInline(text)).toEqual([{ text }]);
+    for (const text of ["2*3*4", "5 * 6 * 7", "**", "a ** b ** c", "**x*", "обычный текст"]) {
+      expect(readInline(text)).toEqual([{ text, styles: [] }]);
     }
+  });
+
+  it("туда и обратно, в том числе жирный курсив и часть слова", () => {
+    for (const text of ["***оба***", "**a *b***", "не*вероят*но", "~~**x**~~ y", "**a** `b`"]) {
+      const runs = readInline(text);
+      expect(readInline(writeInline(runs))).toEqual(
+        runs.map((run) => ({ ...run, styles: expect.arrayContaining(run.styles) })),
+      );
+    }
+    expect(plainText("***оба***")).toBe("оба");
+  });
+
+  it("соседние куски не слипаются, склейка строк сохраняет вид", () => {
+    const runs = [
+      { text: "а", styles: ["bold" as const] },
+      { text: "б", styles: ["italic" as const] },
+      { text: "5", styles: [] },
+    ];
+    expect(readInline(writeInline(runs))).toEqual(runs);
+    expect(plainText(writeInline(runs))).toBe("аб5");
+    expect(joinInline("x **жир**", "**ный** y")).toBe("x **жирный** y");
+    expect(joinInline("2*3", "*4")).toBe("2*3*4");
+  });
+
+  it("пробелы по краям выделения остаются снаружи знаков", () => {
+    expect(
+      writeInline([
+        { text: "a", styles: [] },
+        { text: " b ", styles: ["bold"] },
+      ]),
+    ).toBe("a **b** ");
+  });
+
+  it("режет по видимым знакам и сохраняет вид", () => {
+    expect(sliceInline("ab **cdef** g", 0, 5)).toBe("ab **cd**");
+    expect(sliceInline("ab **cdef** g", 5)).toBe("**ef** g");
   });
 });
 
@@ -134,4 +184,15 @@ describe("команды в заметке", () => {
 it("тип картинки определяется по содержимому", () => {
   expect(imageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe("image/jpeg");
   expect(() => imageType(new TextEncoder().encode("<svg onload=alert(1)>"))).toThrow();
+});
+
+it("порядок меню и скрытые группы читаются, чужое отбрасывается", () => {
+  const sidebar = readSidebar({
+    order: [],
+    show: { "group:tags": "never", "group:other": "never" },
+    notes: {},
+    nav: ["sleep", "tasks", "sleep", "admin"],
+  });
+  expect(sidebar.show).toEqual({ "group:tags": "never" });
+  expect(sidebar.nav).toEqual(["sleep", "tasks"]);
 });

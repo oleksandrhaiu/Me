@@ -9,7 +9,8 @@ import { Icon, ICONS } from "@/components/icon";
 import { useStoredSet } from "@/components/use-stored-set";
 import type { ListFolder, TaskList } from "@/lib/today/types";
 import { useDrag, useGrab } from "./drag";
-import { openCount, tabNote, tabsOf, type ListKey, type TabKey } from "./lists";
+import { GroupHead } from "./group-head";
+import { isGroupHidden, openCount, tabNote, tabsOf, type ListKey, type TabKey } from "./lists";
 import { TabMenu, useTabDialogs } from "./tab-menu";
 import { ListMark } from "./list-mark";
 import { tabPlace } from "./task-drag";
@@ -25,10 +26,13 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
   const router = useRouter();
   const path = usePathname();
   const [closed, toggleFolder] = useStoredSet("me:closed-folders");
+  const [folded, toggleGroup] = useStoredSet("me:closed-groups");
   const dialogs = useTabDialogs();
   const grab = useGrab();
   const { dragged, target } = useDrag();
   const { show } = state.sidebar;
+  const listsShown = !isGroupHidden("group:lists", state);
+  const tagsShown = !isGroupHidden("group:tags", state);
   const active: TabKey = path === "/" ? list : path === "/done" ? "done" : "archive";
 
   // Дело держат над закрытой папкой: открываем, чтобы было видно списки.
@@ -45,7 +49,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
     show[key] === "never" ? false : show[key] === "filled" ? count > 0 || key === active : true;
 
   /** Всё общее для вкладки: меню, перетаскивание и отметка места, куда она встанет. */
-  const tabProps = (key: TabKey, label: string) => {
+  const tabProps = (key: TabKey, label: string, across = false) => {
     const place =
       !horizontal && dragged && target?.key === key
         ? dragged.kind === "task"
@@ -54,6 +58,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
         : null;
     return {
       "data-tab": key,
+      "data-axis": across ? "x" : undefined,
       title: tabNote(key, state) || undefined,
       draggable: false,
       onContextMenu: (event: MouseEvent) => {
@@ -63,8 +68,12 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
       onPointerDown: (event: PointerEvent) => grab(event, { kind: "tab", id: key, label }),
       place: {
         into: "bg-primary/20 ring-2 ring-primary ring-inset",
-        before: "shadow-[0_-2px_0_var(--color-primary)]",
-        after: "shadow-[0_2px_0_var(--color-primary)]",
+        before: across
+          ? "shadow-[-2px_0_0_var(--color-primary)]"
+          : "shadow-[0_-2px_0_var(--color-primary)]",
+        after: across
+          ? "shadow-[2px_0_0_var(--color-primary)]"
+          : "shadow-[0_2px_0_var(--color-primary)]",
         none: "",
       }[place ?? "none"],
     };
@@ -136,10 +145,6 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
 
   const { builtIn, own, tags } = tabsOf(state);
   const isPast = (key: TabKey) => key === "done" || key === "archive";
-  // Архив нужен редко: он стоит внизу, под списками. Сделанное лежит внизу каждого списка.
-  const past = builtIn.map(
-    ({ key, label, icon }) => key === "archive" && isShown(key) && row(key, label, icon),
-  );
   const main = builtIn.map(({ key, label, icon }) => {
     if (isPast(key)) return null;
     const count = openCount(key as ListKey, state);
@@ -219,13 +224,37 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
   const ownRows = own.map((item) =>
     "lists" in item ? folderRow(item.folder, item.lists) : listRow(item.list),
   );
+  /** Метка в колонке — маленькая плашка в ряд: её не спутать со списком. */
+  const tagChip = (key: `tag:${string}`, tag: string, count: number) => {
+    const { place, ...props } = tabProps(key, tag, true);
+    return (
+      <button
+        key={key}
+        type="button"
+        {...props}
+        aria-current={key === active ? "true" : undefined}
+        onClick={() => {
+          setList(key);
+          if (path !== "/") router.push("/");
+        }}
+        className={`flex h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] transition-colors select-none pointer-coarse:h-11 pointer-coarse:px-4 ${place} ${
+          key === active
+            ? "bg-primary/20 font-semibold text-foreground"
+            : "bg-white/5 text-foreground/75 hover:bg-white/10 hover:text-foreground"
+        }`}
+      >
+        <span className="min-w-0 truncate">#{tag}</span>
+        {count > 0 && <span className="text-xs text-muted/70 tabular-nums">{count}</span>}
+      </button>
+    );
+  };
   const tagRows = tags.map((tag) => {
     const key = `tag:${tag}` as const;
     const count = openCount(key, state);
-    return (
-      isShown(key, count) &&
-      row(key, horizontal ? `#${tag}` : tag, ICONS.tag, { chip: horizontal, count })
-    );
+    if (!isShown(key, count)) return null;
+    return horizontal
+      ? row(key, `#${tag}`, ICONS.tag, { chip: true, count })
+      : tagChip(key, tag, count);
   });
   const add = (className: string) => (
     <button
@@ -240,17 +269,17 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
   );
 
   return (
-    <nav aria-label={t("Списки задач")} className="flex flex-col gap-1">
+    <nav aria-label={t("Списки задач")} className="flex flex-1 flex-col gap-1">
       {horizontal ? (
         <>
           <div className="relative -mx-4 flex items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_88%,transparent)]">
             <Highlight className="rounded-full bg-white/8" />
             {main}
-            {ownRows.some(Boolean) && (
+            {listsShown && ownRows.some(Boolean) && (
               <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-white/10" />
             )}
-            {ownRows}
-            {tagRows}
+            {listsShown && ownRows}
+            {tagsShown && tagRows}
             {add("size-10")}
             <Link
               href="/settings/tasks#tabs"
@@ -262,20 +291,32 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
           </div>
         </>
       ) : (
-        <div className="relative flex flex-col gap-px">
+        <div className="relative flex flex-1 flex-col gap-px">
           <Highlight />
           {main}
-          {/* Группы делит воздух, как в Todoist и TickTick: без линий и капса. */}
-          <div className="mt-5 text-xs font-semibold text-muted flex items-center justify-between pr-1 pl-3">
-            <h2>{t("Списки")}</h2>
-            {add("size-7")}
-          </div>
-          {ownRows}
-          {tagRows.some(Boolean) && (
-            <h2 className="mt-5 text-xs font-semibold text-muted px-3 pb-1.5">{t("Метки")}</h2>
+          {listsShown && (
+            <GroupHead
+              group="group:lists"
+              title={t("Списки")}
+              closed={folded.has("lists")}
+              onToggle={() => toggleGroup("lists")}
+              onAdd={() => addList()}
+            />
           )}
-          {tagRows}
-          {past.some(Boolean) && <div className="mt-4 flex flex-col gap-px">{past}</div>}
+          {listsShown && !folded.has("lists") && ownRows}
+          {tagsShown && tagRows.some(Boolean) && (
+            <>
+              <GroupHead
+                group="group:tags"
+                title={t("Метки")}
+                closed={folded.has("tags")}
+                onToggle={() => toggleGroup("tags")}
+              />
+              {!folded.has("tags") && (
+                <div className="flex flex-wrap gap-1.5 px-2 pt-1">{tagRows}</div>
+              )}
+            </>
+          )}
         </div>
       )}
       <TabMenu

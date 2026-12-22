@@ -1,29 +1,35 @@
 import { t } from "@/lib/i18n";
 import { RuleError } from "./error";
+import { MOBILE_TABS, type MobileTab } from "./prefs";
 
 /** Всегда, только с делами внутри или никогда. */
 export const SHOWS = ["always", "filled", "never"] as const;
 export type Show = (typeof SHOWS)[number];
 
-/** Порядок, видимость и описания вкладок. Ключи: today, done, list:…, folder:…, tag:… */
+/** Порядок, видимость и описания вкладок. Ключи: today, done, list:…, folder:…, tag:…, а group:… — целые группы. */
 export interface Sidebar {
   order: string[];
   show: Record<string, Show>;
   notes: Record<string, string>;
+  /** Порядок разделов в главном меню. Пусто — обычный. */
+  nav: MobileTab[];
 }
 
-export const EMPTY_SIDEBAR: Sidebar = { order: [], show: {}, notes: {} };
+export const EMPTY_SIDEBAR: Sidebar = { order: [], show: {}, notes: {}, nav: [] };
 export const MAX_TAB_NOTE = 120;
 const MAX_TABS = 400;
 const KEY =
-  /^(today|upcoming|inbox|all|done|archive|(list|folder):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tag:.{1,30})$/i;
+  /^(group:(lists|tags)|today|upcoming|inbox|all|done|archive|(list|folder):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tag:.{1,30})$/i;
 
 const isKey = (value: unknown): value is string => typeof value === "string" && KEY.test(value);
+
+const readNav = (nav: unknown[]) =>
+  [...new Set(nav)].filter((key): key is MobileTab => MOBILE_TABS.includes(key as MobileTab));
 
 /** Чужое и лишнее отбрасывает: вкладка могла исчезнуть на другом устройстве. */
 export function readSidebar(value: unknown): Sidebar {
   if (typeof value !== "object" || value === null) return EMPTY_SIDEBAR;
-  const { order, show, notes } = value as Record<string, unknown>;
+  const { order, show, notes, nav } = value as Record<string, unknown>;
   const entries = (source: unknown) =>
     Object.entries(typeof source === "object" && source !== null ? source : {}).filter(([key]) =>
       isKey(key),
@@ -42,6 +48,7 @@ export function readSidebar(value: unknown): Sidebar {
         .map(([key, text]) => [key, (text as string).trim().slice(0, MAX_TAB_NOTE)])
         .slice(0, MAX_TABS),
     ),
+    nav: Array.isArray(nav) ? readNav(nav) : [],
   };
 }
 

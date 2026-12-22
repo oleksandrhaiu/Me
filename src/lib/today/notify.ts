@@ -1,9 +1,9 @@
 import "server-only";
-import { isLocale } from "@/lib/i18n";
+import { isLocale, t } from "@/lib/i18n";
 import { languageOf, withLanguage } from "@/lib/i18n/server";
 import { sendPush } from "@/lib/push/send";
 import { dueNotifications } from "@/lib/rules/notifications";
-import { zonedInstant } from "@/lib/rules/time";
+import { addDays, zonedInstant } from "@/lib/rules/time";
 import { loadContext, unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
 import type { TodayState } from "./types";
@@ -22,6 +22,23 @@ function taskReminders(state: TodayState) {
     if (now < sendAt || now - sendAt > LATE_MS) return [];
     const when = `${formatShortDay(task.day, state.dayDate)}, ${task.time}`;
     return [{ kind: `task:${task.id}`, title: task.title, body: when, sessionId: null }];
+  });
+}
+
+/** Привычки со своим временем: ещё не отмечены, а время пришло. */
+function habitReminders(state: TodayState) {
+  const now = Date.parse(state.serverTime);
+  const dayStart = Date.parse(state.closesAt) - 24 * 60 * 60_000;
+  return state.habits.flatMap((habit) => {
+    if (habit.done || habit.rest || !habit.remind) return [];
+    let sendAt = zonedInstant(state.dayDate, habit.remind, state.timeZone).getTime();
+    // Время до закрытия дня — уже ночь следующей даты.
+    if (sendAt < dayStart) {
+      sendAt = zonedInstant(addDays(state.dayDate, 1), habit.remind, state.timeZone).getTime();
+    }
+    if (now < sendAt || now - sendAt > LATE_MS) return [];
+    const body = t("Пора отметить привычку");
+    return [{ kind: `habit:${habit.id}`, title: habit.name, body, sessionId: null }];
   });
 }
 
@@ -54,7 +71,11 @@ async function send(context: TodayContext) {
     habits: period(REMINDERS.habits),
   });
 
-  for (const { kind, title, body, sessionId } of [...due, ...taskReminders(state)]) {
+  for (const { kind, title, body, sessionId } of [
+    ...due,
+    ...taskReminders(state),
+    ...habitReminders(state),
+  ]) {
     const inserted = unwrap(
       await db
         .from("notification_log")

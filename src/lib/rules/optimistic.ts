@@ -1,6 +1,6 @@
 import type { ListFolder, TaskList, TodayState, TodayTask } from "@/lib/today/types";
 import { focusSeconds } from "./focus";
-import { isHabitDay } from "./habit-days";
+import { isHabitDay, type Schedule } from "./habit-days";
 import type { Sidebar } from "./sidebar";
 
 /**
@@ -46,15 +46,6 @@ export const withTaskPatch =
           { ...task, ...patch, ...("day" in patch && { carriedFrom: null }) }
         : task,
     ),
-  });
-
-export const withoutTask =
-  (id: string): Optimistic =>
-  (state) => ({
-    ...state,
-    tasks: state.tasks
-      .filter((task) => task.id !== id)
-      .map((task) => (task.parentId === id ? { ...task, parentId: null } : task)),
   });
 
 const put = <T extends { id: string }>(items: T[], item: T): T[] =>
@@ -142,12 +133,18 @@ export const withFavorites =
   (favoriteGames: string[]): Optimistic =>
   (state) => ({ ...state, favoriteGames });
 
+/** Что в привычке можно поменять: название, расписание, напоминание и связь со сном. */
+export interface HabitPatch {
+  name?: string;
+  weekdays?: Schedule;
+  link?: "wake" | "sleep" | null;
+  remind?: string | null;
+}
+
 export const withHabit =
   (
     id: string,
-    name: string,
-    weekdays: number[] | null = null,
-    link: "wake" | "sleep" | null = null,
+    { name = "", weekdays = null, link = null, remind = null }: HabitPatch,
   ): Optimistic =>
   (state) => ({
     ...state,
@@ -160,11 +157,24 @@ export const withHabit =
         streak: 0,
         best: 0,
         weekdays,
+        remind,
         rest: !isHabitDay(weekdays, state.dayDate),
         link,
         past: [false, false, false, false, false, false],
+        since: state.dayDate,
       },
     ],
+  });
+
+export const withHabitPatch =
+  (id: string, patch: HabitPatch): Optimistic =>
+  (state) => ({
+    ...state,
+    habits: state.habits.map((habit) => {
+      if (habit.id !== id) return habit;
+      const next = { ...habit, ...patch };
+      return { ...next, rest: !isHabitDay(next.weekdays, state.dayDate) };
+    }),
   });
 
 export const withoutHabit =

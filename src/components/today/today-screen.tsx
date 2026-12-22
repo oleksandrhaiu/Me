@@ -119,7 +119,7 @@ export function TodayScreen() {
                   onClick={() => setEditing(true)}
                   className="icon-btn"
                 >
-                  <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
+                  <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
                 </button>
               )}
             </div>

@@ -22,7 +22,7 @@ import {
   useQueue,
 } from "@/components/offline/queue";
 import { applyMarks, toMark } from "@/lib/rules/offline";
-import { withoutTask, type Optimistic } from "@/lib/rules/optimistic";
+import type { Optimistic } from "@/lib/rules/optimistic";
 import { share } from "@/lib/rules/share";
 import type { TodayState } from "@/lib/today/types";
 import { publishPrefs } from "@/components/shell/live-prefs";
@@ -32,7 +32,7 @@ import { playSound, unlockAudio, type Sound } from "./sounds";
 
 const REFRESH_MS = 60_000;
 
-const DONE_PATH = /^\/api\/(tasks\/[^/]+|habits\/[^/]+\/check)$/;
+const DONE_PATH = /^\/api\/(tasks\/[^/]+|habits\/[^/]+\/(check|days))$/;
 function isDone(method: string, path: string, body: unknown) {
   return (
     (method === "PATCH" || method === "POST") &&
@@ -41,7 +41,6 @@ function isDone(method: string, path: string, body: unknown) {
   );
 }
 const TOAST_MS = 4500;
-const UNDO_MS = 5000;
 /** Меньшее расхождение часов — это задержка сети, таймеры из-за него не двигаем. */
 const CLOCK_STEP_MS = 1500;
 
@@ -51,6 +50,8 @@ export interface Toast {
   body?: string;
   tone?: "error";
   undo?: () => void;
+  /** Кнопка «Открыть»: перейти туда, куда вещь попала. */
+  open?: () => void;
 }
 
 /** Отправляет действие на сервер. Возвращает текст ошибки или null. */
@@ -80,8 +81,6 @@ interface Today {
   /** Несколько дел, выбранных с Cmd или Ctrl: меню действует на все. */
   picked: string[];
   setPicked: (ids: string[]) => void;
-  /** Убирает дело сразу, а на сервере — когда пройдёт время на отмену. */
-  removeTask: (id: string, title: string) => void;
   /** Примерное серверное время для обработчиков и таймеров. */
   now: () => number;
   toasts: Toast[];
@@ -273,34 +272,6 @@ export function TodayProvider({
     setSelectedId((current) => (current === id ? null : id));
   }, []);
 
-  const removeTask = useCallback(
-    (id: string, title: string) => {
-      const hidden = withoutTask(id);
-      const restore = () => setGuesses((current) => current.filter((item) => item !== hidden));
-      setGuesses((current) => [...current, hidden]);
-      const timer = setTimeout(() => {
-        // Если закрыть вкладку раньше, дело останется: это безопаснее, чем удалить.
-        void send("DELETE", `/api/tasks/${id}`).then((error) => {
-          restore();
-          if (error) showError(error);
-        });
-      }, UNDO_MS);
-      const toast: Toast = {
-        id: `removed-${id}`,
-        title: t("Задача удалена"),
-        body: title,
-        undo: () => {
-          clearTimeout(timer);
-          restore();
-          setToasts((current) => current.filter((item) => item !== toast));
-        },
-      };
-      setToasts((current) => [...current, toast]);
-      setTimeout(() => setToasts((current) => current.filter((item) => item !== toast)), UNDO_MS);
-    },
-    [send, showError],
-  );
-
   useEffect(() => syncClock(initialState.serverTime), [initialState.serverTime, syncClock]);
   // Режим очков решает, что рисует сервер (раздел игр, правила): его перерисовываем тоже.
   const pointsMode = state.prefs.pointsMode;
@@ -352,7 +323,6 @@ export function TodayProvider({
         openHabit,
         picked,
         setPicked,
-        removeTask,
         now,
         toasts,
         hideToast,

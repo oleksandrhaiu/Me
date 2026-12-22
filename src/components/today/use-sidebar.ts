@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { withSidebar } from "@/lib/rules/optimistic";
+import type { MobileTab } from "@/lib/rules/prefs";
 import type { Show, Sidebar } from "@/lib/rules/sidebar";
-import { tabKeys, type TabKey } from "./lists";
+import { tabKeys, type GroupKey, type TabKey } from "./lists";
 import { useToday } from "./today-provider";
 
 /** Порядок, видимость и описания вкладок. */
@@ -30,6 +31,9 @@ export function useSidebar() {
         router.push("/");
       }
     },
+    setGroupHidden: (key: GroupKey, hidden: boolean) =>
+      save({ show: hidden ? { ...sidebar.show, [key]: "never" } : without(sidebar.show, key) }),
+    setNav: (nav: MobileTab[]) => save({ nav }),
     setNote(key: TabKey, text: string) {
       const note = text.trim();
       if (note === (sidebar.notes[key] ?? "")) return;

@@ -3,15 +3,16 @@
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
-import { Segments } from "@/components/segments";
-import { checkLocked, linkedTitle, LINKS, SleepParts } from "@/components/habits/habit-sleep";
+import { HabitDialog } from "@/components/habits/habit-form";
+import { useHabitArchive } from "@/components/habits/use-habit-archive";
+import { HabitMonth } from "@/components/habits/habit-month";
+import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-sleep";
 import { Overview } from "@/components/overview";
 import { formatDays } from "@/components/people/streak";
-import { reload, useRemote } from "@/components/people/remote";
+import { patchRemote, reload, reloadAll, useRemote } from "@/components/people/remote";
 import { CAPS } from "@/components/chart";
-import { dateLocale, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import type { Together } from "@/lib/people/types";
-import { isHabitDay } from "@/lib/rules/habit-days";
 import { habitStats } from "@/lib/rules/habit-stats";
 import { withoutHabit } from "@/lib/rules/optimistic";
 import type { HabitDetails } from "@/lib/today/habits";
@@ -20,7 +21,7 @@ import { HabitDeleteDialog } from "./habit-delete";
 import { HabitCheck } from "./habit-check";
 import { PartnerFaces, TogetherDialog } from "./habit-together";
 import { useToday } from "./today-provider";
-import { weekdayNames, weekdaysLabel, WeekdayPicker } from "./weekdays";
+import { scheduleLabel, weekdayNames } from "./weekdays";
 
 /** Карточка привычки: отметка, сила, серии, календарь, дни недели и редкие действия. */
 export function HabitDetail({
@@ -32,10 +33,11 @@ export function HabitDetail({
   together?: Together;
   onClose: () => void;
 }) {
-  const { state, act, send } = useToday();
+  const { state, act, send, showToast } = useToday();
   const path = `/api/habits/${habit.id}`;
   const { data } = useRemote<HabitDetails>(path);
-  const [asking, setAsking] = useState<"reset" | "together" | "delete" | null>(null);
+  const { archive } = useHabitArchive();
+  const [asking, setAsking] = useState<"edit" | "reset" | "together" | "delete" | null>(null);
   const [name, setName] = useState(habit.name);
 
   // Сегодняшняя отметка уже в состоянии дня, раньше ответа сервера.
@@ -62,21 +64,17 @@ export function HabitDetail({
     }));
   }
 
-  function setDays(weekdays: number[] | null) {
-    act("PATCH", path, { weekdays }, (current) => ({
-      ...current,
-      habits: current.habits.map((item) =>
-        item.id === habit.id
-          ? { ...item, weekdays, rest: !isHabitDay(weekdays, current.dayDate) }
-          : item,
-      ),
+  /** Любой прошедший день: видно сразу, стрик пересчитает сервер. */
+  async function mark(day: string) {
+    if (day === state.dayDate) return check();
+    const done = !days.includes(day);
+    patchRemote<HabitDetails>(path, (old) => ({
+      ...old,
+      days: done ? [...old.days, day].toSorted() : old.days.filter((item) => item !== day),
     }));
-  }
-
-  function archive() {
-    act("PATCH", path, { active: false }, withoutHabit(habit.id));
-    void reload("/api/habits/archived");
-    onClose();
+    const error = await send("POST", `${path}/days`, { day, done });
+    if (error) showToast({ id: "habit", title: error, tone: "error" });
+    await Promise.all([reload(path), reloadAll("/api/habits/marks")]);
   }
 
   function remove() {
@@ -96,7 +94,6 @@ export function HabitDetail({
     await reload(path);
   }
 
-  const month = new Intl.DateTimeFormat(dateLocale(), { month: "short", timeZone: "UTC" });
   const most = Math.max(1, ...(stats?.weekdays ?? []));
   const partners = together?.partners[habit.id];
 
@@ -143,32 +140,21 @@ export function HabitDetail({
         />
       </div>
 
-      <section aria-label={t("Дни недели")} className="-mt-2 flex flex-col gap-2.5">
-        <p className="text-sm text-muted">{weekdaysLabel(habit.weekdays)}</p>
-        <WeekdayPicker value={habit.weekdays} onChange={setDays} />
-      </section>
-
-      <section aria-label={t("Как отмечать")} className="flex flex-col gap-2.5">
-        <Segments
-          label={t("Как отмечать")}
-          options={LINKS.map(({ key, label }) => ({ key, label: label() }))}
-          value={habit.link ?? "none"}
-          onChange={(key) => {
-            const link = key === "none" ? null : key;
-            act("PATCH", path, { link }, (current) => ({
-              ...current,
-              habits: current.habits.map((item) =>
-                item.id === habit.id ? { ...item, link } : item,
-              ),
-            }));
-          }}
-          className="self-start"
-        />
-        <p className="text-sm text-muted">
-          {LINKS.find(({ key }) => key === (habit.link ?? "none"))?.note()}
-        </p>
-        {habit.link && <SleepParts link={habit.link} className="text-sm" />}
-      </section>
+      <div className="-mt-3 flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+          <span>{scheduleLabel(habit.weekdays)}</span>
+          {habit.remind && (
+            <span className="flex items-center gap-1 tabular-nums">
+              <Icon path={ICONS.bell} className="size-3.5" />
+              {habit.remind}
+            </span>
+          )}
+          {habit.link && <SleepParts link={habit.link} className="text-sm" />}
+        </div>
+        <button type="button" onClick={() => setAsking("edit")} className="btn btn-sm shrink-0">
+          {t("Изменить")}
+        </button>
+      </div>
 
       <div className={`flex flex-col gap-7 transition-opacity ${loading ? "opacity-50" : ""}`}>
         {!loading && stats.total === 0 && (
@@ -186,49 +172,14 @@ export function HabitDetail({
             ]}
           />
 
-          <section aria-label={t("Календарь")} className="flex flex-col gap-3">
-            <h2 className="section-title">{t("Календарь")}</h2>
-            <div className="flex gap-1.5">
-              <div className="grid grid-rows-7 gap-1 pt-5.5 pb-0.5 text-[0.65rem] leading-3 text-muted">
-                {weekdayNames().map((day, index) => (
-                  <span key={day} className={index % 2 ? "" : "invisible"}>
-                    {day}
-                  </span>
-                ))}
-              </div>
-              <div className="flex min-w-0 flex-1 justify-between gap-1 overflow-x-auto p-0.5">
-                {stats.weeks.map((week, index) => {
-                  const first = week[0].day;
-                  const label =
-                    index === 0 || first.slice(5, 7) !== stats.weeks[index - 1][0].day.slice(5, 7)
-                      ? month.format(new Date(`${first}T00:00:00Z`))
-                      : "";
-                  return (
-                    <div key={first} className="flex flex-col gap-1">
-                      <span className="h-4 text-[0.65rem] whitespace-nowrap text-muted">
-                        {label}
-                      </span>
-                      {week.map(({ day, done }) => (
-                        <span
-                          key={day}
-                          title={day}
-                          className={`size-3 rounded-[3px] ${
-                            done
-                              ? "bg-success"
-                              : done === false
-                                ? "bg-white/8"
-                                : day <= state.dayDate
-                                  ? "bg-white/3"
-                                  : ""
-                          } ${day === state.dayDate ? "ring-1 ring-foreground/60" : ""}`}
-                        />
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
+          <HabitMonth
+            days={days}
+            schedule={habit.weekdays}
+            since={data?.since ?? state.dayDate}
+            today={state.dayDate}
+            locked={Boolean(habit.link) || loading}
+            onToggle={(day) => void mark(day)}
+          />
 
           <section aria-label={t("По дням недели")} className="flex flex-col gap-3">
             <h2 className="section-title">{t("По дням недели")}</h2>
@@ -277,7 +228,14 @@ export function HabitDetail({
         <button type="button" onClick={() => setAsking("reset")} className="btn btn-sm">
           {t("Начать заново")}
         </button>
-        <button type="button" onClick={archive} className="btn btn-sm">
+        <button
+          type="button"
+          onClick={() => {
+            archive(habit);
+            onClose();
+          }}
+          className="btn btn-sm"
+        >
           <Icon path={ICONS.archive} className="size-4.5" />
           {t("В архив")}
         </button>
@@ -290,6 +248,7 @@ export function HabitDetail({
         </button>
       </div>
 
+      {asking === "edit" && <HabitDialog habit={habit} onClose={() => setAsking(null)} />}
       {asking === "reset" && (
         <Modal title={t("Начать «{0}» заново?", habit.name)} onClose={() => setAsking(null)}>
           <p className="mt-2 text-muted">

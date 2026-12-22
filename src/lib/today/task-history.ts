@@ -15,7 +15,7 @@ const cleanQuery = (query: string) =>
     .slice(0, 100);
 
 /**
- * Выполненные или архив порцией, со сдвигом from. С query — только дела, где это есть
+ * Выполненные или корзина порцией, со сдвигом from. С query — только дела, где это есть
  * в названии или заметке.
  */
 export async function getTaskHistory(
@@ -25,7 +25,7 @@ export async function getTaskHistory(
 ): Promise<HistoryPage> {
   let request = db
     .from("focus_tasks")
-    .select("id, title, day_date, note, difficulty, status, archived_at")
+    .select("id, title, day_date, note, difficulty, status, archived_at, list_id, parent_id")
     .eq("user_id", userId);
   request =
     kind === "done"
@@ -34,7 +34,11 @@ export async function getTaskHistory(
           .is("archived_at", null)
           .order("day_date", { ascending: false })
           .order("done_at", { ascending: false })
-      : request.not("archived_at", "is", null).order("archived_at", { ascending: false });
+      : request
+          .not("archived_at", "is", null)
+          .order("archived_at", { ascending: false })
+          // Главное дело — раньше подзадач, ушедших вместе с ним.
+          .order("parent_id", { nullsFirst: true });
   const text = cleanQuery(query);
   if (text) request = request.or(`title.ilike.%${text}%,note.ilike.%${text}%`);
   const rows = unwrap(await request.range(from, from + HISTORY_PAGE)) ?? [];
@@ -45,7 +49,7 @@ export async function getTaskHistory(
     tasks: rows.slice(0, HISTORY_PAGE).map((task) => ({
       id: task.id,
       title: task.title,
-      // У сделанного дела дата есть всегда, у архивного день — когда его убрали.
+      // У сделанного дела дата есть всегда, у дела из корзины день — когда его убрали.
       day:
         kind === "done"
           ? task.day_date!
@@ -53,6 +57,9 @@ export async function getTaskHistory(
       note: task.note,
       difficulty: task.difficulty as Difficulty,
       done: task.status === "done",
+      listId: task.list_id,
+      parentId: task.parent_id,
+      archivedAt: task.archived_at,
     })),
   };
 }

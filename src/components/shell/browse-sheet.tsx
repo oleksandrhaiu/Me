@@ -121,6 +121,8 @@ export function BrowseSheet() {
                 </ul>
               )}
               <ul className="group-card">
+                {state.sidebar.show.archive !== "never" &&
+                  row("/archive", t("Корзина"), ICONS.trash)}
                 {row("/state", stateLink(state).label, stateLink(state).icon)}
                 {ME.map(({ href, label, icon }) => row(href, label(), icon))}
               </ul>

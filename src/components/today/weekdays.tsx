@@ -1,50 +1,56 @@
 "use client";
 
-import { t } from "@/lib/i18n";
-import type { Weekdays } from "@/lib/rules/habit-days";
+import { plural, t } from "@/lib/i18n";
+import type { Schedule, Weekdays } from "@/lib/rules/habit-days";
 
 export const weekdayNames = () => [t("Пн"), t("Вт"), t("Ср"), t("Чт"), t("Пт"), t("Сб"), t("Вс")];
 
-const ALL = [1, 2, 3, 4, 5, 6, 7];
+export const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 
-/** Дни словами: «Каждый день», «По будням», «По выходным» или «Пн, Ср, Пт». */
-export function weekdaysLabel(weekdays: Weekdays) {
-  if (weekdays === null) return t("Каждый день");
+function daysLabel(weekdays: Weekdays): string {
+  if (weekdays === null || weekdays.length === 7) return t("Каждый день");
   const text = weekdays.join();
   if (text === "1,2,3,4,5") return t("По будням");
   if (text === "6,7") return t("По выходным");
   const names = weekdayNames();
-  return weekdays.map((day) => names[day - 1]).join(", ");
+  return weekdays.map((day) => names[day - 1]).join(", ") || "—";
 }
 
-/** Семь кружков с понедельника: какие дни нужна привычка. Последний день не снять. */
+/** Расписание словами: «Каждый день», «Пн, Ср, Пт», «Пн, Ср · Вт, Чт», «Раз в 3 дня». */
+export function scheduleLabel(schedule: Schedule): string {
+  if (schedule === null || Array.isArray(schedule)) return daysLabel(schedule);
+  if ("weeks" in schedule) return schedule.weeks.map(daysLabel).join(" · ");
+  if (schedule.every === 2) return t("Через день");
+  return t("Раз в {0}", plural(schedule.every, "день|дня|дней"));
+}
+
+/** Семь кружков с понедельника: какие дни нужна привычка. */
 export function WeekdayPicker({
+  label = t("Дни недели"),
   value,
   onChange,
 }: {
-  value: Weekdays;
-  onChange: (value: Weekdays) => void;
+  label?: string;
+  value: number[];
+  onChange: (value: number[]) => void;
 }) {
-  const days = value ?? ALL;
   const names = weekdayNames();
   return (
-    <div role="group" aria-label={t("Дни недели")} className="flex gap-1.5">
-      {ALL.map((day) => {
-        const on = days.includes(day);
+    <div role="group" aria-label={label} className="flex justify-between gap-1">
+      {ALL_DAYS.map((day) => {
+        const on = value.includes(day);
         return (
           <button
             key={day}
             type="button"
             aria-pressed={on}
-            disabled={on && days.length === 1}
-            onClick={() => {
-              const next = on ? days.filter((item) => item !== day) : [...days, day].toSorted();
-              onChange(next.length === 7 ? null : next);
-            }}
-            className={`grid size-9 place-items-center rounded-full text-xs font-bold transition-colors ${
+            onClick={() =>
+              onChange(on ? value.filter((item) => item !== day) : [...value, day].toSorted())
+            }
+            className={`grid size-9 place-items-center rounded-full text-xs font-semibold transition-colors pointer-coarse:size-11 ${
               on
-                ? "bg-primary text-background"
-                : "bg-white/6 text-muted hover:bg-white/10 hover:text-foreground"
+                ? "bg-primary/25 text-foreground"
+                : "text-muted hover:bg-white/8 hover:text-foreground"
             }`}
           >
             {names[day - 1]}

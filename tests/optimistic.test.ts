@@ -1,11 +1,5 @@
 import { expect, it } from "vitest";
-import {
-  withHabit,
-  withTask,
-  withTaskPatch,
-  withoutHabit,
-  withoutTask,
-} from "@/lib/rules/optimistic";
+import { withHabit, withTask, withTaskPatch, withoutHabit } from "@/lib/rules/optimistic";
 import type { TodayState } from "@/lib/today/types";
 
 const STATE = {
@@ -18,7 +12,7 @@ it("действия видны до ответа сервера, но игры 
   const next = [
     withTask({ id: "b", title: "Б", difficulty: "hard", priority: 2, day: null }),
     withTaskPatch("a", { priority: 3 }),
-    withHabit("i", "Чтение"),
+    withHabit("i", { name: "Чтение" }),
   ].reduce((state, guess) => guess(state), STATE);
   expect(next.tasks).toMatchObject([
     { id: "a", priority: 3 },
@@ -27,7 +21,6 @@ it("действия видны до ответа сервера, но игры 
   expect(next.habits.map((habit) => habit.id)).toEqual(["h", "i"]);
   expect(next.gate).toBe(STATE.gate);
 
-  expect(withoutTask("a")(next).tasks.map((task) => task.id)).toEqual(["b"]);
   expect(withoutHabit("h")(next).habits.map((habit) => habit.id)).toEqual(["i"]);
 });
 

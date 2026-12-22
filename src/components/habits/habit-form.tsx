@@ -1,0 +1,266 @@
+"use client";
+
+import { plural, t } from "@/lib/i18n";
+import { useState, type FormEvent } from "react";
+import { Icon, ICONS } from "@/components/icon";
+import { Modal } from "@/components/modal";
+import { Segments } from "@/components/segments";
+import { useToday } from "@/components/today/today-provider";
+import { ALL_DAYS, WeekdayPicker } from "@/components/today/weekdays";
+import {
+  cycleWeek,
+  isHabitDay,
+  MAX_EVERY,
+  MAX_WEEKS,
+  readSchedule,
+  type Schedule,
+} from "@/lib/rules/habit-days";
+import { withHabit, withHabitPatch } from "@/lib/rules/optimistic";
+import { weekStart } from "@/lib/rules/progress";
+import { addDays } from "@/lib/rules/time";
+import type { TodayHabit } from "@/lib/today/types";
+import { LINKS } from "./habit-sleep";
+
+const REMIND_AT = "20:00";
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Новая привычка или правка: название, расписание, напоминание и как отмечать. */
+export function HabitDialog({ habit, onClose }: { habit?: TodayHabit; onClose: () => void }) {
+  return (
+    <Modal title={habit ? t("Привычка") : t("Новая привычка")} onClose={onClose}>
+      <HabitForm habit={habit} onClose={onClose} />
+    </Modal>
+  );
+}
+
+export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () => void }) {
+  const { state, act, openHabit } = useToday();
+  const today = state.dayDate;
+  const was = habit?.weekdays ?? null;
+  const cycle = was && !Array.isArray(was) && "weeks" in was ? was : null;
+  const every = was && !Array.isArray(was) && "every" in was ? was : null;
+
+  const [name, setName] = useState(habit?.name ?? "");
+  const [kind, setKind] = useState<"weeks" | "every">(every ? "every" : "weeks");
+  const [weeks, setWeeks] = useState<number[][]>(
+    cycle ? cycle.weeks : [Array.isArray(was) ? was : ALL_DAYS],
+  );
+  const [step, setStep] = useState(every?.every ?? 2);
+  // Следующий нужный день: сегодня или завтра. Для «через день» этого хватает.
+  const [fromToday, setFromToday] = useState(every ? isHabitDay(every, today) : true);
+  const [remind, setRemind] = useState(habit?.remind ?? null);
+  const [link, setLink] = useState<(typeof LINKS)[number]["key"]>(habit?.link ?? "none");
+  // Привычка «Режим сна» бывает одна: если она есть, второй такой не предлагаем.
+  const links = LINKS.filter(
+    ({ key }) =>
+      key === "none" || !state.habits.some((item) => item.link === key && item.id !== habit?.id),
+  );
+
+  // Круг недель считается от понедельника той недели, с которой его завели.
+  const start = cycle?.start ?? weekStart(today);
+  const now = weeks.length > 1 ? cycleWeek({ weeks, start }, today) : 0;
+  const everyStart =
+    every && every.every === step && fromToday === isHabitDay(every, today)
+      ? every.start
+      : addDays(today, fromToday ? 0 : 1);
+  const schedule: Schedule | undefined = readSchedule(
+    kind === "every" ? { every: step, start: everyStart } : { weeks, start },
+  );
+  const title = name.trim();
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!title || schedule === undefined) return;
+    const linked = link === "none" ? null : link;
+    const next = { name: title, weekdays: schedule, link: linked, remind: linked ? null : remind };
+    if (habit) {
+      const old = {
+        name: habit.name,
+        weekdays: was,
+        link: habit.link,
+        remind: habit.remind ?? null,
+      };
+      const patch = Object.fromEntries(
+        Object.entries(next).filter(([key, value]) => !same(value, old[key as keyof typeof old])),
+      );
+      if (Object.keys(patch).length > 0) {
+        act("PATCH", `/api/habits/${habit.id}`, patch, withHabitPatch(habit.id, patch));
+      }
+    } else {
+      const id = crypto.randomUUID();
+      act("POST", "/api/habits", { id, ...next }, withHabit(id, next));
+      openHabit(id);
+    }
+    onClose();
+  }
+
+  return (
+    <form onSubmit={save} className="mt-4 flex flex-col gap-6">
+      <input
+        aria-label={t("Название")}
+        placeholder={t("Например, зарядка")}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        maxLength={60}
+        autoFocus={!habit}
+        autoComplete="off"
+        enterKeyHint="done"
+        className="field"
+      />
+
+      <section aria-label={t("Расписание")} className="flex flex-col gap-3">
+        <Segments
+          label={t("Расписание")}
+          options={[
+            { key: "weeks", label: t("По дням недели") },
+            { key: "every", label: t("Раз в несколько дней") },
+          ]}
+          value={kind}
+          onChange={setKind}
+        />
+        {kind === "weeks" ? (
+          <div className="flex flex-col gap-3">
+            {weeks.map((days, index) => (
+              <div key={index} className="flex flex-col gap-1">
+                {weeks.length > 1 && (
+                  <div className="flex h-7 items-center gap-2 text-sm">
+                    <span className="font-semibold">{t("Неделя {0}", index + 1)}</span>
+                    {index === now && <span className="text-muted">{t("идёт сейчас")}</span>}
+                    <button
+                      type="button"
+                      aria-label={t("Убрать неделю {0}", index + 1)}
+                      title={t("Убрать")}
+                      onClick={() => setWeeks(weeks.toSpliced(index, 1))}
+                      className="icon-btn -my-2 -mr-2 ml-auto"
+                    >
+                      <Icon path={ICONS.cross} className="size-3.5" />
+                    </button>
+                  </div>
+                )}
+                <WeekdayPicker
+                  label={t("Неделя {0}", index + 1)}
+                  value={days}
+                  onChange={(next) => setWeeks(weeks.with(index, next))}
+                />
+              </div>
+            ))}
+            {weeks.length < MAX_WEEKS && (
+              <button
+                type="button"
+                onClick={() =>
+                  // Вторая неделя начинается с остальных дней: пн, ср, пт — потом вт, чт, сб, вс.
+                  setWeeks([
+                    ...weeks,
+                    weeks.length === 1 && weeks[0].length < 7
+                      ? ALL_DAYS.filter((day) => !weeks[0].includes(day))
+                      : weeks.at(-1)!,
+                  ])
+                }
+                className="-ml-2 flex items-center gap-1.5 self-start rounded-lg px-2 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground pointer-coarse:min-h-11"
+              >
+                <Icon path={ICONS.plus} />
+                {weeks.length === 1 ? t("Чередовать недели") : t("Ещё неделя")}
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={t("Меньше")}
+                disabled={step <= 2}
+                onClick={() => setStep(step - 1)}
+                className="icon-btn bg-white/6 disabled:opacity-40"
+              >
+                <Icon path="M3 8h10" />
+              </button>
+              <span aria-live="polite" className="min-w-28 text-center font-semibold tabular-nums">
+                {step === 2 ? t("Через день") : t("Раз в {0}", plural(step, "день|дня|дней"))}
+              </span>
+              <button
+                type="button"
+                aria-label={t("Больше")}
+                disabled={step >= MAX_EVERY}
+                onClick={() => setStep(step + 1)}
+                className="icon-btn bg-white/6 disabled:opacity-40"
+              >
+                <Icon path={ICONS.plus} />
+              </button>
+            </div>
+            <Segments
+              label={t("Начать")}
+              options={[
+                { key: "today", label: t("С сегодня") },
+                { key: "tomorrow", label: t("С завтра") },
+              ]}
+              value={fromToday ? "today" : "tomorrow"}
+              onChange={(key) => setFromToday(key === "today")}
+              className="self-start"
+            />
+          </div>
+        )}
+        {schedule === undefined && (
+          <p className="text-sm text-danger">{t("Выбери хотя бы один день")}</p>
+        )}
+      </section>
+
+      {links.length > 1 && (
+        <section aria-label={t("Как отмечать")} className="flex flex-col gap-2">
+          <Segments
+            label={t("Как отмечать")}
+            options={links.map(({ key, label }) => ({ key, label: label() }))}
+            value={link}
+            onChange={setLink}
+            className="self-start"
+          />
+          <p className="text-sm text-muted">{LINKS.find(({ key }) => key === link)?.note()}</p>
+        </section>
+      )}
+
+      {link === "none" && (
+        <div className="flex min-h-11 items-center gap-2">
+          <Icon path={ICONS.bell} className="size-4.5 text-muted" />
+          <span className="flex-1 font-semibold">{t("Напомнить")}</span>
+          {remind ? (
+            <>
+              <input
+                type="time"
+                aria-label={t("Напомнить")}
+                value={remind}
+                onChange={(event) => event.target.value && setRemind(event.target.value)}
+                className="field w-auto tabular-nums"
+              />
+              <button
+                type="button"
+                aria-label={t("Не напоминать")}
+                title={t("Не напоминать")}
+                onClick={() => setRemind(null)}
+                className="icon-btn -mr-2"
+              >
+                <Icon path={ICONS.cross} className="size-3.5" />
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setRemind(REMIND_AT)} className="btn btn-sm">
+              {t("Выбрать время")}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        <button type="button" onClick={onClose} className="btn flex-1 py-3">
+          {t("Отмена")}
+        </button>
+        <button
+          type="submit"
+          disabled={!title || schedule === undefined}
+          className="btn btn-primary flex-1 py-3 disabled:opacity-40"
+        >
+          {habit ? t("Сохранить") : t("Добавить")}
+        </button>
+      </div>
+    </form>
+  );
+}

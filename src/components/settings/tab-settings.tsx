@@ -6,7 +6,16 @@ import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Menu, MenuItem } from "@/components/menu";
 import { useToday } from "@/components/today/today-provider";
-import { BUILT_IN, tabKeys, tabNote, tabsOf, type TabKey } from "@/components/today/lists";
+import {
+  BUILT_IN,
+  canHideGroup,
+  isGroupHidden,
+  tabKeys,
+  tabNote,
+  tabsOf,
+  type GroupKey,
+  type TabKey,
+} from "@/components/today/lists";
 import { useSidebar } from "@/components/today/use-sidebar";
 import { MAX_TAB_NOTE, SHOWS, inOrder, type Show } from "@/lib/rules/sidebar";
 import { ListMark } from "@/components/today/list-mark";
@@ -38,10 +47,11 @@ export function TabSettings() {
   const { state } = useToday();
   const { setOrder } = useSidebar();
   const { builtIn, own, tags } = tabsOf(state);
-  const groups: { title: string; tabs: Tab[] }[] = [
+  const groups: { title: string; tabs: Tab[]; group?: GroupKey }[] = [
     { title: t("Основные"), tabs: builtIn },
     {
       title: t("Списки и папки"),
+      group: "group:lists",
       tabs: own.map((item) =>
         "lists" in item
           ? {
@@ -75,6 +85,7 @@ export function TabSettings() {
     ),
     {
       title: t("Метки"),
+      group: "group:tags",
       tabs: tags.map((tag) => ({ key: `tag:${tag}`, label: tag, icon: ICONS.tag })),
     },
   ];
@@ -83,9 +94,16 @@ export function TabSettings() {
     <section id="tabs" aria-label={t("Вкладки")} className="flex scroll-mt-6 flex-col gap-5 pt-2">
       <h3 className="section-title">{t("Вкладки в задачах")}</h3>
       {groups
-        .filter(({ tabs }) => tabs.length > 0)
-        .map(({ title, tabs }) => (
-          <Group key={title} title={title} tabs={tabs} all={tabKeys(state)} onOrder={setOrder} />
+        .filter(({ tabs, group }) => tabs.length > 0 || group)
+        .map(({ title, tabs, group }) => (
+          <Group
+            key={title}
+            title={title}
+            group={group}
+            tabs={tabs}
+            all={tabKeys(state)}
+            onOrder={setOrder}
+          />
         ))}
     </section>
   );
@@ -93,15 +111,19 @@ export function TabSettings() {
 
 function Group({
   title,
+  group,
   tabs,
   all,
   onOrder,
 }: {
   title: string;
+  /** Группу можно спрятать целиком. */
+  group?: GroupKey;
   tabs: Tab[];
   all: string[];
   onOrder: (order: string[]) => void;
 }) {
+  const { state } = useToday();
   // Пока тащат, порядок живёт здесь. На сервер он уходит, когда вкладку отпустили.
   const [dragged, setDragged] = useState<string[] | null>(null);
   const keys = dragged ?? tabs.map(({ key }) => key);
@@ -120,7 +142,10 @@ function Group({
 
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="group-title px-4">{title}</h4>
+      <div className="flex items-center justify-between pr-1 pl-4">
+        <h4 className="group-title">{title}</h4>
+        {group && canHideGroup(group, state) && <GroupShow group={group} title={title} />}
+      </div>
       <Reorder.Group axis="y" values={keys} onReorder={setDragged} className="group-card">
         {ordered.map((tab) => (
           <TabRow
@@ -132,6 +157,24 @@ function Group({
         ))}
       </Reorder.Group>
     </div>
+  );
+}
+
+function GroupShow({ group, title }: { group: GroupKey; title: string }) {
+  const { state } = useToday();
+  const { setGroupHidden } = useSidebar();
+  const hidden = isGroupHidden(group, state);
+  const label = hidden ? t("Показать: {0}", title) : t("Скрыть: {0}", title);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => setGroupHidden(group, !hidden)}
+      className="icon-btn"
+    >
+      <Icon path={hidden ? ICONS.hide : ICONS.show} />
+    </button>
   );
 }
 

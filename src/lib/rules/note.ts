@@ -57,34 +57,100 @@ export function writeNote(blocks: Block[]): string {
     .trimEnd();
 }
 
+export type InlineStyle = "bold" | "strike" | "italic" | "code";
 export interface Inline {
   text: string;
-  style?: "bold" | "italic" | "strike" | "code";
+  styles: InlineStyle[];
 }
 
-const INLINE = /\*\*(\S(?:.*?\S)?)\*\*|~~(\S(?:.*?\S)?)~~|`([^`]+)`|\*([^\s*](?:[^*]*[^\s*])?)\*/g;
-const STYLES = ["bold", "strike", "code", "italic"] as const;
+const INLINE =
+  /\*\*(\S(?:.*?\S)?)\*\*(?!\*)|~~(\S(?:.*?\S)?)~~|\*([^\s*](?:[^*]*[^\s*])?)\*|`([^`]+)`/g;
+/** Порядок и у групп выражения, и у вложенности: жирный снаружи, код внутри. */
+const STYLES = ["bold", "strike", "italic", "code"] as const;
+const MARKS: Record<InlineStyle, string> = { bold: "**", strike: "~~", italic: "*", code: "`" };
 
-/** Разметка внутри строки: **жирный**, *курсив*, ~~зачёркнутый~~ и `код`. */
-export function readInline(text: string): Inline[] {
+/** Невидимый разделитель: ставится, где знаки соседних кусков слиплись бы («**а***б*»). */
+const GAP = "\u200b";
+
+/** Разметка внутри строки: **жирный**, *курсив*, ~~зачёркнутый~~ и `код`, в том числе вместе. */
+export function readInline(text: string, outer: InlineStyle[] = []): Inline[] {
   const parts: Inline[] = [];
+  const push = (part: string) => {
+    const visible = part.replaceAll(GAP, "");
+    if (visible) parts.push({ text: visible, styles: outer });
+  };
   let from = 0;
   for (const match of text.matchAll(INLINE)) {
     const end = match.index + match[0].length;
     const found = match.slice(1).findIndex((group) => group !== undefined);
-    // «2*3*4» — умножение, а не курсив: звёздочки вплотную к буквам и цифрам не считаем.
-    const inside = /[\p{L}\p{N}*]/u;
+    const style = STYLES[found];
+    // «2*3*4» — умножение, а не курсив.
+    const math = /[\p{N}*]/u;
     if (
-      STYLES[found] === "italic" &&
-      (inside.test(text[match.index - 1] ?? "") || inside.test(text[end] ?? ""))
+      style === "italic" &&
+      (math.test(text[match.index - 1] ?? "") || math.test(text[end] ?? ""))
     )
       continue;
-    if (match.index > from) parts.push({ text: text.slice(from, match.index) });
-    parts.push({ text: match[found + 1], style: STYLES[found] });
+    push(text.slice(from, match.index));
+    const styles = [...outer, style];
+    const inner = match[found + 1];
+    parts.push(...(style === "code" ? [{ text: inner, styles }] : readInline(inner, styles)));
     from = end;
   }
-  if (from < text.length) parts.push({ text: text.slice(from) });
+  push(text.slice(from));
   return parts;
+}
+
+function write(runs: Inline[], gap: string, [style, ...rest]: readonly InlineStyle[]): string {
+  if (!style) return runs.map(({ text }) => text).join("");
+  const parts: string[] = [];
+  for (let from = 0; from < runs.length;) {
+    const on = runs[from].styles.includes(style);
+    let to = from + 1;
+    while (to < runs.length && runs[to].styles.includes(style) === on) to += 1;
+    const inner = write(runs.slice(from, to), gap, rest);
+    // Знаки прижаты к словам, пробелы остаются снаружи: иначе разметка не прочитается.
+    const [, before, core, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(inner)!;
+    parts.push(on && core ? before + MARKS[style] + core + MARKS[style] + after : inner);
+    from = to;
+  }
+  return parts.join(gap);
+}
+
+/** Каждый видимый знак со своим видом: так сравниваются строки, нарезанные по-разному. */
+const letters = (runs: Inline[]) =>
+  runs
+    .flatMap(({ text, styles }) =>
+      [...text].filter((sign) => sign.trim()).map((sign) => sign + styles.toSorted().join()),
+    )
+    .join(" ");
+
+/** Обратно в разметку. Соседние куски с общим видом получают одни знаки на всех. */
+export function writeInline(runs: Inline[]): string {
+  const text = write(runs, "", STYLES);
+  return letters(readInline(text)) === letters(runs) ? text : write(runs, GAP, STYLES);
+}
+
+/** Склеивает две строки: «**а**» и «**б**» — это «**аб**». */
+export const joinInline = (before: string, after: string): string =>
+  writeInline([...readInline(before), ...readInline(after)]);
+
+/** Текст без знаков разметки: таким его видно на экране. */
+export const plainText = (text: string): string =>
+  readInline(text)
+    .map((run) => run.text)
+    .join("");
+
+/** Часть строки от и до в видимых знаках, вид сохраняется. */
+export function sliceInline(text: string, from: number, to = Infinity): string {
+  let at = 0;
+  return writeInline(
+    readInline(text).flatMap((run) => {
+      const part = run.text.slice(Math.max(0, from - at), Math.max(0, to - at));
+      at += run.text.length;
+      return part ? [{ ...run, text: part }] : [];
+    }),
+  );
 }
 
 export const noteImages = (note: string): string[] =>

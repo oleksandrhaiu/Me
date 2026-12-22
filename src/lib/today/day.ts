@@ -1,10 +1,10 @@
 import "server-only";
 import type { DayMode, GateInput, GraceTarget } from "@/lib/rules/gate";
-import { isHabitDay } from "@/lib/rules/habit-days";
+import { isHabitDay, scheduleOf } from "@/lib/rules/habit-days";
 import { focusSeconds } from "@/lib/rules/focus";
 import { countPoints, type Difficulty } from "@/lib/rules/points";
 import { sleepStatus } from "@/lib/rules/sleep";
-import { addDays, isWeekend } from "@/lib/rules/time";
+import { addDays, dayDateAt, isWeekend, zonedClock } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "./context";
 
 /** Данные одного дня в том виде, в котором их ждут правила. Статусы считаются на момент at. */
@@ -77,11 +77,17 @@ export async function loadDay(context: TodayContext, at: Date) {
     name: habit.name,
     bonusEligible: habit.bonus_eligible,
     done: doneHabits.has(habit.id),
-    weekdays: habit.weekdays,
+    weekdays: scheduleOf(habit),
+    remind: habit.remind_at?.slice(0, 5) ?? null,
     link: habit.link,
+    since: dayDateAt(
+      new Date(habit.restarted_at ?? habit.created_at),
+      timeZone,
+      zonedClock(context.closesAt, timeZone),
+    ),
     past: week.map((day) => marked.has(`${habit.id}/${day}`)),
     // В свой выходной привычку не отмечают: стрик ждёт, бонус банка её не требует.
-    scheduled: isHabitDay(habit.weekdays, dayDate),
+    scheduled: isHabitDay(scheduleOf(habit), dayDate),
   }));
   const sessions = (unwrap(focusResult) ?? []).map((session) => {
     const timer = {

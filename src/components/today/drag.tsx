@@ -23,7 +23,7 @@ export interface Dragged {
 
 export interface DropTarget {
   key: string;
-  /** Где указатель внутри цели: 0 — верхний край, 1 — нижний. */
+  /** Где указатель внутри цели: 0 — верхний край, 1 — нижний. У меток в ряд — левый и правый. */
   ratio: number;
 }
 
@@ -82,7 +82,11 @@ export function DragProvider({
       const tab = under?.closest<HTMLElement>("[data-tab]");
       if (tab) {
         const box = tab.getBoundingClientRect();
-        over = { key: tab.dataset.tab!, ratio: (y - box.top) / box.height };
+        const across = tab.dataset.axis === "x";
+        over = {
+          key: tab.dataset.tab!,
+          ratio: across ? (x - box.left) / box.width : (y - box.top) / box.height,
+        };
       } else {
         over = null;
       }

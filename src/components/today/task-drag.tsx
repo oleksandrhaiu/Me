@@ -9,7 +9,7 @@ import type { TodayTask } from "@/lib/today/types";
 import { DragProvider, type Dragged, type DropTarget } from "./drag";
 import { BUILT_IN, tabKeys, tabsOf } from "./lists";
 import { useToday } from "./today-provider";
-import { useArchive } from "./use-archive";
+import { useTrash } from "./use-trash";
 import { useSidebar } from "./use-sidebar";
 import { useTaskActions } from "./use-task-actions";
 
@@ -32,7 +32,7 @@ export function tabPlace(key: string, { key: target, ratio }: DropTarget) {
 export function TaskDrag({ children }: { children: ReactNode }) {
   const { state, act, showToast } = useToday();
   const { change } = useTaskActions();
-  const { archive } = useArchive();
+  const { remove } = useTrash();
   const { setOrder } = useSidebar();
 
   function dropTask(task: TodayTask, key: string) {
@@ -62,7 +62,7 @@ export function TaskDrag({ children }: { children: ReactNode }) {
       if (!task.tags.includes(id)) change(task.id, { tags: [...task.tags, id] });
       return;
     }
-    if (kind === "archive") return void archive(task);
+    if (kind === "archive") return void remove([task]);
     if (kind === "done") {
       if (!task.done) act("PATCH", `/api/tasks/${task.id}`, { done: true });
       return;

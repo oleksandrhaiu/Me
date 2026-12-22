@@ -22,7 +22,7 @@ const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =
       ? ("range" as const)
       : undefined;
 
-const ACTION = "grid size-8 place-items-center rounded-lg transition-colors hover:bg-white/10";
+const ACTION = "grid size-7 place-items-center rounded-lg transition-colors hover:bg-white/10";
 
 /** Приоритет виден только цветом кружка, как в Todoist: без флажков в строке. */
 export const PRIORITY_CHECK: Record<Priority, string | undefined> = {
@@ -36,9 +36,6 @@ export const PRIORITY_CHECK: Record<Priority, string | undefined> = {
 const WHEN_TONE = { late: "text-danger", today: "text-success", plain: "" } as const;
 export type When = { text: string; tone: keyof typeof WHEN_TONE };
 /** Где ещё лежит дело: список со своим значком или главное дело. */
-/** Место в ветке подзадач: parent — у главного дела, mid и last — у подзадач. */
-export type Branch = "parent" | "mid" | "last" | null;
-
 export type Place = { title: string; color: ListColor | null; parent?: boolean };
 
 /**
@@ -48,7 +45,6 @@ export type Place = { title: string; color: ListColor | null; parent?: boolean }
 export const TaskRow = memo(function TaskRow({
   task,
   nested,
-  branch = null,
   when,
   place,
   subtasks,
@@ -64,12 +60,11 @@ export const TaskRow = memo(function TaskRow({
   task: TodayTask;
   /** Подзадача под своим главным делом. */
   nested: boolean;
-  branch?: Branch;
   /** Срок, если его стоит показать: в «Сегодня» сегодняшняя дата не пишется. */
   when: When | null;
-  /** Где ещё лежит дело. Справа во второй строке, как проект в Todoist. */
+  /** Где ещё лежит дело: последним во второй строке. */
   place: Place | null;
-  /** Счёт подзадач, например «1/3». */
+  /** Счёт подзадач, например «1/3», если самих подзадач под делом не видно. */
   subtasks: string | null;
   selected: boolean;
   /** Выбрано вместе с другими делами. */
@@ -84,7 +79,7 @@ export const TaskRow = memo(function TaskRow({
 }) {
   const time = task.time && task.day ? task.time : null;
   const tagged = task.tags.length > 0;
-  // Вторая строка, как в Todoist: срок, повтор, подзадачи, метки, а справа список. Пусто — строки нет.
+  // Вторая строка: срок, повтор, подзадачи, метки. Пусто — строки нет.
   const meta =
     when ||
     time ||
@@ -110,35 +105,10 @@ export const TaskRow = memo(function TaskRow({
       }}
       data-nested={nested || undefined}
       data-selected={selected || picked || undefined}
-      className={`row-line group flex items-start rounded-control transition-colors duration-150 ${
-        nested ? "ml-8" : ""
+      className={`row-line group flex items-center rounded-control transition-colors duration-150 ${
+        nested ? "ml-9" : ""
       } ${selected || picked ? "bg-primary/15" : "hover:bg-white/5"}`}
     >
-      {/* Ветка подзадач тонкими линиями, как дерево: от кружка главного дела к кружкам подзадач. */}
-      {branch === "parent" && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-9 bottom-0 left-6 w-px bg-white/12"
-        />
-      )}
-      {branch === "mid" && (
-        <>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 -left-2 w-px bg-white/12"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-4.5 -left-2 h-px w-3.5 bg-white/12"
-          />
-        </>
-      )}
-      {branch === "last" && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-0 -left-2 h-4.5 w-3.5 rounded-bl-lg border-b border-l border-white/12"
-        />
-      )}
       <button
         type="button"
         role="checkbox"
@@ -153,7 +123,7 @@ export const TaskRow = memo(function TaskRow({
         type="button"
         aria-pressed={selected}
         onClick={(event) => onSelect(task.id, how(event))}
-        className={`flex min-w-0 flex-1 flex-col gap-1.5 self-stretch rounded-control pr-3 text-left select-none ${onFocus ? "pointer-fine:pr-7" : ""} ${
+        className={`flex min-w-0 flex-1 flex-col justify-center gap-1.5 self-stretch rounded-control pr-3 text-left select-none ${
           nested ? "py-2 text-base" : "py-3"
         }`}
       >
@@ -168,7 +138,7 @@ export const TaskRow = memo(function TaskRow({
           </span>
         </span>
         {meta && (
-          <span className="flex min-w-0 items-center gap-3 text-xs leading-4 text-muted">
+          <span className="flex min-w-0 items-center gap-x-3 gap-y-1 text-xs leading-4 text-muted max-md:flex-wrap">
             {(when || time) && (
               <span
                 title={when?.tone === "late" ? t("Просрочено") : undefined}
@@ -201,7 +171,7 @@ export const TaskRow = memo(function TaskRow({
                 title={t("Подзадачи")}
                 className="flex shrink-0 items-center gap-1 tabular-nums"
               >
-                <Icon path={ICONS.subtask} className="size-3.5" />
+                <Icon path={ICONS.done} className="size-3.5" />
                 {subtasks}
               </span>
             )}
@@ -221,41 +191,33 @@ export const TaskRow = memo(function TaskRow({
                 {task.tags.map((tag) => `#${tag}`).join(" ")}
               </span>
             )}
-            {/* Где лежит дело — справа внизу, как проект в Todoist. */}
+            {/* Список всегда последним: в одном месте у всех строк, а название — во всю ширину. */}
             {place && (
-              <span
-                title={place.title}
-                // Правый край — под кружком очков: строка заходит в его колонку (pr-3.5 + 7 = 2.5rem),
-                // а на компьютере ещё и в запас под две кнопки, которые всплывают под мышью.
-                className={`-mr-10 ml-auto flex max-w-[45%] min-w-0 shrink items-center gap-1.5 ${onFocus ? "pointer-fine:-mr-14" : ""}`}
-              >
-                <span className="truncate">{place.title}</span>
+              <span title={place.title} className="flex min-w-0 shrink items-center gap-1">
                 {place.parent ? (
                   <Icon path={ICONS.parent} className="size-3.5 shrink-0" />
                 ) : (
                   <ListMark color={place.color} className="size-3.5" />
                 )}
+                <span className="truncate">{place.title}</span>
               </span>
             )}
           </span>
         )}
       </button>
-      {/* Справа очки: по центру, если второй строки нет, иначе вровень с первой. Под мышью на их месте кнопки. */}
+      {/* Очки — на одной оси с галочкой. Под мышью «⋯» встаёт ровно на место кружка, а запуск фокуса —
+          в пустое место слева от него: ничего не сдвигается. */}
       <span
         onClick={(event) => onSelect(task.id, how(event))}
-        // Нет второй строки — кружок очков по центру строки, иначе вверху, над подписью.
-        className={`flex shrink-0 cursor-pointer pr-3.5 select-none ${
-          !meta ? "self-center" : nested ? "pt-1.5" : "pt-2"
-        }`}
+        className="flex shrink-0 cursor-pointer items-center gap-2 self-stretch pr-3 select-none"
       >
-        <span className="transition-opacity duration-150 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
-          <DifficultyMark difficulty={task.difficulty} done={task.done} small={nested} />
+        <span className="flex justify-end transition-opacity duration-150 pointer-fine:w-14 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
+          <span className="grid w-7 place-items-center empty:hidden">
+            <DifficultyMark difficulty={task.difficulty} done={task.done} small={nested} />
+          </span>
         </span>
       </span>
-      {/* Кнопки — на уровне первой строки названия: ниже, во второй строке, стоит список. */}
-      <span
-        className={`pointer-events-none absolute right-1 ${nested ? "top-1" : "top-2"} flex items-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden`}
-      >
+      <span className="pointer-events-none absolute top-1/2 right-3 flex -translate-y-1/2 items-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden">
         {onFocus && (
           <button
             type="button"
@@ -279,7 +241,7 @@ export const TaskRow = memo(function TaskRow({
           }}
           className={`${ACTION} text-muted hover:text-foreground`}
         >
-          <Icon path={ICONS.more} className="size-5 [stroke-width:2.2]" />
+          <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
         </button>
       </span>
     </motion.li>

@@ -1,5 +1,5 @@
 import { addDays } from "./time";
-import { isHabitDay, type Weekdays } from "./habit-days";
+import { isHabitDay, type Schedule } from "./habit-days";
 import { weekStart } from "./progress";
 
 /** Сколько дней берём для «силы» привычки. */
@@ -21,13 +21,13 @@ export interface HabitStats {
 
 /**
  * Статистика привычки по дням отметок. today — текущий день, since — день, когда её завели,
- * weekdays — её дни недели: в остальные дни она не нужна.
+ * weekdays — её расписание: в остальные дни она не нужна.
  */
 export function habitStats(
   days: string[],
   today: string,
   since: string,
-  weekdays: Weekdays = null,
+  weekdays: Schedule = null,
 ): HabitStats {
   const done = new Set(days);
   const sorted = [...done].toSorted();
@@ -75,4 +75,24 @@ export function habitStats(
     weekdays: byWeekday,
     weeks,
   };
+}
+
+/**
+ * Сколько отметок подряд к концу дня until: выходные привычки и больничный (frozen) серию не рвут.
+ * Нужно, когда поправили отметку прошлого дня: закрытые дни стрик уже посчитали.
+ */
+export function runUntil(
+  days: string[],
+  until: string,
+  schedule: Schedule,
+  frozen: ReadonlySet<string>,
+): number {
+  const done = new Set(days);
+  const first = days.toSorted()[0];
+  let run = 0;
+  for (let day = until; first && day >= first; day = addDays(day, -1)) {
+    if (done.has(day)) run += 1;
+    else if (isHabitDay(schedule, day) && !frozen.has(day)) break;
+  }
+  return run;
 }

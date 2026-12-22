@@ -31,7 +31,7 @@ export function SectionHead({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex h-11 items-center gap-1 pr-3.5">
+    <div className="group/head flex h-11 items-center gap-1 pr-3.5">
       <h2 className="min-w-0 flex-1">
         <button
           type="button"

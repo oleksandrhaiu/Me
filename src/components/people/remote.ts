@@ -51,6 +51,16 @@ export async function reload(path: string) {
   put(path, error === null ? { data: share(known, data) } : { data: known, error });
 }
 
+/** Меняет загруженное сразу, не дожидаясь сервера. Правду потом принесёт reload. */
+export function patchRemote<T>(path: string, change: (data: T) => T) {
+  const entry = entries.get(path);
+  if (entry?.data !== undefined) put(path, { data: change(entry.data as T) });
+}
+
+/** Перечитывает всё загруженное, чей адрес начинается так. */
+export const reloadAll = (prefix: string) =>
+  Promise.all([...entries.keys()].filter((path) => path.startsWith(prefix)).map(reload));
+
 /** Чужие записи не должны остаться в памяти после выхода. */
 export function forgetRemote() {
   entries.clear();
@@ -59,15 +69,16 @@ export function forgetRemote() {
 
 /**
  * Данные с сервера: сначала показывает то, что уже было, потом свежее.
- * Пока вкладка открыта, обновляет их раз в everyMs.
+ * Пока вкладка открыта, обновляет их раз в everyMs. path null — пока ничего не нужно.
  */
-export function useRemote<T>(path: string, everyMs = 0) {
+export function useRemote<T>(path: string | null, everyMs = 0) {
   const entry = useSyncExternalStore(
     subscribe,
-    () => entries.get(path) ?? EMPTY,
+    () => (path !== null && entries.get(path)) || EMPTY,
     () => EMPTY,
   );
   useEffect(() => {
+    if (path === null) return;
     const load = () => {
       if (document.visibilityState === "visible") void reload(path);
     };
@@ -83,6 +94,8 @@ export function useRemote<T>(path: string, everyMs = 0) {
   return {
     data: entry.data as T | undefined,
     error: entry.error,
-    reload: useCallback(() => reload(path), [path]),
+    reload: useCallback(async () => {
+      if (path !== null) await reload(path);
+    }, [path]),
   };
 }

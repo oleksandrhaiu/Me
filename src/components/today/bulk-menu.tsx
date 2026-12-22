@@ -11,14 +11,14 @@ import type { TodayTask } from "@/lib/today/types";
 import { PointsPart, PriorityPart, WhenPart } from "./menu-parts";
 import { DatePicker, ListOptions } from "./task-options";
 import { useToday } from "./today-provider";
-import { useArchive } from "./use-archive";
+import { useTrash } from "./use-trash";
 import { useTaskActions } from "./use-task-actions";
 
 /** Меню для нескольких выбранных дел: всё применяется ко всем сразу. */
 export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
-  const { state, act, picked, setPicked, removeTask } = useToday();
+  const { state, act, picked, setPicked } = useToday();
   const { change } = useTaskActions();
-  const { archive } = useArchive();
+  const { remove } = useTrash();
   const [view, setView] = useState<"date" | "list" | null>(null);
   const tasks = state.tasks.filter(({ id }) => picked.includes(id));
   const open = tasks.filter(({ done }) => !done);
@@ -86,17 +86,7 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
       <MenuItem
         selected={false}
         onSelect={() => {
-          for (const task of tasks) void archive(task);
-          finish();
-        }}
-      >
-        <Icon path={ICONS.archive} className="size-4.5 text-muted" />
-        {t("В архив")}
-      </MenuItem>
-      <MenuItem
-        selected={false}
-        onSelect={() => {
-          for (const task of tasks) removeTask(task.id, task.title);
+          void remove(tasks);
           finish();
         }}
       >

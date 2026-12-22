@@ -3,16 +3,19 @@
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon, ICONS } from "@/components/icon";
+import { MenuItem } from "@/components/menu";
 import { ShowMore } from "@/components/show-more";
 import type { Point } from "@/components/popover";
 import type { TodayTask } from "@/lib/today/types";
 import { useGrab } from "./drag";
 import { formatShortDay } from "./format";
 import { listInfo, nest, overdueSince, tasksOf } from "./lists";
+import { MenuLink, MoreMenu } from "./more-menu";
+import { useSidebar } from "./use-sidebar";
 import { SectionHead, useSection } from "./section-head";
 import { useStartFocus } from "./start-focus";
-import { TaskRow, type Branch, type Place, type When } from "./task-row";
-import Link from "next/link";
+import { TaskRow, type Place, type When } from "./task-row";
 import { useToday, type Toast } from "./today-provider";
 
 /** Длиннее этого списки меняются без анимации переезда. */
@@ -44,6 +47,7 @@ export function TaskList({
   const anchor = useRef<string | null>(null);
   const startFocus = useStartFocus();
   const grab = useGrab();
+  const { setShow } = useSidebar();
   const { dayDate } = state;
   const [openClosed, toggleOpen] = useSection("tasks");
   const tasks = tasksOf(list, state.tasks, dayDate);
@@ -160,7 +164,21 @@ export function TaskList({
     return () => document.removeEventListener("pointerdown", onDown);
   }, [anyPicked, setPicked]);
 
-  const row = (task: TodayTask, nested = false, branch: Branch = null) => {
+  function hideDone() {
+    setShow("done", "never");
+    showToast({
+      id: "hidden",
+      title: t("Скрыто: {0}", t("Выполнено")),
+      body: t("Вернуть — в настройках"),
+      undo: () => {
+        hideToast("hidden");
+        setShow("done", "always");
+      },
+    });
+  }
+
+  /** split — подзадачи стоят прямо под делом: их и так видно, счёт в строке лишний. */
+  const row = (task: TodayTask, nested = false, split = false) => {
     const parts = subtasks.get(task.id);
     const parent = !nested && task.parentId ? byId.get(task.parentId) : undefined;
     const late = overdueSince(task, dayDate);
@@ -186,10 +204,11 @@ export function TaskList({
         key={task.id}
         task={task}
         nested={nested}
-        branch={branch}
         when={when}
         place={place}
-        subtasks={parts ? `${parts.filter((item) => item.done).length}/${parts.length}` : null}
+        subtasks={
+          parts && !split ? `${parts.filter((item) => item.done).length}/${parts.length}` : null
+        }
         selected={task.id === selectedId}
         picked={picked.includes(task.id)}
         order={order}
@@ -240,15 +259,13 @@ export function TaskList({
           <ul key={list}>
             <AnimatePresence initial={false}>
               {open.flatMap(({ task, nested }, index) => {
-                // Линии от главного дела к подзадачам: у главного — вниз, у подзадачи — уголок.
-                const next = open[index + 1]?.nested;
-                const branch: Branch = nested ? (next ? "mid" : "last") : next ? "parent" : null;
+                const split = !nested && Boolean(open[index + 1]?.nested);
                 return list === "upcoming" && task.day !== open[index - 1]?.task.day
                   ? [
                       heading(`day-${task.day}`, formatShortDay(task.day, dayDate)),
-                      row(task, nested, branch),
+                      row(task, nested, split),
                     ]
-                  : [row(task, nested, branch)];
+                  : [row(task, nested, split)];
               })}
             </AnimatePresence>
           </ul>
@@ -263,15 +280,25 @@ export function TaskList({
             closed={doneClosed}
             onToggle={toggleDone}
           >
-            {/* Ссылка на всю историю — только у раскрытого блока: свёрнутый ничего лишнего не показывает. */}
-            {!doneClosed && (
-              <Link
-                href="/done"
-                className="rounded-md px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-white/8 hover:text-foreground"
-              >
-                {t("Вся история")}
-              </Link>
-            )}
+            <MoreMenu title={t("Выполнено")}>
+              {(close) => (
+                <>
+                  <MenuLink href="/done" icon={ICONS.done} onClick={close}>
+                    {t("Вся история")}
+                  </MenuLink>
+                  <MenuItem
+                    selected={false}
+                    onSelect={() => {
+                      close();
+                      hideDone();
+                    }}
+                  >
+                    <Icon path={ICONS.hide} className="size-4.5 text-muted" />
+                    {t("Скрыть")}
+                  </MenuItem>
+                </>
+              )}
+            </MoreMenu>
           </SectionHead>
           {!doneClosed && (
             <ul key={list} className="opacity-70">

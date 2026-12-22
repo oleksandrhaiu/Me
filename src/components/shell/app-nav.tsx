@@ -1,15 +1,19 @@
 "use client";
 
 import { t } from "@/lib/i18n";
+import { motion, Reorder } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Avatar } from "@/components/account/avatar";
-import { Highlight } from "@/components/highlight";
 import { Logo } from "@/components/brand/logo";
 import type { Person } from "@/lib/people/types";
 import type { MobileTab, Prefs } from "@/lib/rules/prefs";
 import { setBrowse, useBrowse } from "./browse";
+import { saveNavOrder, useNavOrder } from "./nav-order";
+import { useMedia } from "@/components/use-media";
+import { inOrder } from "@/lib/rules/sidebar";
 import { FriendsRace } from "./friends-race";
 import { useLivePrefs } from "./live-prefs";
 import { isMePath } from "./me-tabs";
@@ -111,16 +115,28 @@ const ITEM =
 export function AppNav({
   person,
   prefs: serverPrefs,
+  order = [],
 }: {
   person: Pick<Person, "name" | "emoji" | "photo">;
   prefs: Pick<Prefs, "pointsMode" | "mobileTabs">;
+  /** Свой порядок разделов (settings.sidebar.nav). */
+  order?: MobileTab[];
 }) {
   // Меню и выбор в настройках, и с другого устройства, видит сразу.
   const prefs = useLivePrefs(serverPrefs);
   const pathname = usePathname();
   const onMe = isActive("/progress", pathname);
   const browse = useBrowse();
-  const tabs = TABS.filter(({ key }) => key !== "games" || prefs.pointsMode !== "tasks");
+  const saved = useNavOrder(order);
+  // Пока тащат, порядок живёт здесь, в аккаунт он уходит, когда раздел отпустили.
+  const [dragged, setDragged] = useState<MobileTab[] | null>(null);
+  const moved = useRef(false);
+  const canDrag = useMedia("(min-width: 48rem) and (pointer: fine)", false);
+  const tabs = inOrder(
+    TABS.filter(({ key }) => key !== "games" || prefs.pointsMode !== "tasks"),
+    ({ key }) => key,
+    dragged ?? saved,
+  );
   const pinned = tabs.filter(({ key }) => prefs.mobileTabs.includes(key));
   const rest = tabs.filter(({ key }) => !prefs.mobileTabs.includes(key));
   const restActive = rest.some(({ href }) => isActive(href, pathname));
@@ -135,27 +151,56 @@ export function AppNav({
       <div className="hidden md:block">
         <Logo id="nav" simple className="text-2xl" />
       </div>
-      <ul className="relative mx-auto flex max-w-md md:max-w-none md:gap-0.5 md:rounded-full md:bg-white/5 md:p-1">
-        <li aria-hidden className="contents">
-          <Highlight className="rounded-full bg-primary/20" />
-        </li>
+      <Reorder.Group
+        as="ul"
+        axis="x"
+        values={tabs.map(({ key }) => key)}
+        onReorder={setDragged}
+        className="relative mx-auto flex max-w-md md:max-w-none md:gap-0.5 md:rounded-full md:bg-white/5 md:p-1"
+      >
         {tabs.map((tab) => {
           const active = isActive(tab.href, pathname);
           // На телефоне видны только выбранные, на компьютере — все, кроме «Я»: он справа.
           const phone = pinned.includes(tab) ? "" : "max-md:hidden";
           return (
-            <li key={tab.href} className={`flex-1 ${tab.icon ? "" : "md:hidden"} ${phone}`}>
+            <Reorder.Item
+              as="li"
+              key={tab.key}
+              value={tab.key}
+              // Мышью разделы переставляют, пальцем по меню только нажимают.
+              dragListener={canDrag}
+              whileDrag={{ backgroundColor: "var(--color-raised)" }}
+              style={{ borderRadius: 999 }}
+              onDragStart={() => (moved.current = true)}
+              onDragEnd={() => {
+                if (dragged) saveNavOrder(dragged);
+                setDragged(null);
+                // Отпустили над разделом — браузер ещё пришлёт нажатие, это не переход.
+                setTimeout(() => (moved.current = false));
+              }}
+              className={`relative flex-1 ${tab.icon ? "" : "md:hidden"} ${phone}`}
+            >
+              {active && (
+                <motion.span
+                  aria-hidden
+                  layoutId="nav-active"
+                  transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
+                  style={{ borderRadius: 999 }}
+                  className="absolute inset-0 bg-primary/20"
+                />
+              )}
               <Link
                 href={tab.href}
                 prefetch
-                data-active={active}
+                draggable={false}
+                onClick={(event) => moved.current && event.preventDefault()}
                 aria-current={active ? "page" : undefined}
                 className={`${ITEM} ${active ? "text-foreground" : "text-muted hover:text-foreground"}`}
               >
                 <TabIcon tab={tab} person={person} active={active} />
                 {tab.label}
               </Link>
-            </li>
+            </Reorder.Item>
           );
         })}
         <li className="flex-1 md:hidden">
@@ -174,7 +219,7 @@ export function AppNav({
             {t("Обзор")}
           </button>
         </li>
-      </ul>
+      </Reorder.Group>
       <div className="hidden items-center gap-2 justify-self-end md:flex">
         <FriendsRace />
         <Link

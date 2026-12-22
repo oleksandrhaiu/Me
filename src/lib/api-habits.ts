@@ -1,0 +1,34 @@
+import "server-only";
+import { readText } from "@/lib/api";
+import { t } from "@/lib/i18n";
+import { RuleError } from "@/lib/rules/error";
+import { readSchedule } from "@/lib/rules/habit-days";
+import type { HabitPatch } from "@/lib/rules/optimistic";
+import { readHabitLink } from "@/lib/today/habits";
+
+/** Поля привычки из запроса: только те, что пришли. */
+export function readHabit(body: Record<string, unknown>): HabitPatch {
+  const patch: HabitPatch = {};
+  if (body.name !== undefined) {
+    const name = readText(body.name, 60);
+    if (!name) throw new RuleError(t("Напиши название привычки"), 400);
+    patch.name = name;
+  }
+  if (body.weekdays !== undefined) {
+    const schedule = readSchedule(body.weekdays);
+    if (schedule === undefined) throw new RuleError(t("Выбери хотя бы один день"), 400);
+    patch.weekdays = schedule;
+  }
+  if (body.link !== undefined) {
+    const link = readHabitLink(body.link);
+    if (link === undefined) throw new RuleError(t("Неверный запрос"), 400);
+    patch.link = link;
+  }
+  if (body.remind !== undefined) {
+    const { remind } = body;
+    const valid = typeof remind === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(remind);
+    if (remind !== null && !valid) throw new RuleError(t("Неверный запрос"), 400);
+    patch.remind = remind as string | null;
+  }
+  return patch;
+}

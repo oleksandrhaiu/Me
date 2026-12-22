@@ -172,17 +172,19 @@ export function Alerts() {
                     className="size-3.5 [stroke-width:2.4]"
                   />
                 </span>
-                <p className={`min-w-0 text-sm leading-tight ${toast.undo ? "" : "pr-3"}`}>
+                <p
+                  className={`min-w-0 text-sm leading-tight ${toast.undo || toast.open ? "" : "pr-3"}`}
+                >
                   <span className="font-semibold">{toast.title}</span>
                   {toast.body && <span className="block truncate text-muted">{toast.body}</span>}
                 </p>
-                {toast.undo && (
+                {(toast.undo ?? toast.open) && (
                   <button
                     type="button"
-                    onClick={toast.undo}
+                    onClick={toast.undo ?? toast.open}
                     className="pointer-events-auto shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-white/8 pointer-coarse:py-3"
                   >
-                    {t("Отменить")}
+                    {toast.undo ? t("Отменить") : t("Открыть")}
                   </button>
                 )}
               </motion.div>

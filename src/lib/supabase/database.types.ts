@@ -513,7 +513,9 @@ export type Database = {
           id: string;
           link: string | null;
           name: string;
+          remind_at: string | null;
           restarted_at: string | null;
+          schedule: Json | null;
           sort_order: number;
           user_id: string;
           weekdays: number[] | null;
@@ -527,7 +529,9 @@ export type Database = {
           id?: string;
           link?: string | null;
           name: string;
+          remind_at?: string | null;
           restarted_at?: string | null;
+          schedule?: Json | null;
           sort_order?: number;
           user_id: string;
           weekdays?: number[] | null;
@@ -540,7 +544,9 @@ export type Database = {
           id?: string;
           link?: string | null;
           name?: string;
+          remind_at?: string | null;
           restarted_at?: string | null;
+          schedule?: Json | null;
           sort_order?: number;
           user_id?: string;
           weekdays?: number[] | null;

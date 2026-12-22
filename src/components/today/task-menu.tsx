@@ -11,7 +11,7 @@ import { overdueSince } from "./lists";
 import { PointsPart, PriorityPart, WhenPart } from "./menu-parts";
 import { DatePicker, ListOptions, ParentOptions, TagOptions, scheduleOf } from "./task-options";
 import { useToday } from "./today-provider";
-import { useArchive } from "./use-archive";
+import { useTrash } from "./use-trash";
 import { useTaskActions } from "./use-task-actions";
 
 const VIEWS = {
@@ -40,9 +40,9 @@ export function TaskMenu({
   at: Point;
   onClose: () => void;
 }) {
-  const { state, removeTask, selectedId, openTask } = useToday();
+  const { state, selectedId, openTask } = useToday();
   const { change, duplicate, copyLink } = useTaskActions();
-  const { archive } = useArchive();
+  const { remove } = useTrash();
   const startFocus = useStartFocus();
   const [view, setView] = useState<View | null>(null);
   const today = state.dayDate;
@@ -135,15 +135,11 @@ export function TaskMenu({
       {item("copy", t("Сделать копию"), () => duplicate(task))}
       {item("link", t("Скопировать ссылку"), () => void copyLink(task))}
       <hr className="my-1.5 border-white/8" />
-      {item("archive", t("В архив"), () => {
-        void archive(task);
-        if (selectedId === task.id) openTask(null);
-      })}
       {item(
         "trash",
         t("Удалить"),
         () => {
-          removeTask(task.id, task.title);
+          void remove([task]);
           if (selectedId === task.id) openTask(null);
         },
         { danger: true },

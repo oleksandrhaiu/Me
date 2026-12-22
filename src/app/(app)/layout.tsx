@@ -8,6 +8,7 @@ import { AppSkeleton } from "@/components/shell/skeletons";
 import { TodayProvider } from "@/components/today/today-provider";
 import { RuleError } from "@/lib/rules/error";
 import { DEFAULT_PREFS, prefsOf } from "@/lib/rules/prefs";
+import { readSidebar } from "@/lib/rules/sidebar";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/user";
 import { loadContext } from "@/lib/today/context";
@@ -41,7 +42,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { data: settings } = await createAdminClient()
     .from("settings")
     .select(
-      "points_mode, ask_points, habits_in_today, mode_in_today, date_in_today, mobile_tabs, goal_view, day_plan, look, theme, accent",
+      "points_mode, ask_points, habits_in_today, mode_in_today, date_in_today, mobile_tabs, goal_view, day_plan, look, theme, accent, sidebar",
     )
     .eq("user_id", user.id)
     .maybeSingle();
@@ -58,6 +59,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <AppNav
           person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }}
           prefs={prefs}
+          order={readSidebar(settings?.sidebar).nav}
         />
         <div className="flex min-h-0 flex-1 max-md:flex-col">
           <Suspense fallback={<AppSkeleton />}>

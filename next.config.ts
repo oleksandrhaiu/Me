@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Значок разработки стоял поверх корзины в углу колонки. Ошибки показываются и без него.
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
+  type FormEvent,
   type KeyboardEvent,
 } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -16,16 +17,19 @@ import { resizeImage, uploadImage } from "@/lib/resize-image";
 import {
   MAX_NOTE,
   numberAt,
+  plainText,
   readBlock,
-  readInline,
   readNote,
+  joinInline,
+  sliceInline,
   writeNote,
   type Block,
   type BlockType,
-  type Inline,
 } from "@/lib/rules/note";
 import { Check } from "./check";
 import { findCommands, slashAt, type Command, type Slash } from "./note-commands";
+import { FormatBar } from "./format-bar";
+import { leaveCode, placeCaret, readRich, renderRich, selectionIn, settleMarks } from "./rich-text";
 import { useToday } from "./today-provider";
 
 const AUTOSAVE_MS = 800;
@@ -46,13 +50,6 @@ const STYLE: Partial<Record<BlockType, string>> = {
   h6: "text-sm font-bold text-muted",
   quote: "border-l-2 border-primary/60 pl-3 text-muted",
 };
-const INLINE_STYLE: Record<NonNullable<Inline["style"]>, string> = {
-  bold: "font-bold",
-  italic: "italic",
-  strike: "line-through",
-  code: "rounded-md bg-white/8 px-1 font-mono text-[0.9em]",
-};
-const marked = (text: string) => readInline(text).some(({ style }) => style);
 const PLACEHOLDER: Partial<Record<BlockType, string>> = {
   get text() {
     return t("/ для блоков");
@@ -74,6 +71,11 @@ const PLACEHOLDER: Partial<Record<BlockType, string>> = {
 const CONTINUES: BlockType[] = ["bullet", "number", "check"];
 const hasText = ({ type }: Block) => type !== "line" && type !== "image";
 
+/** Пауза, после которой набор считается новым шагом отмены, и сколько шагов помним. */
+const UNDO_PAUSE_MS = 700;
+const MAX_UNDO = 100;
+
+const lengthOf = (text: string) => plainText(text).length;
 const toRow = (block: Block): Row => ({ ...block, id: crypto.randomUUID() });
 
 /** Холст из блоков: «/h1» в любом месте строки, плюс слева от неё или разметка вроде «# » и «- ». */
@@ -111,10 +113,64 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     if (!caret.current) return;
     const { id, at } = caret.current;
     caret.current = null;
-    const field = root.current?.querySelector<HTMLTextAreaElement>(`[data-block="${id}"]`);
-    field?.focus();
-    field?.setSelectionRange(at, at);
+    const field = root.current?.querySelector<HTMLElement>(`[data-block="${id}"]`);
+    if (!field) return;
+    field.focus();
+    placeCaret(field, at);
   });
+
+  // Своя отмена: браузерная не знает о строках, которые добавила или склеила программа.
+  const history = useRef({ list: [{ rows, id: "", at: 0 }], index: 0, time: 0, letters: false });
+  useEffect(() => {
+    const past = history.current;
+    if (rows === past.list[past.index].rows || rows.some(({ preview }) => preview)) return;
+    const field = document.activeElement?.closest<HTMLElement>("[data-block]");
+    const step = {
+      rows,
+      id: field?.dataset.block ?? "",
+      at: field ? selectionIn(field).start : 0,
+    };
+    // Набор подряд — один шаг, а новая строка и смена вида — всегда отдельные.
+    const before = past.list[past.index].rows;
+    const size = (list: Row[]) => list.reduce((sum, { text }) => sum + lengthOf(text), 0);
+    const letters = rows.length === before.length && size(rows) !== size(before);
+    const typing = letters && past.letters && Date.now() - past.time < UNDO_PAUSE_MS;
+    past.letters = letters;
+    past.list = [
+      ...past.list.slice(typing ? 0 : -MAX_UNDO, typing ? past.index : past.index + 1),
+      step,
+    ];
+    past.index = past.list.length - 1;
+    past.time = Date.now();
+  }, [rows]);
+
+  function travel(by: 1 | -1) {
+    const past = history.current;
+    const step = past.list[past.index + by];
+    if (!step) return;
+    past.index += by;
+    past.time = 0;
+    const id = step.id || step.rows.findLast(hasText)?.id;
+    const row = step.rows.find((item) => item.id === id);
+    if (row) caret.current = { id: row.id, at: step.id ? step.at : lengthOf(row.text) };
+    setSlash(null);
+    setRows(step.rows);
+  }
+  // «Отменить» бывает и в меню браузера, и жестом на телефоне.
+  const undo = useRef(travel);
+  useEffect(() => {
+    undo.current = travel;
+  });
+  useEffect(() => {
+    const box = root.current;
+    const onBefore = (event: InputEvent) => {
+      if (!event.inputType.startsWith("history")) return;
+      event.preventDefault();
+      undo.current(event.inputType === "historyUndo" ? -1 : 1);
+    };
+    box?.addEventListener("beforeinput", onBefore);
+    return () => box?.removeEventListener("beforeinput", onBefore);
+  }, []);
 
   const patch = (id: string, change: Partial<Row>) =>
     setRows((current) => current.map((row) => (row.id === id ? { ...row, ...change } : row)));
@@ -131,7 +187,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     const next = rows.filter((row) => row.id !== id);
     if (next.length === 0) next.push(toRow({ type: "text", text: "" }));
     const neighbour = next.slice(0, Math.max(1, index)).findLast(hasText);
-    if (neighbour) caret.current = { id: neighbour.id, at: neighbour.text.length };
+    if (neighbour) caret.current = { id: neighbour.id, at: lengthOf(neighbour.text) };
     setRows(next);
   }
 
@@ -142,7 +198,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     const row = { ...found, text: text ?? found.text };
     setMenu(null);
     if (type !== "line" && hasText(row)) {
-      caret.current = { id, at: at ?? row.text.length };
+      caret.current = { id, at: at ?? lengthOf(row.text) };
       patch(id, { type, text: row.text, done: type === "check" ? false : undefined });
       return;
     }
@@ -165,7 +221,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
 
   /** Убирает «/h1» из строки и превращает её в выбранный блок. */
   function apply(row: Row, { start, end }: Slash, { type }: Command) {
-    const text = row.text.slice(0, start) + row.text.slice(end);
+    const text = joinInline(sliceInline(row.text, 0, start), sliceInline(row.text, end));
     setSlash(null);
     if (type !== "image") return place(row.id, type, text, start);
     patch(row.id, { text });
@@ -189,17 +245,18 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     }
   }
 
-  function onChange(row: Row, text: string, field: HTMLTextAreaElement) {
-    const at = field.selectionStart;
+  function onChange(row: Row, text: string, field: HTMLElement) {
+    const at = selectionIn(field).start;
+    const plain = plainText(text);
     // «/h1» и пробел ставят блок сразу, без выбора в меню.
-    if (slash?.id === row.id && text[at - 1] === " ") {
-      const typed = slashAt(text, at - 1);
+    if (slash?.id === row.id && plain[at - 1] === " ") {
+      const typed = slashAt(plain, at - 1);
       const command =
         typed &&
         findCommands(typed.query).find(({ keys }) => keys.includes(typed.query.toLowerCase()));
       if (command) return apply({ ...row, text }, { ...typed, end: at }, command);
     }
-    const typed = slashAt(text, at);
+    const typed = slashAt(plain, at);
     if (!typed) dismissed.current = null;
     if (
       typed &&
@@ -231,10 +288,20 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
 
   const commands = slash ? findCommands(slash.query) : [];
 
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>, row: Row, index: number) {
+  function onKeyDown(event: KeyboardEvent<HTMLElement>, row: Row, index: number) {
     const field = event.currentTarget;
-    const { selectionStart: start, selectionEnd: end } = field;
+    const { start, end } = selectionIn(field);
     if (event.nativeEvent.isComposing) return;
+    if (event.key === " " && leaveCode(field)) return event.preventDefault();
+    const key = event.key.toLowerCase();
+    if ((event.metaKey || event.ctrlKey) && (key === "z" || key === "y")) {
+      event.preventDefault();
+      return travel(key === "y" || event.shiftKey ? 1 : -1);
+    }
+    // Подчёркивания в заметках нет: браузер нарисовал бы его, а сохранить нечем.
+    if (key === "u" && (event.metaKey || event.ctrlKey)) {
+      return event.preventDefault();
+    }
 
     if (slash?.id === row.id) {
       const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -256,9 +323,9 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
       if (!row.text && row.type !== "text") return patch(row.id, { type: "text", done: undefined });
       const next = toRow({
         type: CONTINUES.includes(row.type) ? row.type : "text",
-        text: row.text.slice(end),
+        text: sliceInline(row.text, end),
       });
-      patch(row.id, { text: row.text.slice(0, start) });
+      patch(row.id, { text: sliceInline(row.text, 0, start) });
       insertAfter(row.id, [next]);
       caret.current = { id: next.id, at: 0 };
       return;
@@ -272,12 +339,12 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
       if (!before) return;
       event.preventDefault();
       if (!hasText(before)) return setRows(rows.filter(({ id }) => id !== before.id));
-      caret.current = { id: before.id, at: before.text.length };
+      caret.current = { id: before.id, at: lengthOf(before.text) };
       setRows(
         rows
           .filter(({ id }) => id !== row.id)
           .map((item) =>
-            item.id === before.id ? { ...item, text: before.text + row.text } : item,
+            item.id === before.id ? { ...item, text: joinInline(before.text, row.text) } : item,
           ),
       );
       return;
@@ -286,36 +353,37 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
       const up = event.key === "ArrowUp";
       const line = parseFloat(getComputedStyle(field).lineHeight);
       const single = field.scrollHeight < line * 2;
-      if (!single && (up ? start > 0 : end < row.text.length)) return;
+      if (!single && (up ? start > 0 : end < lengthOf(row.text))) return;
       const next = up
         ? rows.slice(0, index).findLast(hasText)
         : rows.slice(index + 1).find(hasText);
       if (!next) return;
       event.preventDefault();
-      caret.current = { id: next.id, at: Math.min(start, next.text.length) };
+      caret.current = { id: next.id, at: Math.min(start, lengthOf(next.text)) };
       setRows([...rows]);
     }
   }
 
-  function onPaste(event: ClipboardEvent<HTMLTextAreaElement>, row: Row) {
+  function onPaste(event: ClipboardEvent<HTMLElement>, row: Row) {
     const image = [...event.clipboardData.files].find(({ type }) => type.startsWith("image/"));
     if (image) {
       event.preventDefault();
       return void addImage(row.id, image);
     }
     const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
-    if (!text.includes("\n")) return;
+    // Чужое оформление не вставляем, только текст.
     event.preventDefault();
-    const { selectionStart: start, selectionEnd: end } = event.currentTarget;
+    if (!text.includes("\n")) return void document.execCommand("insertText", false, text);
+    const { start, end } = selectionIn(event.currentTarget);
     const lines = text.split("\n");
     const [first, ...others] = lines;
-    const tail = row.text.slice(end);
+    const tail = sliceInline(row.text, end);
     const blank = !row.text && row.type === "text";
     const added = others.map((line) => toRow(readBlock(line)));
     const last = added.at(-1)!;
-    const at = last.text.length;
-    if (hasText(last)) last.text += tail;
-    patch(row.id, blank ? readBlock(first) : { text: row.text.slice(0, start) + first });
+    const at = lengthOf(last.text);
+    if (hasText(last)) last.text = joinInline(last.text, tail);
+    patch(row.id, blank ? readBlock(first) : { text: sliceInline(row.text, 0, start) + first });
     insertAfter(row.id, added);
     caret.current = { id: last.id, at };
   }
@@ -334,7 +402,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
         if (event.target !== event.currentTarget) return;
         const last = rows.at(-1)!;
         if (hasText(last)) {
-          caret.current = { id: last.id, at: last.text.length };
+          caret.current = { id: last.id, at: lengthOf(last.text) };
           setRows([...rows]);
         } else {
           const added = toRow({ type: "text", text: "" });
@@ -376,7 +444,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
               type="button"
               role="checkbox"
               aria-checked={row.done ?? false}
-              aria-label={row.text || t("Пункт")}
+              aria-label={plainText(row.text) || t("Пункт")}
               onClick={() => patch(row.id, { done: !row.done })}
               className="group/check mt-1.5 mr-2 shrink-0"
             >
@@ -398,44 +466,26 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
               />
             </RemovableBlock>
           ) : (
-            <div className="grid min-w-0 flex-1">
-              <textarea
-                data-block={row.id}
-                aria-label={t("Строка заметки")}
-                rows={1}
-                value={row.text}
-                placeholder={
-                  rows.length === 1 && row.type === "text"
-                    ? t("Пиши здесь. / — заголовки, списки, картинки")
-                    : (PLACEHOLDER[row.type] ?? t("Заголовок {0}", row.type[1]))
-                }
-                onChange={(event) => onChange(row, event.target.value, event.target)}
-                onKeyDown={(event) => onKeyDown(event, row, index)}
-                onPaste={(event) => onPaste(event, row)}
-                onBlur={() => {
-                  setSlash(null);
-                  save.current();
-                }}
-                className={`peer field-sizing-content w-full min-w-0 resize-none [grid-area:1/1] bg-transparent py-1 outline-none ${rows.length === 1 || row.type !== "text" ? "placeholder:text-muted/60" : "placeholder:text-transparent focus:placeholder:text-muted/60"} ${STYLE[row.type] ?? "leading-6"} ${
-                  row.type === "check" && row.done ? "text-muted line-through" : ""
-                } ${marked(row.text) ? "not-focus:text-transparent" : ""}`}
-              />
-              {/* Пока строку не правят, видно оформление, а не звёздочки. */}
-              {marked(row.text) && (
-                <p
-                  aria-hidden
-                  className={`pointer-events-none min-w-0 py-1 break-words [grid-area:1/1] whitespace-pre-wrap peer-focus:hidden ${STYLE[row.type] ?? "leading-6"} ${
-                    row.type === "check" && row.done ? "text-muted line-through" : ""
-                  }`}
-                >
-                  {readInline(row.text).map(({ text, style }, part) => (
-                    <span key={part} className={style && INLINE_STYLE[style]}>
-                      {text}
-                    </span>
-                  ))}
-                </p>
-              )}
-            </div>
+            <RichLine
+              id={row.id}
+              text={row.text}
+              label={t("Строка заметки")}
+              placeholder={
+                rows.length === 1 && row.type === "text"
+                  ? t("Пиши здесь. / — заголовки, списки, картинки")
+                  : (PLACEHOLDER[row.type] ?? t("Заголовок {0}", row.type[1]))
+              }
+              onText={(text, field) => onChange(row, text, field)}
+              onKeyDown={(event) => onKeyDown(event, row, index)}
+              onPaste={(event) => onPaste(event, row)}
+              onBlur={() => {
+                setSlash(null);
+                save.current();
+              }}
+              className={`${rows.length === 1 || row.type !== "text" ? "empty:before:text-muted/60" : "empty:before:text-transparent focus:empty:before:text-muted/60"} ${STYLE[row.type] ?? "leading-6"} ${
+                row.type === "check" && row.done ? "text-muted line-through" : ""
+              }`}
+            />
           )}
         </div>
       ))}
@@ -454,6 +504,11 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
           event.target.value = "";
           if (image && target.current) void addImage(target.current, image);
         }}
+      />
+      <FormatBar
+        root={root}
+        typeOf={(id) => rows.find((row) => row.id === id)?.type}
+        onBlock={(id, type) => patch(id, { type, done: type === "check" ? false : undefined })}
       />
       {slash && slashRow && (
         <Popover
@@ -495,6 +550,66 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
         </Popover>
       )}
     </div>
+  );
+}
+
+/**
+ * Строка с живым оформлением: жирное видно жирным, а в заметку уходит Markdown. Содержимым
+ * владеет браузер, React трогает его, только когда текст поменялся не набором.
+ */
+function RichLine({
+  id,
+  text,
+  label,
+  placeholder,
+  className,
+  onText,
+  ...events
+}: {
+  id: string;
+  text: string;
+  label: string;
+  placeholder: string;
+  className: string;
+  onText: (text: string, field: HTMLElement) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  onPaste: (event: ClipboardEvent<HTMLElement>) => void;
+  onBlur: () => void;
+}) {
+  const field = useRef<HTMLDivElement>(null);
+  const typed = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!field.current || typed.current === text) return;
+    typed.current = text;
+    renderRich(field.current, text);
+  }, [text]);
+
+  function onInput(event: FormEvent<HTMLElement>) {
+    const box = event.currentTarget;
+    // После удаления последней буквы браузер оставляет пустой перенос, и подсказки не видно.
+    if (!box.textContent) box.replaceChildren();
+    const next = readRich(box);
+    if (!(event.nativeEvent as InputEvent).isComposing) settleMarks(box, next);
+    typed.current = next;
+    onText(next, box);
+  }
+
+  return (
+    <div
+      ref={field}
+      data-block={id}
+      data-placeholder={placeholder}
+      role="textbox"
+      aria-multiline="false"
+      aria-label={label}
+      contentEditable
+      suppressContentEditableWarning
+      spellCheck
+      onInput={onInput}
+      onDrop={(event) => event.preventDefault()}
+      {...events}
+      className={`min-w-0 flex-1 py-1 break-words whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:content-[attr(data-placeholder)] [&_code]:rounded-md [&_code]:bg-white/8 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.9em] ${className}`}
+    />
   );
 }
 
