@@ -10,7 +10,7 @@ For people who want to grow without giving up rest.
 
 [Open in the browser](https://me-ivory-rho.vercel.app) · [Download for Mac or Windows](https://github.com/oleksandrhaiu/Me/releases/latest) · [Self-hosting](#self-hosting) · [Code signing policy](#code-signing-policy)
 
-<img src="docs/today.webp" alt="The Today screen with tasks, subtasks and the daily goal">
+<img src="docs/today.webp" alt="The Today screen with tasks, subtasks and lists">
 
 </div>
 
