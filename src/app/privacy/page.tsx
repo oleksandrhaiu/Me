@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 
 // Политика одна, на английском: на неё ссылаются SignPath и Google, она открывается без входа.
-export const metadata: Metadata = { title: "Privacy policy · Kunzite" };
+export const metadata: Metadata = { title: "Privacy policy" };
 
 const UPDATED = "18 December 2026";
 
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
       className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-8 px-5 py-12 leading-relaxed text-muted [&_li]:ml-5 [&_li]:list-disc"
     >
       <header className="flex flex-col gap-4">
-        <Link href="/" aria-label="Kunzite" className="self-start">
+        <Link href="/" aria-label="Gloria" className="self-start">
           <Logo className="text-4xl" />
         </Link>
         <h1 className="text-3xl font-extrabold text-foreground">Privacy policy</h1>
@@ -34,7 +34,7 @@ export default function PrivacyPage() {
       </header>
 
       <p>
-        Kunzite is a website. The Mac and Windows apps are windows that open the same website: they
+        Gloria is a website. The Mac and Windows apps are windows that open the same website: they
         collect nothing themselves and only add a timer, system notifications and sign-in through
         your browser.
       </p>
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
       <Section title="Who sees it">
         <ul className="flex flex-col gap-1">
           <li>Nobody sees your email.</li>
-          <li>Everyone who uses Kunzite can see your name, photo and “About me”.</li>
+          <li>Everyone who uses Gloria can see your name, photo and “About me”.</li>
           <li>Points and streaks are visible only to friends, after both of you accept.</li>
           <li>
             Task and habit names are private. The only exception is a shared habit: its name and

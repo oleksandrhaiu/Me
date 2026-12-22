@@ -11,12 +11,11 @@ import {
   readableAccent,
   type Theme,
   THEMES,
-  themeVars,
 } from "@/lib/rules/appearance";
 import { SettingGroup, SettingRow } from "./group";
 import { BackdropPicker, usePrefs } from "./prefs-settings";
 import { SnowSwitch } from "./snow-switch";
-import { THEME_NAMES } from "./theme-names";
+import { ThemeCard } from "./theme-card";
 
 /** Цвет тянут мышью: в аккаунт уходит последний, когда рука остановилась. */
 const ACCENT_PAUSE_MS = 400;
@@ -26,8 +25,8 @@ const LOOK_NAMES: Record<Look, () => string> = {
   minimal: () => t("Минимальный"),
 };
 const LOOK_NOTES: Record<Look, () => string> = {
-  live: () => t("Сферы на фоне, свет по рамке поля, магма и блики на кнопках"),
-  minimal: () => t("Только цвет и форма: без фона, света, магмы и бликов"),
+  live: () => t("Свет по рамке поля, магма и блики на кнопках"),
+  minimal: () => t("Только цвет и форма: без света, магмы и бликов"),
 };
 /** Оформление аккаунта: превью сверху, под ним вид, тема и свой цвет. На всех устройствах. */
 export function AppearanceSettings() {
@@ -73,8 +72,8 @@ export function AppearanceSettings() {
             }}
           />
         </SettingRow>
-        {look === "live" && <BackdropPicker />}
-        <SnowSwitch look={look} theme={theme} />
+        <BackdropPicker />
+        <SnowSwitch theme={theme} />
       </SettingGroup>
 
       <SettingGroup title={t("Тема")}>
@@ -117,47 +116,6 @@ export function AppearanceSettings() {
         </SettingRow>
       </SettingGroup>
     </div>
-  );
-}
-
-/** Тема на своей карточке: её фон, сферы и акцент. Переменные те же, что у экрана. */
-function ThemeCard({ theme, on, onPick }: { theme: Theme; on: boolean; onPick: () => void }) {
-  const spec = findTheme(theme);
-  const orb = (color: string, place: string, part: number) =>
-    `radial-gradient(circle at ${place}, color-mix(in oklab, ${color} ${part}%, transparent), transparent 62%)`;
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={on}
-      onClick={onPick}
-      className="group/theme flex flex-col gap-1.5 text-left"
-    >
-      <span
-        aria-hidden
-        style={{
-          ...themeVars(spec),
-          backgroundColor: spec.background,
-          backgroundImage: [
-            orb("#fb923c", "100% 0%", 34),
-            orb(spec.accent, "0% 100%", 42),
-            orb("#635bf0", "55% 0%", 22),
-          ].join(),
-        }}
-        className={`flex h-18 w-full flex-col justify-end gap-1.5 rounded-xl p-2.5 transition-shadow ${
-          on ? "ring-2 ring-foreground" : "ring-1 ring-white/12 group-hover/theme:ring-white/30"
-        }`}
-      >
-        <span className="flex items-center gap-1.5 rounded-lg bg-white/8 p-1.5">
-          <span className="size-2.5 shrink-0 rounded-full border-[1.5px] border-primary" />
-          <span className="h-1 w-10 rounded-full bg-white/45" />
-          <span className="ml-auto h-3 w-6 rounded-md bg-primary" />
-        </span>
-      </span>
-      <span className={`px-0.5 text-sm font-semibold ${on ? "" : "text-muted"}`}>
-        {THEME_NAMES[theme]()}
-      </span>
-    </button>
   );
 }
 

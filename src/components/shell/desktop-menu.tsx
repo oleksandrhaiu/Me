@@ -65,7 +65,7 @@ export function DesktopMenu() {
       ? [{ id: "games", label: t("Играть: {0}", gameTitle(state.recentGames[0] ?? ANY_GAME)) }]
       : []),
     { id: "-", label: "" },
-    { id: "open", label: t("Открыть Kunzite") },
+    { id: "open", label: t("Открыть Gloria") },
     { id: "reload", label: t("Обновить страницу") },
     { id: "quit", label: t("Выйти") },
   );

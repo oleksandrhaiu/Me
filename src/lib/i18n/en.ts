@@ -36,7 +36,7 @@ export const EN: Words = {
   "Нужен токен": "Token required",
   "Токен не подходит": "The token doesn’t match",
   "Напиши название задачи": "Name the task",
-  "Открыть Kunzite": "Open Kunzite",
+  "Открыть Gloria": "Open Gloria",
   "Вход в приложение": "App sign-in",
   "Нет приложения?": "No app?",
   "Войти на сайте": "Sign in on the website",
@@ -309,8 +309,8 @@ export const EN: Words = {
   "Отправлено на устройства: {0}": "Sent to devices: {0}",
   "Ни одно устройство не приняло уведомление": "No device accepted the notification",
   Уведомления: "Notifications",
-  "Приходят, пока Kunzite запущен, даже если окно закрыто.":
-    "They arrive while Kunzite is running, even with the window closed.",
+  "Приходят, пока Gloria запущена, даже если окно закрыто.":
+    "They arrive while Gloria is running, even with the window closed.",
   "Этот браузер их не поддерживает. На iPhone нажми «Поделиться» → «На экран „Домой“» и открой приложение с иконки.":
     "This browser doesn’t support them. On iPhone tap Share → Add to Home Screen and open the app from its icon.",
   "Уведомления запрещены. Разреши их в настройках браузера или телефона.":
@@ -342,8 +342,8 @@ export const EN: Words = {
   "Токен создан. Новый сразу отключит старый.":
     "The token exists. A new one turns the old one off at once.",
   "Как настроить": "How to set it up",
-  "В приложении «Команды» создай команду «Kunzite: чекин сна» с действием «Получить содержимое URL».":
-    "In the Shortcuts app create a shortcut named “Kunzite: sleep check-in” with the action Get Contents of URL.",
+  "В приложении «Команды» создай команду «Gloria: чекин сна» с действием «Получить содержимое URL».":
+    "In the Shortcuts app create a shortcut named “Gloria: sleep check-in” with the action Get Contents of URL.",
   "Адрес:": "Address:",
   "Метод — POST. Добавь заголовок": "Method: POST. Add the header",
   ", значение — строка с токеном целиком, вместе со словом Bearer.":
@@ -856,9 +856,6 @@ export const EN: Words = {
     "Checks itself when you go to bed and get up on time",
   "Как отмечать": "How to check",
   Живой: "Lively",
-  Спокойный: "Calm",
-  "Без фона": "None",
-  Фон: "Background",
   "Только на этом устройстве": "This device only",
   План: "Plan",
   "С играми": "With games",
@@ -894,15 +891,27 @@ export const EN: Words = {
   "Цвет темы": "Theme color",
   Минимальный: "Minimal",
   Кунцит: "Kunzite",
+  Глория: "Gloria",
+  Облако: "Cloud",
+  Рассвет: "Dawn",
+  Хвоя: "Pine",
+  Чернила: "Ink",
+  Яркие: "Bright",
+  Тихие: "Quiet",
+  "Сферы на фоне": "Background orbs",
+  "Свет по рамке поля, магма и блики на кнопках": "Light along the field border, magma and glossy buttons",
+  "Только цвет и форма: без света, магмы и бликов": "Only color and shape: no lights, magma or gloss",
+  Спокойно: "Calm",
+  Живо: "Lively",
+  "Ровный фон и плоские кнопки": "Even background and flat buttons",
+  "Сферы плывут на фоне, по полям бежит свет, кнопки с бликом": "Orbs drift in the background, light runs along fields, buttons have a gloss",
+  "Как всё будет выглядеть?": "How should it look?",
+  "Поменять можно в настройках, там есть и другие темы.": "You can change it in settings, there are more themes there.",
   Океан: "Ocean",
   Мята: "Mint",
   Коралл: "Coral",
   Роза: "Rose",
   Графит: "Graphite",
-  "Сферы на фоне, свет по рамке поля, магма и блики на кнопках":
-    "Background orbs, light around fields, magma and button shine",
-  "Только цвет и форма: без фона, света, магмы и бликов":
-    "Just color and shape: no background, light, magma or shine",
   "Кнопки, галочки и выделение. Фон остаётся от темы":
     "Buttons, checkmarks and highlights. The background stays from the theme",
   "Не загрузилось, ещё раз": "Didn’t load, try again",

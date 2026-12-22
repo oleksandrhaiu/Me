@@ -46,7 +46,7 @@ export function setDesktopMenu(items: DesktopMenuItem[]) {
     .catch(() => undefined);
 }
 
-/** Нажатие на пункт меню значка. Возвращает отписку. */
+/** Нажатие на пункт меню значка. Возвращает отписку. Имя события прежнее: его шлют уже установленные приложения. */
 export function onDesktopMenu(listener: (id: string) => void): () => void {
   const handle = (event: Event) => listener(String((event as CustomEvent).detail));
   window.addEventListener("kunzite-menu", handle);

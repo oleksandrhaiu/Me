@@ -85,7 +85,7 @@ export function PushSettings() {
       <div className="card flex flex-col items-start gap-3 p-4">
         {status === "app" && (
           <p className="text-muted">
-            {t("Приходят, пока Kunzite запущен, даже если окно закрыто.")}
+            {t("Приходят, пока Gloria запущена, даже если окно закрыто.")}
           </p>
         )}
         {status === "unsupported" && (

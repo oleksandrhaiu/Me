@@ -33,7 +33,7 @@ const PEOPLE = [
     email: "demo@example.com",
     name: "Demo",
     emoji: "💎",
-    bio: "Showcase account: everything Kunzite can do",
+    bio: "Showcase account: everything Gloria can do",
   },
   {
     key: "marko",
@@ -101,7 +101,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
     ok(await db.auth.admin.deleteUser(found.id));
   }
 
-  const password = process.env.DEMO_PASSWORD || `Kunzite-${randomBytes(6).toString("base64url")}`;
+  const password = process.env.DEMO_PASSWORD || `Gloria-${randomBytes(6).toString("base64url")}`;
   const friendsPassword =
     process.env.FRIENDS_PASSWORD || `Friends-${randomBytes(6).toString("base64url")}`;
   const ids = {} as Record<Key, string>;

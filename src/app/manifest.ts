@@ -7,18 +7,18 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   enterLanguage(language);
   return {
     id: "/",
-    name: "Kunzite",
-    short_name: "Kunzite",
+    name: "Gloria",
+    short_name: "Gloria",
     description: t("Сначала дисциплина — потом дофамин"),
     lang: language.locale,
     start_url: "/",
     display: "standalone",
-    background_color: "#14111a",
-    theme_color: "#14111a",
+    background_color: "#0e1318",
+    theme_color: "#0e1318",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/icon-mask.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

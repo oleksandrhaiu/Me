@@ -30,7 +30,7 @@ export function UpdateBanner() {
     })();
   }, []);
 
-  const file = navigator.userAgent.includes("Windows") ? "Kunzite-Setup.exe" : "Kunzite.dmg";
+  const file = navigator.userAgent.includes("Windows") ? "Gloria-Setup.exe" : "Gloria.dmg";
 
   return (
     <AnimatePresence>

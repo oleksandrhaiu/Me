@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useToday } from "@/components/today/today-provider";
-import { findTheme, type Look, type Theme } from "@/lib/rules/appearance";
+import { findTheme, type Theme } from "@/lib/rules/appearance";
 import { ASH, isWinter, SNOW } from "@/lib/rules/snow";
 import { onSnow, snowOn } from "./setting";
 
@@ -14,18 +14,13 @@ const onStill = (change: () => void) => {
 };
 
 /** Идёт ли туман темы с пеплом: он часть темы и от выбора фона не зависит. Снега тогда нет. */
-export const hasFog = (look: Look, theme: Theme) =>
-  look === "live" && Boolean(findTheme(theme).fog);
+export const hasFog = (theme: Theme) => Boolean(findTheme(theme).fog);
 
 /** Снег поверх экрана, только зимой, а в теме с туманом — пепел под карточками. */
 export function Snow() {
   const { dayDate, prefs } = useToday().state;
-  const fog = hasFog(prefs.look, prefs.theme);
-  const wanted = useSyncExternalStore(
-    onSnow,
-    () => snowOn(prefs.look === "live"),
-    () => false,
-  );
+  const fog = hasFog(prefs.theme);
+  const wanted = useSyncExternalStore(onSnow, snowOn, () => false);
   const still = useSyncExternalStore(
     onStill,
     () => window.matchMedia(STILL).matches,

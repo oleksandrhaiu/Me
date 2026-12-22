@@ -31,12 +31,12 @@ jobs:
         run: |
           mkdir out
           cd src-tauri/target/universal-apple-darwin/release/bundle
-          codesign --verify --deep --strict macos/Kunzite.app
-          lipo -archs macos/Kunzite.app/Contents/MacOS/*
-          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" macos/Kunzite.app/Contents/Info.plist
-          tar -czf "$GITHUB_WORKSPACE/out/Kunzite.app.tar.gz" -C macos Kunzite.app
-          cp dmg/*.dmg "$GITHUB_WORKSPACE/out/Kunzite.dmg"
-          du -sh macos/Kunzite.app
+          codesign --verify --deep --strict macos/Gloria.app
+          lipo -archs macos/Gloria.app/Contents/MacOS/*
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" macos/Gloria.app/Contents/Info.plist
+          tar -czf "$GITHUB_WORKSPACE/out/Gloria.app.tar.gz" -C macos Gloria.app
+          cp dmg/*.dmg "$GITHUB_WORKSPACE/out/Gloria.dmg"
+          du -sh macos/Gloria.app
       - uses: actions/upload-artifact@v4
         with:
           name: app-mac
@@ -62,14 +62,14 @@ jobs:
         run: |
           "version=$((Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version)" >> $env:GITHUB_OUTPUT
           New-Item -ItemType Directory out | Out-Null
-          Copy-Item src-tauri/target/release/bundle/nsis/*-setup.exe out/Kunzite-Setup.exe
-          Get-Item out/Kunzite-Setup.exe | Select-Object Name, Length
+          Copy-Item src-tauri/target/release/bundle/nsis/*-setup.exe out/Gloria-Setup.exe
+          Get-Item out/Gloria-Setup.exe | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         id: unsigned
         if: env.SIGN == 'true'
         with:
           name: unsigned-windows
-          path: out/Kunzite-Setup.exe
+          path: out/Gloria-Setup.exe
       # Бесплатная подпись для открытых проектов: SignPath.io, сертификат SignPath Foundation.
       # Каждый выпуск сначала одобряют вручную на signpath.io, файл возвращается уже подписанным.
       - name: Подпись
@@ -90,25 +90,25 @@ jobs:
         if: env.SIGN == 'true'
         shell: pwsh
         run: |
-          $signature = Get-AuthenticodeSignature out/Kunzite-Setup.exe
+          $signature = Get-AuthenticodeSignature out/Gloria-Setup.exe
           $signature | Format-List Status, SignerCertificate
           if ($signature.Status -ne 'Valid') { throw "Подпись: $($signature.Status)" }
       # Ставим, запускаем и открываем ссылку входа: второго экземпляра быть не должно.
       - name: Установка и запуск
         shell: pwsh
         run: |
-          $setup = Start-Process out/Kunzite-Setup.exe '/S' -Wait -PassThru
+          $setup = Start-Process out/Gloria-Setup.exe '/S' -Wait -PassThru
           if ($setup.ExitCode -ne 0) { throw "Установщик: код $($setup.ExitCode)" }
-          $exe = "$env:LOCALAPPDATA\Kunzite\kunzite.exe"
+          $exe = "$env:LOCALAPPDATA\Gloria\gloria.exe"
           $first = Start-Process $exe -PassThru
           Start-Sleep 25
           if ($first.HasExited) { throw "Приложение закрылось, код $($first.ExitCode)" }
           $command = (Get-ItemProperty 'HKCU:\Software\Classes\me-balance\shell\open\command').'(default)'
           Write-Host "Ссылки me-balance:// открывает $command"
-          if ($command -notlike '*kunzite.exe*') { throw 'Ссылка входа не зарегистрирована' }
+          if ($command -notlike '*gloria.exe*') { throw 'Ссылка входа не зарегистрирована' }
           Start-Process 'me-balance://auth?code=test'
           Start-Sleep 15
-          $running = @(Get-Process kunzite)
+          $running = @(Get-Process gloria)
           if ($running.Count -ne 1 -or $running[0].Id -ne $first.Id) { throw "Запущено экземпляров: $($running.Count)" }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -143,4 +143,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" out/* --title "Kunzite ${GITHUB_REF_NAME#v}" --notes "[Code signing policy](https://github.com/oleksandrhaiu/Me#code-signing-policy)" --generate-notes --latest
+        run: gh release create "$GITHUB_REF_NAME" out/* --title "Gloria ${GITHUB_REF_NAME#v}" --notes "[Code signing policy](https://github.com/oleksandrhaiu/Me#code-signing-policy)" --generate-notes --latest

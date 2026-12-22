@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readableAccent, themeCss, THEMES } from "@/lib/rules/appearance";
+import { readableAccent, themeCss, THEMES, themeVars } from "@/lib/rules/appearance";
 import { CAP_CELL_PX, isWinter, refill, sweep } from "@/lib/rules/snow";
 import { DEFAULT_PREFS, prefsOf, readPrefs } from "@/lib/rules/prefs";
 
@@ -15,7 +16,7 @@ describe("readableAccent", () => {
   });
 
   it("falls back to the default accent on bad input", () => {
-    expect(readableAccent("blue")).toBe("#9d6bff");
+    expect(readableAccent("blue")).toBe(THEMES[0].accent);
   });
 });
 
@@ -74,6 +75,14 @@ describe("темы", () => {
     for (const { key, accent, background } of THEMES) {
       const contrast = (light(accent) + 0.05) / (light(background) + 0.05);
       expect(contrast, key).toBeGreaterThan(4.5);
+    }
+  });
+
+  it("цвета основной темы стоят и в globals.css", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    expect(THEMES[0].key).toBe(DEFAULT_PREFS.theme);
+    for (const [name, value] of Object.entries(themeVars(THEMES[0]))) {
+      expect(css).toContain(`  ${name}: ${value};`);
     }
   });
 

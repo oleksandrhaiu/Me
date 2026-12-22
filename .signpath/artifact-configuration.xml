@@ -6,7 +6,7 @@
     <parameter name="version" required="true" />
   </parameters>
   <zip-file>
-    <pe-file path="Kunzite-Setup.exe" product-name="Kunzite" product-version="${version}">
+    <pe-file path="Gloria-Setup.exe" product-name="Gloria" product-version="${version}">
       <authenticode-sign />
     </pe-file>
   </zip-file>

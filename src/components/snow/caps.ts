@@ -23,10 +23,14 @@ interface Cap {
   width: number;
 }
 
+/** Ниже этой доли высоты счищенное место ещё пустое: тонкий слой выглядел бы линией. */
+const THIN = 0.4;
+
 const clipOf = (cells: number[]) => {
   const last = Math.max(1, cells.length - 1);
   const top = cells.map(
-    (rest, index) => `${((index / last) * 100).toFixed(2)}% ${((1 - rest) * 100).toFixed(0)}%`,
+    (rest, index) =>
+      `${((index / last) * 100).toFixed(2)}% ${((1 - (rest < THIN ? 0 : rest)) * 100).toFixed(0)}%`,
   );
   return `polygon(0% 100%, ${top.join(", ")}, 100% 100%)`;
 };

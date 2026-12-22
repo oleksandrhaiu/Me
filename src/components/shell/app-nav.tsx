@@ -149,7 +149,7 @@ export function AppNav({
       className={`fixed inset-x-0 bottom-0 border-t border-white/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${browse ? "z-50" : "z-20"}`}
     >
       <div className="hidden md:block">
-        <Logo id="nav" simple className="text-2xl" />
+        <Logo id="nav" className="text-2xl" />
       </div>
       <Reorder.Group
         as="ul"

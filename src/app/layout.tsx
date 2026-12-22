@@ -35,12 +35,18 @@ export async function generateMetadata(): Promise<Metadata> {
       return t("Задачи, привычки, сон и игры в балансе");
     },
     appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
-    icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+    icons: {
+      icon: [
+        { url: "/icons/mark.svg", type: "image/svg+xml" },
+        { url: "/icons/mark-48.png", type: "image/png", sizes: "48x48" },
+      ],
+      apple: "/icons/apple-touch-icon.png",
+    },
   };
 }
 
 export const viewport: Viewport = {
-  themeColor: "#14111a",
+  themeColor: "#0e1318",
   viewportFit: "cover",
 };
 

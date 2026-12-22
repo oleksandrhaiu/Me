@@ -17,6 +17,15 @@ export const DEFAULT_BACKDROP: Backdrop = "off";
 // Ставит выбор на <html> до React, чтобы фон не мигал при открытии.
 const READ = `try{document.documentElement.dataset.backdrop=localStorage.getItem("${BACKDROP_KEY}")||"${DEFAULT_BACKDROP}"}catch{}`;
 
+/** Ставит фон сразу и запоминает на устройстве. */
+export function setBackdrop(next: Backdrop) {
+  document.documentElement.dataset.backdrop = next;
+  try {
+    localStorage.setItem(BACKDROP_KEY, next);
+  } catch {}
+  window.dispatchEvent(new Event(BACKDROP_KEY));
+}
+
 export function Orbs() {
   return (
     <>

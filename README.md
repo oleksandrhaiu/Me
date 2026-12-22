@@ -2,7 +2,7 @@
 
 <img src="docs/icon.png" width="96" alt="">
 
-# Kunzite
+# Gloria
 
 **Earn your game time by getting things done.**
 
@@ -17,11 +17,11 @@ For people who want to grow without giving up rest.
 ## Overview
 
 Self-improvement and rest tend to compete: one day goes to work with no breaks, the next to games
-with no end. Kunzite replaces willpower with a fixed exchange rate. Finished tasks, focus sessions,
+with no end. Gloria replaces willpower with a fixed exchange rate. Finished tasks, focus sessions,
 habits and sleep earn game time, and that time has a daily limit. Rest stops being a reason for guilt
 and becomes the result of the work you did.
 
-Everyone earns under the same rules: equal effort gives equal results. Kunzite runs in the browser,
+Everyone earns under the same rules: equal effort gives equal results. Gloria runs in the browser,
 installs as a web app on phones, and has native shells for macOS and Windows.
 
 ## How it works
@@ -31,7 +31,7 @@ installs as a web app on phones, and has native shells for macOS and Windows.
 3. **Play.** Games open after **30 points** and a logged night of sleep. Each point is worth 1, 2 or 3
    minutes of play (your choice), up to the daily limit.
 
-Nothing is blocked by force. Kunzite keeps the time, sends reminders and plays a quiet sound. The
+Nothing is blocked by force. Gloria keeps the time, sends reminders and plays a quiet sound. The
 decision stays yours.
 
 ### Earning rules
@@ -96,14 +96,14 @@ curl -fsSL https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.sh | 
 <details>
 <summary>Manual installation</summary>
 
-1. Download [`Kunzite.dmg`](https://github.com/oleksandrhaiu/Me/releases/latest/download/Kunzite.dmg)
-   and drag Kunzite into Applications.
+1. Download [`Gloria.dmg`](https://github.com/oleksandrhaiu/Me/releases/latest/download/Gloria.dmg)
+   and drag Gloria into Applications.
 2. The app is not yet signed with an Apple Developer ID, so macOS blocks the first launch. Open
    **System Settings → Privacy & Security** and click **Open Anyway**.
 
 </details>
 
-Closing the window keeps Kunzite in the menu bar. Press <kbd>⌘Q</kbd> to quit.
+Closing the window keeps Gloria in the menu bar. Press <kbd>⌘Q</kbd> to quit.
 
 ### Windows
 
@@ -116,14 +116,14 @@ irm https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.ps1 | iex
 <details>
 <summary>Manual installation</summary>
 
-1. Download [`Kunzite-Setup.exe`](https://github.com/oleksandrhaiu/Me/releases/latest/download/Kunzite-Setup.exe)
+1. Download [`Gloria-Setup.exe`](https://github.com/oleksandrhaiu/Me/releases/latest/download/Gloria-Setup.exe)
    and run it.
 2. Until code signing is approved, SmartScreen may warn about an unknown publisher. Click
    **More info → Run anyway**.
 
 </details>
 
-Closing the window keeps Kunzite in the system tray. Right-click the tray icon to quit.
+Closing the window keeps Gloria in the system tray. Right-click the tray icon to quit.
 
 The desktop apps load the website, so new features reach them without reinstalling. When a new shell
 version is released, the app offers a one-click update.

@@ -6,7 +6,13 @@ import { Icon, ICONS } from "@/components/icon";
 import { Switch } from "@/components/switch";
 import { Segments } from "@/components/segments";
 import { SettingGroup, SettingRow } from "./group";
-import { BACKDROP_KEY, BACKDROPS, DEFAULT_BACKDROP, type Backdrop } from "@/components/orbs";
+import {
+  BACKDROP_KEY,
+  BACKDROPS,
+  DEFAULT_BACKDROP,
+  setBackdrop,
+  type Backdrop,
+} from "@/components/orbs";
 import { useToday } from "@/components/today/today-provider";
 import { soundsOn, setSoundsOn, SOUNDS_CHANGED } from "@/components/today/sounds";
 import { t } from "@/lib/i18n";
@@ -203,9 +209,9 @@ export function SoundSwitch() {
 }
 
 const BACKDROP_NAMES: Record<Backdrop, () => string> = {
-  live: () => t("Живой"),
-  calm: () => t("Спокойный"),
-  off: () => t("Без фона"),
+  live: () => t("Яркие"),
+  calm: () => t("Тихие"),
+  off: () => t("Нет"),
 };
 
 const readBackdrop = () =>
@@ -219,16 +225,12 @@ const onBackdrop = (onChange: () => void) => {
 export function BackdropPicker() {
   const value = useSyncExternalStore(onBackdrop, readBackdrop, () => DEFAULT_BACKDROP);
   return (
-    <SettingRow title={t("Фон")} note={t("Только на этом устройстве")}>
+    <SettingRow title={t("Сферы на фоне")} note={t("Только на этом устройстве")}>
       <Segments
-        label={t("Фон")}
+        label={t("Сферы на фоне")}
         options={BACKDROPS.map((key) => ({ key, label: BACKDROP_NAMES[key]() }))}
         value={value}
-        onChange={(next) => {
-          document.documentElement.dataset.backdrop = next;
-          localStorage.setItem(BACKDROP_KEY, next);
-          window.dispatchEvent(new Event(BACKDROP_KEY));
-        }}
+        onChange={setBackdrop}
       />
     </SettingRow>
   );

@@ -24,7 +24,7 @@ const APP_URL: &str = match option_env!("ME_APP_URL") {
     Some(url) => url,
     None => "https://me-ivory-rho.vercel.app",
 };
-const NAME: &str = "Kunzite";
+const NAME: &str = "Gloria";
 const WINDOW: &str = "main";
 const TRAY: &str = "tray";
 
@@ -217,7 +217,7 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn create_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open Kunzite", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Gloria", true, None::<&str>)?;
     let reload = MenuItem::with_id(app, "reload", "Reload", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let tray = TrayIconBuilder::with_id(TRAY);

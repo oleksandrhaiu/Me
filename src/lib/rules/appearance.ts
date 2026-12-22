@@ -5,29 +5,75 @@
 
 export const LOOKS = ["live", "minimal"] as const;
 export type Look = (typeof LOOKS)[number];
-export const DEFAULT_LOOK: Look = "live";
+export const DEFAULT_LOOK: Look = "minimal";
 
 interface ThemeSpec {
   key: string;
   accent: string;
   background: string;
-  /** Полоса меню, панель, поверхность, приподнятое. У основной темы они в globals.css. */
-  shades?: readonly [rail: string, pane: string, surface: string, raised: string];
+  /** Полоса меню, панель, поверхность, приподнятое. */
+  shades: readonly [rail: string, pane: string, surface: string, raised: string];
+  /** Тихий текст. */
+  muted?: string;
   /** Туман и пепел за карточками. Снега у такой темы нет. */
   fog?: boolean;
 }
 
+/** Тихий текст прежних тем. */
+const OLD_MUTED = "#b8b0c4";
+
 /**
  * Все темы. Новая — одна запись здесь и название в settings/theme-names.ts: стили и превью
- * соберутся сами.
+ * соберутся сами. Первая — основная, её же цвета стоят в globals.css. Первые пять спокойные:
+ * нейтральный фон и приглушённый акцент.
  */
 export const THEMES = [
-  { key: "kunzite", accent: "#9d6bff", background: "#14111a" },
+  {
+    key: "gloria",
+    accent: "#82b6ee",
+    background: "#0e1318",
+    shades: ["#0a0e12", "#11171d", "#161d24", "#212a33"],
+    muted: "#a3afba",
+  },
+  {
+    key: "cloud",
+    accent: "#d3dbe2",
+    background: "#141618",
+    shades: ["#0f1113", "#181a1d", "#1c1f22", "#282c30"],
+    muted: "#a5abb1",
+  },
+  {
+    key: "dawn",
+    accent: "#eca57a",
+    background: "#161210",
+    shades: ["#110e0c", "#1b1613", "#201a17", "#2d2521"],
+    muted: "#b5a79e",
+  },
+  {
+    key: "pine",
+    accent: "#a5c48a",
+    background: "#101411",
+    shades: ["#0c0f0d", "#141915", "#181e19", "#232b25"],
+    muted: "#a3ada3",
+  },
+  {
+    key: "ink",
+    accent: "#5e94f5",
+    background: "#0b0c0f",
+    shades: ["#08090b", "#0f1115", "#14161a", "#1f2228"],
+    muted: "#a0a5ae",
+  },
   {
     key: "ocean",
     accent: "#5b9dff",
     background: "#0f1419",
     shades: ["#0b0f14", "#121821", "#18202b", "#212b38"],
+  },
+  {
+    key: "kunzite",
+    accent: "#9d6bff",
+    background: "#14111a",
+    shades: ["#0f0c15", "#17131f", "#1e1926", "#282134"],
   },
   {
     key: "mint",
@@ -63,22 +109,27 @@ export const THEMES = [
   },
 ] as const satisfies readonly ThemeSpec[];
 export type Theme = (typeof THEMES)[number]["key"];
-export const DEFAULT_THEME: Theme = "kunzite";
+export const DEFAULT_THEME: Theme = "gloria";
 
 export const findTheme = (key: Theme): ThemeSpec =>
   THEMES.find((theme) => theme.key === key) ?? findTheme(DEFAULT_THEME);
 
 /** Цвета темы как переменные CSS: их же берёт карточка в настройках. */
-export function themeVars({ accent, background, shades, fog }: ThemeSpec): Record<string, string> {
+export function themeVars({
+  accent,
+  background,
+  shades,
+  muted = OLD_MUTED,
+  fog,
+}: ThemeSpec): Record<string, string> {
   return {
     "--color-primary": accent,
     "--color-background": background,
-    ...(shades && {
-      "--color-rail": shades[0],
-      "--color-pane": shades[1],
-      "--color-surface": shades[2],
-      "--color-raised": shades[3],
-    }),
+    "--color-rail": shades[0],
+    "--color-pane": shades[1],
+    "--color-surface": shades[2],
+    "--color-raised": shades[3],
+    "--color-muted": muted,
     // Туман и пепел проходят под карточками: сквозь текст ничего не летает.
     ...(fog && {
       "--fog": "url(/themes/fog.svg)",

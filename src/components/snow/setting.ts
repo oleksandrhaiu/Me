@@ -1,12 +1,11 @@
-/** Снег выбирают на устройстве. Пока не выбирали, он идёт, но не в минимальном виде. */
+/** Снег выбирают на устройстве. Пока не выбирали, он идёт. */
 const KEY = "me:snow";
 
-export function snowOn(live: boolean): boolean {
+export function snowOn(): boolean {
   try {
-    const saved = localStorage.getItem(KEY);
-    return saved === null ? live : saved !== "off";
+    return localStorage.getItem(KEY) !== "off";
   } catch {
-    return live;
+    return true;
   }
 }
 

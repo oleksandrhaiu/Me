@@ -1,7 +1,7 @@
 import { respond } from "@/lib/api";
 
 const RELEASE = "https://api.github.com/repos/oleksandrhaiu/Me/releases/latest";
-const FILES = ["Kunzite.dmg", "Kunzite-Setup.exe"];
+const FILES = ["Gloria.dmg", "Gloria-Setup.exe"];
 
 /** Последний выпуск приложения. Считается вышедшим, когда в нём есть файлы для обеих систем. */
 export async function GET() {

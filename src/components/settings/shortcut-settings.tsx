@@ -95,7 +95,7 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
           <ol className="mt-3 flex list-decimal flex-col gap-3 pl-5 text-sm text-muted">
             <li>
               {t(
-                "В приложении «Команды» создай команду «Kunzite: чекин сна» с действием «Получить содержимое URL».",
+                "В приложении «Команды» создай команду «Gloria: чекин сна» с действием «Получить содержимое URL».",
               )}
             </li>
             <li>

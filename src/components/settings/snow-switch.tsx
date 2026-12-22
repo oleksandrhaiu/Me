@@ -5,17 +5,12 @@ import { hasFog } from "@/components/snow/snow";
 import { onSnow, setSnow, snowOn } from "@/components/snow/setting";
 import { Switch } from "@/components/switch";
 import { t } from "@/lib/i18n";
-import type { Look, Theme } from "@/lib/rules/appearance";
+import type { Theme } from "@/lib/rules/appearance";
 
 /** Снег на этом устройстве. Включён — сам начнётся в декабре и кончится с февралём. */
-export function SnowSwitch({ look, theme }: { look: Look; theme: Theme }) {
-  const live = look === "live";
-  const fog = hasFog(look, theme);
-  const on = useSyncExternalStore(
-    onSnow,
-    () => snowOn(live),
-    () => live,
-  );
+export function SnowSwitch({ theme }: { theme: Theme }) {
+  const fog = hasFog(theme);
+  const on = useSyncExternalStore(onSnow, snowOn, () => true);
   return (
     <Switch
       label={t("Снег зимой")}
