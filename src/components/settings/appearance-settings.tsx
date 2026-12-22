@@ -74,29 +74,21 @@ export function AppearanceSettings() {
           />
         </SettingRow>
         {look === "live" && <BackdropPicker />}
-        <SnowSwitch live={look === "live"} />
+        <SnowSwitch look={look} theme={theme} />
       </SettingGroup>
 
       <SettingGroup title={t("Тема")}>
         <div role="radiogroup" aria-label={t("Тема")} className="row-line p-3">
-          {[
-            THEMES.filter((item) => !("game" in item)),
-            THEMES.filter((item) => "game" in item),
-          ].map((themes, games) => (
-            <div key={games}>
-              {games === 1 && <p className="pt-4 pb-2 text-sm text-muted">{t("По мотивам игр")}</p>}
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5">
-                {themes.map((item) => (
-                  <ThemeCard
-                    key={item.key}
-                    theme={item.key}
-                    on={theme === item.key && !accent}
-                    onPick={() => themeColor({ theme: item.key })}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2.5">
+            {THEMES.map((item) => (
+              <ThemeCard
+                key={item.key}
+                theme={item.key}
+                on={theme === item.key && !accent}
+                onPick={() => themeColor({ theme: item.key })}
+              />
+            ))}
+          </div>
         </div>
         <SettingRow
           title={t("Свой цвет")}
@@ -128,10 +120,9 @@ export function AppearanceSettings() {
   );
 }
 
-/** Тема на своей карточке: её фон, сферы, скругления и акцент. Переменные те же, что у экрана. */
+/** Тема на своей карточке: её фон, сферы и акцент. Переменные те же, что у экрана. */
 function ThemeCard({ theme, on, onPick }: { theme: Theme; on: boolean; onPick: () => void }) {
   const spec = findTheme(theme);
-  const [warm, main, cool] = spec.orbs ?? ["#fb923c", spec.accent, "#635bf0"];
   const orb = (color: string, place: string, part: number) =>
     `radial-gradient(circle at ${place}, color-mix(in oklab, ${color} ${part}%, transparent), transparent 62%)`;
   return (
@@ -148,26 +139,23 @@ function ThemeCard({ theme, on, onPick }: { theme: Theme; on: boolean; onPick: (
           ...themeVars(spec),
           backgroundColor: spec.background,
           backgroundImage: [
-            orb(warm, "100% 0%", 34),
-            orb(main, "0% 100%", 42),
-            orb(cool, "55% 0%", 22),
+            orb("#fb923c", "100% 0%", 34),
+            orb(spec.accent, "0% 100%", 42),
+            orb("#635bf0", "55% 0%", 22),
           ].join(),
         }}
         className={`flex h-18 w-full flex-col justify-end gap-1.5 rounded-xl p-2.5 transition-shadow ${
           on ? "ring-2 ring-foreground" : "ring-1 ring-white/12 group-hover/theme:ring-white/30"
         }`}
       >
-        <span className="flex items-center gap-1.5 rounded-[min(var(--radius-control),0.5rem)] bg-white/8 p-1.5">
-          <span className="size-2.5 rounded-full border-[1.5px] border-primary" />
+        <span className="flex items-center gap-1.5 rounded-lg bg-white/8 p-1.5">
+          <span className="size-2.5 shrink-0 rounded-full border-[1.5px] border-primary" />
           <span className="h-1 w-10 rounded-full bg-white/45" />
-          <span className="ml-auto h-3 w-6 rounded-[min(var(--radius-control),0.375rem)] bg-primary" />
+          <span className="ml-auto h-3 w-6 rounded-md bg-primary" />
         </span>
       </span>
-      <span className="px-0.5">
-        <span className={`block text-sm font-semibold ${on ? "" : "text-muted"}`}>
-          {THEME_NAMES[theme]()}
-        </span>
-        {spec.game && <span className="block truncate text-xs text-muted/80">{spec.game}</span>}
+      <span className={`px-0.5 text-sm font-semibold ${on ? "" : "text-muted"}`}>
+        {THEME_NAMES[theme]()}
       </span>
     </button>
   );

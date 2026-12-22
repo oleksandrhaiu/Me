@@ -1,0 +1,98 @@
+import { CAP_CELL_PX, refill, sweep } from "@/lib/rules/snow";
+import type { Puff } from "./engine";
+
+/**
+ * Снежные шапки на карточках и главных кнопках. Сама шапка — ::before в globals.css, здесь её рост
+ * и то, как её счищают курсором: счищенное вырезает clip-path (--snow-clip), потом снег нападает.
+ */
+
+const CAPPED = ".card, .group-card, .btn-primary";
+/** Шапка нарастает за минуту такими шагами: между ними высоту ведёт сам браузер. */
+const STEPS = 12;
+const STEP_MS = 5000;
+/** Курсор достаёт до снега чуть выше и чуть ниже края карточки. */
+const REACH_UP_PX = 12;
+const REACH_DOWN_PX = 5;
+
+interface Cap {
+  cells: number[];
+  /** Отступ шапки от левого края карточки и ширина самой карточки, для которой он посчитан. */
+  left: number;
+  width: number;
+}
+
+const clipOf = (cells: number[]) => {
+  const last = Math.max(1, cells.length - 1);
+  const top = cells.map(
+    (rest, index) => `${((index / last) * 100).toFixed(2)}% ${((1 - rest) * 100).toFixed(0)}%`,
+  );
+  return `polygon(0% 100%, ${top.join(", ")}, 100% 100%)`;
+};
+
+export function startCaps(puff: Puff): () => void {
+  const root = document.documentElement;
+  const swept = new Map<HTMLElement, Cap>();
+  let before: { target: HTMLElement; x: number } | null = null;
+
+  function show(target: HTMLElement, cap: Cap, time: string) {
+    target.style.setProperty("--snow-clip", clipOf(cap.cells));
+    target.style.setProperty("--snow-clip-time", time);
+  }
+  function clean(target: HTMLElement) {
+    target.style.removeProperty("--snow-clip");
+    target.style.removeProperty("--snow-clip-time");
+    swept.delete(target);
+  }
+
+  function capOf(target: HTMLElement, width: number): Cap {
+    const known = swept.get(target);
+    if (known && Math.abs(known.width - width) < 1) return known;
+    const style = getComputedStyle(target, "::before");
+    const cells = Math.max(2, Math.round(parseFloat(style.width) / CAP_CELL_PX));
+    return { cells: Array<number>(cells).fill(1), left: parseFloat(style.left), width };
+  }
+
+  function move({ clientX: x, clientY: y }: PointerEvent) {
+    // Курсор над краем карточки: сама она начинается чуть ниже.
+    const target = document.elementFromPoint(x, y + REACH_UP_PX)?.closest<HTMLElement>(CAPPED);
+    const box = target?.getBoundingClientRect();
+    if (!target || !box || y < box.top - REACH_UP_PX || y > box.top + REACH_DOWN_PX) {
+      before = null;
+      return;
+    }
+    const from = before?.target === target ? before.x : x;
+    before = { target, x };
+    const cap = capOf(target, box.width);
+    const taken = sweep(cap.cells, from - box.left - cap.left, x - box.left - cap.left);
+    if (taken === 0) return;
+    swept.set(target, cap);
+    show(target, cap, "80ms");
+    const grown = Number(root.style.getPropertyValue("--snow-cap"));
+    puff(x, box.top, taken * grown, x - from);
+  }
+
+  let step = 0;
+  function grow() {
+    if (step < STEPS) {
+      step += 1;
+      root.style.setProperty("--snow-cap", String(step / STEPS));
+    }
+    for (const [target, cap] of swept) {
+      if (!target.isConnected || refill(cap.cells, 1 / STEPS)) clean(target);
+      else show(target, cap, `${STEP_MS}ms`);
+    }
+  }
+
+  root.dataset.snow = "";
+  const first = requestAnimationFrame(grow);
+  const timer = setInterval(grow, STEP_MS);
+  document.addEventListener("pointermove", move, { passive: true });
+  return () => {
+    clearInterval(timer);
+    cancelAnimationFrame(first);
+    document.removeEventListener("pointermove", move);
+    for (const target of [...swept.keys()]) clean(target);
+    delete root.dataset.snow;
+    root.style.removeProperty("--snow-cap");
+  };
+}

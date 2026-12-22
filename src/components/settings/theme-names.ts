@@ -8,12 +8,5 @@ export const THEME_NAMES: Record<Theme, () => string> = {
   coral: () => t("Коралл"),
   rose: () => t("Роза"),
   graphite: () => t("Графит"),
-  basement: () => t("Подвал"),
-  neon: () => t("Неон"),
-  nest: () => t("Гнездо"),
-  blocks: () => t("Блоки"),
-  grace: () => t("Благодать"),
-  ancients: () => t("Древние"),
-  tavern: () => t("Таверна"),
-  farm: () => t("Ферма"),
+  "silent-hill": () => "Silent Hill",
 };

@@ -1,0 +1,173 @@
+import type { SnowLayer } from "@/lib/rules/snow";
+
+/**
+ * Снег на холсте: один холст, один цикл. Снежинка каждого слоя нарисована один раз и дальше только
+ * копируется, поэтому сотни снежинок почти ничего не стоят.
+ */
+
+const FRAME_MS = 1000 / 60;
+/** Экран 4K не должен получить тысячу снежинок. */
+const MAX_AREA = 2.6;
+/** После паузы (вкладка была скрыта) снежинки не прыгают. */
+const MAX_STEP_S = 0.05;
+const SPRITE_PX = 64;
+/** Снег, который смахнули: подлетает, падает и тает. */
+const MAX_POWDER = 90;
+const GRAVITY = 420;
+
+interface Flake {
+  layer: number;
+  x: number;
+  y: number;
+  size: number;
+  fall: number;
+  drift: number;
+  alpha: number;
+}
+interface Powder {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  life: number;
+}
+
+/** Снял amount кусочков шапки в точке: speed — куда и как быстро шёл курсор, точек. */
+export type Puff = (x: number, y: number, amount: number, speed: number) => void;
+
+const between = ([from, to]: readonly [number, number]) => from + Math.random() * (to - from);
+
+function paint({ soft, color = "#ffffff" }: SnowLayer): HTMLCanvasElement {
+  const sprite = document.createElement("canvas");
+  sprite.width = sprite.height = SPRITE_PX;
+  const draw = sprite.getContext("2d")!;
+  const half = SPRITE_PX / 2;
+  // Мягкий край — градиентом, а не фильтром blur.
+  const fill = draw.createRadialGradient(half, half, half * (1 - soft), half, half, half);
+  fill.addColorStop(0, color);
+  fill.addColorStop(1, `${color}00`);
+  draw.fillStyle = fill;
+  draw.fillRect(0, 0, SPRITE_PX, SPRITE_PX);
+  return sprite;
+}
+
+export function startSnow(
+  canvas: HTMLCanvasElement,
+  layers: readonly SnowLayer[],
+): { stop: () => void; puff: Puff } {
+  const context = canvas.getContext("2d");
+  if (!context) return { stop: () => {}, puff: () => {} };
+  const draw = context;
+  const sprites = layers.map(paint);
+
+  let width = 0;
+  let height = 0;
+  let flakes: Flake[] = [];
+  let powder: Powder[] = [];
+  let frame = 0;
+  let last = 0;
+
+  const spawn = (layer: number): Flake => {
+    const { size, fall, drift, alpha } = layers[layer];
+    return {
+      layer,
+      x: Math.random() * width,
+      y: Math.random() * height,
+      size: between(size),
+      fall: between(fall),
+      drift: between(drift),
+      alpha: between(alpha),
+    };
+  };
+
+  function resize() {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const [oldWidth, oldHeight] = [width, height];
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    draw.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (!width || !height) return;
+    const area = Math.min(MAX_AREA, (width * height) / 1_000_000);
+    flakes = layers.flatMap(({ count }, layer) => {
+      const kept = flakes.filter((item) => item.layer === layer);
+      return Array.from({ length: Math.ceil(count * area) }, (_, index) => {
+        const item = kept[index];
+        if (!item) return spawn(layer);
+        // Размер окна сменился — снежинки растягиваются вместе с ним, а не рождаются заново.
+        item.x *= width / oldWidth;
+        item.y *= height / oldHeight;
+        return item;
+      });
+    });
+  }
+
+  function step(now: number) {
+    frame = requestAnimationFrame(step);
+    // На экранах 120 Гц хватает 60 кадров.
+    if (now - last < FRAME_MS - 2) return;
+    const seconds = Math.min(MAX_STEP_S, (now - last) / 1000);
+    last = now;
+    draw.clearRect(0, 0, width, height);
+    for (const item of flakes) {
+      const { size } = item;
+      item.x += item.drift * seconds;
+      item.y += item.fall * seconds;
+      if (item.y > height + size) {
+        item.y = -size;
+        item.x = Math.random() * width;
+      }
+      if (item.x > width + size) item.x = -size;
+      else if (item.x < -size) item.x = width + size;
+      draw.globalAlpha = item.alpha;
+      draw.drawImage(sprites[item.layer], item.x - size / 2, item.y - size / 2, size, size);
+    }
+    if (powder.length === 0) return;
+    for (const item of powder) {
+      item.vy += GRAVITY * seconds;
+      item.x += item.vx * seconds;
+      item.y += item.vy * seconds;
+      item.life -= seconds * 1.5;
+      if (item.life <= 0) continue;
+      draw.globalAlpha = Math.min(1, item.life * 1.4) * 0.9;
+      draw.drawImage(sprites[1], item.x, item.y, item.size, item.size);
+    }
+    powder = powder.filter((item) => item.life > 0);
+  }
+
+  const play = () => {
+    cancelAnimationFrame(frame);
+    if (document.hidden) return;
+    last = performance.now();
+    frame = requestAnimationFrame(step);
+  };
+
+  resize();
+  play();
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  document.addEventListener("visibilitychange", play);
+  return {
+    puff(x, y, amount, speed) {
+      const count = Math.min(MAX_POWDER - powder.length, Math.ceil(amount * 1.6));
+      const push = Math.max(-160, Math.min(160, speed * 5));
+      for (let index = 0; index < count; index += 1) {
+        powder.push({
+          x: x + (Math.random() - 0.5) * (12 + Math.abs(speed)),
+          y: y - Math.random() * 4,
+          vx: push * (0.3 + Math.random() * 0.7) + (Math.random() - 0.5) * 50,
+          vy: -30 - Math.random() * 70,
+          size: 1.5 + Math.random() * 2.5,
+          life: 0.7 + Math.random() * 0.5,
+        });
+      }
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", play);
+    },
+  };
+}

@@ -156,7 +156,7 @@ export function AppNav({
         axis="x"
         values={tabs.map(({ key }) => key)}
         onReorder={setDragged}
-        className="relative mx-auto flex max-w-md md:max-w-none md:gap-0.5 md:rounded-full md:bg-white/5 md:p-1"
+        className="relative mx-auto flex max-w-md md:max-w-none md:gap-0.5 md:rounded-full md:bg-(--color-tile) md:p-1"
       >
         {tabs.map((tab) => {
           const active = isActive(tab.href, pathname);

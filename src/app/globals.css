@@ -56,13 +56,37 @@ body {
   will-change: transform;
 }
 
-/* Фактура темы: сетка, тёмные углы. Не двигается, у обычных тем её нет. */
-@utility texture {
+/* Туман темы Silent Hill: две одинаковые полосы плывут навстречу друг другу. Картинка бесшовная и
+   рисуется один раз, дальше её двигает видеокарта. */
+@utility fog {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--texture, none);
+  overflow: hidden;
   pointer-events: none;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(100% + 1600px);
+    background: var(--fog, none) 0 0 / 1600px 100% repeat-x;
+    opacity: 0.45;
+    animation: var(--fog-drift, none) 80s linear infinite;
+  }
+  &::after {
+    top: 25%;
+    opacity: 0.4;
+    animation-duration: 55s;
+    animation-direction: reverse;
+  }
+}
+@keyframes fog-drift {
+  to {
+    transform: translateX(-1600px);
+  }
 }
 
 /* Спокойный фон: сферы вдвое тише и плывут медленнее. Без фона их нет совсем. */
@@ -71,21 +95,20 @@ html[data-backdrop="calm"] .orb {
   animation-duration: 60s;
 }
 
-html[data-backdrop="off"] :is(.orb, .texture) {
+html[data-backdrop="off"] .orb {
   display: none;
 }
 
-/* Цвета тем собирает components/theme-style.tsx из rules/appearance.ts. Здесь только исходные. */
-:root {
-  --orb-1: rgb(251 146 60);
-  --orb-2: var(--color-primary);
-  --orb-3: rgb(99 91 240);
-}
+/* Цвета тем собирает components/theme-style.tsx из rules/appearance.ts. */
 
-/* Снег (components/ambient): шапка лежит на верхнем крае карточки или главной кнопки. Это часть
+/* Снег (components/snow): шапка лежит на верхнем крае карточки или главной кнопки. Это часть
    самой карточки, поэтому прокрутка и переезды ничего не стоят, а высоту раз в 5 секунд
-   поднимает одна переменная. Волны у соседних карточек разные. */
+   поднимает одна переменная. Волны у соседних карточек разные. Счищенное курсором вырезает
+   --snow-clip (snow/caps.ts), вложенной кнопке оно не достаётся. */
 html[data-snow] {
+  & :is(.card, .group-card, .btn-primary) {
+    --snow-clip: none;
+  }
   & .card,
   & .group-card {
     position: relative;
@@ -103,7 +126,10 @@ html[data-snow] {
     opacity: 0.92;
     transform: scaleY(var(--snow-cap, 0));
     transform-origin: bottom;
-    transition: transform 5s linear;
+    clip-path: var(--snow-clip);
+    transition:
+      transform 5s linear,
+      clip-path var(--snow-clip-time, 80ms) linear;
     pointer-events: none;
   }
   & .btn-primary {
@@ -137,7 +163,7 @@ html.appearance-switch ::after {
    поле в фокусе — тонкая рамка акцента. Остаются только цвет и форма. */
 html[data-look="minimal"] {
   & .orb,
-  & .texture,
+  & .fog,
   & .splash,
   & .border-light,
   & .magma-live canvas {
@@ -321,7 +347,7 @@ summary {
   width: 100%;
   border-radius: var(--radius-control);
   border: 1px solid transparent;
-  background: rgb(250 248 245 / 0.06);
+  background: var(--color-field, rgb(250 248 245 / 0.06));
   padding: 0.625rem 0.875rem;
   color: var(--color-foreground);
   outline: none;
@@ -833,5 +859,9 @@ dialog[open] {
   }
   .orb {
     animation-duration: 90s;
+  }
+  .fog::before,
+  .fog::after {
+    animation-play-state: paused;
   }
 }

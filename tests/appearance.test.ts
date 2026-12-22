@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isWinter } from "@/lib/rules/ambient";
 import { readableAccent, themeCss, THEMES } from "@/lib/rules/appearance";
+import { CAP_CELL_PX, isWinter, refill, sweep } from "@/lib/rules/snow";
 import { DEFAULT_PREFS, prefsOf, readPrefs } from "@/lib/rules/prefs";
 
 describe("readableAccent", () => {
@@ -78,13 +78,24 @@ describe("темы", () => {
   });
 
   it("стили темы собираются из одной записи", () => {
-    const css = themeCss(THEMES.find(({ key }) => key === "neon")!);
-    expect(css).toContain('html[data-theme="neon"]{--color-primary:#f7e733');
-    expect(css).toContain("--radius-card:4px");
+    const css = themeCss(THEMES.find(({ key }) => key === "ocean")!);
+    expect(css).toContain('html[data-theme="ocean"]{--color-primary:#5b9dff');
+    expect(css).toContain("--color-raised:#212b38");
   });
 });
 
 it("снег идёт только зимой", () => {
   expect(["2026-12-01", "2027-01-15", "2027-02-28"].every(isWinter)).toBe(true);
   expect(["2026-11-30", "2027-03-01", "2027-07-01"].some(isWinter)).toBe(false);
+});
+
+it("снег счищается под курсором и нарастает снова", () => {
+  const cells = Array<number>(100).fill(1);
+  expect(sweep(cells, 30 * CAP_CELL_PX, 50 * CAP_CELL_PX)).toBeGreaterThan(20);
+  expect(cells.slice(30, 50).every((rest) => rest === 0)).toBe(true);
+  expect([cells[0], cells[99]]).toEqual([1, 1]);
+  // Второй раз по тому же месту счищать нечего.
+  expect(sweep(cells, 50 * CAP_CELL_PX, 30 * CAP_CELL_PX)).toBe(0);
+  expect(refill(cells, 0.5)).toBe(false);
+  expect(refill(cells, 0.5)).toBe(true);
 });
