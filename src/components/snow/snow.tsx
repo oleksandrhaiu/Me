@@ -27,7 +27,7 @@ export function Snow() {
     () => true,
   );
   if (still) return null;
-  if (fog) return <Falling key="ash" layers={ASH} ash under />;
+  if (fog) return <Falling key="ash" layers={ASH} under />;
   if (!wanted || !isWinter(dayDate)) return null;
   const mode = modeOf(prefs.theme);
   return mode === "light" ? (
@@ -40,12 +40,10 @@ export function Snow() {
 /** Рисунок и шапки грузятся, только когда есть чему падать. */
 function Falling({
   layers,
-  ash = false,
   under = false,
 }: {
   layers: readonly SnowLayer[];
-  ash?: boolean;
-  /** Под карточками, а не поверх всего экрана. */
+  /** Под карточками, а не поверх всего экрана. Шапок тогда нет: на белом они похожи на рваный край или воду. */
   under?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -57,7 +55,7 @@ function Falling({
       ([{ startSnow }, { startCaps }]) => {
         if (gone || !ref.current) return;
         const snow = startSnow(ref.current, layers);
-        const stopCaps = ash ? undefined : startCaps(snow.puff, snow.burst);
+        const stopCaps = under ? undefined : startCaps(snow.puff, snow.burst);
         stop = () => {
           snow.stop();
           stopCaps?.();
@@ -68,7 +66,7 @@ function Falling({
       gone = true;
       stop?.();
     };
-  }, [layers, ash]);
+  }, [layers, under]);
 
   return (
     <canvas

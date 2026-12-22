@@ -69,7 +69,7 @@ export function Shelf({
             onClick={() => onPick(name)}
             className={`relative isolate shrink-0 rounded-2xl transition-[width,margin,opacity,filter,box-shadow] duration-300 ease-out ${
               current
-                ? "w-44 shadow-[0_16px_32px_-14px_rgb(0_0_0/0.75)]"
+                ? "w-44 shadow-[0_16px_32px_-14px_rgb(0_0_0/0.75)] light:shadow-[0_8px_18px_-10px_rgb(0_0_0/0.5)]"
                 : "mx-1.5 w-28 opacity-55 saturate-75 hover:opacity-100 hover:saturate-100"
             }`}
           >

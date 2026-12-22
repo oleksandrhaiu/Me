@@ -55,11 +55,6 @@ html[data-theme$="-light"] {
   --glory-white: #dbe9fb;
   --glory-pale: #b3d2f8;
   --tile-shadow: 0 1px 2px rgb(30 44 62 / 0.06), 0 0 0 1px rgb(30 44 62 / 0.04);
-
-  /* Белая шапка на белом не видна: снег здесь голубоватый. */
-  & .snow-cap {
-    --snow-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 10' preserveAspectRatio='none'%3E%3Cpath fill='%2394bbec' d='M0 10C8 6 20 4 38 4S66 7 88 6 122 0 150 1 186 5 208 5 240 2 262 2 296 6 318 5 344 1 362 2 392 6 400 10Z'/%3E%3C/svg%3E") !important;
-  }
 }
 
 /* Короткий экран на телефоне не пружинит: иначе под меню видна полоса фона. */
