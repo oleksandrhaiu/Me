@@ -27,7 +27,7 @@ export function Check({
         round ? "rounded-full" : "rounded-md"
       } ${small ? "size-4.5" : "size-5.5"} ${
         done
-          ? "border-success bg-success text-background"
+          ? "border-done bg-done text-background"
           : tone
             ? tone
             : accent

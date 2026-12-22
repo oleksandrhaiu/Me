@@ -15,19 +15,19 @@ export const PRIORITY: Record<Priority, { label: string; tone: string }> = {
     get label() {
       return t("Высокий");
     },
-    tone: "text-danger",
+    tone: "text-high",
   },
   2: {
     get label() {
       return t("Средний");
     },
-    tone: "text-amber",
+    tone: "text-mid",
   },
   1: {
     get label() {
       return t("Низкий");
     },
-    tone: "text-primary",
+    tone: "text-low",
   },
   0: {
     get label() {
@@ -121,7 +121,7 @@ export function DayMenu({
       trigger={
         <>
           <Icon path={ICONS.calendar} />
-          <span className={`truncate ${late ? "text-danger" : ""}`}>{text}</span>
+          <span className={`truncate ${late ? "text-late" : ""}`}>{text}</span>
           {value.remind != null && <Icon path={ICONS.bell} className="size-3.5" />}
           {value.repeat && <Icon path={ICONS.repeat} className="size-3.5" />}
         </>

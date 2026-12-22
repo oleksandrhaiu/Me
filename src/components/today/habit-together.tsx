@@ -39,7 +39,7 @@ export function PartnerFaces({
           <Avatar
             key={partner.id}
             person={partner}
-            className={`${small ? "size-4 text-[0.55rem] ring-1" : "size-6 text-xs ring-2"} ${partner.done ? "ring-success" : "opacity-55 ring-background"}`}
+            className={`${small ? "size-4 text-[0.55rem] ring-1" : "size-6 text-xs ring-2"} ${partner.done ? "ring-done" : "opacity-55 ring-background"}`}
           />
         ))}
         {partners.length > 3 && (
@@ -155,7 +155,7 @@ export function TogetherDialog({
             <Avatar person={friend} className="size-10 text-lg" />
             <span className="min-w-0 flex-1 truncate font-semibold">{friend.name}</span>
             {partners.has(friend.id) ? (
-              <span className="px-3 text-sm text-success">{t("Уже вместе")}</span>
+              <span className="px-3 text-sm text-done">{t("Уже вместе")}</span>
             ) : waiting.has(friend.id) ? (
               <span className="px-3 text-sm text-muted">{t("Ждём ответа")}</span>
             ) : (

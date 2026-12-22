@@ -39,7 +39,7 @@ export function HabitCheck({ done }: { done: boolean }) {
           fill="none"
           strokeWidth="2.6"
           strokeLinecap="round"
-          className="stroke-success"
+          className="stroke-done"
           strokeDasharray={LENGTH}
           initial={false}
           animate={{ strokeDashoffset: done ? 0 : LENGTH }}
@@ -47,7 +47,7 @@ export function HabitCheck({ done }: { done: boolean }) {
         />
       </svg>
       <motion.span
-        className="size-2.5 rounded-full bg-success"
+        className="size-2.5 rounded-full bg-done"
         initial={false}
         animate={{ scale: done ? 1 : 0, opacity: done ? 1 : 0 }}
         transition={{
@@ -65,7 +65,7 @@ export function HabitCheck({ done }: { done: boolean }) {
               return (
                 <motion.span
                   key={index}
-                  className="absolute top-1/2 left-1/2 -mt-0.5 -ml-0.5 size-1 rounded-full bg-success"
+                  className="absolute top-1/2 left-1/2 -mt-0.5 -ml-0.5 size-1 rounded-full bg-done"
                   initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
                   animate={{
                     x: Math.cos(angle) * 20,
@@ -90,7 +90,7 @@ export function StreakBadge({ streak, label }: { streak: number; label: string }
     <span
       title={label}
       className={`flex items-center gap-1 text-xs font-semibold tabular-nums ${
-        streak > 0 ? "text-amber" : "text-muted"
+        streak > 0 ? "text-streak" : "text-muted"
       }`}
     >
       <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">

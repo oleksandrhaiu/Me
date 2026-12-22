@@ -141,7 +141,7 @@ export function SleepHero({
             key={kind}
             className="mt-2 flex items-center justify-center gap-1.5 text-sm text-muted"
           >
-            <Icon path={ICONS.check} className="size-3.5 text-success" />
+            <Icon path={ICONS.check} className="size-3.5 text-done" />
             {kind === "bed"
               ? t(
                   "Отбой в {0}, сон считаем с {1}",

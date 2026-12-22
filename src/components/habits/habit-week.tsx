@@ -151,7 +151,7 @@ export function DayRing({
             strokeLinecap="round"
             strokeDasharray={LENGTH}
             strokeDashoffset={LENGTH * (1 - share)}
-            className="stroke-success/70 transition-[stroke-dashoffset] duration-300"
+            className="stroke-done/70 transition-[stroke-dashoffset] duration-300"
           />
         )}
       </svg>
@@ -325,7 +325,7 @@ export function WeekCells({ habit, week }: { habit: TodayHabit; week: HabitWeek 
             onClick={() => week.mark(habit, day)}
             className={`grid size-7 place-items-center rounded-lg transition-colors duration-200 ${
               done
-                ? "bg-success/20 text-success enabled:hover:bg-success/30"
+                ? "bg-done/20 text-done enabled:hover:bg-done/30"
                 : rest
                   ? "text-foreground/20"
                   : "bg-foreground/5 text-transparent enabled:hover:bg-foreground/12"

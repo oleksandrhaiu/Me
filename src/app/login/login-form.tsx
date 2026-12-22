@@ -41,7 +41,7 @@ export function LoginForm({ note, forget = false, password = false }: LoginFormP
 
   return (
     <div className="flex flex-col gap-5">
-      {note && mode === "login" && <p className="text-sm text-success">{note}</p>}
+      {note && mode === "login" && <p className="text-sm text-done">{note}</p>}
       <GoogleButton />
       <p className="text-center text-sm text-muted">
         {t("Другим видно только то, чем ты поделишься, и твоё имя с аватаром")}

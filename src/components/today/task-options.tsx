@@ -146,7 +146,7 @@ export function DatePicker({
               onClick={() => pickDay(day)}
               className={`grid h-8 place-items-center rounded-lg text-sm tabular-nums transition-colors disabled:opacity-25 ${
                 day === draft.day
-                  ? `font-bold text-background ${day < today ? "bg-danger" : "bg-primary"}`
+                  ? `font-bold text-background ${day < today ? "bg-late" : "bg-primary"}`
                   : day === today
                     ? "font-bold text-primary hover:bg-foreground/10"
                     : day < today

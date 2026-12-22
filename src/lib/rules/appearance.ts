@@ -3,6 +3,8 @@
  * на все устройства. Как это рисуется — components/appearance.tsx и globals.css.
  */
 
+import type { Colors, Palette } from "./palette";
+
 export const LOOKS = ["live", "minimal"] as const;
 export type Look = (typeof LOOKS)[number];
 export const DEFAULT_LOOK: Look = "minimal";
@@ -287,6 +289,9 @@ export const accentCss = (accent: string, theme: string): string =>
 export const THEME_COOKIE = "theme";
 
 export interface Appearance {
+  /** Набор цветов для приоритетов, очков и галочек, поверх него — свои (rules/palette.ts). */
+  palette: Palette;
+  colors: Colors;
   look: Look;
   theme: Theme;
   /** Свой цвет акцента поверх темы, null — цвет темы. */

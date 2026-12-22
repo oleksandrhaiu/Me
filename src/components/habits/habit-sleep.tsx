@@ -70,7 +70,7 @@ export function SleepParts({ link, className = "" }: { link: Link; className?: s
         <span
           key={key}
           title={label}
-          className={`flex items-center gap-1 whitespace-nowrap ${ok ? "text-success" : "text-muted"}`}
+          className={`flex items-center gap-1 whitespace-nowrap ${ok ? "text-done" : "text-muted"}`}
         >
           <Icon path={icon} className="size-3.5" />
           <span className="sr-only">{label}</span>

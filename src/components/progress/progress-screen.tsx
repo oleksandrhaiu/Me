@@ -28,19 +28,19 @@ const COLORS: Record<DayColor, { label: string; dot: string }> = {
     get label() {
       return t("Хороший день");
     },
-    dot: "bg-success",
+    dot: "bg-done",
   },
   yellow: {
     get label() {
       return t("Меньше цели");
     },
-    dot: "bg-amber",
+    dot: "bg-mid",
   },
   red: {
     get label() {
       return t("Мимо");
     },
-    dot: "bg-danger",
+    dot: "bg-late",
   },
   gray: {
     get label() {

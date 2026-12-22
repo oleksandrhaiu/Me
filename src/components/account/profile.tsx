@@ -10,7 +10,7 @@ import { Photo } from "./photo";
 function Result({ state, saved }: { state: FormState; saved: string }) {
   if (!state) return null;
   return (
-    <p role="status" className={`text-sm ${state.error ? "text-danger" : "text-success"}`}>
+    <p role="status" className={`text-sm ${state.error ? "text-danger" : "text-done"}`}>
       {state.error ?? saved}
     </p>
   );

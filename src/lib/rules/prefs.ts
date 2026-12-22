@@ -11,6 +11,7 @@ import {
   type Theme,
 } from "./appearance";
 import { RuleError } from "./error";
+import { type Colors, DEFAULT_PALETTE, isPalette, type Palette, readColors } from "./palette";
 
 /**
  * points — очки открывают игры; tracker — очков нет, игры только считаются;
@@ -57,6 +58,8 @@ export const DEFAULT_PREFS: Prefs = {
   look: DEFAULT_LOOK,
   theme: DEFAULT_THEME,
   accent: null,
+  palette: DEFAULT_PALETTE,
+  colors: {},
 };
 
 const isMode = (value: unknown): value is PointsMode => POINTS_MODES.includes(value as PointsMode);
@@ -77,6 +80,8 @@ export function prefsOf(row: {
   look?: string;
   theme?: string;
   accent?: string | null;
+  palette?: string;
+  colors?: unknown;
 }): Prefs {
   const tabs = row.mobile_tabs.filter(isTab);
   return {
@@ -91,6 +96,8 @@ export function prefsOf(row: {
     look: isLook(row.look) ? row.look : DEFAULT_PREFS.look,
     theme: isTheme(row.theme) ? row.theme : DEFAULT_PREFS.theme,
     accent: isAccent(row.accent) ? row.accent : null,
+    palette: isPalette(row.palette) ? row.palette : DEFAULT_PREFS.palette,
+    colors: readColors(row.colors),
   };
 }
 
@@ -109,6 +116,8 @@ export function readPrefs(body: Record<string, unknown>) {
     look?: Look;
     theme?: Theme;
     accent?: string | null;
+    palette?: Palette;
+    colors?: Colors;
   } = {};
   if (body.look !== undefined) {
     if (!isLook(body.look)) throw invalid();
@@ -122,6 +131,16 @@ export function readPrefs(body: Record<string, unknown>) {
     if (body.accent !== null && !isAccent(body.accent)) throw invalid();
     // Тёмный цвет поднимаем и здесь: на акценте лежит тёмный текст.
     row.accent = body.accent && readableAccent(body.accent);
+  }
+  if (body.palette !== undefined) {
+    if (!isPalette(body.palette)) throw invalid();
+    row.palette = body.palette;
+  }
+  if (body.colors !== undefined) {
+    const colors = readColors(body.colors);
+    // Лишний ключ или не цвет — ошибка, а не молча пропавшая настройка.
+    if (Object.keys(colors).length !== Object.keys(Object(body.colors)).length) throw invalid();
+    row.colors = colors;
   }
   if (body.goalView !== undefined) {
     if (!isView(body.goalView)) throw invalid();

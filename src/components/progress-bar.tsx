@@ -2,7 +2,7 @@
 export function ProgressBar({
   label,
   value,
-  className = "bg-success",
+  className = "bg-done",
 }: {
   label: string;
   /** От 0 до 1. */

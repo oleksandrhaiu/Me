@@ -43,9 +43,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Меню зависит от настроек: режим без игр и разделы в нижнем меню телефона.
   const { data: settings } = await createAdminClient()
     .from("settings")
-    .select(
-      "points_mode, ask_points, habits_in_today, mode_in_today, date_in_today, mobile_tabs, goal_view, day_plan, look, theme, accent, sidebar",
-    )
+    .select()
     .eq("user_id", user.id)
     .maybeSingle();
   const prefs = settings ? prefsOf(settings) : DEFAULT_PREFS;
@@ -54,7 +52,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <MotionProvider>
       {/* Тема аккаунта встаёт до отрисовки, даже если это устройство видит её впервые. */}
-      <AccountAppearanceScript look={prefs.look} theme={prefs.theme} accent={prefs.accent} />
+      <AccountAppearanceScript {...prefs} />
       {/* Не ниже экрана: если страница короче, iPhone кончает окно над полоской «Домой»,
           и под меню остаётся пустая полоса. */}
       <div className="flex min-h-lvh flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:min-h-0 md:overflow-hidden md:p-0">

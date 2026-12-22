@@ -26,14 +26,14 @@ const ACTION = "grid size-7 place-items-center rounded-lg transition-colors hove
 
 /** Приоритет виден только цветом кружка, как в Todoist: без флажков в строке. */
 export const PRIORITY_CHECK: Record<Priority, string | undefined> = {
-  3: "border-danger bg-danger/10 group-hover/check:bg-danger/25",
-  2: "border-amber bg-amber/10 group-hover/check:bg-amber/25",
-  1: "border-primary bg-primary/10 group-hover/check:bg-primary/25",
+  3: "border-high bg-high/10 group-hover/check:bg-high/25",
+  2: "border-mid bg-mid/10 group-hover/check:bg-mid/25",
+  1: "border-low bg-low/10 group-hover/check:bg-low/25",
   0: undefined,
 };
 
-/** Срок: просроченный красный, сегодняшний зелёный, остальные тихие. */
-const WHEN_TONE = { late: "text-danger", today: "text-success", plain: "" } as const;
+/** Срок: просроченный и сегодняшний — своим цветом (rules/palette.ts), остальные тихие. */
+const WHEN_TONE = { late: "text-late", today: "text-today", plain: "" } as const;
 export type When = { text: string; tone: keyof typeof WHEN_TONE };
 /** Где ещё лежит дело: список со своим значком или главное дело. */
 export type Place = { title: string; color: ListColor | null; parent?: boolean };

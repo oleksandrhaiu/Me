@@ -162,9 +162,7 @@ export function Alerts() {
                 <span
                   aria-hidden
                   className={`grid size-7 shrink-0 place-items-center rounded-full ${
-                    toast.tone === "error"
-                      ? "bg-danger/15 text-danger"
-                      : "bg-success/15 text-success"
+                    toast.tone === "error" ? "bg-danger/15 text-danger" : "bg-done/15 text-done"
                   }`}
                 >
                   <Icon

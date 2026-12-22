@@ -8,6 +8,7 @@ import {
   themesOf,
   themeVars,
 } from "@/lib/rules/appearance";
+import { readColors, ROLES } from "@/lib/rules/palette";
 import { CAP_CELL_PX, isWinter, refill, sweep } from "@/lib/rules/snow";
 import { DEFAULT_PREFS, prefsOf, readPrefs } from "@/lib/rules/prefs";
 
@@ -62,6 +63,36 @@ describe("appearance in account prefs", () => {
       DEFAULT_PREFS.theme,
       null,
     ]);
+  });
+});
+
+describe("цвета ролей", () => {
+  it("принимают только известные роли и #rrggbb", () => {
+    expect(readPrefs({ palette: "calm", colors: { done: "#5B95DD" } })).toEqual({
+      palette: "calm",
+      colors: { done: "#5b95dd" },
+    });
+    expect(readPrefs({ colors: {} })).toEqual({ colors: {} });
+    expect(() => readPrefs({ palette: "neon" })).toThrow();
+    expect(() => readPrefs({ colors: { done: "red" } })).toThrow();
+    expect(() => readPrefs({ colors: { nope: "#5b95dd" } })).toThrow();
+    expect(() => readPrefs({ colors: "red" })).toThrow();
+  });
+
+  it("из базы берётся только понятное", () => {
+    expect(readColors({ done: "#5b95dd", high: "url(x)", nope: "#000000" })).toEqual({
+      done: "#5b95dd",
+    });
+    expect(readColors(null)).toEqual({});
+  });
+
+  it("у каждой роли есть цвет во всех наборах", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const calm = css.slice(css.indexOf('data-palette="calm"'), css.indexOf('data-palette="theme"'));
+    for (const role of ROLES) {
+      expect(css.slice(0, css.indexOf("--radius-card"))).toContain(`--color-${role}: `);
+      expect(calm).toContain(`--color-${role}: `);
+    }
   });
 });
 

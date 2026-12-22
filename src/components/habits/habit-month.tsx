@@ -46,7 +46,7 @@ export function HabitMonth({
               onClick={() => onToggle(day)}
               className={`grid size-9 place-items-center text-sm rounded-full transition-colors pointer-coarse:size-11 ${
                 marked
-                  ? "bg-success/20 font-semibold text-success enabled:hover:bg-success/30"
+                  ? "bg-done/20 font-semibold text-done enabled:hover:bg-done/30"
                   : missed
                     ? "bg-foreground/5 enabled:hover:bg-foreground/12"
                     : needed && day <= today

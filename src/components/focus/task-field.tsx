@@ -73,7 +73,7 @@ export function TaskField({
           className="field pr-10"
         />
         {taskId && (
-          <span title={t("Задача из списка")} className="absolute top-3.5 right-3.5 text-success">
+          <span title={t("Задача из списка")} className="absolute top-3.5 right-3.5 text-done">
             <Icon path={ICONS.check} className="size-4 [stroke-width:2.2]" />
             <span className="sr-only">{t("Задача из списка")}</span>
           </span>

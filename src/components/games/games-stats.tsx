@@ -107,7 +107,7 @@ export function GamesStats() {
                 tabIndex={cell.day > dayDate ? -1 : undefined}
                 className={`grid size-9 place-items-center rounded-control text-sm tabular-nums transition hover:brightness-125 active:scale-95 aria-disabled:pointer-events-none ${
                   cell.good
-                    ? "bg-success text-background"
+                    ? "bg-done text-background"
                     : cell.day > dayDate
                       ? "text-muted/50"
                       : "bg-foreground/6 text-muted"

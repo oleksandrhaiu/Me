@@ -224,7 +224,7 @@ describe("экран дел", () => {
     expect(html).not.toContain("Задача без даты");
     // Как в Todoist: перенесённое со вчера — красное «Вчера», приоритет — цвет кружка.
     expect(html).toContain("Вчера");
-    expect(html).toContain("border-danger");
+    expect(html).toContain("border-high");
   });
 
   it("экран фокуса: пауза не прибавляет времени", () => {

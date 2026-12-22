@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@theme {
+@theme static {
   --color-background: #0e1318;
   --color-rail: #0a0e12;
   --color-pane: #11171d;
@@ -11,9 +11,22 @@
   --color-primary: #82b6ee;
   --color-glow: #fb923c;
   --color-amber: #fbbf24;
-  --color-success: #4ade80;
+  --color-green: #4ade80;
   --color-sky: #7dd3fc;
   --color-danger: #fb7185;
+
+  /* Роли (rules/palette.ts): что каким цветом. Это набор «Яркие», остальные ниже. */
+  --color-done: var(--color-primary);
+  --color-high: var(--color-danger);
+  --color-mid: var(--color-amber);
+  --color-low: var(--color-primary);
+  --color-pts-light: var(--color-sky);
+  --color-pts-easy: var(--color-green);
+  --color-pts-medium: var(--color-glow);
+  --color-pts-hard: var(--color-danger);
+  --color-late: var(--color-danger);
+  --color-today: var(--color-green);
+  --color-streak: var(--color-amber);
 
   --radius-card: 20px;
   --radius-control: 12px;
@@ -46,7 +59,7 @@ html[data-theme$="-light"] {
   --color-shade: rgb(30 44 62 / 0.5);
   --color-glow: #c2500a;
   --color-amber: #a86400;
-  --color-success: #14803c;
+  --color-green: #14803c;
   --color-sky: #0b72a8;
   --color-danger: #d02347;
   --list-ink: 28%;
@@ -55,6 +68,37 @@ html[data-theme$="-light"] {
   --glory-white: #dbe9fb;
   --glory-pale: #b3d2f8;
   --tile-shadow: 0 1px 2px rgb(30 44 62 / 0.06), 0 0 0 1px rgb(30 44 62 / 0.04);
+}
+
+/* Спокойные: те же цвета, но приглушённые серым текстом темы. */
+html[data-palette="calm"] {
+  --list-mute: 45%;
+  --color-done: color-mix(in oklab, var(--color-primary) 70%, var(--color-muted));
+  --color-high: color-mix(in oklab, var(--color-danger) 55%, var(--color-muted));
+  --color-mid: color-mix(in oklab, var(--color-amber) 45%, var(--color-muted));
+  --color-low: color-mix(in oklab, var(--color-primary) 45%, var(--color-muted));
+  --color-pts-light: color-mix(in oklab, var(--color-sky) 40%, var(--color-muted));
+  --color-pts-easy: color-mix(in oklab, var(--color-green) 40%, var(--color-muted));
+  --color-pts-medium: color-mix(in oklab, var(--color-glow) 45%, var(--color-muted));
+  --color-pts-hard: color-mix(in oklab, var(--color-danger) 50%, var(--color-muted));
+  --color-late: color-mix(in oklab, var(--color-danger) 60%, var(--color-muted));
+  --color-today: color-mix(in oklab, var(--color-green) 40%, var(--color-muted));
+  --color-streak: color-mix(in oklab, var(--color-amber) 45%, var(--color-muted));
+}
+
+/* В цвет темы: важность видна только силой акцента. */
+html[data-palette="theme"] {
+  --list-mute: 65%;
+  --color-high: var(--color-primary);
+  --color-pts-hard: var(--color-primary);
+  --color-late: var(--color-primary);
+  --color-today: var(--color-primary);
+  --color-streak: var(--color-primary);
+  --color-mid: color-mix(in oklab, var(--color-primary) 60%, var(--color-muted));
+  --color-low: color-mix(in oklab, var(--color-primary) 25%, var(--color-muted));
+  --color-pts-light: color-mix(in oklab, var(--color-primary) 25%, var(--color-muted));
+  --color-pts-easy: color-mix(in oklab, var(--color-primary) 50%, var(--color-muted));
+  --color-pts-medium: color-mix(in oklab, var(--color-primary) 75%, var(--color-muted));
 }
 
 /* Короткий экран на телефоне не пружинит: иначе под меню видна полоса фона. */
@@ -576,13 +620,13 @@ body.dragging * {
 
 @utility btn-success {
   @apply btn-lit;
-  background-color: var(--color-success);
+  background-color: var(--color-done);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.4),
-    0 6px 18px -8px var(--color-success);
+    0 6px 18px -8px var(--color-done);
 
   &:hover:not(:disabled) {
-    background-color: color-mix(in oklab, var(--color-success), var(--color-foreground) 14%);
+    background-color: color-mix(in oklab, var(--color-done), var(--color-foreground) 14%);
   }
 }
 

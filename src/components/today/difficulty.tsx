@@ -16,25 +16,25 @@ export const DIFFICULTY: Record<Difficulty, { label: string; tone: string }> = {
     get label() {
       return t("Вполсилы");
     },
-    tone: "text-sky",
+    tone: "text-pts-light",
   },
   easy: {
     get label() {
       return t("Лёгкое");
     },
-    tone: "text-success",
+    tone: "text-pts-easy",
   },
   medium: {
     get label() {
       return t("Среднее");
     },
-    tone: "text-glow",
+    tone: "text-pts-medium",
   },
   hard: {
     get label() {
       return t("Сложное");
     },
-    tone: "text-danger",
+    tone: "text-pts-hard",
   },
 };
 
@@ -60,7 +60,7 @@ export function PointsMark({
       aria-label={text}
       title={text}
       className={`grid ${small ? "size-5.5 text-[0.625rem]" : "size-7 text-xs"} shrink-0 place-items-center rounded-full leading-none font-bold tabular-nums ring-[1.5px] transition-colors duration-200 ring-inset ${
-        done ? "bg-success/15 text-success ring-transparent" : `${tone} ring-current/45`
+        done ? "bg-done/15 text-done ring-transparent" : `${tone} ring-current/45`
       }`}
     >
       {points}

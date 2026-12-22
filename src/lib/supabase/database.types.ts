@@ -865,6 +865,8 @@ export type Database = {
           look: string;
           theme: string;
           accent: string | null;
+          palette: string;
+          colors: Json;
           day_plan: number;
           points_mode: string;
           sidebar: Json;
@@ -908,6 +910,8 @@ export type Database = {
           look?: string;
           theme?: string;
           accent?: string | null;
+          palette?: string;
+          colors?: Json;
           day_plan?: number;
           points_mode?: string;
           sidebar?: Json;
@@ -950,6 +954,8 @@ export type Database = {
           look?: string;
           theme?: string;
           accent?: string | null;
+          palette?: string;
+          colors?: Json;
           day_plan?: number;
           points_mode?: string;
           sidebar?: Json;
