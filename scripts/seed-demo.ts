@@ -11,7 +11,9 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import { addDays, dayDateAt, isWeekend, zonedInstant } from "@/lib/rules/time";
-import { weekdayOf } from "@/lib/rules/habit-days";
+import { isHabitDay, scheduleOf, type Schedule } from "@/lib/rules/habit-days";
+import { parseAnswers } from "@/lib/rules/sleep-plan";
+import type { ListColor } from "@/lib/rules/list-color";
 import type { TablesInsert } from "@/lib/supabase/database.types";
 
 for (const line of readFileSync(".env.local", "utf8").split("\n")) {
@@ -33,29 +35,29 @@ const PEOPLE = [
     email: "demo@example.com",
     name: "Demo",
     emoji: "💎",
-    bio: "Showcase account: everything Gloria can do",
+    bio: "Product designer. Work first, then Dota",
   },
   {
     key: "marko",
     email: "demo-marko@example.com",
     name: "Marco",
     emoji: "🐺",
-    bio: "Learning to code, Dota in the evenings",
+    bio: "Junior developer, one LeetCode a day",
   },
-  { key: "nika", email: "demo-nika@example.com", name: "Nika", emoji: "🌿", bio: "Design, morning runs" },
-  { key: "timur", email: "demo-timur@example.com", name: "Tim", emoji: "⚡", bio: "Exam season, hanging in there" },
+  { key: "nika", email: "demo-nika@example.com", name: "Nika", emoji: "🌿", bio: "Illustrator, up before the sun" },
+  { key: "timur", email: "demo-timur@example.com", name: "Tim", emoji: "⚡", bio: "Third year, exams until January" },
   {
     key: "olya",
     email: "demo-olya@example.com",
     name: "Olivia",
     emoji: "🌙",
-    bio: "Night owl learning to sleep earlier",
+    bio: "Night owl, moving bedtime 15 minutes at a time",
   },
 ] as const;
 type Key = (typeof PEOPLE)[number]["key"];
 
 // Один и тот же набор случайностей при каждом запуске.
-let seed = 20261218;
+let seed = 20261222;
 const rand = () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -77,7 +79,7 @@ const at = (day: string, minutes: number) => {
 /** Сегодняшнее событие, время которого ещё не пришло, не записываем. */
 const happened = (day: string, minutes: number) => Date.parse(at(day, minutes)) <= NOW.getTime();
 
-type Habit = { id: string; p: number; weekdays: number[] | null; link?: "wake" | "sleep" };
+type Habit = { id: string; p: number; schedule: Schedule; link?: "wake" | "sleep" };
 type Task = TablesInsert<"focus_tasks">;
 
 test("seed demo", { timeout: 600_000 }, async () => {
@@ -134,7 +136,27 @@ test("seed demo", { timeout: 600_000 }, async () => {
   ok(
     await db
       .from("settings")
-      .update({ favorite_games: ["Dota 2", "Minecraft", "Hearthstone"], minutes_per_point: 2 })
+      .update({
+        favorite_games: ["Dota 2", "Baldur's Gate 3", "Stardew Valley"],
+        minutes_per_point: 2,
+        day_plan: 40,
+        // Ответы теста сна; график по умолчанию, 23:30–07:30, уже стоит на цели.
+        sleep_plan: {
+          answers: parseAnswers({
+            age: "adult",
+            work: "10:00",
+            prepare: 60,
+            wake: "07:30",
+            weekday: { bed: "23:30", wake: "07:30" },
+            free: { bed: "00:30", wake: "08:45" },
+            uneven: null,
+            latency: 15,
+            feel: "okay",
+            troubles: ["phone", "coffee"],
+          }),
+          target: null,
+        } as unknown as TablesInsert<"settings">["sleep_plan"],
+      })
       .eq("user_id", demo),
   );
 
@@ -150,29 +172,30 @@ test("seed demo", { timeout: 600_000 }, async () => {
   const folder = ok(
     await db
       .from("list_folders")
-      .insert({ user_id: demo, title: "Work", emoji: "💼" })
+      .insert({ user_id: demo, title: "Work", color: "blue" })
       .select()
       .single(),
   )!;
-  const list = async (title: string, emoji: string, folder_id: string | null = null) =>
+  const list = async (title: string, color: ListColor, folder_id: string | null = null) =>
     ok(
       await db
         .from("task_lists")
-        .insert({ user_id: demo, title, emoji, folder_id })
+        .insert({ user_id: demo, title, color, folder_id })
         .select()
         .single(),
     )!.id;
   const lists = {
-    atlas: await list("Project Atlas", "🚀", folder.id),
-    meetings: await list("Meetings", "📅", folder.id),
-    home: await list("Home", "🏠"),
-    study: await list("Study", "📚"),
+    app: await list("Travel app", "violet", folder.id),
+    meetings: await list("Meetings", "teal", folder.id),
+    home: await list("Home", "green"),
+    study: await list("Study", "amber"),
+    holidays: await list("Holidays", "coral"),
   };
   ok(
     await db.from("focus_presets").insert([
       { user_id: demo, title: "Pomodoro", minutes: 25 },
       { user_id: demo, title: "Deep work", minutes: 50 },
-      { user_id: demo, title: "Reading", minutes: 20 },
+      { user_id: demo, title: "Spanish", minutes: 15 },
     ]),
   );
 
@@ -182,8 +205,15 @@ test("seed demo", { timeout: 600_000 }, async () => {
     name: string,
     sort_order: number,
     p: number,
-    extra: { weekdays?: number[]; link?: "wake" | "sleep"; active?: boolean } = {},
+    extra: {
+      schedule?: Schedule;
+      link?: "wake" | "sleep";
+      active?: boolean;
+      remind_at?: string;
+    } = {},
   ): Promise<Habit> => {
+    const schedule = extra.schedule ?? null;
+    const days = Array.isArray(schedule);
     const row = ok(
       await db
         .from("habits")
@@ -191,7 +221,9 @@ test("seed demo", { timeout: 600_000 }, async () => {
           user_id: user,
           name,
           sort_order,
-          weekdays: extra.weekdays ?? null,
+          weekdays: days ? schedule : null,
+          schedule: days ? null : (schedule as TablesInsert<"habits">["schedule"]),
+          remind_at: extra.remind_at ?? null,
           link: extra.link ?? null,
           active: extra.active ?? true,
           created_at: at(START, hm(9, 0)),
@@ -199,17 +231,21 @@ test("seed demo", { timeout: 600_000 }, async () => {
         .select()
         .single(),
     )!;
-    return { id: row.id, p, weekdays: extra.weekdays ?? null, link: extra.link };
+    return { id: row.id, p, schedule: scheduleOf(row), link: extra.link };
   };
 
   const demoHabits = [
     await habit(demo, "Wake up on time", 0, 0, { link: "wake" }),
     await habit(demo, "Sleep schedule", 1, 0, { link: "sleep" }),
-    await habit(demo, "10-minute workout", 2, 0.8),
-    await habit(demo, "Read 20 pages", 3, 0.7),
-    await habit(demo, "Spanish", 4, 0.85, { weekdays: [1, 2, 3, 4, 5] }),
+    // Раз в два дня, и сегодня как раз такой день.
+    await habit(demo, "Strength training", 2, 0.85, {
+      schedule: { every: 2, start: START },
+      remind_at: "18:30",
+    }),
+    await habit(demo, "Read before bed", 3, 0.7, { remind_at: "22:45" }),
+    await habit(demo, "Spanish, 15 minutes", 4, 0.85, { schedule: [1, 2, 3, 4, 5] }),
   ];
-  const meditation = await habit(demo, "Meditation", 6, 0.4, { active: false });
+  const shower = await habit(demo, "Cold shower", 6, 0.4, { active: false });
 
   // Совместная: Демо зовёт Марко и Нику, оба принимают.
   const together = await habit(demo, "No phone before 9 am", 5, 0.75);
@@ -229,10 +265,10 @@ test("seed demo", { timeout: 600_000 }, async () => {
       }),
     );
     ok(await db.from("habits").update({ created_at: at(START, hm(9, 0)) }).eq("id", id));
-    joined[friend] = { id, p, weekdays: null };
+    joined[friend] = { id, p, schedule: null };
   }
   // Тимур зовёт в свою пробежку — приглашение ждёт ответа.
-  const run = await habit(ids.timur, "3 km run", 0, 0.5, { weekdays: [1, 3, 5] });
+  const run = await habit(ids.timur, "3 km run", 0, 0.5, { schedule: [1, 3, 5] });
   ok(await db.rpc("invite_to_habit", { p_user: ids.timur, p_habit: run.id, p_friend: demo }));
 
   // --- история --------------------------------------------------------------
@@ -269,7 +305,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
   };
   const markDay = (user: string, habits: Habit[], day: string, slept: boolean, scale = 1) => {
     for (const habit of habits) {
-      if (habit.weekdays && !habit.weekdays.includes(weekdayOf(day))) continue;
+      if (!isHabitDay(habit.schedule, day)) continue;
       const done = habit.link ? slept : chance(habit.p * scale);
       if (done) mark(user, habit, day, habit.link ? hm(8, 0) : hm(between(8, 21), between(0, 59)));
     }
@@ -314,24 +350,25 @@ test("seed demo", { timeout: 600_000 }, async () => {
   };
 
   const WORK = [
-    ["Finish the report section", "hard", lists.atlas],
-    ["Review Atlas mockups", "medium", lists.atlas],
-    ["Fix the checkout bug", "hard", lists.atlas],
-    ["Prepare the client demo", "medium", lists.atlas],
-    ["Update the API docs", "medium", lists.atlas],
-    ["Reply to emails", "easy", null],
-    ["Team call", "easy", lists.meetings],
-    ["1:1 with manager", "easy", lists.meetings],
-    ["Algorithms lecture notes", "medium", lists.study],
-    ["Statistics problem set", "hard", lists.study],
-    ["Anki flashcards", "light", lists.study],
-    ["Generate tests with AI", "light", lists.atlas],
+    ["Design the booking screen", "hard", lists.app],
+    ["Prototype the trip timeline", "hard", lists.app],
+    ["Clean up the icon set", "medium", lists.app],
+    ["Review pull requests", "medium", lists.app],
+    ["Write release notes", "medium", lists.app],
+    ["Test the app on Android", "easy", lists.app],
+    ["Draft empty states with AI", "light", lists.app],
+    ["Answer support emails", "easy", null],
+    ["Design sync", "easy", lists.meetings],
+    ["User interview", "medium", lists.meetings],
+    ["Motion design lesson", "medium", lists.study],
+    ["Spanish grammar exercises", "medium", lists.study],
+    ["Review flashcards", "light", lists.study],
     ["Clean the kitchen", "easy", lists.home],
-    ["Buy groceries", "none", lists.home],
-    ["Laundry", "none", lists.home],
-    ["Pay utilities", "easy", lists.home],
+    ["Cook for two days", "easy", lists.home],
+    ["Do the laundry", "none", lists.home],
+    ["Take out the recycling", "none", lists.home],
   ] as const;
-  const GAMES = ["Dota 2", "Dota 2", "Minecraft", "Hearthstone", "Counter-Strike 2"];
+  const GAMES = ["Dota 2", "Dota 2", "Baldur's Gate 3", "Stardew Valley", "Hades II"];
 
   const SICK = [addDays(TODAY, -24), addDays(TODAY, -23)];
   const GRACE = addDays(TODAY, -16);
@@ -343,7 +380,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
     const good = day === GRACE || day === EMERGENCY ? false : sick || chance(0.86);
     sleep(demo, day, good);
     markDay(demo, [...demoHabits, together], day, good, sick ? 0.2 : 1);
-    if (day < addDays(TODAY, -10)) markDay(demo, [meditation], day, false);
+    if (day < addDays(TODAY, -10)) markDay(demo, [shower], day, false);
 
     if (sick) {
       task({ user_id: demo, day_date: day, title: "Take medicine", difficulty: "none" }, hm(10, 0));
@@ -382,11 +419,11 @@ test("seed demo", { timeout: 600_000 }, async () => {
     if (chance(0.6) || day === EMERGENCY) plays.push({ day, minutes: between(25, 90), game: pick(GAMES) });
   }
   // Запись вручную: в истории есть, очков не даёт.
-  focus(demo, addDays(TODAY, -3), null, hm(19, 0), 40, { manual: true, title: "Read a book on the train" });
+  focus(demo, addDays(TODAY, -3), null, hm(19, 0), 40, { manual: true, title: "Sketching on the train" });
 
   // Друзья попроще: сон, привычки и пара дел в день. Тимур пропал два дня назад.
   const friends = [
-    { user: ids.marko, habits: [await habit(ids.marko, "LeetCode problem", 0, 0.7), joined[ids.marko]], active: 0.8, sleep: 0.7, until: TODAY },
+    { user: ids.marko, habits: [await habit(ids.marko, "One LeetCode problem", 0, 0.7), joined[ids.marko]], active: 0.8, sleep: 0.7, until: TODAY },
     { user: ids.nika, habits: [await habit(ids.nika, "Morning run", 0, 0.9), joined[ids.nika]], active: 1, sleep: 0.95, until: TODAY },
     { user: ids.timur, habits: [run], active: 0.6, sleep: 0.5, until: addDays(TODAY, -3) },
     { user: ids.olya, habits: [await habit(ids.olya, "In bed before midnight", 0, 0.5)], active: 0.7, sleep: 0.5, until: TODAY },
@@ -410,70 +447,81 @@ test("seed demo", { timeout: 600_000 }, async () => {
   const day = (row: Omit<Task, "id" | "user_id" | "title">, title: string, doneAt: number | null = null) =>
     task({ user_id: demo, day_date: TODAY, difficulty: "medium", title, ...row }, doneAt);
 
-  day({ difficulty: "easy" }, "Reply to emails", hm(9, 40));
-  const review = day({ list_id: lists.atlas, felt: "medium" }, "Review Atlas mockups", hm(11, 5));
-  focus(demo, TODAY, review, hm(10, 20), 40);
-  const deck = day(
+  day({ difficulty: "easy" }, "Answer support emails", hm(9, 40));
+  const icons = day({ list_id: lists.app, felt: "medium" }, "Clean up the icon set", hm(11, 5));
+  focus(demo, TODAY, icons, hm(10, 20), 40);
+  const launch = day(
     {
       difficulty: "hard",
       priority: 3,
       pinned: true,
-      list_id: lists.atlas,
-      due_time: "16:00",
+      list_id: lists.app,
+      due_time: "17:00",
       remind_minutes: 15,
-      tags: ["urgent"],
+      tags: ["launch"],
       note: [
-        "# Atlas presentation",
-        "The client expects it by **Friday**. Main point: show metric growth.",
-        "## Plan",
-        "- [x] Gather the quarter numbers",
-        "- [ ] Slides with charts",
-        "- [ ] Rehearse in 10 minutes",
-        "> Less text, more pictures.",
+        "# Travel app 2.0",
+        "Ship before the holidays. **One idea per screen**, no feature tour.",
+        "## Left to do",
+        "- [x] Pick five screenshots",
+        "- [ ] Shorten the description to *two sentences*",
+        "- [ ] Check the `2.0.0` build on an old phone",
+        "- [ ] ~~Record a video~~ next release",
+        "> People open the page for ten seconds. Show the map first.",
       ].join("\n"),
     },
-    "Prepare the client presentation",
+    "Prepare the store page for launch",
   );
-  focus(demo, TODAY, deck, hm(12, 0), 35);
-  day({ parent_id: deck, list_id: lists.atlas, difficulty: "easy" }, "Gather the quarter numbers", hm(12, 30));
-  day({ parent_id: deck, list_id: lists.atlas }, "Slides with charts");
-  day({ parent_id: deck, list_id: lists.atlas, difficulty: "light" }, "Rehearse");
-  day({ difficulty: "none", due_time: "19:00", remind_minutes: 0, tags: ["calls"] }, "Call mom");
-  day({ repeat: "weekdays", due_time: "18:00", priority: 2 }, "Gym workout");
-  day({ difficulty: "light", repeat: "daily", list_id: lists.study }, "Anki flashcards");
+  focus(demo, TODAY, launch, hm(12, 0), 35);
+  day({ parent_id: launch, list_id: lists.app, difficulty: "easy" }, "Pick five screenshots", hm(12, 30));
+  day({ parent_id: launch, list_id: lists.app }, "Write a short description");
+  day({ parent_id: launch, list_id: lists.app, difficulty: "light" }, "Check the build on an old phone");
+  day({ list_id: lists.study, priority: 2, due_time: "18:00" }, "Motion design lesson");
+  day({ difficulty: "none", due_time: "19:30", remind_minutes: 0, tags: ["calls"] }, "Call grandma");
+  day({ difficulty: "light", repeat: "daily", list_id: lists.study }, "Review flashcards");
   day(
-    { difficulty: "none", list_id: lists.home, tags: ["home"], note: "- milk\n- bread\n- apples\n- coffee" },
+    {
+      difficulty: "none",
+      list_id: lists.home,
+      tags: ["errands"],
+      note: "- [ ] oat milk\n- [ ] eggs\n- [ ] tangerines\n- [ ] coffee beans",
+    },
     "Buy groceries",
   );
   // Одно просроченное: дата в прошлом, дело сверху «Сегодня», дата красная.
   day(
-    { day_date: addDays(TODAY, -1), difficulty: "easy", priority: 3, list_id: lists.atlas, tags: ["urgent"] },
-    "Send the invoice to the client",
+    { day_date: addDays(TODAY, -1), difficulty: "easy", priority: 3, list_id: lists.meetings, tags: ["errands"] },
+    "Send the invoice for December",
   );
-  day({ difficulty: "none", tags: ["calls"] }, "Book a dentist appointment");
   // На ближайшие дни.
+  day({ day_date: addDays(TODAY, 1), list_id: lists.holidays, tags: ["errands"] }, "Pick up the parcels");
   day({ day_date: addDays(TODAY, 1), difficulty: "none", repeat: "weekly", list_id: lists.home }, "Water the plants");
-  day({ day_date: addDays(TODAY, 2), difficulty: "none", repeat: "monthly", list_id: lists.home }, "Pay the internet bill");
   day(
-    { day_date: addDays(TODAY, 3), difficulty: "easy", list_id: lists.meetings, due_time: "15:00", remind_minutes: 30 },
-    "Sprint retro",
+    { day_date: addDays(TODAY, 2), difficulty: "easy", list_id: lists.meetings, due_time: "15:00", remind_minutes: 30 },
+    "Year review with the team",
   );
+  day({ day_date: addDays(TODAY, 3), difficulty: "none", repeat: "monthly", list_id: lists.home }, "Pay the internet bill");
   day(
     { day_date: addDays(TODAY, 5), difficulty: "hard", priority: 3, list_id: lists.study, due_time: "10:00", remind_minutes: 1440 },
-    "Statistics exam",
+    "Spanish B1 mock exam",
   );
-  day(
-    { day_date: addDays(TODAY, 8), difficulty: "easy", list_id: lists.home, note: "- mom: a scarf\n- Nika: a book\n- Marco: a board game" },
-    "New Year gifts",
+  const party = day(
+    { day_date: addDays(TODAY, 8), difficulty: "easy", list_id: lists.holidays, note: "Eight people, two of them vegetarian." },
+    "Plan the dinner with friends",
   );
+  day({ day_date: addDays(TODAY, 8), parent_id: party, list_id: lists.holidays, difficulty: "none" }, "Agree on the menu");
+  day({ day_date: addDays(TODAY, 8), parent_id: party, list_id: lists.holidays, difficulty: "none" }, "Make a playlist");
   // Без даты: «Входящие» и списки.
-  day({ day_date: null, difficulty: "none" }, "Vacation ideas");
-  day({ day_date: null, difficulty: "easy", list_id: lists.study }, "Read about Rust");
-  day({ day_date: null, priority: 1 }, "Sort out taxes");
-  day({ day_date: null, list_id: lists.study }, "SQL course: module 3");
-  day({ day_date: null, difficulty: "hard", list_id: lists.atlas, priority: 2 }, "Rewrite onboarding");
-  day({ day_date: null, difficulty: "easy", list_id: lists.home }, "Fix the shelf");
-  day({ day_date: null, archived_at: at(addDays(TODAY, -5), hm(20, 0)) }, "Old moving plan");
+  day({ day_date: null, difficulty: "none" }, "Idea: map of places I want to draw");
+  day({ day_date: null, difficulty: "easy" }, "Choose a new desk lamp");
+  day({ day_date: null, priority: 1 }, "Update the portfolio");
+  day({ day_date: null, difficulty: "easy", list_id: lists.study }, "Read “Refactoring UI” again");
+  day({ day_date: null, list_id: lists.study }, "Try variable fonts");
+  day({ day_date: null, difficulty: "hard", list_id: lists.app, priority: 2 }, "Rethink onboarding");
+  day({ day_date: null, list_id: lists.app }, "Offline maps: collect examples");
+  day({ day_date: null, difficulty: "easy", list_id: lists.home }, "Fix the squeaky door");
+  day({ day_date: null, difficulty: "none", list_id: lists.holidays }, "Gift ideas for Nika");
+  day({ day_date: null, archived_at: at(addDays(TODAY, -5), hm(20, 0)) }, "Old moving checklist");
 
   // --- запись ---------------------------------------------------------------
   // defaultToNull: false — пропущенные поля получают значения по умолчанию из базы.
@@ -542,7 +590,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
       user_id: demo,
       day_date: EMERGENCY,
       at: at(EMERGENCY, hm(19, 30)),
-      reason: "Tournament with friends, promised in advance",
+      reason: "Raid with friends, planned a week ago",
       granted_minutes: 60,
       cost_bank_minutes: 15,
     }),
