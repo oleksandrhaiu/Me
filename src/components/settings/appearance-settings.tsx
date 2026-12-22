@@ -4,9 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { applyNow, previewAccent } from "@/components/appearance";
 import { Segments } from "@/components/segments";
 import { t } from "@/lib/i18n";
-import { type Look, LOOKS, readableAccent, type Theme, THEMES } from "@/lib/rules/appearance";
+import {
+  findTheme,
+  type Look,
+  LOOKS,
+  readableAccent,
+  type Theme,
+  THEMES,
+  themeVars,
+} from "@/lib/rules/appearance";
 import { SettingGroup, SettingRow } from "./group";
 import { BackdropPicker, usePrefs } from "./prefs-settings";
+import { SnowSwitch } from "./snow-switch";
+import { THEME_NAMES } from "./theme-names";
 
 /** Цвет тянут мышью: в аккаунт уходит последний, когда рука остановилась. */
 const ACCENT_PAUSE_MS = 400;
@@ -19,15 +29,6 @@ const LOOK_NOTES: Record<Look, () => string> = {
   live: () => t("Сферы на фоне, свет по рамке поля, магма и блики на кнопках"),
   minimal: () => t("Только цвет и форма: без фона, света, магмы и бликов"),
 };
-const THEME_NAMES: Record<Theme, () => string> = {
-  kunzite: () => t("Кунцит"),
-  ocean: () => t("Океан"),
-  mint: () => t("Мята"),
-  coral: () => t("Коралл"),
-  rose: () => t("Роза"),
-  graphite: () => t("Графит"),
-};
-
 /** Оформление аккаунта: превью сверху, под ним вид, тема и свой цвет. На всех устройствах. */
 export function AppearanceSettings() {
   const { prefs, change } = usePrefs();
@@ -54,7 +55,7 @@ export function AppearanceSettings() {
     applyNow({ ...patch, accent: null });
     void change({ ...patch, accent: null });
   }
-  const themeAccent = THEMES.find((item) => item.key === theme)?.accent ?? THEMES[0].accent;
+  const themeAccent = findTheme(theme).accent;
 
   return (
     <div className="flex flex-col gap-6">
@@ -73,32 +74,29 @@ export function AppearanceSettings() {
           />
         </SettingRow>
         {look === "live" && <BackdropPicker />}
+        <SnowSwitch live={look === "live"} />
       </SettingGroup>
 
       <SettingGroup title={t("Тема")}>
-        <div
-          role="radiogroup"
-          aria-label={t("Тема")}
-          className="row-line flex flex-wrap gap-2 px-3 py-3"
-        >
-          {THEMES.map((item) => {
-            const on = theme === item.key && !accent;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => themeColor({ theme: item.key })}
-                className={`flex min-h-11 items-center gap-2.5 rounded-full py-1.5 pr-4 pl-1.5 text-sm font-semibold transition-colors ${
-                  on ? "bg-white/12 text-foreground" : "bg-white/4 text-muted hover:bg-white/8"
-                }`}
-              >
-                <Swatch background={item.background} accent={item.accent} on={on} />
-                {THEME_NAMES[item.key]()}
-              </button>
-            );
-          })}
+        <div role="radiogroup" aria-label={t("Тема")} className="row-line p-3">
+          {[
+            THEMES.filter((item) => !("game" in item)),
+            THEMES.filter((item) => "game" in item),
+          ].map((themes, games) => (
+            <div key={games}>
+              {games === 1 && <p className="pt-4 pb-2 text-sm text-muted">{t("По мотивам игр")}</p>}
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5">
+                {themes.map((item) => (
+                  <ThemeCard
+                    key={item.key}
+                    theme={item.key}
+                    on={theme === item.key && !accent}
+                    onPick={() => themeColor({ theme: item.key })}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
         <SettingRow
           title={t("Свой цвет")}
@@ -130,16 +128,48 @@ export function AppearanceSettings() {
   );
 }
 
-/** Кружок темы: фон темы, внутри её акцент. */
-function Swatch({ background, accent, on }: { background: string; accent: string; on: boolean }) {
+/** Тема на своей карточке: её фон, сферы, скругления и акцент. Переменные те же, что у экрана. */
+function ThemeCard({ theme, on, onPick }: { theme: Theme; on: boolean; onPick: () => void }) {
+  const spec = findTheme(theme);
+  const [warm, main, cool] = spec.orbs ?? ["#fb923c", spec.accent, "#635bf0"];
+  const orb = (color: string, place: string, part: number) =>
+    `radial-gradient(circle at ${place}, color-mix(in oklab, ${color} ${part}%, transparent), transparent 62%)`;
   return (
-    <span
-      aria-hidden
-      style={{ background }}
-      className={`grid size-8 place-items-center rounded-full ring-1 ${on ? "ring-foreground/70" : "ring-white/15"}`}
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      onClick={onPick}
+      className="group/theme flex flex-col gap-1.5 text-left"
     >
-      <span style={{ background: accent }} className="size-3.5 rounded-full" />
-    </span>
+      <span
+        aria-hidden
+        style={{
+          ...themeVars(spec),
+          backgroundColor: spec.background,
+          backgroundImage: [
+            orb(warm, "100% 0%", 34),
+            orb(main, "0% 100%", 42),
+            orb(cool, "55% 0%", 22),
+          ].join(),
+        }}
+        className={`flex h-18 w-full flex-col justify-end gap-1.5 rounded-xl p-2.5 transition-shadow ${
+          on ? "ring-2 ring-foreground" : "ring-1 ring-white/12 group-hover/theme:ring-white/30"
+        }`}
+      >
+        <span className="flex items-center gap-1.5 rounded-[min(var(--radius-control),0.5rem)] bg-white/8 p-1.5">
+          <span className="size-2.5 rounded-full border-[1.5px] border-primary" />
+          <span className="h-1 w-10 rounded-full bg-white/45" />
+          <span className="ml-auto h-3 w-6 rounded-[min(var(--radius-control),0.375rem)] bg-primary" />
+        </span>
+      </span>
+      <span className="px-0.5">
+        <span className={`block text-sm font-semibold ${on ? "" : "text-muted"}`}>
+          {THEME_NAMES[theme]()}
+        </span>
+        {spec.game && <span className="block truncate text-xs text-muted/80">{spec.game}</span>}
+      </span>
+    </button>
   );
 }
 

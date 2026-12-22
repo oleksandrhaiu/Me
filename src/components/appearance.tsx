@@ -9,7 +9,7 @@ import { type Appearance, DEFAULT_LOOK, DEFAULT_THEME } from "@/lib/rules/appear
  * Как выглядит приложение: вид (живой или минимальный), тема и свой цвет акцента. Хранит их
  * аккаунт (settings, rules/appearance.ts), а устройство помнит последний выбор в localStorage:
  * скрипт ставит его на <html> до React, чтобы ничего не мигало, в том числе на входе.
- * Темы — в globals.css (html[data-theme]), минимальный вид — там же (html[data-look]).
+ * Темы собирает theme-style.tsx (html[data-theme]), минимальный вид — в globals.css (html[data-look]).
  */
 
 // Один и тот же текст и в скриптах до React, и в applyAppearance.

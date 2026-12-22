@@ -56,57 +56,73 @@ body {
   will-change: transform;
 }
 
+/* Фактура темы: сетка, тёмные углы. Не двигается, у обычных тем её нет. */
+@utility texture {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--texture, none);
+  pointer-events: none;
+}
+
 /* Спокойный фон: сферы вдвое тише и плывут медленнее. Без фона их нет совсем. */
 html[data-backdrop="calm"] .orb {
   opacity: 0.55;
   animation-duration: 60s;
 }
 
-html[data-backdrop="off"] .orb {
+html[data-backdrop="off"] :is(.orb, .texture) {
   display: none;
 }
 
-/* Темы (components/appearance.tsx): акцент и оттенок фона вместе, как в Slack. Свой цвет
-   акцента ставится поверх стилем на <html>. */
-html[data-theme="ocean"] {
-  --color-primary: #5b9dff;
-  --color-background: #0f1419;
-  --color-rail: #0b0f14;
-  --color-pane: #121821;
-  --color-surface: #18202b;
-  --color-raised: #212b38;
+/* Цвета тем собирает components/theme-style.tsx из rules/appearance.ts. Здесь только исходные. */
+:root {
+  --orb-1: rgb(251 146 60);
+  --orb-2: var(--color-primary);
+  --orb-3: rgb(99 91 240);
 }
-html[data-theme="mint"] {
-  --color-primary: #3ecfb2;
-  --color-background: #0f1513;
-  --color-rail: #0b100e;
-  --color-pane: #121a17;
-  --color-surface: #18221e;
-  --color-raised: #212d28;
-}
-html[data-theme="coral"] {
-  --color-primary: #ff7a59;
-  --color-background: #17110f;
-  --color-rail: #110c0b;
-  --color-pane: #1c1513;
-  --color-surface: #241b18;
-  --color-raised: #2f2420;
-}
-html[data-theme="rose"] {
-  --color-primary: #f472b6;
-  --color-background: #171015;
-  --color-rail: #110b0f;
-  --color-pane: #1c141a;
-  --color-surface: #241a21;
-  --color-raised: #2f222b;
-}
-html[data-theme="graphite"] {
-  --color-primary: #e4e4e7;
-  --color-background: #121212;
-  --color-rail: #0d0d0d;
-  --color-pane: #161616;
-  --color-surface: #1c1c1c;
-  --color-raised: #262626;
+
+/* Снег (components/ambient): шапка лежит на верхнем крае карточки или главной кнопки. Это часть
+   самой карточки, поэтому прокрутка и переезды ничего не стоят, а высоту раз в 5 секунд
+   поднимает одна переменная. Волны у соседних карточек разные. */
+html[data-snow] {
+  & .card,
+  & .group-card {
+    position: relative;
+  }
+  & .card::before,
+  & .group-card::before,
+  & .btn-primary::before {
+    content: "";
+    position: absolute;
+    right: calc(var(--radius-card) * 0.55);
+    bottom: calc(100% - 1px);
+    left: calc(var(--radius-card) * 0.55);
+    height: 6px;
+    background: var(--snow-shape) center / 100% 100% no-repeat;
+    opacity: 0.92;
+    transform: scaleY(var(--snow-cap, 0));
+    transform-origin: bottom;
+    transition: transform 5s linear;
+    pointer-events: none;
+  }
+  & .btn-primary {
+    position: relative;
+  }
+  & .btn-primary::before {
+    right: calc(var(--radius-control) * 0.7);
+    left: calc(var(--radius-control) * 0.7);
+    height: 4px;
+  }
+  & .btn-lg::before {
+    right: 1.4rem;
+    left: 1.4rem;
+    height: 5px;
+  }
+  --snow-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 10' preserveAspectRatio='none'%3E%3Cpath fill='%23eef2f8' d='M0 10C8 6 20 4 38 4S66 7 88 6 122 0 150 1 186 5 208 5 240 2 262 2 296 6 318 5 344 1 362 2 392 6 400 10Z'/%3E%3C/svg%3E");
+  & :nth-child(even of .card, .group-card, .btn-primary) {
+    --snow-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 10' preserveAspectRatio='none'%3E%3Cpath fill='%23eef2f8' d='M0 10C10 5 26 2 52 2S92 6 118 6 158 3 186 4 226 7 250 5 284 0 312 1 350 4 366 4 392 7 400 10Z'/%3E%3C/svg%3E");
+  }
 }
 
 /* Пока меняется тема или вид, ничего не перетекает: иначе сотни переходов цвета в одном кадре. */
@@ -121,6 +137,7 @@ html.appearance-switch ::after {
    поле в фокусе — тонкая рамка акцента. Остаются только цвет и форма. */
 html[data-look="minimal"] {
   & .orb,
+  & .texture,
   & .splash,
   & .border-light,
   & .magma-live canvas {
@@ -226,7 +243,6 @@ summary {
   }
 }
 
-/* Линия между строками списка. У последней её нет. */
 /* Одна строка. Не влезло — в конце многоточие, и его точки гаснут одна за другой. Ширина нужна
    с запасом (block или flex-1): у блока по размеру текста погасли бы последние буквы. */
 @utility fade-end {
@@ -236,6 +252,7 @@ summary {
   mask-image: linear-gradient(90deg, #000 calc(100% - 1.4rem), rgb(0 0 0 / 0.12));
 }
 
+/* Линия между строками списка. У последней её нет. */
 @utility row-line {
   position: relative;
 

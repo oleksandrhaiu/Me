@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readableAccent } from "@/lib/rules/appearance";
+import { isWinter } from "@/lib/rules/ambient";
+import { readableAccent, themeCss, THEMES } from "@/lib/rules/appearance";
 import { DEFAULT_PREFS, prefsOf, readPrefs } from "@/lib/rules/prefs";
 
 describe("readableAccent", () => {
@@ -34,7 +35,7 @@ describe("appearance in account prefs", () => {
 
   it("refuses unknown values", () => {
     expect(() => readPrefs({ look: "loud" })).toThrow();
-    expect(() => readPrefs({ theme: "neon" })).toThrow();
+    expect(() => readPrefs({ theme: "no such theme" })).toThrow();
     expect(() => readPrefs({ accent: "red" })).toThrow();
   });
 
@@ -45,7 +46,7 @@ describe("appearance in account prefs", () => {
       habits_in_today: true,
       mobile_tabs: [],
       look: "loud",
-      theme: "neon",
+      theme: "no such theme",
       accent: "nope",
     });
     expect([prefs.look, prefs.theme, prefs.accent]).toEqual([
@@ -54,4 +55,36 @@ describe("appearance in account prefs", () => {
       null,
     ]);
   });
+});
+
+describe("темы", () => {
+  it("ключ каждой темы примет база", () => {
+    for (const { key } of THEMES) expect(key).toMatch(/^[a-z][a-z0-9-]{1,23}$/);
+    expect(new Set(THEMES.map(({ key }) => key)).size).toBe(THEMES.length);
+  });
+
+  it("акцент достаточно светлый: на нём лежит тёмный текст", () => {
+    const light = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((at) => {
+        const part = parseInt(hex.slice(at, at + 2), 16) / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const { key, accent, background } of THEMES) {
+      const contrast = (light(accent) + 0.05) / (light(background) + 0.05);
+      expect(contrast, key).toBeGreaterThan(4.5);
+    }
+  });
+
+  it("стили темы собираются из одной записи", () => {
+    const css = themeCss(THEMES.find(({ key }) => key === "neon")!);
+    expect(css).toContain('html[data-theme="neon"]{--color-primary:#f7e733');
+    expect(css).toContain("--radius-card:4px");
+  });
+});
+
+it("снег идёт только зимой", () => {
+  expect(["2026-12-01", "2027-01-15", "2027-02-28"].every(isWinter)).toBe(true);
+  expect(["2026-11-30", "2027-03-01", "2027-07-01"].some(isWinter)).toBe(false);
 });

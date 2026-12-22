@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { AccountAppearanceScript, AppearanceSync } from "@/components/appearance";
+import { AmbientLayer } from "@/components/ambient/ambient";
 import { MotionProvider } from "@/components/motion-provider";
 import { AppBody } from "@/components/shell/app-shell";
 import { AppNav } from "@/components/shell/app-nav";
@@ -30,6 +31,7 @@ async function Today({ userId, children }: { userId: string; children: ReactNode
   return (
     <TodayProvider initialState={day}>
       <AppearanceSync />
+      <AmbientLayer />
       <AppBody>{children}</AppBody>
     </TodayProvider>
   );
