@@ -13,7 +13,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::utils::config::{BackgroundThrottlingPolicy, Color};
 use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, Manager, State, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, State, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
@@ -25,6 +25,8 @@ const APP_URL: &str = match option_env!("ME_APP_URL") {
     None => "https://me-ivory-rho.vercel.app",
 };
 const NAME: &str = "Gloria";
+/// Фон основной темы: таким окно видно, пока сайт не прислал свой.
+const BACKGROUND: Color = Color(0x0e, 0x13, 0x18, 0xff);
 const WINDOW: &str = "main";
 const TRAY: &str = "tray";
 
@@ -79,6 +81,44 @@ fn set_menu(app: AppHandle, items: Vec<MenuEntry>) -> Result<(), String> {
     };
     let menu = build().map_err(|error| error.to_string())?;
     tray.set_menu(Some(menu)).map_err(|error| error.to_string())
+}
+
+/// Цвет фона сайта, «#0e1318»: полоса сверху окна того же цвета, что и тема.
+#[tauri::command]
+fn set_color(app: AppHandle, color: String) -> Result<(), String> {
+    let hex = color.strip_prefix('#').filter(|hex| hex.len() == 6).ok_or("не цвет")?;
+    let all = u32::from_str_radix(hex, 16).map_err(|error| error.to_string())?;
+    if let Some(window) = app.get_webview_window(WINDOW) {
+        paint(&window, Color((all >> 16) as u8, (all >> 8) as u8, all as u8, 0xff));
+    }
+    Ok(())
+}
+
+/// На Mac полоса прозрачная, под ней виден фон окна. На Windows 11 её красит система по нашей
+/// просьбе, а Windows 10 так не умеет: там полоса остаётся обычной тёмной.
+fn paint(window: &WebviewWindow, color: Color) {
+    let _ = window.set_background_color(Some(color));
+    #[cfg(windows)]
+    {
+        use std::ffi::c_void;
+        #[link(name = "dwmapi")]
+        extern "system" {
+            fn DwmSetWindowAttribute(window: *mut c_void, key: u32, value: *const c_void, size: u32) -> i32;
+        }
+        const DWMWA_CAPTION_COLOR: u32 = 35;
+        // У Windows порядок обратный: 0x00bbggrr.
+        let value = u32::from_le_bytes([color.0, color.1, color.2, 0]);
+        if let Ok(handle) = window.hwnd() {
+            unsafe {
+                DwmSetWindowAttribute(
+                    handle.0 as *mut c_void,
+                    DWMWA_CAPTION_COLOR,
+                    &value as *const u32 as *const c_void,
+                    4,
+                );
+            }
+        }
+    }
 }
 
 /// Номер версии: по нему сайт понимает, что пора обновиться.
@@ -184,7 +224,7 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
         .min_inner_size(390.0, 600.0)
         .theme(Some(tauri::Theme::Dark))
         // Цвет фона сайта: при запуске нет белой вспышки.
-        .background_color(Color(0x14, 0x11, 0x1a, 0xff))
+        .background_color(BACKGROUND)
         // Таймеры идут и в спрятанном окне, иначе уведомления опоздают.
         .background_throttling(BackgroundThrottlingPolicy::Disabled)
         // Дела перетаскивают внутри страницы, системный обработчик этому мешает.
@@ -212,7 +252,7 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
          --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling \
          --disable-renderer-backgrounding --disable-backgrounding-occluded-windows",
     );
-    window.build()?;
+    paint(&window.build()?, BACKGROUND);
     Ok(())
 }
 
@@ -282,15 +322,16 @@ fn main() {
                 .build(),
         )
         .manage(Timer::default())
-        .invoke_handler(tauri::generate_handler![notify, set_menu, set_timer, version])
+        .invoke_handler(tauri::generate_handler![notify, set_color, set_menu, set_timer, version])
         .setup(|app| {
-            // Сайту доступны только эти четыре команды, другим адресам — ничего.
+            // Сайту доступны только эти пять команд, другим адресам — ничего.
             app.add_capability(
                 CapabilityBuilder::new("site")
                     .local(false)
                     .remote(app_url().origin().ascii_serialization())
                     .window(WINDOW)
                     .permission("allow-notify")
+                    .permission("allow-set-color")
                     .permission("allow-set-menu")
                     .permission("allow-set-timer")
                     .permission("allow-version"),

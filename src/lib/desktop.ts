@@ -46,6 +46,13 @@ export function setDesktopMenu(items: DesktopMenuItem[]) {
     .catch(() => undefined);
 }
 
+/** Полоса сверху окна — цвета фона темы. Приложения до 0.5.1 команду не знают. */
+export function setDesktopColor(color: string) {
+  shell()
+    ?.core.invoke("set_color", { color })
+    .catch(() => undefined);
+}
+
 /** Нажатие на пункт меню значка. Возвращает отписку. Имя события прежнее: его шлют уже установленные приложения. */
 export function onDesktopMenu(listener: (id: string) => void): () => void {
   const handle = (event: Event) => listener(String((event as CustomEvent).detail));

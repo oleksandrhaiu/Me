@@ -3,7 +3,8 @@
 import { InlineScript } from "@/components/inline-script";
 import { useEffect } from "react";
 import { useToday } from "@/components/today/today-provider";
-import { type Appearance, DEFAULT_LOOK, DEFAULT_THEME } from "@/lib/rules/appearance";
+import { setDesktopColor } from "@/lib/desktop";
+import { type Appearance, DEFAULT_LOOK, DEFAULT_THEME, findTheme } from "@/lib/rules/appearance";
 
 /**
  * Как выглядит приложение: вид (живой или минимальный), тема и свой цвет акцента. Хранит их
@@ -56,6 +57,7 @@ function applyAppearance({ look, theme, accent }: Appearance) {
 export function AppearanceSync() {
   const { look, theme, accent } = useToday().state.prefs;
   useEffect(() => applyAppearance({ look, theme, accent }), [look, theme, accent]);
+  useEffect(() => setDesktopColor(findTheme(theme).background), [theme]);
   return null;
 }
 
