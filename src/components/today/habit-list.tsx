@@ -5,6 +5,7 @@ import { formatDays } from "@/components/people/streak";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { PHONE, useMedia } from "@/components/use-media";
 import { MenuItem } from "@/components/menu";
 import { Popover, type Point } from "@/components/popover";
 import { HABIT_POINTS, MAX_HABIT_POINTS } from "@/lib/rules/points";
@@ -36,6 +37,8 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
   const [editing, setEditing] = useState<TodayHabit | null>(null);
   const [inviting, setInviting] = useState<TodayHabit | null>(null);
   const { data: together } = useTogether();
+  // Пальцем отмечают всей строкой, карточка — через «⋯».
+  const phone = useMedia(PHONE, false);
   const [folded, toggle] = useSection("habits");
   const closed = folded && !standalone;
   // В «Сегодня» справа кружок очков, под мышью на его месте кнопка действий.
@@ -73,6 +76,15 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
             {habits.map((habit) => {
               const marked = isDone(habit);
               const rest = isRest(habit);
+              const locked = week ? week.isLocked(habit, week.day) : checkLocked(habit);
+              const mark = () =>
+                week
+                  ? week.mark(habit, week.day)
+                  : act("POST", `/api/habits/${habit.id}/check`, { done: !habit.done });
+              const byRow = phone && !locked;
+              const markLabel = marked
+                ? t("Снять отметку: {0}", habit.name)
+                : t("Отметить: {0}", habit.name);
               return (
                 <motion.li
                   key={habit.id}
@@ -90,23 +102,19 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                   <button
                     type="button"
                     aria-pressed={marked}
-                    aria-label={
-                      marked ? t("Снять отметку: {0}", habit.name) : t("Отметить: {0}", habit.name)
-                    }
+                    aria-label={markLabel}
                     title={linkedTitle(habit)}
-                    disabled={week ? week.isLocked(habit, week.day) : checkLocked(habit)}
-                    onClick={() =>
-                      week
-                        ? week.mark(habit, week.day)
-                        : act("POST", `/api/habits/${habit.id}/check`, { done: !habit.done })
-                    }
+                    disabled={locked}
+                    onClick={mark}
                     className="group/check grid size-11 shrink-0 place-items-center rounded-control pl-0.5 disabled:opacity-35"
                   >
                     <HabitCheck done={marked} />
                   </button>
                   <button
                     type="button"
-                    onClick={() => open(habit.id)}
+                    aria-pressed={byRow ? marked : undefined}
+                    aria-label={byRow ? markLabel : undefined}
+                    onClick={byRow ? mark : () => open(habit.id)}
                     className={`flex min-w-0 flex-1 items-center gap-3 rounded-control pr-3 text-left ${standalone ? "py-2.5" : "py-3"}`}
                   >
                     {standalone ? (

@@ -3,8 +3,8 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useToday } from "@/components/today/today-provider";
 import { findTheme, type Look, type Theme } from "@/lib/rules/appearance";
-import { ASH, isWinter, SNOW } from "@/lib/rules/snow";
-import { onSnow, snowOn } from "./setting";
+import { ASH, isWinter, SNOW, type SnowLevel } from "@/lib/rules/snow";
+import { onSnow, snowLevel } from "./setting";
 
 const STILL = "(prefers-reduced-motion: reduce)";
 const onStill = (change: () => void) => {
@@ -21,10 +21,10 @@ export const hasFog = (look: Look, theme: Theme) =>
 export function Snow() {
   const { dayDate, prefs } = useToday().state;
   const fog = hasFog(prefs.look, prefs.theme);
-  const wanted = useSyncExternalStore(
+  const level = useSyncExternalStore(
     onSnow,
-    () => snowOn(prefs.look === "live"),
-    () => false,
+    () => snowLevel(prefs.look === "live"),
+    (): SnowLevel => "off",
   );
   const still = useSyncExternalStore(
     onStill,
@@ -32,12 +32,12 @@ export function Snow() {
     () => true,
   );
   if (still) return null;
-  if (fog) return <Falling key="ash" ash />;
-  return wanted && isWinter(dayDate) ? <Falling key="snow" /> : null;
+  if (fog) return <Falling key="ash" kind="ash" />;
+  return level !== "off" && isWinter(dayDate) ? <Falling key={level} kind={level} /> : null;
 }
 
 /** Рисунок и шапки грузятся, только когда есть чему падать. */
-function Falling({ ash = false }: { ash?: boolean }) {
+function Falling({ kind }: { kind: keyof typeof SNOW | "ash" }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -46,8 +46,10 @@ function Falling({ ash = false }: { ash?: boolean }) {
     void Promise.all([import("./engine"), import("./caps")]).then(
       ([{ startSnow }, { startCaps }]) => {
         if (gone || !ref.current) return;
-        const snow = startSnow(ref.current, ash ? ASH : SNOW);
-        const stopCaps = ash ? undefined : startCaps(snow.puff, snow.burst);
+        const snow = startSnow(ref.current, kind === "ash" ? ASH : SNOW[kind]);
+        // Шапки не к лицу пеплу и едва заметному снегу.
+        const stopCaps =
+          kind === "ash" || kind === "faint" ? undefined : startCaps(snow.puff, snow.burst);
         stop = () => {
           snow.stop();
           stopCaps?.();
@@ -58,13 +60,13 @@ function Falling({ ash = false }: { ash?: boolean }) {
       gone = true;
       stop?.();
     };
-  }, [ash]);
+  }, [kind]);
 
   return (
     <canvas
       ref={ref}
       aria-hidden
-      className={`pointer-events-none fixed inset-0 size-full ${ash ? "-z-1" : "z-[60]"}`}
+      className={`pointer-events-none fixed inset-0 size-full ${kind === "ash" ? "-z-1" : "z-[60]"}`}
     />
   );
 }

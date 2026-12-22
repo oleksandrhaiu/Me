@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readableAccent, themeCss, THEMES } from "@/lib/rules/appearance";
-import { CAP_CELL_PX, isWinter, refill, sweep } from "@/lib/rules/snow";
+import { CAP_CELL_PX, isWinter, readSnowLevel, refill, sweep } from "@/lib/rules/snow";
 import { DEFAULT_PREFS, prefsOf, readPrefs } from "@/lib/rules/prefs";
 
 describe("readableAccent", () => {
@@ -98,4 +98,16 @@ it("снег счищается под курсором и нарастает с
   expect(sweep(cells, 50 * CAP_CELL_PX, 30 * CAP_CELL_PX)).toBe(0);
   expect(refill(cells, 0.5)).toBe(false);
   expect(refill(cells, 0.5)).toBe(true);
+});
+
+describe("сколько снега", () => {
+  it("без выбора — редкий, в минимальном виде — нет", () => {
+    expect(readSnowLevel(null, true)).toBe("light");
+    expect(readSnowLevel(null, false)).toBe("off");
+  });
+  it("помнит прежний выключатель и новый выбор", () => {
+    expect(readSnowLevel("on", false)).toBe("light");
+    expect(readSnowLevel("off", true)).toBe("off");
+    expect(readSnowLevel("faint", true)).toBe("faint");
+  });
 });

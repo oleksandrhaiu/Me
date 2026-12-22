@@ -177,7 +177,7 @@ export function HabitDetail({
             schedule={habit.weekdays}
             since={data?.since ?? state.dayDate}
             today={state.dayDate}
-            locked={Boolean(habit.link) || loading}
+            locked={loading}
             onToggle={(day) => void mark(day)}
           />
 

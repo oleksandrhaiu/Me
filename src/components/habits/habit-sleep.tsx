@@ -81,7 +81,7 @@ export function SleepParts({ link, className = "" }: { link: Link; className?: s
   );
 }
 
-/** Привычку со связью руками не отмечают: её ставит отметка сна. */
+/** Привычку со связью ставит отметка сна, но её можно отметить и руками. */
 export const linkedTitle = (habit: TodayHabit) =>
   habit.rest
     ? t("Сегодня у привычки выходной")
@@ -91,4 +91,4 @@ export const linkedTitle = (habit: TodayHabit) =>
         : t("Отметится сама, когда нажмёшь «Встаю» вовремя")
       : undefined;
 
-export const checkLocked = (habit: TodayHabit) => habit.rest || Boolean(habit.link && !habit.done);
+export const checkLocked = (habit: TodayHabit) => habit.rest && !habit.done;

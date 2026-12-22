@@ -116,9 +116,6 @@ export async function checkHabit(
     await db.from("habits").select().match({ id, user_id: userId, active: true }).maybeSingle(),
   );
   if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
-  if (habit.link) {
-    throw new RuleError(t("Отметится сама, когда нажмёшь «Встаю» вовремя"), 409);
-  }
   if (!isHabitDay(scheduleOf(habit), dayDate)) {
     throw new RuleError(t("Сегодня у привычки выходной"), 409);
   }
@@ -134,7 +131,6 @@ export async function checkHabit(
 
 /**
  * Отметка за прошлый день: история и стрик меняются, а очки и бонус закрытого дня — нет.
- * Привычку сна отмечает только экран сна.
  */
 export async function markHabitDay(context: TodayContext, id: string, day: string, done: boolean) {
   const { db, userId, dayDate, now } = context;
@@ -142,7 +138,6 @@ export async function markHabitDay(context: TodayContext, id: string, day: strin
   if (day > dayDate) throw new RuleError(t("Этот день ещё не наступил"), 422);
   if (day < addDays(dayDate, -MARK_DAYS)) throw new RuleError(t("Слишком давний день"), 422);
   const habit = await ownHabit(context, id);
-  if (habit.link) throw new RuleError(t("Её отмечает экран сна"), 409);
   const schedule = scheduleOf(habit);
   if (done && !isHabitDay(schedule, day)) {
     throw new RuleError(t("В этот день у привычки выходной"), 409);

@@ -18,15 +18,37 @@ export interface SnowLayer {
   color?: string;
 }
 
+/** Сколько снега: выбирают на устройстве. */
+export const SNOW_LEVELS = ["off", "faint", "fine", "light"] as const;
+export type SnowLevel = (typeof SNOW_LEVELS)[number];
+export const DEFAULT_SNOW: SnowLevel = "light";
+
+/** Прежний выключатель хранил on и off. */
+export function readSnowLevel(saved: string | null, live: boolean): SnowLevel {
+  if (saved === null) return live ? DEFAULT_SNOW : "off";
+  return SNOW_LEVELS.find((level) => level === saved) ?? DEFAULT_SNOW;
+}
+
 /**
- * Снято с LeetCode, но на треть реже: около 110 снежинок на миллион точек, почти без сноса, крупные размыты и еле
- * видны. Размытые падают не медленнее чётких: медленные будто зависали посреди экрана.
+ * Характер как у LeetCode, но намного реже: снежинок на миллион точек 22, 40 и 55. Почти без сноса.
+ * faint — отдельные точки и без шапок, fine — только мелкий, light — разный, с крупными размытыми.
+ * Размытые падают не медленнее чётких: медленные будто зависали посреди экрана.
  */
-export const SNOW: readonly SnowLayer[] = [
-  { count: 58, size: [1, 1.8], fall: [30, 55], drift: [-9, 9], alpha: [0.2, 0.55], soft: 0.2 },
-  { count: 39, size: [1.8, 3], fall: [40, 66], drift: [-9, 10], alpha: [0.35, 0.6], soft: 0.35 },
-  { count: 12, size: [8, 15], fall: [38, 62], drift: [-5, 5], alpha: [0.06, 0.13], soft: 0.9 },
-];
+export const SNOW: Record<Exclude<SnowLevel, "off">, readonly SnowLayer[]> = {
+  faint: [
+    { count: 16, size: [1, 1.8], fall: [26, 46], drift: [-7, 7], alpha: [0.2, 0.45], soft: 0.2 },
+    { count: 6, size: [1.8, 2.6], fall: [34, 54], drift: [-7, 8], alpha: [0.3, 0.5], soft: 0.35 },
+  ],
+  fine: [
+    { count: 30, size: [1, 1.7], fall: [30, 52], drift: [-9, 9], alpha: [0.2, 0.5], soft: 0.2 },
+    { count: 10, size: [1.6, 2.2], fall: [38, 60], drift: [-9, 10], alpha: [0.3, 0.55], soft: 0.3 },
+  ],
+  light: [
+    { count: 29, size: [1, 1.8], fall: [30, 55], drift: [-9, 9], alpha: [0.2, 0.55], soft: 0.2 },
+    { count: 20, size: [1.8, 3], fall: [40, 66], drift: [-9, 10], alpha: [0.35, 0.6], soft: 0.35 },
+    { count: 6, size: [8, 15], fall: [38, 62], drift: [-5, 5], alpha: [0.06, 0.13], soft: 0.9 },
+  ],
+};
 
 /** Пепел темы Silent Hill: редкий и медленный, изредка тлеющий. */
 export const ASH: readonly SnowLayer[] = [

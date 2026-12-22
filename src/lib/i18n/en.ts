@@ -945,6 +945,9 @@ export const EN: Words = {
   "Не получилось сохранить, попробуй ещё раз": "Couldn't save, try again",
   "В этой теме вместо снега туман": "This theme has fog instead of snow",
   "Снег зимой": "Winter snow",
+  "Чуть-чуть": "Just a little",
+  Мелкий: "Fine",
+  Редкий: "Sparse",
   "Идёт с декабря по февраль, потом выключится сам. Только на этом устройстве":
     "Falls from December to February, then turns itself off. This device only",
   Недели: "Weeks",
@@ -960,7 +963,6 @@ export const EN: Words = {
   "Оформление текста": "Text formatting",
   "Этот день ещё не наступил": "That day hasn’t come yet",
   "Слишком давний день": "That day is too far back",
-  "Её отмечает экран сна": "The sleep screen checks it off",
   "В этот день у привычки выходной": "The habit has that day off",
   "Пора отметить привычку": "Time to check off your habit",
   "Вернулась в «{0}»": "Moved back to {0}",

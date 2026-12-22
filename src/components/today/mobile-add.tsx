@@ -1,7 +1,10 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
+import { flushSync } from "react-dom";
+import { Icon, ICONS } from "@/components/icon";
+import { t } from "@/lib/i18n";
 import { TaskAdd } from "./task-add";
 
 /** Насколько клавиатура телефона закрыла низ экрана. */
@@ -22,18 +25,69 @@ export function useKeyboard(active: boolean) {
   return active ? height : 0;
 }
 
+/** Лист нового дела или привычки: вырастает из угла, где была «+», и едет вместе с клавиатурой. */
+const SHEET_SPRING = { type: "spring", stiffness: 420, damping: 38, mass: 0.9 } as const;
+export const sheetPose = (open: boolean, keyboard: number) =>
+  open
+    ? {
+        opacity: 1,
+        scale: 1,
+        y: -keyboard,
+        transition: { ...SHEET_SPRING, opacity: { duration: 0.14 } },
+      }
+    : {
+        opacity: 0,
+        scale: 0.94,
+        y: 36,
+        transition: { duration: 0.18, ease: [0.4, 0, 1, 1] as const },
+      };
+
+/** Круглая «+» справа над меню. Лист открыт — она уходит, поворачиваясь, и возвращается с ним же. */
+export function AddButton({
+  label,
+  shown,
+  onClick,
+}: {
+  label: string;
+  shown: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <motion.button
+      type="button"
+      aria-label={label}
+      inert={!shown}
+      onClick={onClick}
+      initial={false}
+      animate={shown ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0.5, rotate: 90 }}
+      whileTap={{ scale: 0.92 }}
+      transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
+      className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-black/40 md:hidden"
+    >
+      <Icon path={ICONS.plus} className="size-6 [stroke-width:2.2]" />
+    </motion.button>
+  );
+}
+
 /**
  * Добавление дела на телефоне, как в Todoist: в покое круглая кнопка «+» справа над меню.
- * Нажал — поле раскрывается во всю ширину над клавиатурой, с датой, приоритетом и очками.
+ * Нажал — над клавиатурой встаёт готовая форма: размер и скругление у неё не меняются,
+ * двигаются только место, масштаб и прозрачность.
  */
 export function MobileAdd({
   hidden = false,
   ...props
 }: ComponentProps<typeof TaskAdd> & { hidden?: boolean }) {
   const [open, setOpen] = useState(false);
+  const sheet = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboard(open);
   const onOpenChange = useCallback((next: boolean) => setOpen(next), []);
 
+  // Курсор ставим в том же нажатии: иначе iPhone не откроет клавиатуру.
+  function show() {
+    flushSync(() => setOpen(true));
+    sheet.current?.querySelector("textarea")?.focus({ preventScroll: true });
+  }
   // Нажатие мимо убирает клавиатуру. Пустое поле само свернётся, а начатое останется открытым.
   const close = () => (document.activeElement as HTMLElement | null)?.blur();
 
@@ -46,23 +100,24 @@ export function MobileAdd({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onPointerDown={close}
             data-overlay="always"
             className="fixed inset-x-0 top-0 -bottom-[50vh] z-30 bg-black/50 md:hidden"
           />
         )}
       </AnimatePresence>
-      <div
-        style={{ transform: `translateY(-${keyboard}px)` }}
-        // Спрятанная остаётся в дереве: черновик в поле не теряется.
-        className={`fixed z-40 transition-[left,right,bottom] duration-240 ease-[cubic-bezier(0.2,0.8,0.2,1)] md:hidden ${hidden && !open ? "hidden" : ""} ${
-          open
-            ? "inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))]"
-            : "right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
-        }`}
+      <AddButton label={t("Новая задача")} shown={!open && !hidden} onClick={show} />
+      {/* Закрытая остаётся в дереве: черновик в поле не теряется. */}
+      <motion.div
+        ref={sheet}
+        inert={!open}
+        initial={false}
+        animate={sheetPose(open, keyboard)}
+        className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 origin-bottom-right md:hidden"
       >
         <TaskAdd {...props} docked onOpenChange={onOpenChange} />
-      </div>
+      </motion.div>
     </>
   );
 }

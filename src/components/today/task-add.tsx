@@ -1,7 +1,7 @@
 "use client";
 
 import { t } from "@/lib/i18n";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { LightBorder } from "@/components/light-border";
@@ -22,17 +22,18 @@ function fit(field: HTMLTextAreaElement) {
   field.style.height = `${field.scrollHeight}px`;
 }
 
-/** Плавно раздвигает место. Пока едет, лишнее обрезано, потом видны выпадающие списки. */
+/** Плавно раздвигает место. Пока едет в любую сторону, лишнее обрезано, потом видны выпадающие списки. */
 function Reveal({ children }: { children: ReactNode }) {
   const [settled, setSettled] = useState(false);
+  const present = useIsPresent();
   return (
     <motion.div
       initial={{ height: 0, opacity: 0 }}
       animate={{ height: "auto", opacity: 1 }}
       exit={{ height: 0, opacity: 0 }}
-      transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.16 } }}
       onAnimationComplete={() => setSettled(true)}
-      className={settled ? "" : "overflow-hidden"}
+      className={settled && present ? "" : "overflow-hidden"}
     >
       {children}
     </motion.div>
@@ -53,7 +54,7 @@ export function TaskAdd({
   defaultDay: string | null;
   listId: string | null;
   tags: string[];
-  /** Внизу экрана телефона: в покое капсула, выбор очков всплывает над полем. */
+  /** Лист внизу телефона (mobile-add.tsx): раскрыт всегда, выбор очков всплывает над полем. */
   docked?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -132,9 +133,23 @@ export function TaskAdd({
     setSchedule({ day: defaultDay });
   }
 
-  // На телефоне в покое поле — круглая кнопка «+» (как в Todoist). Поле под ней настоящее и
-  // прозрачное: касание сразу ставит в него курсор, и iPhone открывает клавиатуру.
-  const round = docked && !open;
+  const options = (
+    <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
+      <DayMenu value={schedule} onChange={setSchedule} />
+      <PriorityMenu value={priority} onChange={setPriority} />
+      <DifficultyMenu
+        value={difficulty}
+        onChange={(value) => {
+          setDifficulty(value);
+          setRated(true);
+        }}
+        day={day}
+      />
+      <button type="submit" className="btn btn-primary btn-sm ml-auto">
+        {t("Добавить")}
+      </button>
+    </div>
+  );
 
   return (
     <form
@@ -146,36 +161,24 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
-      data-snow-burst
-      className={`group/add relative isolate z-10 transition-[border-radius,box-shadow] duration-300 ${
-        round
-          ? "size-14 rounded-full shadow-lg shadow-black/40 active:scale-95"
-          : `${docked ? "" : "snow-cap"} rounded-card p-2.5 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45`
+      data-snow-burst={docked ? undefined : ""}
+      className={`group/add relative isolate z-10 rounded-card p-2.5 transition-shadow duration-300 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45 ${
+        docked ? "" : "snow-cap"
       }`}
     >
       {/* В покое рамка едва видна, при фокусе по ней бежит свет. */}
-      {!round && (
-        <LightBorder className="bg-white/10" light="opacity-0 group-focus-within/add:opacity-100" />
-      )}
+      <LightBorder className="bg-white/10" light="opacity-0 group-focus-within/add:opacity-100" />
       <span
         aria-hidden
         className={`absolute inset-0 -z-10 rounded-[inherit] ${
-          round ? "bg-primary" : docked ? "bg-raised/95 backdrop-blur-xl" : "bg-surface"
+          docked ? "bg-raised" : "bg-surface"
         }`}
       />
-      <label
-        className={
-          round ? "absolute inset-0 grid place-items-center" : "flex items-start gap-2 px-2.5"
-        }
-      >
+      <label className="flex items-start gap-2 px-2.5">
         {/* Плюс отдельно от поля: курсор мигает после него, а не поверх. */}
         <Icon
           path={ICONS.plus}
-          className={
-            round
-              ? "pointer-events-none size-6 text-background [stroke-width:2.2]"
-              : "mt-2.5 size-4 shrink-0 text-muted transition-colors group-focus-within/add:text-primary"
-          }
+          className="mt-2.5 size-4 shrink-0 text-muted transition-colors group-focus-within/add:text-primary"
         />
         {/* Дело — одна строка текста, но длинное переносится. Enter сохраняет. */}
         <textarea
@@ -198,11 +201,7 @@ export function TaskAdd({
             event.preventDefault();
             event.currentTarget.form?.requestSubmit();
           }}
-          className={
-            round
-              ? "absolute inset-0 size-full cursor-pointer resize-none rounded-full opacity-0"
-              : "w-full resize-none overflow-hidden bg-transparent py-1.5 caret-primary outline-none"
-          }
+          className="w-full resize-none overflow-hidden bg-transparent py-1.5 caret-primary outline-none"
         />
       </label>
       {asking && (
@@ -217,27 +216,11 @@ export function TaskAdd({
           }}
         />
       )}
-      <AnimatePresence initial={false}>
-        {open && (
-          <Reveal>
-            <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
-              <DayMenu value={schedule} onChange={setSchedule} />
-              <PriorityMenu value={priority} onChange={setPriority} />
-              <DifficultyMenu
-                value={difficulty}
-                onChange={(value) => {
-                  setDifficulty(value);
-                  setRated(true);
-                }}
-                day={day}
-              />
-              <button type="submit" className="btn btn-primary btn-sm ml-auto">
-                {t("Добавить")}
-              </button>
-            </div>
-          </Reveal>
-        )}
-      </AnimatePresence>
+      {docked ? (
+        options
+      ) : (
+        <AnimatePresence initial={false}>{open && <Reveal>{options}</Reveal>}</AnimatePresence>
+      )}
     </form>
   );
 }

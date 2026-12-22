@@ -1,18 +1,19 @@
+import { DEFAULT_SNOW, readSnowLevel, type SnowLevel } from "@/lib/rules/snow";
+
 /** Снег выбирают на устройстве. Пока не выбирали, он идёт, но не в минимальном виде. */
 const KEY = "me:snow";
 
-export function snowOn(live: boolean): boolean {
+export function snowLevel(live: boolean): SnowLevel {
   try {
-    const saved = localStorage.getItem(KEY);
-    return saved === null ? live : saved === "on";
+    return readSnowLevel(localStorage.getItem(KEY), live);
   } catch {
-    return live;
+    return live ? DEFAULT_SNOW : "off";
   }
 }
 
-export function setSnow(on: boolean) {
+export function setSnow(level: SnowLevel) {
   try {
-    localStorage.setItem(KEY, on ? "on" : "off");
+    localStorage.setItem(KEY, level);
   } catch {}
   window.dispatchEvent(new Event(KEY));
 }

@@ -55,11 +55,8 @@ export function useHabitWeek() {
     return known?.[habit.id]?.includes(at) ?? false;
   }
   const isRest = (habit: TodayHabit, at: string) => !isHabitDay(habit.weekdays, at);
-  /** Привычку сна ставит экран сна, а в выходной отмечать нечего. Снять отметку можно всегда. */
-  const isLocked = (habit: TodayHabit, at: string) =>
-    at === dayDate
-      ? habit.rest || Boolean(habit.link && !habit.done)
-      : Boolean(habit.link) || (isRest(habit, at) && !isDone(habit, at));
+  /** В выходной привычки отмечать нечего. Снять отметку можно всегда. */
+  const isLocked = (habit: TodayHabit, at: string) => isRest(habit, at) && !isDone(habit, at);
 
   async function mark(habit: TodayHabit, at: string) {
     const done = !isDone(habit, at);
