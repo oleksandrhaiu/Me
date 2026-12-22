@@ -78,10 +78,10 @@ export const THEMES = [
     accent: "#e5695c",
     background: "#17110d",
     tint: "#c79a6b",
-    orbs: ["#a5623a", "#8f1f1f", "#5d4632"],
+    orbs: ["#f08a3c", "#e02b2b", "#b5763a"],
     radius: [14, 9],
-    texture: vignette(0.55),
-    ambient: "dust",
+    texture: vignette(0.4),
+    ambient: "tears",
   },
   {
     key: "neon",

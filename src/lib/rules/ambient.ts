@@ -28,7 +28,8 @@ export interface Layer {
 
 export const AMBIENTS = {
   // Снято с LeetCode: около 175 снежинок на миллион точек, 30–65 точек в секунду, почти без
-  // сноса, часть крупных размыта и еле видна.
+  // сноса, крупные размыты и еле видны. Размытые падают не медленнее
+  // чётких: медленные будто зависали посреди экрана.
   snow: [
     {
       count: 90,
@@ -51,14 +52,60 @@ export const AMBIENTS = {
       soft: 0.35,
     },
     {
-      count: 25,
+      count: 18,
       shape: "dot",
       color: "#fff",
       size: [8, 15],
-      fall: [14, 32],
-      drift: [-12, 12],
+      fall: [38, 62],
+      drift: [-5, 5],
       alpha: [0.06, 0.13],
       soft: 0.9,
+    },
+  ],
+  // Подвал: слёзы и капли крови падают, в свете лампы висит пыль.
+  tears: [
+    {
+      count: 16,
+      shape: "dot",
+      color: "#8fd3ff",
+      size: [5, 10],
+      fall: [70, 130],
+      drift: [-6, 6],
+      alpha: [0.4, 0.75],
+      soft: 0.4,
+    },
+    {
+      count: 12,
+      shape: "dot",
+      color: "#ff3b3b",
+      size: [4, 9],
+      fall: [55, 110],
+      drift: [-6, 6],
+      alpha: [0.4, 0.75],
+      soft: 0.4,
+    },
+    {
+      count: 70,
+      shape: "dot",
+      color: "#ffd9a0",
+      size: [1.5, 3.4],
+      fall: [-6, 12],
+      drift: [-9, 9],
+      sway: 18,
+      alpha: [0.4, 0.9],
+      soft: 0.4,
+      twinkle: true,
+    },
+    {
+      count: 12,
+      shape: "dot",
+      color: "var(--orb-1)",
+      size: [18, 40],
+      fall: [-8, 8],
+      drift: [-5, 5],
+      sway: 22,
+      alpha: [0.16, 0.3],
+      soft: 1,
     },
   ],
   rain: [
