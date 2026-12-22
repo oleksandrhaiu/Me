@@ -21,9 +21,16 @@ const MODES = {
 };
 const ACTIONS = { login, signup, reset: requestReset };
 
-export function LoginForm({ note, forget = false }: { note?: string; forget?: boolean }) {
+interface LoginFormProps {
+  note?: string;
+  forget?: boolean;
+  /** Открыли /login?password: вход для старых аккаунтов с паролем и для демо. */
+  password?: boolean;
+}
+
+export function LoginForm({ note, forget = false, password = false }: LoginFormProps) {
   const [mode, setMode] = useState<keyof typeof MODES>("login");
-  const [open, setOpen] = useState(EMAIL_SIGNUP);
+  const [open, setOpen] = useState(EMAIL_SIGNUP || password);
 
   // После удаления аккаунта на устройстве не должно остаться его данных.
   useEffect(() => {
@@ -39,40 +46,42 @@ export function LoginForm({ note, forget = false }: { note?: string; forget?: bo
       <p className="text-center text-sm text-muted">
         {t("Другим видно только то, чем ты поделишься, и твоё имя с аватаром")}
       </p>
-      <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-        <summary className="group-title fold justify-center">{t("По почте и паролю")}</summary>
-        <div className="mt-5 flex flex-col gap-5">
-          {EMAIL_SIGNUP && (
-            <div
-              role="group"
-              aria-label={t("Вход")}
-              className="flex gap-1 rounded-control bg-white/5 p-1"
-            >
-              {(["login", "signup"] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={mode === option}
-                  onClick={() => setMode(option)}
-                  className="flex-1 rounded-lg py-2 text-sm font-bold text-muted transition-colors aria-pressed:bg-primary/25 aria-pressed:text-foreground"
-                >
-                  {MODES[option]}
-                </button>
-              ))}
-            </div>
-          )}
-          <Fields key={mode} mode={mode} />
-          {EMAIL_SIGNUP && mode === "login" && (
-            <button
-              type="button"
-              onClick={() => setMode("reset")}
-              className="self-center rounded-lg px-3 py-1 text-sm font-semibold text-muted transition-colors hover:text-foreground"
-            >
-              {t("Не помню пароль")}
-            </button>
-          )}
-        </div>
-      </details>
+      {(EMAIL_SIGNUP || password) && (
+        <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+          <summary className="group-title fold justify-center">{t("По почте и паролю")}</summary>
+          <div className="mt-5 flex flex-col gap-5">
+            {EMAIL_SIGNUP && (
+              <div
+                role="group"
+                aria-label={t("Вход")}
+                className="flex gap-1 rounded-control bg-white/5 p-1"
+              >
+                {(["login", "signup"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={mode === option}
+                    onClick={() => setMode(option)}
+                    className="flex-1 rounded-lg py-2 text-sm font-bold text-muted transition-colors aria-pressed:bg-primary/25 aria-pressed:text-foreground"
+                  >
+                    {MODES[option]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <Fields key={mode} mode={mode} />
+            {EMAIL_SIGNUP && mode === "login" && (
+              <button
+                type="button"
+                onClick={() => setMode("reset")}
+                className="self-center rounded-lg px-3 py-1 text-sm font-semibold text-muted transition-colors hover:text-foreground"
+              >
+                {t("Не помню пароль")}
+              </button>
+            )}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

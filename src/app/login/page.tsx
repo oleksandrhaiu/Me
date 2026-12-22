@@ -19,7 +19,7 @@ const NOTES: Record<string, string> = {
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   await loadLanguage();
-  const { mail } = await searchParams;
+  const { mail, password } = await searchParams;
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-4 py-12">
       <header className="flex justify-center">
@@ -31,6 +31,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <LoginForm
         note={typeof mail === "string" ? NOTES[mail] : undefined}
         forget={mail === "deleted"}
+        password={password !== undefined}
       />
       <Link
         href="/privacy"
