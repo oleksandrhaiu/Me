@@ -9,7 +9,7 @@ import { useToday } from "@/components/today/today-provider";
 import { t } from "@/lib/i18n";
 
 /**
- * Редкое — внизу под списками: «Состояние» и под ним корзина. Строки такие же, как у вкладок выше:
+ * Редкое — внизу под списками: корзина и под ней «Состояние». Строки такие же, как у вкладок выше:
  * значки и слова стоят на одних осях. На корзину можно бросить дело.
  */
 export function SideFoot() {
@@ -26,15 +26,6 @@ export function SideFoot() {
 
   return (
     <div className="flex flex-col gap-px">
-      <Link
-        href="/state"
-        title={label}
-        aria-current={path === "/state" ? "page" : undefined}
-        className={`${row(!usual || path === "/state")} ${fill(path === "/state")}`}
-      >
-        <Icon path={icon} className={`size-4.5 ${usual ? "" : "text-primary"}`} />
-        <span className="truncate">{label}</span>
-      </Link>
       {state.sidebar.show.archive !== "never" && (
         <Link
           href="/archive"
@@ -51,6 +42,15 @@ export function SideFoot() {
           <span className="truncate">{t("Корзина")}</span>
         </Link>
       )}
+      <Link
+        href="/state"
+        title={label}
+        aria-current={path === "/state" ? "page" : undefined}
+        className={`${row(!usual || path === "/state")} ${fill(path === "/state")}`}
+      >
+        <Icon path={icon} className={`size-4.5 ${usual ? "" : "text-primary"}`} />
+        <span className="truncate">{label}</span>
+      </Link>
     </div>
   );
 }
