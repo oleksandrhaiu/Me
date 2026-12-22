@@ -902,7 +902,8 @@ export const EN: Words = {
   Серии: "Streaks",
   "Дни подряд": "Days in a row",
   Цвета: "Colors",
-  "Есть свои цвета": "You changed some colors",
+  "Цвета по умолчанию": "Default colors",
+  "Сбросить: {0}": "Reset: {0}",
   "Кружок слева от задачи. Без приоритета он серый":
     "The circle to the left of a task. No priority means gray",
   "Сделанные задачи, отметки привычек и дни в календаре":

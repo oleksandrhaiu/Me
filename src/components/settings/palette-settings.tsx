@@ -9,7 +9,13 @@ import { DIFFICULTY, PointsMark } from "@/components/today/difficulty";
 import { StreakBadge } from "@/components/today/habit-check";
 import { PRIORITY_CHECK } from "@/components/today/task-row";
 import { t } from "@/lib/i18n";
-import { type Colors, type Palette, PALETTES, type Role } from "@/lib/rules/palette";
+import {
+  type Colors,
+  type Palette,
+  DEFAULT_PALETTE,
+  PALETTES,
+  type Role,
+} from "@/lib/rules/palette";
 import { type Difficulty, REWARD } from "@/lib/rules/points";
 import { SettingGroup, SettingRow } from "./group";
 import { usePrefs } from "./prefs-settings";
@@ -116,6 +122,15 @@ export function PaletteSettings() {
       void change({ colors: next }).then(() => setDraft(null));
     }, PAUSE_MS);
   }
+  /** Один цвет — снова из набора, остальные свои остаются. */
+  function clear(role: Role) {
+    const next = { ...colors };
+    delete next[role];
+    clearTimeout(timer.current);
+    setDraft(next);
+    applyNow({ colors: next });
+    void change({ colors: next }).then(() => setDraft(null));
+  }
   /** Набор меняет всё сразу, поэтому свои цвета сбрасывает: иначе он сработал бы наполовину. */
   function reset(palette: Palette) {
     clearTimeout(timer.current);
@@ -123,7 +138,7 @@ export function PaletteSettings() {
     applyNow({ palette, colors: {} });
     void change({ palette, colors: {} });
   }
-  const own = Object.keys(colors).length > 0;
+  const changed = prefs.palette !== DEFAULT_PALETTE || Object.keys(colors).length > 0;
 
   return (
     <>
@@ -139,10 +154,10 @@ export function PaletteSettings() {
             onChange={reset}
           />
         </div>
-        {own && (
-          <SettingRow title={t("Есть свои цвета")}>
-            <button type="button" onClick={() => reset(prefs.palette)} className="btn btn-sm">
-              {t("Сбросить")}
+        {changed && (
+          <SettingRow title={t("Цвета по умолчанию")}>
+            <button type="button" onClick={() => reset(DEFAULT_PALETTE)} className="btn btn-sm">
+              {t("Вернуть")}
             </button>
           </SettingRow>
         )}
@@ -158,6 +173,7 @@ export function PaletteSettings() {
               sample={sample()}
               own={colors[role]}
               onPick={(color) => pick(role, color)}
+              onClear={() => clear(role)}
             />
           ))}
         </SettingGroup>
@@ -185,6 +201,7 @@ function ColorRow({
   sample,
   own,
   onPick,
+  onClear,
 }: {
   role: Role;
   name: string;
@@ -192,6 +209,7 @@ function ColorRow({
   sample: ReactNode;
   own?: string;
   onPick: (color: string) => void;
+  onClear: () => void;
 }) {
   const dot = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -209,6 +227,17 @@ function ColorRow({
         {sample}
       </span>
       <span className="min-w-0 flex-1 truncate">{name}</span>
+      {/* Поверх поля цвета: оно занимает всю строку. */}
+      {own && (
+        <button
+          type="button"
+          aria-label={t("Сбросить: {0}", label)}
+          onClick={onClear}
+          className="btn btn-sm relative z-10"
+        >
+          {t("Сбросить")}
+        </button>
+      )}
       <span
         ref={dot}
         aria-hidden
