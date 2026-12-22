@@ -137,7 +137,7 @@ export function Launcher() {
       <button
         type="submit"
         disabled={!game || pending || state.focus.active !== null}
-        className="btn btn-primary btn-lg relative"
+        className="btn btn-primary btn-lg snow-cap relative"
       >
         {state.focus.active ? t("Сначала заверши фокус") : pending ? t("Запускаем…") : t("Играть")}
       </button>

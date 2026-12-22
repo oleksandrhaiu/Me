@@ -17,6 +17,7 @@ import { HabitDialog } from "./habit-form";
 import { HabitCalendar, useHabitWeek, WeekHead, WeekStrip } from "./habit-week";
 import { monthName } from "./month";
 import { Popover, type Point } from "@/components/popover";
+import { SidePanel } from "@/components/shell/screen";
 import { formatDay } from "@/components/today/format";
 
 /**
@@ -116,12 +117,9 @@ export function HabitsScreen() {
       </div>
       {/* Карточка справа — только у выбранной привычки: пустая колонка место не занимает. */}
       {habit && wide && (
-        <aside
-          aria-label={t("Привычка")}
-          className="border-white/8 bg-pane [scrollbar-width:thin] lg:h-full lg:w-md lg:shrink-0 lg:overflow-y-auto lg:rounded-tl-card lg:border-t lg:border-l"
-        >
+        <SidePanel label={t("Привычка")} className="lg:w-md">
           <HabitDetail key={habit.id} habit={habit} together={together} onClose={close} />
-        </aside>
+        </SidePanel>
       )}
       {calendar && !phone && (
         <Popover label={t("Календарь")} at={calendar} onClose={closeCalendar}>

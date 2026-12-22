@@ -1,12 +1,14 @@
 import { CAP_CELL_PX, refill, sweep } from "@/lib/rules/snow";
-import type { Puff } from "./engine";
+import type { Burst, Puff } from "./engine";
 
 /**
- * Снежные шапки на карточках и главных кнопках. Сама шапка — ::before в globals.css, здесь её рост
+ * Снежные шапки на элементах с классом snow-cap. Сама шапка — ::before в globals.css, здесь её рост
  * и то, как её счищают курсором: счищенное вырезает clip-path (--snow-clip), потом снег нападает.
+ * С data-snow-burst весь снег разлетается, как только внутри поставили курсор, и пока он там, не копится.
  */
 
-const CAPPED = ".card, .group-card, .btn-primary";
+const CAPPED = ".snow-cap";
+const BURSTS = "[data-snow-burst]";
 /** Шапка нарастает за минуту такими шагами: между ними высоту ведёт сам браузер. */
 const STEPS = 12;
 const STEP_MS = 5000;
@@ -29,7 +31,7 @@ const clipOf = (cells: number[]) => {
   return `polygon(0% 100%, ${top.join(", ")}, 100% 100%)`;
 };
 
-export function startCaps(puff: Puff): () => void {
+export function startCaps(puff: Puff, burst: Burst): () => void {
   const root = document.documentElement;
   const swept = new Map<HTMLElement, Cap>();
   let before: { target: HTMLElement; x: number } | null = null;
@@ -71,6 +73,22 @@ export function startCaps(puff: Puff): () => void {
     puff(x, box.top, taken * grown, x - from);
   }
 
+  /** Стряхивает всю шапку разом. */
+  function shake(target: HTMLElement) {
+    const box = target.getBoundingClientRect();
+    const cap = capOf(target, box.width);
+    const left = cap.cells.reduce((sum, rest) => sum + rest, 0) / cap.cells.length;
+    cap.cells.fill(0);
+    swept.set(target, cap);
+    show(target, cap, "80ms");
+    const grown = Number(root.style.getPropertyValue("--snow-cap"));
+    burst(box.left + cap.left, box.top, box.width - cap.left * 2, left * grown);
+  }
+  function focus({ target }: FocusEvent) {
+    const capped = (target as HTMLElement).closest<HTMLElement>(BURSTS);
+    if (capped) shake(capped);
+  }
+
   let step = 0;
   function grow() {
     if (step < STEPS) {
@@ -78,6 +96,7 @@ export function startCaps(puff: Puff): () => void {
       root.style.setProperty("--snow-cap", String(step / STEPS));
     }
     for (const [target, cap] of swept) {
+      if (target.isConnected && target.matches(`${BURSTS}:focus-within`)) continue;
       if (!target.isConnected || refill(cap.cells, 1 / STEPS)) clean(target);
       else show(target, cap, `${STEP_MS}ms`);
     }
@@ -87,10 +106,15 @@ export function startCaps(puff: Puff): () => void {
   const first = requestAnimationFrame(grow);
   const timer = setInterval(grow, STEP_MS);
   document.addEventListener("pointermove", move, { passive: true });
+  document.addEventListener("focusin", focus);
+  // Курсор уже стоит в поле, когда снег только начался.
+  const typing = document.querySelector<HTMLElement>(`${BURSTS}:focus-within`);
+  if (typing) shake(typing);
   return () => {
     clearInterval(timer);
     cancelAnimationFrame(first);
     document.removeEventListener("pointermove", move);
+    document.removeEventListener("focusin", focus);
     for (const target of [...swept.keys()]) clean(target);
     delete root.dataset.snow;
     root.style.removeProperty("--snow-cap");

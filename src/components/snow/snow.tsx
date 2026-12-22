@@ -47,7 +47,7 @@ function Falling({ ash = false }: { ash?: boolean }) {
       ([{ startSnow }, { startCaps }]) => {
         if (gone || !ref.current) return;
         const snow = startSnow(ref.current, ash ? ASH : SNOW);
-        const stopCaps = ash ? undefined : startCaps(snow.puff);
+        const stopCaps = ash ? undefined : startCaps(snow.puff, snow.burst);
         stop = () => {
           snow.stop();
           stopCaps?.();

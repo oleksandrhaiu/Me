@@ -146,10 +146,11 @@ export function TaskAdd({
         setOpen(false);
         (event.target as HTMLElement).blur();
       }}
+      data-snow-burst
       className={`group/add relative isolate z-10 transition-[border-radius,box-shadow] duration-300 ${
         round
           ? "size-14 rounded-full shadow-lg shadow-black/40 active:scale-95"
-          : "rounded-card p-2.5 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45"
+          : `${docked ? "" : "snow-cap"} rounded-card p-2.5 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45`
       }`}
     >
       {/* В покое рамка едва видна, при фокусе по ней бежит свет. */}

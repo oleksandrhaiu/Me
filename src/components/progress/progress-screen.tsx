@@ -117,7 +117,7 @@ export function ProgressScreen({
 function ThisWeek({ week }: { week: WeekReview }) {
   const advice = weekAdvice(week);
   return (
-    <section aria-label={t("Эта неделя")} className="card p-5 md:p-6">
+    <section aria-label={t("Эта неделя")} className="card snow-cap p-5 md:p-6">
       <h2 className="section-title">{t("Эта неделя")}</h2>
       <div
         className={`mt-5 grid grid-cols-1 gap-x-12 gap-y-7 sm:grid-cols-2 ${

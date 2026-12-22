@@ -101,26 +101,20 @@ html[data-backdrop="off"] .orb {
 
 /* Цвета тем собирает components/theme-style.tsx из rules/appearance.ts. */
 
-/* Снег (components/snow): шапка лежит на верхнем крае карточки или главной кнопки. Это часть
-   самой карточки, поэтому прокрутка и переезды ничего не стоят, а высоту раз в 5 секунд
-   поднимает одна переменная. Волны у соседних карточек разные. Счищенное курсором вырезает
-   --snow-clip (snow/caps.ts), вложенной кнопке оно не достаётся. */
-html[data-snow] {
-  & :is(.card, .group-card, .btn-primary) {
-    --snow-clip: none;
-  }
-  & .card,
-  & .group-card {
-    position: relative;
-  }
-  & .card::before,
-  & .group-card::before,
-  & .btn-primary::before {
+/* Снег (components/snow): шапка лежит только там, где стоит класс snow-cap, — одно-два места на
+   экран. Это часть самого элемента, поэтому прокрутка и выезды её не отрывают. Высоту всем шапкам
+   сразу задаёт --snow-cap, счищенное вырезает --snow-clip (snow/caps.ts). Отступ от краёв —
+   --snow-inset: шапка не висит над скруглением. */
+html[data-snow] .snow-cap {
+  --snow-clip: none;
+  position: relative;
+
+  &::before {
     content: "";
     position: absolute;
-    right: calc(var(--radius-card) * 0.55);
+    right: var(--snow-inset-end, var(--snow-inset, calc(var(--radius-card) * 0.55)));
     bottom: calc(100% - 1px);
-    left: calc(var(--radius-card) * 0.55);
+    left: var(--snow-inset, calc(var(--radius-card) * 0.55));
     height: 6px;
     background: var(--snow-shape) center / 100% 100% no-repeat;
     opacity: 0.92;
@@ -132,23 +126,17 @@ html[data-snow] {
       clip-path var(--snow-clip-time, 80ms) linear;
     pointer-events: none;
   }
-  & .btn-primary {
-    position: relative;
+  &.btn {
+    --snow-inset: calc(var(--radius-control) * 0.7);
   }
-  & .btn-primary::before {
-    right: calc(var(--radius-control) * 0.7);
-    left: calc(var(--radius-control) * 0.7);
-    height: 4px;
-  }
-  & .btn-lg::before {
-    right: 1.4rem;
-    left: 1.4rem;
+  &.btn::before {
     height: 5px;
   }
-  --snow-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 10' preserveAspectRatio='none'%3E%3Cpath fill='%23eef2f8' d='M0 10C8 6 20 4 38 4S66 7 88 6 122 0 150 1 186 5 208 5 240 2 262 2 296 6 318 5 344 1 362 2 392 6 400 10Z'/%3E%3C/svg%3E");
-  & :nth-child(even of .card, .group-card, .btn-primary) {
-    --snow-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 10' preserveAspectRatio='none'%3E%3Cpath fill='%23eef2f8' d='M0 10C10 5 26 2 52 2S92 6 118 6 158 3 186 4 226 7 250 5 284 0 312 1 350 4 366 4 392 7 400 10Z'/%3E%3C/svg%3E");
+  &.rounded-full,
+  &.btn-lg {
+    --snow-inset: 1.4rem;
   }
+  --snow-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 10' preserveAspectRatio='none'%3E%3Cpath fill='%23eef2f8' d='M0 10C8 6 20 4 38 4S66 7 88 6 122 0 150 1 186 5 208 5 240 2 262 2 296 6 318 5 344 1 362 2 392 6 400 10Z'/%3E%3C/svg%3E");
 }
 
 /* Пока меняется тема или вид, ничего не перетекает: иначе сотни переходов цвета в одном кадре. */

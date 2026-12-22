@@ -7,7 +7,6 @@ import { formatTime } from "@/components/today/format";
 import { useAction, useServerNow, useToday } from "@/components/today/today-provider";
 import { minutesBetween, shiftTime } from "@/lib/rules/schedule";
 import type { SleepKind } from "@/lib/rules/sleep";
-import type { SleepMarkState } from "@/lib/today/types";
 import { SleepIcon, useNextMark } from "./sleep-now";
 import { Icon, ICONS } from "@/components/icon";
 
@@ -65,83 +64,94 @@ export function SleepSky() {
   );
 }
 
-/** Верх экрана сна: что дальше, две отметки и план на вечер. Всё главное видно без прокрутки. */
-export function SleepHero({ bed, children }: { bed: string; children: ReactNode }) {
+/**
+ * Верх экрана сна: ближайшее время и одна кнопка — та отметка, которую сейчас можно сделать. С
+ * опозданием отметить тоже можно, но кнопка уже не главная и сразу говорит, что ночь не засчитается.
+ */
+export function SleepHero({
+  bed,
+  manual,
+  children,
+}: {
+  bed: string;
+  /** Последняя ночь записана вручную: подъём у неё не поправляют. */
+  manual: boolean;
+  children: ReactNode;
+}) {
   const { state } = useToday();
-  const { isBed, isOpen, target, title, left, missed, mark, pending, error } = useNextMark();
-
-  const note = ({ state: mark, at, opensAt, closesAt }: SleepMarkState) => {
-    const time = (iso: string) => formatTime(iso, state.timeZone);
-    if (mark === "done") return t("отмечено в {0}", time(at!));
-    if (mark === "open") return t("вовремя до {0}", time(closesAt));
-    if (mark === "late") return t("запишем, но ночь не засчитается");
-    return t("с {0}", time(opensAt));
-  };
+  const { isBed, isOpen, target, title, hint, missed, mark, pending, error } = useNextMark();
+  const time = (iso: string) => formatTime(iso, state.timeZone);
+  const marks = ACTIONS.map((action) => ({ ...action, ...state.sleepMarks[action.kind] }));
+  const open = marks.filter((item) => item.state === "open");
+  const late = marks.filter((item) => item.state === "late");
+  const done = marks.filter((item) => item.state === "done" && item.at);
 
   return (
     <section
       aria-label={t("Сон сейчас")}
-      className="relative flex flex-col items-center gap-8 pt-4 pb-8 text-center md:pt-8"
+      className="relative flex flex-col items-center gap-6 pt-2 pb-6 text-center md:pt-6"
     >
-      <div className="relative">
-        <p className="text-5xl leading-tight font-extrabold tracking-tight tabular-nums md:text-6xl">
+      <div>
+        <p className="flex items-center justify-center gap-2 text-lg font-bold">
+          <SleepIcon
+            isBed={isBed}
+            className={`size-5 ${isBed ? "text-primary" : "text-amber"}`}
+          />
+          {title ?? (isBed ? t("Отбой") : t("Подъём"))}
+        </p>
+        <p className="mt-1 text-7xl leading-none font-extrabold tracking-tight tabular-nums md:text-8xl">
           {target}
         </p>
-        <p className="mt-1 text-lg font-bold">{title ?? (isBed ? t("Отбой") : t("Подъём"))}</p>
-        <p className="mt-1 text-muted">{isOpen ? t("Отметь внизу") : t("через {0}", left)}</p>
-        {missed && <p className="mt-2 text-sm text-glow">{missed}</p>}
-        <div className="mt-5 flex justify-center">{children}</div>
+        <p className="mt-3 text-muted">{hint}</p>
+        {done.map(({ kind, at }) => (
+          <p key={kind} className="mt-1 flex items-center justify-center gap-1.5 text-sm text-muted">
+            <Icon path={ICONS.check} className="size-3.5 text-success" />
+            {kind === "bed" ? t("Отбой отмечен в {0}", time(at!)) : t("Подъём отмечен в {0}", time(at!))}
+          </p>
+        ))}
+        {missed && <p className="mt-1 text-sm text-glow">{missed}</p>}
       </div>
-      <div className="relative grid w-full max-w-lg grid-cols-2 gap-3">
-        {ACTIONS.map(({ kind, label }) => {
-          const item = state.sleepMarks[kind];
-          const active = item.state === "open" || item.state === "late";
-          const main = isOpen && isBed === (kind === "bed") && item.state === "open";
-          return (
-            <button
-              key={kind}
-              type="button"
-              disabled={!active || pending}
-              onClick={() => mark(kind)}
-              className={`flex flex-col items-center gap-1.5 rounded-card px-3 py-5 transition enabled:active:scale-97 ${
-                main
-                  ? "bg-primary text-background shadow-lg shadow-primary/25 hover:brightness-110"
-                  : active
-                    ? "bg-white/10 hover:bg-white/12"
-                    : "bg-white/5"
-              }`}
-            >
-              <SleepIcon
-                isBed={kind === "bed"}
-                className={`size-7 ${main ? "" : kind === "bed" ? "text-primary" : "text-amber"} ${active ? "" : "opacity-60"}`}
-              />
-              <span
-                className={`text-lg leading-tight font-bold ${active ? "" : "text-foreground/70"}`}
-              >
-                {label}
-              </span>
-              <span
-                className={`text-sm leading-snug ${main ? "text-background/75" : "text-muted"}`}
-              >
-                {note(item)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+
+      {open.map(({ kind, label }) => (
+        <button
+          key={kind}
+          type="button"
+          disabled={pending}
+          onClick={() => mark(kind)}
+          className="btn btn-primary btn-lg snow-cap"
+        >
+          {label}
+        </button>
+      ))}
+      {late.map(({ kind, label }) => (
+        <div key={kind} className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => mark(kind)}
+            className={`btn ${open.length === 0 ? "btn-lg" : "min-h-11"}`}
+          >
+            {label}
+          </button>
+          <p className="text-sm text-muted">{t("Время запишем, но ночь не засчитается")}</p>
+        </div>
+      ))}
       {error && (
-        <p role="alert" className="relative text-sm text-danger">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      {state.sleep.wakeAt && <EarlierWake wakeAt={state.sleep.wakeAt} />}
-      {state.sleepMarks.bed.state !== "done" && <Tonight bed={bed} />}
+      {state.sleep.wakeAt && !manual && !(isOpen && isBed) && <EarlierWake wakeAt={state.sleep.wakeAt} />}
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        {children}
+        {state.sleepMarks.bed.state !== "done" && !isOpen && <Evening bed={bed} />}
+      </div>
     </section>
   );
 }
 
-/** Вечер по шагам: прошедшее гаснет, ближайшее выделено. */
-function Tonight({ bed }: { bed: string }) {
+/** Что успеть до отбоя: последний кофе и экраны. Прошедшее гаснет. */
+function Evening({ bed }: { bed: string }) {
   const { state } = useToday();
   const now = useServerNow();
   const clock = (value: string) => formatTime(value, state.timeZone);
@@ -151,42 +161,23 @@ function Tonight({ bed }: { bed: string }) {
   const steps = [
     { time: shiftTime(bed, -COFFEE_BEFORE), icon: ICONS.coffee, text: t("Последний кофе") },
     { time: shiftTime(bed, -SCREENS_BEFORE), icon: ICONS.noScreen, text: t("Без экранов") },
-    { time: bed, icon: ICONS.moon, text: t("Отбой") },
-  ].map((step) => ({ ...step, past: minutesBetween(start, step.time) < passed }));
-  const next = steps.findIndex(({ past }) => !past);
+  ];
 
   return (
-    <div className="relative w-full max-w-lg">
-      <h2 className="section-title">{t("Сегодня вечером")}</h2>
-      <ol className="mt-4 grid grid-cols-3">
-        {steps.map(({ time, icon, text, past }, index) => (
-          <li
-            key={text}
-            aria-current={index === next ? "step" : undefined}
-            className={`relative flex flex-col items-center gap-1 ${past ? "opacity-45" : ""}`}
-          >
-            {index > 0 && (
-              <span
-                aria-hidden
-                className="absolute top-6 right-[calc(50%+2rem)] left-[calc(-50%+2rem)] h-px bg-white/20"
-              />
-            )}
-            <span
-              aria-hidden
-              className={`grid size-12 place-items-center rounded-full ${
-                index === next
-                  ? "bg-primary/40 text-foreground ring-2 ring-primary"
-                  : "bg-white/8 text-muted"
-              }`}
-            >
-              <Icon path={icon} className="size-5.5" />
-            </span>
-            <span className="mt-2 text-xl leading-tight font-extrabold tabular-nums">{time}</span>
-            <span className="text-sm text-muted">{text}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
+    <ul aria-label={t("Сегодня вечером")} className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+      {steps.map(({ time, icon, text }) => (
+        <li
+          key={text}
+          className={`flex items-center gap-2 text-sm text-muted ${
+            minutesBetween(start, time) < passed ? "opacity-45" : ""
+          }`}
+        >
+          <Icon path={icon} className="size-4.5" />
+          {text}
+          <span className="font-bold text-foreground tabular-nums">{time}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

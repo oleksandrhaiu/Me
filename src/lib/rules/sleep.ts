@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+import { RuleError } from "./error";
 import { addDays, isWeekend, zonedInstant } from "./time";
 
 export type SleepKind = "bed" | "wake";
@@ -159,6 +161,34 @@ export function durationMinutes(bedtime: Date, wake: Date): number {
   return Math.round((wake.getTime() - bedtime.getTime()) / 60_000);
 }
 
+/** Ночь длиннее этого — опечатка во времени. */
+const MAX_NIGHT_MINUTES = 16 * 60;
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Пропущенная ночь по времени на часах. Дату вечера подбираем сами: отбой позже подъёма — это
+ * накануне. Записать можно только ночь, которая уже кончилась.
+ */
+export function nightTimes(
+  dayDate: string,
+  bed: unknown,
+  wake: unknown,
+  timeZone: string,
+  now: Date,
+): { bedtime: Date; wake: Date; duration: number } {
+  if (typeof bed !== "string" || typeof wake !== "string" || !CLOCK.test(bed) || !CLOCK.test(wake)) {
+    throw new RuleError(t("Укажи время отбоя и подъёма"), 422);
+  }
+  const bedtime = zonedInstant(bed < wake ? dayDate : addDays(dayDate, -1), bed, timeZone);
+  const wakeAt = zonedInstant(dayDate, wake, timeZone);
+  if (wakeAt > now) throw new RuleError(t("Это время ещё не прошло"), 422);
+  const duration = durationMinutes(bedtime, wakeAt);
+  if (duration <= 0 || duration > MAX_NIGHT_MINUTES) {
+    throw new RuleError(t("Проверь время: ночь длиннее 16 часов"), 422);
+  }
+  return { bedtime, wake: wakeAt, duration };
+}
+
 /**
  * Встал раньше, чем отметился: подъём переносится на указанное время, и ночь пересчитывается
  * по нему. Честное слово человека, но в рамках: только раньше отметки, позже отбоя и тем же
@@ -170,7 +200,7 @@ export function earlierWake(
   settings: SleepSettings,
   timeZone: string,
 ): { wakeAt: Date; onTime: boolean; status: "ok" | "failed"; duration: number | null } | null {
-  if (!log.wake_at || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+  if (!log.wake_at || !CLOCK.test(time)) return null;
   const wakeAt = zonedInstant(log.day_date, time, timeZone);
   const marked = new Date(log.wake_at);
   const bedtime = log.bedtime_at ? new Date(log.bedtime_at) : null;

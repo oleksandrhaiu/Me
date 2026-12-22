@@ -194,6 +194,10 @@ export interface Night {
   bed: string | null;
   wake: string | null;
   minutes: number | null;
+  /** Засчитана: отбой и подъём отмечены вовремя. */
+  ok?: boolean;
+  /** Записана вручную. */
+  manual?: boolean;
 }
 
 export function toNight(
@@ -202,6 +206,8 @@ export function toNight(
     bedtime_at: string | null;
     wake_at: string | null;
     duration_minutes: number | null;
+    status?: string;
+    source?: string;
   },
   timeZone: string,
 ): Night {
@@ -211,6 +217,35 @@ export function toNight(
     bed: clock(log.bedtime_at),
     wake: clock(log.wake_at),
     minutes: log.duration_minutes,
+    ok: log.status === "ok",
+    manual: log.source === "manual",
+  };
+}
+
+/** Время считается от полудня: так вечер и утро одной ночи идут подряд. */
+export const NOON = "12:00";
+
+export interface WeekSleep {
+  /** Сколько спал в среднем. */
+  minutes: number;
+  bed: string;
+  wake: string;
+}
+
+/** Обычная ночь по записанным ночам: сколько сна, когда лёг и когда встал. */
+export function averageNight(nights: Night[]): WeekSleep | null {
+  const full = nights.filter((night) => night.bed && night.wake && night.minutes !== null);
+  if (full.length === 0) return null;
+  const mean = (values: number[]) =>
+    Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+  const bed = mean(full.map((night) => minutesBetween(NOON, night.bed!)));
+  const wake = mean(
+    full.map((night) => minutesBetween(NOON, night.bed!) + minutesBetween(night.bed!, night.wake!)),
+  );
+  return {
+    minutes: mean(full.map((night) => night.minutes!)),
+    bed: shiftTime(NOON, bed),
+    wake: shiftTime(NOON, wake),
   };
 }
 
@@ -224,7 +259,7 @@ export function nightsAdvice(nights: Night[], goalMinutes: number): string {
   }
   const average = full.reduce((sum, night) => sum + night.minutes!, 0) / full.length;
   // От полудня: так 23:00 и 01:00 стоят рядом.
-  const beds = full.map((night) => minutesBetween("12:00", night.bed!));
+  const beds = full.map((night) => minutesBetween(NOON, night.bed!));
   if (average < goalMinutes - 30) {
     return t("Сна не хватает. Начни ложиться на 15 минут раньше и держись этого несколько дней");
   }

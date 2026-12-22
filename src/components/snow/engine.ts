@@ -13,6 +13,9 @@ const MAX_STEP_S = 0.05;
 const SPRITE_PX = 64;
 /** Снег, который смахнули: подлетает, падает и тает. */
 const MAX_POWDER = 90;
+/** Шапка, которая разлетелась целиком: сколько крупинок на точку ширины и не больше скольких. */
+const BURST_PER_PX = 0.28;
+const MAX_BURST = 200;
 const GRAVITY = 420;
 
 interface Flake {
@@ -36,6 +39,9 @@ interface Powder {
 /** Снял amount кусочков шапки в точке: speed — куда и как быстро шёл курсор, точек. */
 export type Puff = (x: number, y: number, amount: number, speed: number) => void;
 
+/** Вся шапка шириной width разлетается в стороны. amount — сколько её было, 0–1. */
+export type Burst = (x: number, y: number, width: number, amount: number) => void;
+
 const between = ([from, to]: readonly [number, number]) => from + Math.random() * (to - from);
 
 function paint({ soft, color = "#ffffff" }: SnowLayer): HTMLCanvasElement {
@@ -55,9 +61,9 @@ function paint({ soft, color = "#ffffff" }: SnowLayer): HTMLCanvasElement {
 export function startSnow(
   canvas: HTMLCanvasElement,
   layers: readonly SnowLayer[],
-): { stop: () => void; puff: Puff } {
+): { stop: () => void; puff: Puff; burst: Burst } {
   const context = canvas.getContext("2d");
-  if (!context) return { stop: () => {}, puff: () => {} };
+  if (!context) return { stop: () => {}, puff: () => {}, burst: () => {} };
   const draw = context;
   const sprites = layers.map(paint);
 
@@ -161,6 +167,21 @@ export function startSnow(
           vy: -30 - Math.random() * 70,
           size: 1.5 + Math.random() * 2.5,
           life: 0.7 + Math.random() * 0.5,
+        });
+      }
+    },
+    burst(x, y, wide, amount) {
+      const count = Math.round(Math.min(MAX_BURST, wide * BURST_PER_PX) * amount);
+      for (let index = 0; index < count; index += 1) {
+        const place = Math.random();
+        powder.push({
+          x: x + place * wide,
+          y: y - Math.random() * 5,
+          // От середины к краям, как от толчка снизу.
+          vx: (place - 0.5) * 260 + (Math.random() - 0.5) * 140,
+          vy: -60 - Math.random() * 150,
+          size: 1.5 + Math.random() * 3,
+          life: 0.8 + Math.random() * 0.6,
         });
       }
     },

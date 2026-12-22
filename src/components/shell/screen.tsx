@@ -77,12 +77,37 @@ export function SplitScreen({
           {children}
         </div>
       </div>
-      <aside
-        aria-label={t("Статистика")}
-        className="flex flex-col gap-8 border-white/5 bg-pane p-4 [scrollbar-width:thin] max-lg:flex-1 max-lg:border-t max-md:-mb-24 max-md:pb-28 md:p-6 lg:h-full lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:rounded-tl-card lg:border-t lg:border-l lg:border-white/8"
+      <SidePanel
+        label={t("Статистика")}
+        className="border-white/5 max-lg:flex-1 max-lg:border-t max-md:-mb-24 lg:w-96"
       >
-        {side}
-      </aside>
+        <div className="flex flex-col gap-8 p-4 max-md:pb-28 md:p-6">{side}</div>
+      </SidePanel>
     </div>
+  );
+}
+
+/**
+ * Колонка справа. Прокручивается содержимое, а не она сама, и сверху есть просвет: на верхнем крае
+ * зимой лежит снег, прокрутка его бы срезала.
+ */
+export function SidePanel({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <aside
+      aria-label={label}
+      className={`snow-cap relative bg-pane [--snow-inset-end:0px] lg:mt-1.5 lg:h-[calc(100%-0.375rem)] lg:shrink-0 lg:rounded-tl-card lg:border-t lg:border-l lg:border-white/8 ${className}`}
+    >
+      <div className="[scrollbar-width:thin] lg:h-full lg:overflow-y-auto lg:rounded-tl-card">
+        {children}
+      </div>
+    </aside>
   );
 }

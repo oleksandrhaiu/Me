@@ -12,7 +12,8 @@ import { loadContext, unwrap } from "@/lib/today/context";
 
 export const generateMetadata = pageTitle("Сон");
 
-const DAYS = 7;
+/** Четыре недели: их листают на экране без новых запросов. */
+const DAYS = 28;
 
 export default async function SleepPage() {
   await loadLanguage();
@@ -23,7 +24,7 @@ export default async function SleepPage() {
   const logs = unwrap(
     await db
       .from("sleep_logs")
-      .select("day_date, bedtime_at, wake_at, duration_minutes")
+      .select("day_date, bedtime_at, wake_at, duration_minutes, status, source")
       .eq("user_id", userId)
       .gt("day_date", addDays(dayDate, -DAYS))
       .lte("day_date", dayDate)
@@ -33,9 +34,14 @@ export default async function SleepPage() {
   // Ближайший отбой относится к завтрашнему утру.
   const tonight = isWeekend(addDays(dayDate, 1)) ? schedule.weekend : schedule.weekday;
 
+  const nights = (logs ?? []).map((log) => toNight(log, timeZone));
+
   return (
     <Screen title={t("Сон")} head={null} backdrop={<SleepSky />}>
-      <SleepHero bed={tonight.bed}>
+      <SleepHero
+        bed={tonight.bed}
+        manual={nights.some(({ day, manual }) => day === dayDate && manual)}
+      >
         <SleepSettings
           schedule={schedule}
           tonight={tonight}
@@ -43,8 +49,8 @@ export default async function SleepPage() {
         />
       </SleepHero>
       <Nights
-        nights={(logs ?? []).map((log) => toNight(log, timeZone))}
-        goalMinutes={schedule.goalMinutes}
+        nights={nights}
+        schedule={schedule}
         today={dayDate}
       />
       <SleepGap schedule={schedule} />

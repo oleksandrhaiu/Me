@@ -153,7 +153,7 @@ function Locked() {
         </div>
       )}
       <div className="flex flex-col items-center gap-2">
-        <Link href={onlyWake ? "/sleep" : "/"} className="btn btn-primary btn-lg">
+        <Link href={onlyWake ? "/sleep" : "/"} className="btn btn-primary btn-lg snow-cap">
           {onlyWake ? t("К отметке") : t("К задачам")}
         </Link>
         {emergency.left > 0 && (

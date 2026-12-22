@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  averageNight,
   nightsAdvice,
   parseSchedule,
   readSchedule,
@@ -92,5 +93,20 @@ describe("подсказка по ночам", () => {
     expect(nightsAdvice([night("23:40", 460), night("00:10", 450), night("23:50", 470)], 450)).toMatch(
       /ровный/,
     );
+  });
+});
+
+describe("обычная ночь", () => {
+  it("считает среднее через полночь и пропускает неполные ночи", () => {
+    const night = (bed: string | null, wake: string | null, minutes: number | null): Night => ({
+      day: "2026-03-04",
+      bed,
+      wake,
+      minutes,
+    });
+    expect(averageNight([night("23:00", null, null)])).toBeNull();
+    expect(
+      averageNight([night("23:00", "07:00", 480), night("01:00", "08:00", 420), night("02:00", null, null)]),
+    ).toEqual({ minutes: 450, bed: "00:00", wake: "07:30" });
   });
 });

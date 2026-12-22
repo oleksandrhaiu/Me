@@ -95,7 +95,13 @@ export function FocusScreen() {
   return (
     <SplitScreen title={t("Фокус")} side={<FocusHistory />}>
       {!active && (
-        <Segments label={t("Вид таймера")} options={MODES} value={mode} onChange={setMode} />
+        <Segments
+          label={t("Вид таймера")}
+          options={MODES}
+          value={mode}
+          onChange={setMode}
+          className="snow-cap"
+        />
       )}
 
       <TaskPicker

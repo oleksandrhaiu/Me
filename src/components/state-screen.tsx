@@ -144,7 +144,7 @@ export function StateScreen() {
                 type="button"
                 disabled={pending || blocked(shown)}
                 onClick={apply}
-                className="btn btn-primary btn-lg"
+                className="btn btn-primary btn-lg snow-cap"
               >
                 {isGrace ? t("Взять поблажку") : t("Выбрать")}
               </button>

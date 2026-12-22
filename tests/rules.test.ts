@@ -4,6 +4,7 @@ import {
   isOpen,
   markWindows,
   nextSleepWindow,
+  nightTimes,
   sleepMark,
   sleepStatus,
   sleepWindow,
@@ -295,5 +296,26 @@ describe("встал раньше, чем отметился", () => {
   it("только раньше отметки и позже отбоя", () => {
     expect(earlierWake(log("23:00", "09:25"), "09:30", SETTINGS, TZ)).toBeNull();
     expect(earlierWake(log("23:00", "09:25"), "nope", SETTINGS, TZ)).toBeNull();
+  });
+});
+
+describe("ночь вручную", () => {
+  const now = new Date("2026-03-04T10:00:00Z");
+  const night = (bed: unknown, wake: unknown) => nightTimes("2026-03-04", bed, wake, "Europe/Kyiv", now);
+
+  it("сама выбирает дату вечера", () => {
+    expect(night("23:30", "07:30")).toEqual({
+      bedtime: new Date("2026-03-03T21:30:00Z"),
+      wake: new Date("2026-03-04T05:30:00Z"),
+      duration: 480,
+    });
+    expect(night("01:00", "09:00").bedtime).toEqual(new Date("2026-03-03T23:00:00Z"));
+  });
+
+  it("не берёт будущее, опечатки и пустое", () => {
+    expect(() => night("23:30", "12:30")).toThrow("ещё не прошло");
+    expect(() => night("11:00", "10:00")).toThrow("16 часов");
+    expect(() => night("07:00", "07:00")).toThrow("16 часов");
+    expect(() => night("", "07:30")).toThrow();
   });
 });

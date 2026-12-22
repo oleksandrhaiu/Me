@@ -30,7 +30,6 @@ export function useNextMark() {
     isBed,
     isOpen: nextSleep.isOpen,
     target: time(target),
-    left: formatDuration(left),
     title: nextSleep.isOpen ? (isBed ? t("Пора спать") : t("Доброе утро")) : null,
     hint: nextSleep.isOpen
       ? t("Отметь до {0}", time(nextSleep.closesAt))

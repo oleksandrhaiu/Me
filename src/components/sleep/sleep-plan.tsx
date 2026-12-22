@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
 import { formatDuration } from "@/components/today/format";
-import { useAction } from "@/components/today/today-provider";
+import { useAction, useToday } from "@/components/today/today-provider";
 import { MARK_MARGIN, scheduleGap, shiftBed, type SleepSchedule } from "@/lib/rules/schedule";
 import { SleepQuiz } from "./sleep-quiz";
 
@@ -39,6 +39,9 @@ export function SleepSettings({
   tuned: boolean;
 }) {
   const router = useRouter();
+  const { sleepMarks } = useToday().state;
+  // Пора отметить сон — главная кнопка та, а приглашение тихое.
+  const quiet = sleepMarks.bed.state === "open" || sleepMarks.wake.state === "open";
   const [dialog, setDialog] = useState<"quiz" | "edit" | null>(null);
   const close = () => setDialog(null);
   const saved = () => {
@@ -63,7 +66,7 @@ export function SleepSettings({
         <button
           type="button"
           onClick={() => setDialog("quiz")}
-          className="btn btn-primary min-h-11 px-6"
+          className={`btn min-h-11 px-6 ${quiet ? "" : "btn-primary snow-cap"}`}
         >
           {t("Подобрать график под себя")}
         </button>
