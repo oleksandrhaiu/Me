@@ -9,6 +9,7 @@ import {
   joinInline,
   plainText,
   readInline,
+  readLink,
   sliceInline,
   writeInline,
 } from "@/lib/rules/note";
@@ -153,6 +154,60 @@ describe("разметка внутри строки", () => {
   it("режет по видимым знакам и сохраняет вид", () => {
     expect(sliceInline("ab **cdef** g", 0, 5)).toBe("ab **cd**");
     expect(sliceInline("ab **cdef** g", 5)).toBe("**ef** g");
+  });
+});
+
+describe("ссылка в заметке", () => {
+  const href = "https://site.com/a_b";
+
+  it("читается, пишется обратно и держит вид букв внутри", () => {
+    for (const text of [
+      `см. [план](${href}) тут`,
+      `[**жирный** текст](${href})`,
+      `[a](${href})[b](https://b.com/)`,
+      `**x** [y [z]](${href})`,
+      "[почта](mailto:a@b.co)",
+    ]) {
+      expect(writeInline(readInline(text))).toBe(text);
+    }
+    expect(plainText(`см. [план](${href}) тут`)).toBe("см. план тут");
+    expect(readInline(`**a [b](${href})**`).some((run) => run.href === href)).toBe(true);
+  });
+
+  it("режется и склеивается", () => {
+    const text = `[абвг](${href})`;
+    expect(sliceInline(text, 0, 2)).toBe(`[аб](${href})`);
+    expect(joinInline(sliceInline(text, 0, 2), sliceInline(text, 2))).toBe(text);
+  });
+
+  it("опасные адреса и обычные скобки остаются текстом", () => {
+    for (const text of [
+      "[x](javascript:alert(1))",
+      "[x](/tasks)",
+      "[ ](https://a.com)",
+      "a[1](2)",
+    ]) {
+      expect(readInline(text)).toEqual([{ text, styles: [] }]);
+    }
+    expect(writeInline([{ text: "x", styles: [], href: "javascript:alert(1)" }])).toBe("x");
+  });
+
+  it("адрес дополняется, а не адрес отбрасывается", () => {
+    expect(readLink(" site.com/x ")).toBe("https://site.com/x");
+    expect(readLink("localhost:3000/a")).toBe("https://localhost:3000/a");
+    expect(readLink("me@site.com")).toBe("mailto:me@site.com");
+    expect(readLink("https://en.wikipedia.org/wiki/Glory_(optics)")).toBe(
+      "https://en.wikipedia.org/wiki/Glory_%28optics%29",
+    );
+    for (const value of [
+      "",
+      "привет",
+      "два слова.com",
+      "javascript:alert(1)",
+      "data:text/html,x",
+    ]) {
+      expect(readLink(value)).toBeNull();
+    }
   });
 });
 

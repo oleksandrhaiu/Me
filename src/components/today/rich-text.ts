@@ -1,6 +1,7 @@
 import {
   plainText,
   readInline,
+  readLink,
   writeInline,
   type Inline,
   type InlineStyle,
@@ -21,13 +22,18 @@ const STYLES: Record<string, InlineStyle> = {
 
 export function renderRich(field: HTMLElement, text: string) {
   field.replaceChildren(
-    ...readInline(text).map(({ text, styles }) =>
-      styles.reduceRight<Node>((inner, style) => {
+    ...readInline(text).map(({ text, styles, href }) => {
+      const inner = styles.reduceRight<Node>((inner, style) => {
         const tag = document.createElement(TAGS[style]);
         tag.append(inner);
         return tag;
-      }, document.createTextNode(text)),
-    ),
+      }, document.createTextNode(text));
+      if (!href) return inner;
+      const link = document.createElement("a");
+      link.href = href;
+      link.append(inner);
+      return link;
+    }),
   );
 }
 
@@ -40,8 +46,10 @@ function runsOf(field: HTMLElement, until = Infinity): Inline[] {
     const text = (node.textContent ?? "").slice(0, until - at).replaceAll("\n", " ");
     at += text.length;
     const styles = new Set<InlineStyle>();
+    let href: string | undefined;
     for (let tag = node.parentElement; tag && tag !== field; tag = tag.parentElement) {
       if (STYLES[tag.tagName]) styles.add(STYLES[tag.tagName]);
+      if (tag.tagName === "A") href = readLink(tag.getAttribute("href") ?? "") ?? undefined;
       // Браузер иногда пишет вид не тегом, а стилем.
       if (Number(tag.style.fontWeight) >= 600 || tag.style.fontWeight === "bold") {
         styles.add("bold");
@@ -49,7 +57,7 @@ function runsOf(field: HTMLElement, until = Infinity): Inline[] {
       if (tag.style.fontStyle === "italic") styles.add("italic");
       if (tag.style.textDecorationLine === "line-through") styles.add("strike");
     }
-    if (text) runs.push({ text, styles: [...styles] });
+    if (text) runs.push({ text, styles: [...styles], href });
   }
   return runs;
 }
@@ -97,6 +105,45 @@ export function settleMarks(field: HTMLElement, text: string) {
   for (const command of ["bold", "italic", "strikeThrough"]) {
     if (document.queryCommandState(command)) document.execCommand(command);
   }
+}
+
+/** Ссылка под курсором или под началом выделения: где она в строке и куда ведёт. */
+export function linkIn(field: HTMLElement): { start: number; end: number; href: string } | null {
+  const caret = selectionIn(field);
+  // У выделения смотрим первый его знак, у курсора — оба соседних.
+  const inside = (start: number, end: number) =>
+    caret.start === caret.end
+      ? start <= caret.start && caret.start <= end
+      : start <= caret.start && caret.start < end;
+  let at = 0;
+  let found: { start: number; end: number; href: string } | null = null;
+  for (const { text, href } of runsOf(field)) {
+    const end = at + text.length;
+    if (href && found?.href === href && found.end === at) found.end = end;
+    else if (found && inside(found.start, found.end)) return found;
+    else found = href ? { start: at, end, href } : null;
+    at = end;
+  }
+  return found && inside(found.start, found.end) ? found : null;
+}
+
+/** Привязывает адрес к тексту от start до end, null снимает ссылку. Вид букв остаётся. */
+export function setLink(field: HTMLElement, start: number, end: number, href: string | null) {
+  let at = 0;
+  const runs = runsOf(field).flatMap((run) => {
+    const cut = (from: number, to: number) => run.text.slice(Math.max(0, from), Math.max(0, to));
+    const [from, to] = [start - at, end - at];
+    at += run.text.length;
+    return [
+      { ...run, text: cut(0, from) },
+      { ...run, text: cut(from, to), href: href ?? undefined },
+      { ...run, text: cut(to, Infinity) },
+    ].filter(({ text }) => text);
+  });
+  renderRich(field, writeInline(runs));
+  field.focus({ preventScroll: true });
+  placeCaret(field, end);
+  field.dispatchEvent(new InputEvent("input", { bubbles: true }));
 }
 
 export type Format = InlineStyle;
@@ -160,10 +207,14 @@ function select(field: HTMLElement, start: number, end: number) {
   selection?.addRange(range);
 }
 
-/** Пробел в конце кода выводит из него: иначе весь остаток строки тоже стал бы кодом. */
-export function leaveCode(field: HTMLElement): boolean {
-  const code = codeAt();
+/** Пробел в конце кода или ссылки выводит наружу: иначе ими стал бы весь остаток строки. */
+export function leaveInline(field: HTMLElement): boolean {
   const selection = getSelection();
+  const node = selection?.anchorNode;
+  const link = (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>(
+    "[data-block] a",
+  );
+  const code = link ?? codeAt();
   if (!code || !selection?.isCollapsed) return false;
   const rest = document.createRange();
   rest.selectNodeContents(code);

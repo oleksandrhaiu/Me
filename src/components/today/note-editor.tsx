@@ -18,6 +18,7 @@ import {
   MAX_NOTE,
   numberAt,
   plainText,
+  readLink,
   readBlock,
   readNote,
   joinInline,
@@ -29,7 +30,15 @@ import {
 import { Check } from "./check";
 import { findCommands, slashAt, type Command, type Slash } from "./note-commands";
 import { FormatBar } from "./format-bar";
-import { leaveCode, placeCaret, readRich, renderRich, selectionIn, settleMarks } from "./rich-text";
+import {
+  leaveInline,
+  placeCaret,
+  readRich,
+  renderRich,
+  selectionIn,
+  setLink,
+  settleMarks,
+} from "./rich-text";
 import { useToday } from "./today-provider";
 
 const AUTOSAVE_MS = 800;
@@ -292,7 +301,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     const field = event.currentTarget;
     const { start, end } = selectionIn(field);
     if (event.nativeEvent.isComposing) return;
-    if (event.key === " " && leaveCode(field)) return event.preventDefault();
+    if (event.key === " " && leaveInline(field)) return event.preventDefault();
     const key = event.key.toLowerCase();
     if ((event.metaKey || event.ctrlKey) && (key === "z" || key === "y")) {
       event.preventDefault();
@@ -373,8 +382,11 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
     // Чужое оформление не вставляем, только текст.
     event.preventDefault();
-    if (!text.includes("\n")) return void document.execCommand("insertText", false, text);
     const { start, end } = selectionIn(event.currentTarget);
+    // Адрес поверх выделенного текста становится его ссылкой.
+    const href = /^(https?:\/\/|mailto:)\S+$/i.test(text.trim()) ? readLink(text) : null;
+    if (href && end > start) return setLink(event.currentTarget, start, end, href);
+    if (!text.includes("\n")) return void document.execCommand("insertText", false, text);
     const lines = text.split("\n");
     const [first, ...others] = lines;
     const tail = sliceInline(row.text, end);
@@ -607,8 +619,16 @@ function RichLine({
       spellCheck
       onInput={onInput}
       onDrop={(event) => event.preventDefault()}
+      onClick={(event) => {
+        // В тексте, который правят, браузер по ссылке не ходит: простое нажатие ставит курсор,
+        // и панель показывает адрес, а с Cmd или Ctrl ссылка открывается сразу.
+        const link = (event.target as Element).closest("a");
+        if (!link) return;
+        event.preventDefault();
+        if (event.metaKey || event.ctrlKey) window.open(link.href, "_blank", "noopener");
+      }}
       {...events}
-      className={`min-w-0 flex-1 py-1 break-words whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:content-[attr(data-placeholder)] [&_code]:rounded-md [&_code]:bg-white/8 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.9em] ${className}`}
+      className={`min-w-0 flex-1 py-1 break-words whitespace-pre-wrap outline-none empty:before:pointer-events-none empty:before:content-[attr(data-placeholder)] [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/40 [&_a]:underline-offset-3 [&_code]:rounded-md [&_code]:bg-white/8 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.9em] ${className}`}
     />
   );
 }

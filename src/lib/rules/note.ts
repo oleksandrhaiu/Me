@@ -61,6 +61,38 @@ export type InlineStyle = "bold" | "strike" | "italic" | "code";
 export interface Inline {
   text: string;
   styles: InlineStyle[];
+  /** Адрес, если текст — ссылка. */
+  href?: string;
+}
+
+/** Только обычные адреса: по «javascript:» из чужого текста ничего не откроется. */
+const HREF = "(?:https?:\\/\\/|mailto:)[^\\s()]+";
+/** Внутри текста ссылки можно и [скобки], но парные. */
+const LINK = new RegExp(`\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])+)\\]\\((${HREF})\\)`, "g");
+const SAFE = new RegExp(`^${HREF}$`);
+const isLinkText = (text: string) => text.trim() !== "" && /^(?:[^[\]]|\[[^[\]]*\])+$/.test(text);
+
+/**
+ * Адрес из того, что ввели: «site.com» получает https, почта — mailto. Знаки разметки кодируем,
+ * иначе строка прочиталась бы неверно. null — это не адрес.
+ */
+export function readLink(value: string): string | null {
+  const typed = value.trim();
+  if (!typed || /\s/.test(typed)) return null;
+  const mail = /^[^@/:]+@[^@/:]+\.[^@/:]+$/.test(typed);
+  const full = mail
+    ? `mailto:${typed}`
+    : /^[a-z][a-z\d+.-]*:(?!\d)/i.test(typed)
+      ? typed
+      : `https://${typed}`;
+  if (!URL.canParse(full)) return null;
+  const url = new URL(full);
+  if (url.protocol !== "mailto:" && !/^(localhost|.+\..+|\[.+\])$/.test(url.hostname)) return null;
+  const href = url.href.replace(
+    /[()*~`[\]]/g,
+    (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return SAFE.test(href) ? href : null;
 }
 
 const INLINE =
@@ -72,8 +104,23 @@ const MARKS: Record<InlineStyle, string> = { bold: "**", strike: "~~", italic: "
 /** Невидимый разделитель: ставится, где знаки соседних кусков слиплись бы («**а***б*»). */
 const GAP = "\u200b";
 
-/** Разметка внутри строки: **жирный**, *курсив*, ~~зачёркнутый~~ и `код`, в том числе вместе. */
-export function readInline(text: string, outer: InlineStyle[] = []): Inline[] {
+/**
+ * Разметка внутри строки: **жирный**, *курсив*, ~~зачёркнутый~~, `код` и [ссылка](https://…),
+ * в том числе вместе.
+ */
+export function readInline(text: string): Inline[] {
+  const parts: Inline[] = [];
+  let from = 0;
+  for (const match of text.matchAll(LINK)) {
+    if (!match[1].trim()) continue;
+    parts.push(...readStyles(text.slice(from, match.index)));
+    parts.push(...readStyles(match[1]).map((run) => ({ ...run, href: match[2] })));
+    from = match.index + match[0].length;
+  }
+  return [...parts, ...readStyles(text.slice(from))];
+}
+
+function readStyles(text: string, outer: InlineStyle[] = []): Inline[] {
   const parts: Inline[] = [];
   const push = (part: string) => {
     const visible = part.replaceAll(GAP, "");
@@ -94,7 +141,7 @@ export function readInline(text: string, outer: InlineStyle[] = []): Inline[] {
     push(text.slice(from, match.index));
     const styles = [...outer, style];
     const inner = match[found + 1];
-    parts.push(...(style === "code" ? [{ text: inner, styles }] : readInline(inner, styles)));
+    parts.push(...(style === "code" ? [{ text: inner, styles }] : readStyles(inner, styles)));
     from = end;
   }
   push(text.slice(from));
@@ -117,18 +164,32 @@ function write(runs: Inline[], gap: string, [style, ...rest]: readonly InlineSty
   return parts.join(gap);
 }
 
+/** Ссылка снаружи, вид букв внутри неё. */
+function writeLinks(runs: Inline[], gap: string): string {
+  const parts: string[] = [];
+  for (let from = 0; from < runs.length;) {
+    const { href } = runs[from];
+    let to = from + 1;
+    while (to < runs.length && runs[to].href === href) to += 1;
+    const inner = write(runs.slice(from, to), gap, STYLES);
+    parts.push(href && SAFE.test(href) && isLinkText(inner) ? `[${inner}](${href})` : inner);
+    from = to;
+  }
+  return parts.join(gap);
+}
+
 /** Каждый видимый знак со своим видом: так сравниваются строки, нарезанные по-разному. */
 const letters = (runs: Inline[]) =>
   runs
-    .flatMap(({ text, styles }) =>
-      [...text].filter((sign) => sign.trim()).map((sign) => sign + styles.toSorted().join()),
+    .flatMap(({ text, styles, href = "" }) =>
+      [...text].filter((sign) => sign.trim()).map((sign) => sign + styles.toSorted().join() + href),
     )
     .join(" ");
 
 /** Обратно в разметку. Соседние куски с общим видом получают одни знаки на всех. */
 export function writeInline(runs: Inline[]): string {
-  const text = write(runs, "", STYLES);
-  return letters(readInline(text)) === letters(runs) ? text : write(runs, GAP, STYLES);
+  const text = writeLinks(runs, "");
+  return letters(readInline(text)) === letters(runs) ? text : writeLinks(runs, GAP);
 }
 
 /** Склеивает две строки: «**а**» и «**б**» — это «**аб**». */
