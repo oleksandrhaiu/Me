@@ -8,7 +8,7 @@
 
 For people who want to grow without giving up rest.
 
-[Open in the browser](https://me-ivory-rho.vercel.app) · [Download for Mac or Windows](https://github.com/oleksandrhaiu/gloria/releases/latest) · [Self-hosting](#self-hosting) · [Code signing policy](#code-signing-policy)
+[Open in the browser](https://gloria-day.vercel.app) · [Download for Mac or Windows](https://github.com/oleksandrhaiu/gloria/releases/latest) · [Self-hosting](#self-hosting) · [Code signing policy](#code-signing-policy)
 
 <img src="docs/today.webp" alt="The Today screen with tasks, subtasks and lists">
 
@@ -80,7 +80,7 @@ Available in **English**, **Ukrainian** and **Russian**.
 
 ### Web and mobile
 
-Open [me-ivory-rho.vercel.app](https://me-ivory-rho.vercel.app) in any modern browser.
+Open [gloria-day.vercel.app](https://gloria-day.vercel.app) in any modern browser.
 
 - **iPhone and iPad:** in Safari, tap **Share → Add to Home Screen**.
 - **Android:** choose **Install app** from the browser menu.
@@ -138,7 +138,7 @@ version is released, the app offers a one-click update.
 - Deleting your account erases all of your data, including uploaded files.
 - No ads, no analytics, no tracking.
 
-Full policy: [me-ivory-rho.vercel.app/privacy](https://me-ivory-rho.vercel.app/privacy).
+Full policy: [gloria-day.vercel.app/privacy](https://gloria-day.vercel.app/privacy).
 
 ## Self-hosting
 

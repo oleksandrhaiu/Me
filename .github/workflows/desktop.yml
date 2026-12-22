@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  ME_APP_URL: ${{ vars.ME_APP_URL || 'https://me-ivory-rho.vercel.app' }}
+  ME_APP_URL: ${{ vars.ME_APP_URL || 'https://gloria-day.vercel.app' }}
 
 jobs:
   mac:

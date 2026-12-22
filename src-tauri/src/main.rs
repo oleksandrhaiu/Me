@@ -22,7 +22,7 @@ use tauri_plugin_window_state::StateFlags;
 /// Свой сервер задают при сборке: ME_APP_URL=https://… npx @tauri-apps/cli build
 const APP_URL: &str = match option_env!("ME_APP_URL") {
     Some(url) => url,
-    None => "https://me-ivory-rho.vercel.app",
+    None => "https://gloria-day.vercel.app",
 };
 const NAME: &str = "Gloria";
 /// Фон основной темы: таким окно видно, пока сайт не прислал свой.
