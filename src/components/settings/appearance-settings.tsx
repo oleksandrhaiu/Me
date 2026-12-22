@@ -55,7 +55,7 @@ export function AppearanceSettings() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Preview />
+      <Preview points={prefs.pointsMode === "points"} />
 
       <SettingGroup>
         <SettingRow title={t("Вид")} note={LOOK_NOTES[look]()}>
@@ -120,37 +120,37 @@ export function AppearanceSettings() {
 }
 
 /**
- * Маленький экран из тех же классов, что и приложение: меняется вместе со всем экраном,
- * поэтому видно сразу, как будет выглядеть. Поле настоящее: в него можно нажать.
+ * Маленький экран из тех же классов, что и приложение: меняется вместе со всем экраном. Стоит сверху
+ * и при прокрутке: тему и цвета выбирают ниже, а результат видно сразу. Поэтому он низкий.
  */
-function Preview() {
+function Preview({ points }: { points: boolean }) {
   return (
-    <div className="overflow-hidden rounded-card bg-background ring-1 ring-foreground/8">
-      <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)]">
-        <div aria-hidden className="flex flex-col gap-1 bg-rail p-2 text-sm">
-          <span className="rounded-lg bg-primary/15 px-2.5 py-1.5 font-semibold text-primary">
-            {t("Сегодня")}
-          </span>
-          <span className="px-2.5 py-1.5 text-muted">{t("Входящие")}</span>
-          <span className="px-2.5 py-1.5 text-muted">{t("Все")}</span>
-        </div>
-        <div className="flex min-w-0 flex-col gap-3 p-3 sm:p-4">
-          <div aria-hidden className="group-card">
-            <PreviewRow title={t("Отчёт за неделю")} points={10} />
-            <PreviewRow title={t("Оплатить интернет")} points={5} late />
-            <PreviewRow title={t("Позвонить маме")} points={5} done />
-          </div>
-          <input
-            aria-label={t("Добавить задачу")}
-            placeholder={t("Добавить задачу")}
-            className="field text-sm"
-          />
-          <div aria-hidden className="flex items-center gap-2">
-            <span className="btn btn-primary btn-sm">{t("Начать")}</span>
-            <span className="btn btn-sm">{t("Отмена")}</span>
-            <span className="ml-auto h-2 w-16 overflow-hidden rounded-full bg-foreground/8 sm:w-24">
-              <span className="goal-bar block h-full w-3/5 rounded-full" />
+    <div className="sticky top-[env(safe-area-inset-top)] z-20 -mx-1 -mt-3 bg-background px-1 pt-3 pb-3 before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-background md:-top-8">
+      <div className="overflow-hidden rounded-card shadow-lg shadow-shade/20 ring-1 ring-foreground/10">
+        <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)]">
+          <div aria-hidden className="flex flex-col gap-1 bg-rail p-2 text-sm max-sm:hidden">
+            <span className="rounded-lg bg-primary/15 px-2.5 py-1.5 font-semibold text-primary">
+              {t("Сегодня")}
             </span>
+            <span className="px-2.5 py-1.5 text-muted">{t("Входящие")}</span>
+            <span className="px-2.5 py-1.5 text-muted">{t("Все")}</span>
+          </div>
+          <div className="flex min-w-0 flex-col gap-2 p-2 sm:p-3">
+            <div aria-hidden className="group-card">
+              <PreviewRow title={t("Отчёт за неделю")} points={points ? 10 : null} />
+              <PreviewRow title={t("Оплатить интернет")} points={points ? 5 : null} late />
+              <PreviewRow title={t("Позвонить маме")} points={points ? 5 : null} done />
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                aria-label={t("Добавить задачу")}
+                placeholder={t("Добавить задачу")}
+                className="field min-w-0 flex-1 text-sm"
+              />
+              <span aria-hidden className="btn btn-primary btn-sm shrink-0">
+                {t("Начать")}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -165,27 +165,32 @@ function PreviewRow({
   late = false,
 }: {
   title: string;
-  points: 5 | 10;
+  /** null — режим без очков. */
+  points: 5 | 10 | null;
   done?: boolean;
   late?: boolean;
 }) {
-  const tone = points === 10 ? "text-pts-medium" : "text-pts-easy";
   return (
-    <div className="row-line flex items-center gap-3 px-3 py-2 text-sm">
+    <div className="row-line flex min-h-9 items-center gap-3 px-3 py-1 text-sm">
       <Check done={done} round small tone={PRIORITY_CHECK[late ? 2 : 3]} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate">
-          <span data-done={done} className="strike">
-            {title}
-          </span>
+      <span className="min-w-0 flex-1 truncate">
+        <span data-done={done} className="strike">
+          {title}
         </span>
-        {!done && (
-          <span className={`block text-xs ${late ? "text-late" : "text-today"}`}>
-            {late ? t("Вчера") : t("Сегодня")}
-          </span>
-        )}
       </span>
-      <PointsMark points={points} tone={tone} done={done} small />
+      {!done && (
+        <span className={`shrink-0 text-xs ${late ? "text-late" : "text-today"}`}>
+          {late ? t("Вчера") : t("Сегодня")}
+        </span>
+      )}
+      {points && (
+        <PointsMark
+          points={points}
+          tone={points === 10 ? "text-pts-medium" : "text-pts-easy"}
+          done={done}
+          small
+        />
+      )}
     </div>
   );
 }

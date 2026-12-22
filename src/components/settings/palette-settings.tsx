@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { applyNow } from "@/components/appearance";
+import { Icon, ICONS } from "@/components/icon";
 import { Segments } from "@/components/segments";
+import { Check } from "@/components/today/check";
+import { DIFFICULTY, PointsMark } from "@/components/today/difficulty";
+import { StreakBadge } from "@/components/today/habit-check";
+import { PRIORITY_CHECK } from "@/components/today/task-row";
 import { t } from "@/lib/i18n";
 import { type Colors, type Palette, PALETTES, type Role } from "@/lib/rules/palette";
+import { type Difficulty, REWARD } from "@/lib/rules/points";
 import { SettingGroup, SettingRow } from "./group";
 import { usePrefs } from "./prefs-settings";
 
@@ -17,33 +23,79 @@ const PALETTE_NAMES: Record<Palette, () => string> = {
   theme: () => t("В цвет темы"),
 };
 
-const GROUPS: { title: () => string; roles: [role: Role, name: () => string][] }[] = [
-  { title: () => t("Выполнено"), roles: [["done", () => t("Галочки и отметки")]] },
+/** Вид задачи в списке: по нему видно, где стоит цвет. */
+const priority = (level: 1 | 2 | 3) => (
+  <Check done={false} round small tone={PRIORITY_CHECK[level]} />
+);
+const points = (key: Exclude<Difficulty, "none">) => (
+  <PointsMark points={REWARD[key].bonus} tone={DIFFICULTY[key].tone} small />
+);
+
+interface RoleRow {
+  role: Role;
+  name: () => string;
+  /** Сам предмет, который красится, а не просто кружок цвета. */
+  sample: () => ReactNode;
+}
+const GROUPS: { title: () => string; note: () => string; points?: true; rows: RoleRow[] }[] = [
   {
     title: () => t("Приоритеты"),
-    roles: [
-      ["high", () => t("Высокий")],
-      ["mid", () => t("Средний")],
-      ["low", () => t("Низкий")],
+    note: () => t("Кружок слева от задачи. Без приоритета он серый"),
+    rows: [
+      { role: "high", name: () => t("Высокий"), sample: () => priority(3) },
+      { role: "mid", name: () => t("Средний"), sample: () => priority(2) },
+      { role: "low", name: () => t("Низкий"), sample: () => priority(1) },
+    ],
+  },
+  {
+    title: () => t("Выполнено"),
+    note: () => t("Сделанные задачи, отметки привычек и дни в календаре"),
+    rows: [
+      {
+        role: "done",
+        name: () => t("Галочки и отметки"),
+        sample: () => <Check done round small />,
+      },
     ],
   },
   {
     title: () => t("Очки"),
-    roles: [
-      ["pts-light", () => t("Вполсилы")],
-      ["pts-easy", () => t("Лёгкое")],
-      ["pts-medium", () => t("Среднее")],
-      ["pts-hard", () => t("Сложное")],
+    note: () => t("Число справа от задачи: чем она сложнее, тем больше очков"),
+    points: true,
+    rows: [
+      { role: "pts-light", name: () => t("Вполсилы"), sample: () => points("light") },
+      { role: "pts-easy", name: () => t("Лёгкое"), sample: () => points("easy") },
+      { role: "pts-medium", name: () => t("Среднее"), sample: () => points("medium") },
+      { role: "pts-hard", name: () => t("Сложное"), sample: () => points("hard") },
     ],
   },
   {
     title: () => t("Сроки"),
-    roles: [
-      ["late", () => t("Просрочено")],
-      ["today", () => t("Сегодня")],
+    note: () => t("Дата под названием задачи. Остальные дни серые"),
+    rows: [
+      {
+        role: "late",
+        name: () => t("Просрочено"),
+        sample: () => <Icon path={ICONS.calendar} className="size-4.5 text-late" />,
+      },
+      {
+        role: "today",
+        name: () => t("Сегодня"),
+        sample: () => <Icon path={ICONS.calendar} className="size-4.5 text-today" />,
+      },
     ],
   },
-  { title: () => t("Серии"), roles: [["streak", () => t("Дни подряд")]] },
+  {
+    title: () => t("Серии"),
+    note: () => t("Огонёк у привычки: сколько дней подряд ты её держишь"),
+    rows: [
+      {
+        role: "streak",
+        name: () => t("Дни подряд"),
+        sample: () => <StreakBadge streak={7} label={t("Дни подряд")} />,
+      },
+    ],
+  },
 ];
 
 /** Набор цветов одним нажатием и свой цвет для каждой роли. */
@@ -74,38 +126,43 @@ export function PaletteSettings() {
   const own = Object.keys(colors).length > 0;
 
   return (
-    <SettingGroup title={t("Цвета")}>
-      <div className="row-line p-3">
-        <Segments
-          label={t("Цвета")}
-          options={PALETTES.map((key) => ({ key, label: PALETTE_NAMES[key]() }))}
-          value={prefs.palette}
-          onChange={reset}
-        />
-      </div>
-      {GROUPS.map(({ title, roles }) => (
-        <SettingRow key={title()} title={title()}>
-          <div className="flex gap-1">
-            {roles.map(([role, name]) => (
-              <Swatch
-                key={role}
-                role={role}
-                label={`${title()}: ${name()}`}
-                own={colors[role]}
-                onPick={(color) => pick(role, color)}
-              />
-            ))}
-          </div>
-        </SettingRow>
+    <>
+      <SettingGroup
+        title={t("Цвета")}
+        note={t("Набор меняет все цвета сразу, ниже — каждый отдельно")}
+      >
+        <div className="row-line p-3">
+          <Segments
+            label={t("Цвета")}
+            options={PALETTES.map((key) => ({ key, label: PALETTE_NAMES[key]() }))}
+            value={prefs.palette}
+            onChange={reset}
+          />
+        </div>
+        {own && (
+          <SettingRow title={t("Есть свои цвета")}>
+            <button type="button" onClick={() => reset(prefs.palette)} className="btn btn-sm">
+              {t("Сбросить")}
+            </button>
+          </SettingRow>
+        )}
+      </SettingGroup>
+      {GROUPS.filter((group) => !group.points || prefs.pointsMode === "points").map((group) => (
+        <SettingGroup key={group.title()} title={group.title()} note={group.note()}>
+          {group.rows.map(({ role, name, sample }) => (
+            <ColorRow
+              key={role}
+              role={role}
+              name={name()}
+              label={`${group.title()}: ${name()}`}
+              sample={sample()}
+              own={colors[role]}
+              onPick={(color) => pick(role, color)}
+            />
+          ))}
+        </SettingGroup>
       ))}
-      {own && (
-        <SettingRow title={t("Есть свои цвета")}>
-          <button type="button" onClick={() => reset(prefs.palette)} className="btn btn-sm">
-            {t("Сбросить")}
-          </button>
-        </SettingRow>
-      )}
-    </SettingGroup>
+    </>
   );
 }
 
@@ -120,14 +177,19 @@ function hexOf(css: string): string {
   return `#${[r, g, b].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
 }
 
-function Swatch({
+/** Одна строка — один цвет: слева то, что он красит, справа сам цвет. Нажать можно на всю строку. */
+function ColorRow({
   role,
+  name,
   label,
+  sample,
   own,
   onPick,
 }: {
   role: Role;
+  name: string;
   label: string;
+  sample: ReactNode;
   own?: string;
   onPick: (color: string) => void;
 }) {
@@ -140,10 +202,13 @@ function Swatch({
   };
   return (
     <label
-      title={label}
       onPointerDown={sync}
-      className="relative grid size-9 cursor-pointer place-items-center rounded-full transition-colors hover:bg-foreground/10 pointer-coarse:size-11"
+      className="row-line relative flex min-h-12 cursor-pointer items-center gap-3 rounded-control px-3 transition-colors hover:bg-foreground/5"
     >
+      <span aria-hidden className="grid w-7 shrink-0 place-items-center">
+        {sample}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{name}</span>
       <span
         ref={dot}
         aria-hidden
@@ -157,7 +222,7 @@ function Swatch({
         defaultValue={own ?? "#888888"}
         onFocus={sync}
         onInput={(event) => onPick(event.currentTarget.value)}
-        className="absolute inset-0 cursor-pointer opacity-0"
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
       />
     </label>
   );

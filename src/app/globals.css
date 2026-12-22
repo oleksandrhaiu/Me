@@ -636,8 +636,8 @@ body.dragging * {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   transition:
-    background-size 220ms ease-out,
-    color 220ms;
+    background-size 320ms cubic-bezier(0.4, 0, 0.2, 1) 180ms,
+    color 320ms 180ms;
 
   &[data-done="true"] {
     background-size: 100% 1.5px;

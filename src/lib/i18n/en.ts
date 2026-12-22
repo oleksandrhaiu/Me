@@ -903,6 +903,18 @@ export const EN: Words = {
   "Дни подряд": "Days in a row",
   Цвета: "Colors",
   "Есть свои цвета": "You changed some colors",
+  "Кружок слева от задачи. Без приоритета он серый":
+    "The circle to the left of a task. No priority means gray",
+  "Сделанные задачи, отметки привычек и дни в календаре":
+    "Finished tasks, checked habits and calendar days",
+  "Число справа от задачи: чем она сложнее, тем больше очков":
+    "The number to the right of a task: the harder it is, the more points",
+  "Дата под названием задачи. Остальные дни серые":
+    "The date under a task name. Other days are gray",
+  "Огонёк у привычки: сколько дней подряд ты её держишь":
+    "The flame next to a habit: how many days in a row you kept it",
+  "Набор меняет все цвета сразу, ниже — каждый отдельно":
+    "A set changes all colors at once, below you can change each one",
   Сбросить: "Reset",
   Тёмная: "Dark",
   Светлая: "Light",

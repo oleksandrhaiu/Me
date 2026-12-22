@@ -1,5 +1,6 @@
 "use client";
 
+import { useLinger } from "./use-linger";
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -50,7 +51,8 @@ export function TaskList({
   const { setShow } = useSidebar();
   const { dayDate } = state;
   const [openClosed, toggleOpen] = useSection("tasks");
-  const tasks = tasksOf(list, state.tasks, dayDate);
+  const { tasks: all, held } = useLinger(state.tasks, list);
+  const tasks = tasksOf(list, all, dayDate);
   // Сделанное уходит вниз, в свёрнутый блок «Выполнено». Его можно скрыть в настройках вкладок.
   const open = nest(
     tasks.filter((task) => !task.done),
@@ -72,7 +74,8 @@ export function TaskList({
   const doneCount = doneShown.list === list ? doneShown.count : DONE_PAGE;
   // В своём списке и по метке дела на разные дни лежат вместе.
   const mixed = list === "all" || list.startsWith("list:") || list.startsWith("tag:");
-  const byId = new Map(state.tasks.map((task) => [task.id, task]));
+  const byId = new Map(all.map((task) => [task.id, task]));
+  const doneIds = new Set(state.tasks.filter((task) => task.done).map(({ id }) => id));
   const subtasks = Map.groupBy(
     state.tasks.filter((task) => task.parentId && !task.archived),
     (task) => task.parentId,
@@ -180,6 +183,7 @@ export function TaskList({
   /** split — подзадачи стоят прямо под делом: их и так видно, счёт в строке лишний. */
   const row = (task: TodayTask, nested = false, split = false) => {
     const parts = subtasks.get(task.id);
+    const isHeld = !task.done && held.has(task.id) && doneIds.has(task.id);
     const main = task.parentId ? byId.get(task.parentId) : undefined;
     const parent = nested ? undefined : main;
     const late = overdueSince(task, dayDate);
@@ -206,7 +210,8 @@ export function TaskList({
     return (
       <TaskRow
         key={task.id}
-        task={task}
+        // Галочка уже стоит, хотя строка ещё на прежнем месте.
+        task={isHeld ? { ...task, done: true } : task}
         nested={nested}
         when={when}
         place={place}
@@ -219,7 +224,7 @@ export function TaskList({
         onToggle={toggle}
         onSelect={choose}
         onMenu={onMenu}
-        onFocus={task.done ? null : startFocus}
+        onFocus={task.done || isHeld ? null : startFocus}
         onGrab={grab}
       />
     );
@@ -249,7 +254,7 @@ export function TaskList({
         {titled && (
           <SectionHead
             title={t("Задачи")}
-            count={open.filter(({ task }) => !task.done).length}
+            count={open.filter(({ task }) => !doneIds.has(task.id)).length}
             closed={openClosed}
             onToggle={toggleOpen}
           >
