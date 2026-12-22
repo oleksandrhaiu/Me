@@ -121,7 +121,7 @@ export function DayMenu({
       trigger={
         <>
           <Icon path={ICONS.calendar} />
-          <span className={late ? "text-danger" : ""}>{text}</span>
+          <span className={`truncate ${late ? "text-danger" : ""}`}>{text}</span>
           {value.remind != null && <Icon path={ICONS.bell} className="size-3.5" />}
           {value.repeat && <Icon path={ICONS.repeat} className="size-3.5" />}
         </>
@@ -247,10 +247,10 @@ export function DifficultyMenu({
               }}
             >
               <DifficultyMark difficulty={difficulty} />
-              <span className="flex-1">{DIFFICULTY[difficulty].label}</span>
+              <span>{DIFFICULTY[difficulty].label}</span>
             </MenuItem>
           ))}
-          <p className="px-3 py-2 text-xs text-muted">
+          <p className="basis-full px-3 py-2 text-xs text-muted">
             {t("В кружке — очки за выполнение. Сложных не больше {0} в день", MAX_HARD_TASKS)}
           </p>
         </>

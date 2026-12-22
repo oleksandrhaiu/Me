@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { LightBorder } from "@/components/light-border";
+import { MenuAbove } from "@/components/menu";
 import { withTask } from "@/lib/rules/optimistic";
 import { DIFFICULTIES, type Difficulty } from "@/lib/rules/points";
 import { DIFFICULTY, DifficultyMark } from "./difficulty";
@@ -134,9 +135,16 @@ export function TaskAdd({
   }
 
   const options = (
-    <div className="flex flex-wrap items-center gap-x-1 pt-2.5">
-      <DayMenu value={schedule} onChange={setSchedule} />
-      <PriorityMenu value={priority} onChange={setPriority} />
+    <div className={`flex items-center ${docked ? "pt-1" : "flex-wrap gap-x-1 pt-2.5"}`}>
+      <DayMenu
+        value={schedule}
+        onChange={(value) => {
+          setSchedule(value);
+          // Календарь убирал клавиатуру: возвращаем её в том же нажатии.
+          if (docked) field.current?.focus({ preventScroll: true });
+        }}
+      />
+      <PriorityMenu value={priority} compact={docked} onChange={setPriority} />
       <DifficultyMenu
         value={difficulty}
         onChange={(value) => {
@@ -144,10 +152,21 @@ export function TaskAdd({
           setRated(true);
         }}
         day={day}
+        compact={docked}
       />
-      <button type="submit" className="btn btn-primary btn-sm ml-auto">
-        {t("Добавить")}
-      </button>
+      {docked ? (
+        <button
+          type="submit"
+          aria-label={t("Добавить")}
+          className="ml-auto grid size-11 shrink-0 place-items-center rounded-full bg-primary text-background transition-[opacity,scale] duration-200 active:scale-92 group-has-[textarea:placeholder-shown]/add:opacity-35"
+        >
+          <Icon path={ICONS.arrowUp} className="size-5 [stroke-width:2.2]" />
+        </button>
+      ) : (
+        <button type="submit" className="btn btn-primary btn-sm ml-auto">
+          {t("Добавить")}
+        </button>
+      )}
     </div>
   );
 
@@ -160,6 +179,11 @@ export function TaskAdd({
         event.stopPropagation();
         setOpen(false);
         (event.target as HTMLElement).blur();
+      }}
+      // На телефоне кнопки не забирают курсор у поля: клавиатура стоит на месте.
+      onMouseDown={(event) => {
+        if (docked && !(event.target as Element).closest("input, select, textarea"))
+          event.preventDefault();
       }}
       data-snow-burst={docked ? undefined : ""}
       className={`group/add relative isolate z-10 rounded-card p-2.5 transition-shadow duration-300 focus-within:shadow-[0_0_1.75rem_-0.75rem] focus-within:shadow-primary/45 ${
@@ -217,7 +241,7 @@ export function TaskAdd({
         />
       )}
       {docked ? (
-        options
+        <MenuAbove value={true}>{options}</MenuAbove>
       ) : (
         <AnimatePresence initial={false}>{open && <Reveal>{options}</Reveal>}</AnimatePresence>
       )}
