@@ -110,14 +110,14 @@ export const THEMES = [
     fog: true,
   },
   // Светлые: ключ кончается на -light, по нему globals.css ставит тёмный текст и мягкие тени. Имя до
-  // -light — тёмная пара. Первая полностью белая, у остальных фон с оттенком, а карточки белые.
+  // -light — тёмная пара. Фон у них с лёгким оттенком, карточки белые: на чистом белом всё сливается и не видно снега.
   {
     key: "gloria-light",
     accent: "#2866ae",
-    background: "#ffffff",
-    shades: ["#f5f7fa", "#fbfcfd", "#ffffff", "#ffffff"],
-    muted: "#5c6975",
-    tile: "#f5f7fa",
+    background: "#eff3f8",
+    shades: ["#e6ecf3", "#f8fafc", "#ffffff", "#ffffff"],
+    muted: "#566471",
+    tile: "#ffffff",
   },
   {
     key: "cloud-light",

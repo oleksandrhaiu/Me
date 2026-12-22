@@ -26,6 +26,9 @@ interface Flake {
   fall: number;
   drift: number;
   alpha: number;
+  angle: number;
+  /** Радиан в секунду. */
+  spin: number;
 }
 interface Powder {
   x: number;
@@ -44,11 +47,34 @@ export type Burst = (x: number, y: number, width: number, amount: number) => voi
 
 const between = ([from, to]: readonly [number, number]) => from + Math.random() * (to - from);
 
-function paint({ soft, color = "#ffffff" }: SnowLayer): HTMLCanvasElement {
+/** Шесть лучей, на каждом пара веточек. Линии толстые: снежинка на экране всего 5–9 точек. */
+function drawStar(draw: CanvasRenderingContext2D, half: number, color: string) {
+  draw.strokeStyle = color;
+  draw.lineWidth = SPRITE_PX * 0.085;
+  draw.lineCap = "round";
+  draw.translate(half, half);
+  const [arm, fork, twig] = [half * 0.88, half * 0.5, half * 0.3];
+  draw.beginPath();
+  for (let index = 0; index < 6; index += 1) {
+    draw.rotate(Math.PI / 3);
+    draw.moveTo(0, 0);
+    draw.lineTo(0, -arm);
+    draw.moveTo(-twig, -fork - twig * 0.7);
+    draw.lineTo(0, -fork);
+    draw.lineTo(twig, -fork - twig * 0.7);
+  }
+  draw.stroke();
+}
+
+function paint({ soft, color = "#ffffff", star }: SnowLayer): HTMLCanvasElement {
   const sprite = document.createElement("canvas");
   sprite.width = sprite.height = SPRITE_PX;
   const draw = sprite.getContext("2d")!;
   const half = SPRITE_PX / 2;
+  if (star) {
+    drawStar(draw, half, color);
+    return sprite;
+  }
   // Мягкий край — градиентом, а не фильтром blur.
   const fill = draw.createRadialGradient(half, half, half * (1 - soft), half, half, half);
   fill.addColorStop(0, color);
@@ -66,6 +92,8 @@ export function startSnow(
   if (!context) return { stop: () => {}, puff: () => {}, burst: () => {} };
   const draw = context;
   const sprites = layers.map(paint);
+  // Смахнутый снег — крошка, а не снежинки.
+  const crumb = paint({ ...layers[1], star: false, soft: 0.35 });
 
   let width = 0;
   let height = 0;
@@ -84,6 +112,8 @@ export function startSnow(
       fall: between(fall),
       drift: between(drift),
       alpha: between(alpha),
+      angle: Math.random() * Math.PI,
+      spin: (Math.random() - 0.5) * 0.9,
     };
   };
 
@@ -128,7 +158,17 @@ export function startSnow(
       if (item.x > width + size) item.x = -size;
       else if (item.x < -size) item.x = width + size;
       draw.globalAlpha = item.alpha;
-      draw.drawImage(sprites[item.layer], item.x - size / 2, item.y - size / 2, size, size);
+      const sprite = sprites[item.layer];
+      if (!layers[item.layer].star) {
+        draw.drawImage(sprite, item.x - size / 2, item.y - size / 2, size, size);
+        continue;
+      }
+      item.angle += item.spin * seconds;
+      draw.save();
+      draw.translate(item.x, item.y);
+      draw.rotate(item.angle);
+      draw.drawImage(sprite, -size / 2, -size / 2, size, size);
+      draw.restore();
     }
     if (powder.length === 0) return;
     for (const item of powder) {
@@ -138,7 +178,7 @@ export function startSnow(
       item.life -= seconds * 1.5;
       if (item.life <= 0) continue;
       draw.globalAlpha = Math.min(1, item.life * 1.4) * 0.9;
-      draw.drawImage(sprites[1], item.x, item.y, item.size, item.size);
+      draw.drawImage(crumb, item.x, item.y, item.size, item.size);
     }
     powder = powder.filter((item) => item.life > 0);
   }

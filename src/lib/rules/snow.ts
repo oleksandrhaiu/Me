@@ -16,6 +16,8 @@ export interface SnowLayer {
   soft: number;
   /** Цвет, по умолчанию белый. */
   color?: string;
+  /** Снежинка с шестью лучами вместо кружка. Она кружится. */
+  star?: boolean;
 }
 
 /**
@@ -28,11 +30,14 @@ export const SNOW: readonly SnowLayer[] = [
   { count: 5, size: [8, 15], fall: [38, 62], drift: [-5, 5], alpha: [0.06, 0.13], soft: 0.9 },
 ];
 
-/** На белом мелкие чёткие снежинки похожи на пыль: там они крупнее, мягче и голубые. */
+/**
+ * На светлом фоне круглые синие точки похожи на дождь, поэтому там маленькие снежинки с лучами: падают
+ * медленнее, их сносит в стороны, и они чуть кружатся. Идут под карточками, чтобы не закрывать текст.
+ */
+const LIGHT_FLAKE = { drift: [-14, 14], soft: 0, color: "#5f93d3", star: true } as const;
 export const LIGHT_SNOW: readonly SnowLayer[] = [
-  { ...SNOW[0], count: 16, size: [3, 5], alpha: [0.35, 0.6], soft: 0.6, color: "#a8c8f0" },
-  { ...SNOW[1], count: 12, size: [5, 7.5], alpha: [0.35, 0.6], soft: 0.6, color: "#a8c8f0" },
-  { ...SNOW[2], size: [12, 20], alpha: [0.15, 0.28], color: "#a8c8f0" },
+  { ...LIGHT_FLAKE, count: 14, size: [5, 6.5], fall: [16, 28], alpha: [0.4, 0.6] },
+  { ...LIGHT_FLAKE, count: 9, size: [6.5, 8.5], fall: [22, 36], alpha: [0.5, 0.75] },
 ];
 
 /** Пепел темы Silent Hill: редкий и медленный, изредка тлеющий. */

@@ -16,7 +16,7 @@ const onStill = (change: () => void) => {
 /** Идёт ли туман темы с пеплом: он часть темы и от выбора фона не зависит. Снега тогда нет. */
 export const hasFog = (theme: Theme) => Boolean(findTheme(theme).fog);
 
-/** Снег поверх экрана, только зимой, а в теме с туманом — пепел под карточками. */
+/** Снег, только зимой: в тёмных темах поверх экрана, в светлых под карточками. В теме с туманом — пепел. */
 export function Snow() {
   const { dayDate, prefs } = useToday().state;
   const fog = hasFog(prefs.theme);
@@ -27,14 +27,27 @@ export function Snow() {
     () => true,
   );
   if (still) return null;
-  if (fog) return <Falling key="ash" layers={ASH} ash />;
+  if (fog) return <Falling key="ash" layers={ASH} ash under />;
   if (!wanted || !isWinter(dayDate)) return null;
   const mode = modeOf(prefs.theme);
-  return <Falling key={mode} layers={mode === "light" ? LIGHT_SNOW : SNOW} />;
+  return mode === "light" ? (
+    <Falling key={mode} layers={LIGHT_SNOW} under />
+  ) : (
+    <Falling key={mode} layers={SNOW} />
+  );
 }
 
 /** Рисунок и шапки грузятся, только когда есть чему падать. */
-function Falling({ layers, ash = false }: { layers: readonly SnowLayer[]; ash?: boolean }) {
+function Falling({
+  layers,
+  ash = false,
+  under = false,
+}: {
+  layers: readonly SnowLayer[];
+  ash?: boolean;
+  /** Под карточками, а не поверх всего экрана. */
+  under?: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -61,7 +74,7 @@ function Falling({ layers, ash = false }: { layers: readonly SnowLayer[]; ash?: 
     <canvas
       ref={ref}
       aria-hidden
-      className={`pointer-events-none fixed inset-0 size-full ${ash ? "-z-1" : "z-[60]"}`}
+      className={`pointer-events-none fixed inset-0 size-full ${under ? "-z-1" : "z-[60]"}`}
     />
   );
 }
