@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { formatDuration, formatTime } from "@/components/today/format";
-import { useAction, useToday } from "@/components/today/today-provider";
+import { useAction, useServerNow, useToday } from "@/components/today/today-provider";
 import type { SleepKind } from "@/lib/rules/sleep";
 import type { Coach } from "@/lib/rules/sleep-plan";
 import { SleepIcon, useNextMark } from "./sleep-now";
@@ -67,9 +67,12 @@ export function SleepSky() {
  */
 export function SleepHero({
   coach,
+  latency,
   manual,
 }: {
   coach: Coach;
+  /** За сколько минут засыпает. */
+  latency: number;
   /** Последняя ночь записана вручную: подъём у неё не поправляют. */
   manual: boolean;
 }) {
@@ -108,6 +111,12 @@ export function SleepHero({
           ? [t("Режим съехал на"), formatDuration(coach.drift), null]
           : [t("Ложись сегодня в"), time(coach.bedAt), null];
 
+  // Отбой правят у ночи, которая идёт, а утром — у той, что закончилась.
+  const marked = state.sleepMarks.bed;
+  const past =
+    manual || open.length > 0 || now ? null : state.sleep.wakeAt && state.sleep.bedtimeAt;
+  const bedAt = marked.state === "done" ? marked.at : past;
+
   return (
     <section
       aria-label={t("Сон сейчас")}
@@ -134,7 +143,11 @@ export function SleepHero({
           >
             <Icon path={ICONS.check} className="size-3.5 text-success" />
             {kind === "bed"
-              ? t("Отбой отмечен в {0}", iso(at!))
+              ? t(
+                  "Отбой в {0}, сон считаем с {1}",
+                  iso(at!),
+                  time(new Date(Date.parse(at!) + latency * 60_000)),
+                )
               : t("Подъём отмечен в {0}", iso(at!))}
           </p>
         ))}
@@ -173,8 +186,24 @@ export function SleepHero({
           {error}
         </p>
       )}
-      {state.sleep.wakeAt && !manual && !(isOpen && isBed) && !now && (
-        <EarlierWake wakeAt={state.sleep.wakeAt} />
+      {bedAt && (
+        <TimeFix
+          key={bedAt}
+          ask={t("Лёг позже, чем отметил?")}
+          question={t("Отбой в {0}. Во сколько лёг на самом деле?", iso(bedAt))}
+          label={t("Во сколько лёг")}
+          path="/api/sleep/bed"
+          fromNow={asleep}
+        />
+      )}
+      {state.sleep.wakeAt && !asleep && !manual && !(isOpen && isBed) && !now && (
+        <TimeFix
+          key="wake"
+          ask={t("Встал раньше, чем отметился?")}
+          question={t("Отмечено в {0}. Во сколько встал на самом деле?", iso(state.sleep.wakeAt))}
+          label={t("Во сколько встал")}
+          path="/api/sleep/wake"
+        />
       )}
     </section>
   );
@@ -275,11 +304,25 @@ function Realign({ late, main }: { late: number; main: boolean }) {
 }
 
 /**
- * Встал раньше, чем отметился: тихая строка под кнопками. Время подъёма меняется на своё, и
- * ночь засчитывается по нему, если оно в окне и отбой был вовремя.
+ * Отметка не совпала с жизнью: встал раньше или не смог уснуть. Тихая строка под кнопками, время
+ * отметки меняется на своё.
  */
-function EarlierWake({ wakeAt }: { wakeAt: string }) {
+function TimeFix({
+  ask,
+  question,
+  label,
+  path,
+  fromNow = false,
+}: {
+  ask: string;
+  question: string;
+  label: string;
+  path: string;
+  /** Поле начинается с текущего времени: «ещё не сплю, ложусь сейчас». */
+  fromNow?: boolean;
+}) {
   const { state } = useToday();
+  const now = useServerNow();
   const { run, pending, error } = useAction();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -288,7 +331,7 @@ function EarlierWake({ wakeAt }: { wakeAt: string }) {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!time) return;
-    if (await run("PATCH", "/api/sleep/wake", { time })) {
+    if (await run("PATCH", path, { time })) {
       setOpen(false);
       router.refresh();
     }
@@ -298,22 +341,23 @@ function EarlierWake({ wakeAt }: { wakeAt: string }) {
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        className="relative text-sm text-muted underline-offset-4 hover:text-foreground hover:underline"
+        onClick={() => {
+          setTime(fromNow ? formatTime(new Date(now).toISOString(), state.timeZone) : "");
+          setOpen(true);
+        }}
+        className="relative text-sm text-muted underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
       >
-        {t("Встал раньше, чем отметился?")}
+        {ask}
       </button>
     );
   }
   return (
     <form onSubmit={save} className="relative flex flex-col items-center gap-2">
-      <p className="text-sm text-muted">
-        {t("Отмечено в {0}. Во сколько встал на самом деле?", formatTime(wakeAt, state.timeZone))}
-      </p>
+      <p className="text-sm text-muted">{question}</p>
       <div className="flex items-center gap-2">
         <input
           type="time"
-          aria-label={t("Во сколько встал")}
+          aria-label={label}
           value={time}
           onChange={(event) => setTime(event.target.value)}
           autoFocus

@@ -988,7 +988,6 @@ export const EN: Words = {
   "{0}: {1}. Записать": "{0}: {1}. Log it",
   "не засчитано": "didn’t count",
   "график": "schedule",
-  "Отбой отмечен в {0}": "Bedtime logged at {0}",
   "Подъём отмечен в {0}": "Wake-up logged at {0}",
   "Время запишем, но ночь не засчитается": "We’ll save the time, but the night won’t count",
   "Проверь время: ночь длиннее 16 часов": "Check the times: that night is over 16 hours",
@@ -1189,4 +1188,10 @@ export const EN: Words = {
   "Поставь будильник и спи. Выйдет {0}": "Set an alarm and sleep. You’ll get {0}",
   "Подъём по графику оставил бы {0} сна. Лучше поспи, но встань не позже {1}: иначе вечером не уснёшь.": "The scheduled wake-up would leave you {0} of sleep. Sleep instead, but get up no later than {1}, or you won’t fall asleep in the evening.",
   "Это мало, но позже не успеешь к началу. Можно прийти позже — поспи до {0}. Нельзя — вздремни днём 20 минут и не садись за руль.": "It’s not enough, but any later and you’ll miss the start. If you can come in later, sleep until {0}. If not, take a 20-minute nap during the day and don’t drive.",
+  "Отбой в {0}, сон считаем с {1}": "To bed at {0}, sleep counted from {1}",
+  "Лёг позже, чем отметил?": "Went to bed later than you logged?",
+  "Отбой в {0}. Во сколько лёг на самом деле?": "Logged at {0}. When did you really go to bed?",
+  "Во сколько лёг": "When you went to bed",
+  "Сначала отметь отбой": "Log your bedtime first",
+  "Время — позже отметки, но не в будущем": "The time must be after the mark but not in the future",
 };

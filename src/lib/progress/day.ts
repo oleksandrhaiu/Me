@@ -3,6 +3,7 @@ import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import type { Difficulty } from "@/lib/rules/points";
 import { toNight } from "@/lib/rules/schedule";
+import { fallAsleep, readPlan } from "@/lib/rules/sleep-plan";
 import { addDays, dayClosesAt, zonedClock } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "@/lib/today/context";
 import { toRecords } from "@/lib/today/focus-extras";
@@ -71,7 +72,7 @@ export async function getDay(context: TodayContext, day: string): Promise<DayDet
     startsAt: dayClosesAt(addDays(day, -1), timeZone, zonedClock(closesAt, timeZone)).toISOString(),
     points: closed?.closed_at ? closed.points : null,
     rest: closed?.mode === "sick" || closed?.mode === "grace",
-    sleep: log && toNight(log, timeZone),
+    sleep: log && toNight(log, timeZone, fallAsleep(readPlan(context.settings.sleep_plan).answers)),
     records,
     tasks: (unwrap(tasksResult) ?? []).map((task) => ({
       ...task,

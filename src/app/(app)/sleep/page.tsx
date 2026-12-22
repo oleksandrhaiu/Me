@@ -5,7 +5,7 @@ import { Screen } from "@/components/shell/screen";
 import { SleepSky } from "@/components/sleep/sleep-hero";
 import { SleepScreen } from "@/components/sleep/sleep-screen";
 import { readSchedule, toNight } from "@/lib/rules/schedule";
-import { readPlan } from "@/lib/rules/sleep-plan";
+import { fallAsleep, readPlan } from "@/lib/rules/sleep-plan";
 import { addDays } from "@/lib/rules/time";
 import { currentUserId } from "@/lib/supabase/user";
 import { loadContext, unwrap } from "@/lib/today/context";
@@ -31,12 +31,13 @@ export default async function SleepPage() {
       .order("day_date"),
   );
   const schedule = readSchedule(settings);
+  const plan = readPlan(settings.sleep_plan);
   return (
     <Screen title={t("Сон")} head={null} backdrop={<SleepSky />}>
       <SleepScreen
-        nights={(logs ?? []).map((log) => toNight(log, timeZone))}
+        nights={(logs ?? []).map((log) => toNight(log, timeZone, fallAsleep(plan.answers)))}
         schedule={schedule}
-        plan={readPlan(settings.sleep_plan)}
+        plan={plan}
         tuned={Boolean(settings.sleep_tuned)}
         today={dayDate}
       />

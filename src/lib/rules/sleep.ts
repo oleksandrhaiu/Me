@@ -20,6 +20,8 @@ export interface SleepLog {
   day_date: string;
   bedtime_at: string | null;
   wake_at: string | null;
+  /** Первая отметка, если отбой потом перенесли на позже. По ней ночь и засчитывается. */
+  bed_marked_at?: string | null;
   /** failed — отметку сделали с опозданием: время записано, но ночь не засчитана. */
   status?: string;
 }
@@ -223,12 +225,34 @@ export function earlierWake(
   const bedtime = log.bedtime_at ? new Date(log.bedtime_at) : null;
   if (wakeAt >= marked || (bedtime && wakeAt <= bedtime)) return null;
   const onTime = isOpen(sleepWindow("wake", log.day_date, settings, timeZone), wakeAt);
+  const lay = log.bed_marked_at ? new Date(log.bed_marked_at) : bedtime;
   const bedOnTime =
-    bedtime !== null && isOpen(sleepWindow("bed", log.day_date, settings, timeZone), bedtime);
+    lay !== null && isOpen(sleepWindow("bed", log.day_date, settings, timeZone), lay);
   return {
     wakeAt,
     onTime,
     status: onTime && bedOnTime ? "ok" : "failed",
     duration: bedtime ? durationMinutes(bedtime, wakeAt) : null,
   };
+}
+
+/**
+ * Отметил отбой, а уснуть не вышло: отбой переносится на указанное время. Только позже первой
+ * отметки, раньше подъёма и не в будущее. Засчитана ли ночь, это не меняет: лёг человек вовремя.
+ */
+export function laterBed(
+  log: SleepLog,
+  time: string,
+  timeZone: string,
+  now: Date,
+): { bedtime: Date; markedAt: string; duration: number | null } | null {
+  if (!log.bedtime_at || !CLOCK.test(time)) return null;
+  const markedAt = log.bed_marked_at ?? log.bedtime_at;
+  const marked = new Date(markedAt);
+  const wake = log.wake_at ? new Date(log.wake_at) : null;
+  const bedtime = [addDays(log.day_date, -1), log.day_date]
+    .map((day) => zonedInstant(day, time, timeZone))
+    .find((at) => at > marked);
+  if (!bedtime || bedtime > now || (wake && bedtime >= wake)) return null;
+  return { bedtime, markedAt, duration: wake && durationMinutes(bedtime, wake) };
 }

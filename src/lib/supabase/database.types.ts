@@ -985,6 +985,7 @@ export type Database = {
       };
       sleep_logs: {
         Row: {
+          bed_marked_at: string | null;
           bedtime_at: string | null;
           day_date: string;
           duration_minutes: number | null;
@@ -996,6 +997,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          bed_marked_at?: string | null;
           bedtime_at?: string | null;
           day_date: string;
           duration_minutes?: number | null;
@@ -1006,6 +1008,7 @@ export type Database = {
           wake_at?: string | null;
         };
         Update: {
+          bed_marked_at?: string | null;
           bedtime_at?: string | null;
           day_date?: string;
           duration_minutes?: number | null;

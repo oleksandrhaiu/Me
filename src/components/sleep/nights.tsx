@@ -47,7 +47,7 @@ export function Nights({
 }: {
   nights: Night[];
   schedule: SleepSchedule;
-  /** За сколько засыпает: лежать — ещё не спать. */
+  /** За сколько минут засыпает. */
   latency: number;
   today: string;
 }) {
@@ -60,7 +60,7 @@ export function Nights({
   const week = days.flatMap((day) => byDay.get(day) ?? []);
   const usual = (day: string) => (isWeekend(day) ? schedule.weekend : schedule.weekday);
   const average = averageNight(week);
-  const debt = sleepDebt(week, schedule.goalMinutes, latency);
+  const debt = sleepDebt(week, schedule.goalMinutes);
 
   // Шкала одна на всю неделю и подстраивается под самые ранние и поздние ночи.
   const spans = [
@@ -246,6 +246,7 @@ export function Nights({
           day={editing}
           night={byDay.get(editing)}
           usual={usual(editing)}
+          latency={latency}
           onClose={() => setEditing(null)}
         />
       )}

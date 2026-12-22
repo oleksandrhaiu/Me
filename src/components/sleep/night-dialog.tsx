@@ -13,12 +13,15 @@ export function NightDialog({
   day,
   night,
   usual,
+  latency,
   onClose,
 }: {
   day: string;
   night?: Night;
   /** График этой ночи: с него начинаются поля. */
   usual: SleepTimes;
+  /** За сколько минут засыпает: в сон это время не идёт. */
+  latency: number;
   onClose: () => void;
 }) {
   const { run, pending, error } = useAction();
@@ -61,7 +64,7 @@ export function NightDialog({
         </div>
         {times.bed && times.wake && (
           <p className="text-center text-2xl font-extrabold tabular-nums">
-            {formatDuration(minutesBetween(times.bed, times.wake))}
+            {formatDuration(Math.max(0, minutesBetween(times.bed, times.wake) - latency))}
           </p>
         )}
         <p className="text-sm text-muted">

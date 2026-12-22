@@ -28,8 +28,8 @@ const MINUTE = 60_000;
 export const STEP = 15;
 /** Окно отметки — час в обе стороны, поэтому отбой не позже часа до закрытия дня. */
 const MARGIN = 60;
-/** Столько засыпает человек, который об этом не рассказывал. */
-export const USUAL_LATENCY = 15;
+/** Столько минут после отметки засыпает тот, кто не говорил, что засыпает дольше. */
+const USUAL_LATENCY = 10;
 const WEEKEND_SHIFT = 60;
 /** Сон скачет: первый отбой не позже цели больше чем на столько, иначе с твёрдым подъёмом не выспаться. */
 const UNEVEN_LATE = 90;
@@ -70,6 +70,10 @@ export interface SleepPlan {
   /** График, к которому идём. null — уже пришли. */
   target: Pick<SleepSchedule, "weekday" | "weekend"> | null;
 }
+
+/** Через сколько минут после отбоя начинается сон. «Быстро» в тесте — те же десять минут. */
+export const fallAsleep = (answers: SleepAnswers | null): number =>
+  answers && answers.latency > STEP ? answers.latency : USUAL_LATENCY;
 
 const round = (minutes: number) => Math.round(minutes / STEP) * STEP;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -283,11 +287,11 @@ const isFull = (night: Night): night is Night & { bed: string; wake: string; min
   Boolean(night.bed && night.wake) && night.minutes !== null;
 
 /** Недосып за последнюю неделю: копится короткими ночами, длинные его гасят. */
-export function sleepDebt(nights: Night[], goalMinutes: number, latency: number): number {
+export function sleepDebt(nights: Night[], goalMinutes: number): number {
   return nights
     .filter(isFull)
     .toSorted((a, b) => (a.day < b.day ? -1 : 1))
-    .reduce((debt, { minutes }) => Math.max(0, debt + goalMinutes - (minutes - latency)), 0);
+    .reduce((debt, { minutes }) => Math.max(0, debt + goalMinutes - minutes), 0);
 }
 
 export interface Coach {
@@ -342,7 +346,7 @@ export function sleepCoach({
   timeZone: string;
 }): Coach {
   const timesOf = (day: string) => (isWeekend(day) ? schedule.weekend : schedule.weekday);
-  const latency = answers?.latency ?? USUAL_LATENCY;
+  const latency = fallAsleep(answers);
   const troubled = answers?.troubles.includes("asleep") ?? false;
   const goal = schedule.goalMinutes;
   const shift = (date: Date, minutes: number) => new Date(date.getTime() + minutes * MINUTE);
@@ -356,8 +360,8 @@ export function sleepCoach({
     .filter(({ day }) => day > addDays(today, -RECENT))
     .toSorted((a, b) => (a.day < b.day ? 1 : -1));
   const last = recent.find(({ day }) => day === today) ?? null;
-  const debt = sleepDebt(recent, goal, latency);
-  const short = last ? goal - (last.minutes - latency) : 0;
+  const debt = sleepDebt(recent, goal);
+  const short = last ? goal - last.minutes : 0;
 
   // Режим уехал, если поздних ночей большинство и их не меньше трёх. Одна поздняя ночь часы не сдвигает.
   const lateBy = recent

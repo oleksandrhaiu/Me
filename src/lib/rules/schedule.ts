@@ -143,6 +143,7 @@ export interface Night {
   manual?: boolean;
 }
 
+/** latency — за сколько минут засыпает: лежать ещё не спать, поэтому в сон это время не идёт. */
 export function toNight(
   log: {
     day_date: string;
@@ -153,13 +154,14 @@ export function toNight(
     source?: string;
   },
   timeZone: string,
+  latency: number,
 ): Night {
   const clock = (iso: string | null) => iso && zonedClock(new Date(iso), timeZone).slice(0, 5);
   return {
     day: log.day_date,
     bed: clock(log.bedtime_at),
     wake: clock(log.wake_at),
-    minutes: log.duration_minutes,
+    minutes: log.duration_minutes === null ? null : Math.max(0, log.duration_minutes - latency),
     ok: log.status === "ok",
     manual: log.source === "manual",
   };

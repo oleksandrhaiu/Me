@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   earlierWake,
+  laterBed,
   isOpen,
   markWindows,
   nextSleepWindow,
@@ -317,5 +318,48 @@ describe("ночь вручную", () => {
     expect(() => night("11:00", "10:00")).toThrow("16 часов");
     expect(() => night("07:00", "07:00")).toThrow("16 часов");
     expect(() => night("", "07:30")).toThrow();
+  });
+});
+
+describe("лёг позже, чем отметил", () => {
+  const log = {
+    day_date: "2026-03-04",
+    bedtime_at: at("2026-03-03", "23:00").toISOString(),
+    wake_at: null as string | null,
+    status: "pending",
+  };
+  const now = at("2026-03-04", "01:00");
+
+  it("переносит отбой на позже, хоть бы и за полночь", () => {
+    expect(laterBed(log, "00:10", TZ, now)).toEqual({
+      bedtime: at("2026-03-04", "00:10"),
+      markedAt: log.bedtime_at,
+      duration: null,
+    });
+    const slept = { ...log, wake_at: at("2026-03-04", "07:10").toISOString() };
+    expect(laterBed(slept, "00:10", TZ, at("2026-03-04", "09:00"))?.duration).toBe(420);
+  });
+
+  it("не раньше отметки, не в будущее и не позже подъёма", () => {
+    expect(laterBed(log, "22:30", TZ, now)).toBeNull();
+    expect(laterBed(log, "01:30", TZ, now)).toBeNull();
+    expect(laterBed(log, "nope", TZ, now)).toBeNull();
+    const slept = { ...log, wake_at: at("2026-03-04", "07:00").toISOString() };
+    expect(laterBed(slept, "08:00", TZ, at("2026-03-04", "09:00"))).toBeNull();
+  });
+
+  it("вовремя ли лёг, решает первая отметка: её помнят и при второй правке", () => {
+    const moved = {
+      ...log,
+      bedtime_at: at("2026-03-04", "02:00").toISOString(),
+      bed_marked_at: log.bedtime_at,
+      wake_at: at("2026-03-04", "09:25").toISOString(),
+      status: "failed",
+    };
+    expect(earlierWake(moved, "07:00", SETTINGS, TZ)).toMatchObject({ status: "ok", duration: 300 });
+    expect(laterBed(moved, "00:30", TZ, at("2026-03-04", "10:00"))).toMatchObject({
+      bedtime: at("2026-03-04", "00:30"),
+      markedAt: log.bedtime_at,
+    });
   });
 });

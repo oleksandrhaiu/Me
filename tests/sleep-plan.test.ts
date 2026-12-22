@@ -185,7 +185,7 @@ describe("совет на сегодня", () => {
 
   it("сидит в 2:30 ночи: сколько ещё поспит и до скольки доспать", () => {
     const result = coach("2026-03-05T00:30:00Z");
-    expect(result).toMatchObject({ kind: "late", sleep: 285 });
+    expect(result).toMatchObject({ kind: "late", sleep: 290 });
     expect(iso(result.sleepIn!)).toBe("2026-03-05T06:15");
     expect(result.plan.map(({ key }) => key)).toEqual(["wake"]);
   });
@@ -196,18 +196,18 @@ describe("совет на сегодня", () => {
     expect(result).toMatchObject({
       kind: "asleep",
       sleep: 300,
-      rescue: { minutes: 75, work: false },
+      rescue: { minutes: 80, work: false },
     });
-    expect(iso(result.wakeAt)).toBe("2026-03-05T09:15");
-    expect(iso(result.sleepIn!)).toBe("2026-03-05T10:15");
+    expect(iso(result.wakeAt)).toBe("2026-03-05T09:10");
+    expect(iso(result.sleepIn!)).toBe("2026-03-05T10:10");
     // Ещё не лёг — совет тот же.
-    expect(iso(coach("2026-03-05T04:00:00Z").wakeAt)).toBe("2026-03-05T09:15");
+    expect(iso(coach("2026-03-05T04:00:00Z").wakeAt)).toBe("2026-03-05T09:10");
     // К работе в 10 с дорогой в полтора часа — подъём в 8:30.
     const work = coach("2026-03-05T04:01:00Z", [], {
       bedMarked,
       answers: { ...ANSWERS, work: "10:00" },
     });
-    expect(work).toMatchObject({ sleep: 135, rescue: { work: true } });
+    expect(work).toMatchObject({ sleep: 140, rescue: { work: true } });
     expect(iso(work.wakeAt)).toBe("2026-03-05T06:30");
   });
 
@@ -234,8 +234,8 @@ describe("совет на сегодня", () => {
       night("2026-03-02", "00:00", "06:00", 360),
       night("2026-03-03", "00:00", "06:00", 360),
     ];
-    expect(sleepDebt(nights, 435, 15)).toBe(180);
-    expect(sleepDebt([...nights, night(today, "22:30", "08:00", 570)], 435, 15)).toBe(60);
+    expect(sleepDebt(nights, 435)).toBe(150);
+    expect(sleepDebt([...nights, night(today, "22:30", "08:00", 570)], 435)).toBe(15);
     expect(coach("2026-03-04T10:00:00Z", nights)).toMatchObject({ kind: "debt", early: 45 });
   });
 

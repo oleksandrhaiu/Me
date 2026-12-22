@@ -2,7 +2,7 @@
 
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import type { Night, SleepSchedule } from "@/lib/rules/schedule";
-import { sleepCoach, USUAL_LATENCY, type SleepPlan } from "@/lib/rules/sleep-plan";
+import { fallAsleep, sleepCoach, type SleepPlan } from "@/lib/rules/sleep-plan";
 import { guidesFor } from "./guides";
 import { Nights } from "./nights";
 import { SleepGuides } from "./sleep-guides";
@@ -41,7 +41,11 @@ export function SleepScreen({
 
   return (
     <>
-      <SleepHero coach={coach} manual={nights.some(({ day, manual }) => day === today && manual)} />
+      <SleepHero
+        coach={coach}
+        latency={fallAsleep(plan.answers)}
+        manual={nights.some(({ day, manual }) => day === today && manual)}
+      />
       <div className="grid gap-x-14 gap-y-10 pb-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <SleepToday coach={coach} />
         <SleepSettings schedule={schedule} plan={plan} tuned={tuned} />
@@ -49,7 +53,7 @@ export function SleepScreen({
       <Nights
         nights={nights}
         schedule={schedule}
-        latency={plan.answers?.latency ?? USUAL_LATENCY}
+        latency={fallAsleep(plan.answers)}
         today={today}
       />
       <div className="mt-4">

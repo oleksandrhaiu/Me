@@ -5,6 +5,7 @@ import { RECORD_DAYS } from "@/lib/rules/focus-record";
 import {
   durationMinutes,
   earlierWake,
+  laterBed,
   nightTimes,
   sleepMark,
   sleepStatus,
@@ -168,6 +169,38 @@ export async function fixWake(context: TodayContext, time: string) {
   }
 }
 
+/**
+ * Отметил отбой, но не уснул: { time } — когда лёг на самом деле. Правится ночь, которая идёт
+ * сейчас, а если её ещё нет — та, что закончилась сегодня.
+ */
+export async function fixBed(context: TodayContext, time: string) {
+  const { db, userId, dayDate, timeZone, now } = context;
+  const logs =
+    unwrap(
+      await db
+        .from("sleep_logs")
+        .select()
+        .eq("user_id", userId)
+        .in("day_date", [dayDate, addDays(dayDate, 1)])
+        .not("bedtime_at", "is", null)
+        .order("day_date", { ascending: false }),
+    ) ?? [];
+  const log = logs[0];
+  if (!log || log.source === MANUAL) throw new RuleError(t("Сначала отметь отбой"), 409);
+  const fixed = laterBed(log, time, timeZone, now);
+  if (!fixed) throw new RuleError(t("Время — позже отметки, но не в будущем"), 422);
+  unwrap(
+    await db
+      .from("sleep_logs")
+      .update({
+        bedtime_at: fixed.bedtime.toISOString(),
+        bed_marked_at: fixed.markedAt,
+        duration_minutes: fixed.duration,
+      })
+      .match({ user_id: userId, day_date: log.day_date }),
+  );
+}
+
 /** Записать или поправить можно только незасчитанную ночь за последнюю неделю. */
 async function findMissed({ db, userId, dayDate, settings, timeZone, now }: TodayContext, day: string) {
   if (day < addDays(dayDate, -RECORD_DAYS)) {
@@ -200,6 +233,7 @@ export async function recordNight(
         ...key,
         bedtime_at: times.bedtime.toISOString(),
         wake_at: times.wake.toISOString(),
+        bed_marked_at: null,
         duration_minutes: times.duration,
         source: MANUAL,
         status: "failed",
