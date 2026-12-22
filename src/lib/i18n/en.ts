@@ -945,9 +945,6 @@ export const EN: Words = {
   "Не получилось сохранить, попробуй ещё раз": "Couldn't save, try again",
   "В этой теме вместо снега туман": "This theme has fog instead of snow",
   "Снег зимой": "Winter snow",
-  "Чуть-чуть": "Just a little",
-  Мелкий: "Fine",
-  Редкий: "Sparse",
   "Идёт с декабря по февраль, потом выключится сам. Только на этом устройстве":
     "Falls from December to February, then turns itself off. This device only",
   Недели: "Weeks",
