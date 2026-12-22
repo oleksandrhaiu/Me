@@ -36,6 +36,7 @@ export const EN: Words = {
   "Нужен токен": "Token required",
   "Токен не подходит": "The token doesn’t match",
   "Напиши название задачи": "Name the task",
+  "Gloria: открыть «{0}»": "Gloria: open {0}",
   "Открыть Gloria": "Open Gloria",
   "Вход в приложение": "App sign-in",
   "Нет приложения?": "No app?",

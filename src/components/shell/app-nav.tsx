@@ -137,6 +137,8 @@ export function AppNav({
     ({ key }) => key,
     dragged ?? saved,
   );
+  // «Я» на компьютере стоит справа, а не в ряду.
+  const first = tabs.find(({ icon }) => icon) ?? TABS[0];
   const pinned = tabs.filter(({ key }) => prefs.mobileTabs.includes(key));
   const rest = tabs.filter(({ key }) => !prefs.mobileTabs.includes(key));
   const restActive = rest.some(({ href }) => isActive(href, pathname));
@@ -149,7 +151,17 @@ export function AppNav({
       className={`fixed inset-x-0 bottom-0 border-t border-white/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${browse ? "z-50" : "z-20"}`}
     >
       <div className="hidden md:block">
-        <Logo id="nav" className="text-2xl" />
+        {/* Логотип ведёт в первый раздел: порядок у каждого свой. */}
+        <Link
+          href={first.href}
+          prefetch
+          draggable={false}
+          aria-label={t("Gloria: открыть «{0}»", first.label)}
+          title={first.label}
+          className="-ml-2 inline-flex h-11 items-center rounded-control px-2 transition-transform active:scale-97"
+        >
+          <Logo id="nav" className="text-2xl" />
+        </Link>
       </div>
       <Reorder.Group
         as="ul"

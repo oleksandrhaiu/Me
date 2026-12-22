@@ -1,6 +1,6 @@
 import { respond } from "@/lib/api";
 
-const RELEASE = "https://api.github.com/repos/oleksandrhaiu/Me/releases/latest";
+const RELEASE = "https://api.github.com/repos/oleksandrhaiu/gloria/releases/latest";
 const FILES = ["Gloria.dmg", "Gloria-Setup.exe"];
 
 /** Последний выпуск приложения. Считается вышедшим, когда в нём есть файлы для обеих систем. */

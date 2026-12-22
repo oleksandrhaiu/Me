@@ -108,11 +108,11 @@ export default function PrivacyPage() {
       <Section title="Contact">
         <p>
           Questions or requests:{" "}
-          <a className={linkStyle} href="https://github.com/oleksandrhaiu/Me/issues">
+          <a className={linkStyle} href="https://github.com/oleksandrhaiu/gloria/issues">
             open an issue on GitHub
           </a>
           . The source code is{" "}
-          <a className={linkStyle} href="https://github.com/oleksandrhaiu/Me">
+          <a className={linkStyle} href="https://github.com/oleksandrhaiu/gloria">
             open
           </a>
           , so you can check all of the above.

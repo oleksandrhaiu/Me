@@ -8,7 +8,7 @@
 
 For people who want to grow without giving up rest.
 
-[Open in the browser](https://me-ivory-rho.vercel.app) · [Download for Mac or Windows](https://github.com/oleksandrhaiu/Me/releases/latest) · [Self-hosting](#self-hosting) · [Code signing policy](#code-signing-policy)
+[Open in the browser](https://me-ivory-rho.vercel.app) · [Download for Mac or Windows](https://github.com/oleksandrhaiu/gloria/releases/latest) · [Self-hosting](#self-hosting) · [Code signing policy](#code-signing-policy)
 
 <img src="docs/today.webp" alt="The Today screen with tasks, subtasks and lists">
 
@@ -90,13 +90,13 @@ Open [me-ivory-rho.vercel.app](https://me-ivory-rho.vercel.app) in any modern br
 macOS 12 or later, Apple Silicon and Intel. The running timer lives in the menu bar.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/oleksandrhaiu/gloria/main/install.sh | bash
 ```
 
 <details>
 <summary>Manual installation</summary>
 
-1. Download [`Gloria.dmg`](https://github.com/oleksandrhaiu/Me/releases/latest/download/Gloria.dmg)
+1. Download [`Gloria.dmg`](https://github.com/oleksandrhaiu/gloria/releases/latest/download/Gloria.dmg)
    and drag Gloria into Applications.
 2. The app is not yet signed with an Apple Developer ID, so macOS blocks the first launch. Open
    **System Settings → Privacy & Security** and click **Open Anyway**.
@@ -110,13 +110,13 @@ Closing the window keeps Gloria in the menu bar. Press <kbd>⌘Q</kbd> to quit.
 Windows 10 and 11. The running timer appears in the window title on the taskbar.
 
 ```powershell
-irm https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/oleksandrhaiu/gloria/main/install.ps1 | iex
 ```
 
 <details>
 <summary>Manual installation</summary>
 
-1. Download [`Gloria-Setup.exe`](https://github.com/oleksandrhaiu/Me/releases/latest/download/Gloria-Setup.exe)
+1. Download [`Gloria-Setup.exe`](https://github.com/oleksandrhaiu/gloria/releases/latest/download/Gloria-Setup.exe)
    and run it.
 2. Until code signing is approved, SmartScreen may warn about an unknown publisher. Click
    **More info → Run anyway**.
@@ -145,7 +145,7 @@ Full policy: [me-ivory-rho.vercel.app/privacy](https://me-ivory-rho.vercel.app/p
 **Requirements:** Node.js 24 and a free [Supabase](https://supabase.com/dashboard) project.
 
 ```bash
-git clone https://github.com/oleksandrhaiu/Me.git && cd Me
+git clone https://github.com/oleksandrhaiu/gloria.git && cd gloria
 npm install
 cp .env.example .env.local        # fill in the keys; hints are inside
 
@@ -238,7 +238,7 @@ Windows releases are signed with free code signing provided by [SignPath.io](htt
 with a certificate by the [SignPath Foundation](https://signpath.org). Signing is being set up, so
 until it is approved Windows may warn about an unknown publisher.
 
-- **Committers and reviewers:** [repository contributors](https://github.com/oleksandrhaiu/Me/graphs/contributors)
+- **Committers and reviewers:** [repository contributors](https://github.com/oleksandrhaiu/gloria/graphs/contributors)
 - **Approvers:** [oleksandrhaiu](https://github.com/oleksandrhaiu)
 
 Every release is built from this repository by [GitHub Actions](.github/workflows/desktop.yml) and

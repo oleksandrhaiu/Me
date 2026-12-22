@@ -7,7 +7,7 @@ import { desktopVersion, inDesktopApp } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { needsUpdate } from "@/lib/rules/desktop";
 
-const DOWNLOAD = "https://github.com/oleksandrhaiu/Me/releases/latest/download/";
+const DOWNLOAD = "https://github.com/oleksandrhaiu/gloria/releases/latest/download/";
 const HIDDEN = "update-hidden";
 
 /**

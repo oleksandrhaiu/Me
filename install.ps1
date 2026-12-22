@@ -1,5 +1,5 @@
 # Installs the latest Gloria for Windows:
-#   irm https://raw.githubusercontent.com/oleksandrhaiu/Me/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/oleksandrhaiu/gloria/main/install.ps1 | iex
 & {
   $ErrorActionPreference = 'Stop'
   # Without the progress bar old PowerShell downloads several times faster.
@@ -7,7 +7,7 @@
   $setup = Join-Path $env:TEMP 'Gloria-Setup.exe'
 
   Write-Host 'Downloading Gloria...'
-  Invoke-WebRequest -UseBasicParsing 'https://github.com/oleksandrhaiu/Me/releases/latest/download/Gloria-Setup.exe' -OutFile $setup
+  Invoke-WebRequest -UseBasicParsing 'https://github.com/oleksandrhaiu/gloria/releases/latest/download/Gloria-Setup.exe' -OutFile $setup
   Get-Process gloria, kunzite -ErrorAction SilentlyContinue | Stop-Process -Force
   # Before 0.5.0 the app was called Kunzite.
   $old = Join-Path $env:LOCALAPPDATA 'Kunzite\uninstall.exe'
