@@ -11,6 +11,7 @@ import {
   GoalPicker,
   MobileTabsPicker,
   ModePicker,
+  QuickInputLink,
   SoundSwitch,
   TaskPrefs,
 } from "@/components/settings/prefs-settings";
@@ -41,6 +42,27 @@ export async function SettingsSectionView({ id }: { id: SettingsSection }) {
   );
 }
 
+/** Правила аккаунта: их половины лежат в разных разделах, а сохраняются вместе. */
+async function readRules(userId: string) {
+  const db = createAdminClient();
+  const [settings, profile] = await Promise.all([
+    db
+      .from("settings")
+      .select(
+        `weekday_limit_minutes, weekend_limit_minutes, penalty_limit_minutes,
+         emergency_limit_minutes, habit_bonus_minutes, minutes_per_point, penalty_enabled,
+         sick_day_grants_bank, points_mode`,
+      )
+      .eq("user_id", userId)
+      .single(),
+    db.from("profiles").select("timezone, day_close_time").eq("user_id", userId).single(),
+  ]);
+  if (settings.error) throw settings.error;
+  if (profile.error) throw profile.error;
+  const { points_mode: mode, ...rules } = settings.data;
+  return { mode, initial: { ...rules, ...profile.data } };
+}
+
 async function Body({
   id,
   userId,
@@ -65,7 +87,8 @@ async function Body({
     }
     case "appearance":
       return <AppearanceSettings />;
-    case "look":
+    case "general": {
+      const { initial } = await readRules(userId);
       return (
         <>
           <SettingGroup>
@@ -76,41 +99,27 @@ async function Body({
           <div className="md:hidden">
             <MobileTabsPicker />
           </div>
+          <RulesForm initial={initial} part="time" />
         </>
       );
+    }
     case "tasks":
       return (
         <>
+          <QuickInputLink />
           <TaskPrefs />
           <TabSettings />
         </>
       );
     case "guide":
       return <GuideScreen />;
-    case "points":
-    case "day": {
-      const [settings, profile] = await Promise.all([
-        db
-          .from("settings")
-          .select(
-            `weekday_limit_minutes, weekend_limit_minutes, penalty_limit_minutes,
-             emergency_limit_minutes, habit_bonus_minutes, minutes_per_point, penalty_enabled,
-             sick_day_grants_bank, points_mode`,
-          )
-          .eq("user_id", userId)
-          .single(),
-        db.from("profiles").select("timezone, day_close_time").eq("user_id", userId).single(),
-      ]);
-      if (settings.error) throw settings.error;
-      if (profile.error) throw profile.error;
-      const { points_mode, ...rules } = settings.data;
-      const initial = { ...rules, ...profile.data };
-      if (id === "day") return <RulesForm initial={initial} part="time" />;
+    case "points": {
+      const { mode, initial } = await readRules(userId);
       return (
         <>
           <ModePicker />
           <GoalPicker />
-          {points_mode === "points" && <RulesForm initial={initial} part="games" />}
+          {mode === "points" && <RulesForm initial={initial} part="games" />}
         </>
       );
     }
@@ -138,10 +147,9 @@ async function Body({
             url={`${protocol}://${host}/api/sleep/checkin`}
             hasToken={data.api_token_hash !== null}
           />
+          <ExportSettings />
         </>
       );
     }
-    case "data":
-      return <ExportSettings />;
   }
 }

@@ -9,7 +9,7 @@ export default async function SettingsLayout({ children }: LayoutProps<"/setting
   await loadLanguage();
   return (
     <Screen title={t("Настройки")} head={<MeTabs />} animated={false}>
-      <div className="grid items-start gap-x-14 lg:grid-cols-[11rem_minmax(0,1fr)]">
+      <div className="grid items-start gap-x-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <SettingsNav />
         <div className="screen-in min-w-0">{children}</div>
       </div>

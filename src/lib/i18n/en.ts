@@ -849,8 +849,6 @@ export const EN: Words = {
   "1–5 — сразу сохранить, ← → и Enter — выбрать": "1–5 to save at once, ← → and Enter to choose",
   "В меню от одного до трёх разделов": "One to three sections in the menu",
   "Игры выключены в настройках": "Games are off in Settings",
-  "Язык и меню": "Language and menu",
-  Данные: "Data",
   "Разделы настроек": "Settings sections",
   "Нижнее меню": "Bottom menu",
   Руками: "Manually",
@@ -1346,7 +1344,6 @@ export const EN: Words = {
   "За 10 и за 2 минуты до конца": "10 and 2 minutes before the end",
   "Когда время игры закончилось": "When game time has run out",
   "На этом устройстве": "On this device",
-  Приложения: "Apps",
   Подсказки: "Suggestions",
   "Задача добавлена": "Task added",
   Срок: "Date",
@@ -1391,9 +1388,6 @@ export const EN: Words = {
   "Написать курсовую *20": "Write the term paper *20",
   универ: "uni",
   "Сделать домашку #универ завтра в 18:30 !1": "Do homework #uni tomorrow at 18:30 !1",
-  "Пиши в новой задаче обычными словами: срок, время и список поставятся сами, а из названия эти слова уйдут. Не то узнал — Backspace сразу после слова вернёт его в название.":
-    "Type a new task in plain words: the date, time and list are set for you and those words leave the title. Wrong guess? Backspace right after the word puts it back into the title.",
-  Ссылки: "Links",
   "Адреса вроде google.com в названии и в заметке сами становятся ссылками. В заметке ссылку открывает Cmd или Ctrl с нажатием.":
     "Addresses like google.com turn into links in titles and notes. In a note, Cmd or Ctrl with a click opens the link.",
   "Просрочено: {0}": "Overdue: {0}",
@@ -1413,7 +1407,6 @@ export const EN: Words = {
   "Ничего не приходит, даже напоминания. План на день и заявки в друзья придут сразу после":
     "Nothing arrives, not even reminders. The daily plan and friend requests come right after",
   Конец: "End",
-  Гайд: "Guide",
   "Показать знакомство": "Show the intro",
   "Купить хлеб завтра в 18:30 #дом": "Buy bread tomorrow at 18:30 #home",
   дом: "home",
@@ -1423,8 +1416,6 @@ export const EN: Words = {
   "Собрать рюкзак": "Pack the backpack",
   "Подготовить отчёт": "Prepare the report",
   "Пиши обычными словами": "Just type it",
-  "Срок, время и список поставятся сами. Все примеры — в настройках, раздел «Гайд».":
-    "The date, time and list are set for you. More examples are in Settings, under “Guide”.",
   "Смахни задачу": "Swipe a task",
   "Вправо — сделано, влево — на завтра. Удержи — откроется меню.":
     "Right marks it done, left moves it to tomorrow. Press and hold for the menu.",
@@ -1436,4 +1427,32 @@ export const EN: Words = {
     "Tasks, focus and habits give points. {0} points a day and sleep on time, and you can play.",
   "Шаг {0} из {1}": "Step {0} of {1}",
   Пропустить: "Skip",
+  "Срок, время и список поставятся сами. Все примеры — в настройках, раздел «Быстрый ввод».":
+    "The date, time and list are set for you. All examples are in Settings, under “Quick add”.",
+  "Быстрый ввод": "Quick add",
+  "Напиши «завтра в 18:30» — срок встанет сам":
+    "Type “tomorrow at 18:30” and the date is set for you",
+  "Имя, фото, вход": "Name, photo, sign-in",
+  "Тема, цвета, фон": "Theme, colors, background",
+  Общие: "General",
+  "Язык, нижнее меню, начало дня": "Language, bottom menu, start of the day",
+  "Напоминания, план на день, тихие часы": "Reminders, daily plan, quiet hours",
+  "Приложения и данные": "Apps and data",
+  "Автоотметка сна, скачать своё": "Automatic sleep log, download your data",
+  "Вкладки и что видно в «Сегодня»": "Tabs and what “Today” shows",
+  "Режим, цель дня, время игр": "Mode, day goal, game time",
+  "Как написать задачу, чтобы срок и список встали сами":
+    "How to type a task so the date and list set themselves",
+  Приложение: "App",
+  "Задачи и очки": "Tasks and points",
+  Помощь: "Help",
+  "Главное за несколько коротких шагов": "The basics in a few short steps",
+  "Пиши задачу обычными словами. Срок, время и список встанут сами, а из названия эти слова уйдут.":
+    "Type a task in plain words. The date, time and list are set for you, and those words leave the title.",
+  Попробуй: "Try it",
+  "Напиши задачу": "Type a task",
+  "Здесь будет видно, какой получится задача": "You’ll see the resulting task here",
+  "Это проба, задача не создаётся. Узнал лишнее — в новой задаче нажми Backspace сразу после слова.":
+    "This is just a test, no task is created. Wrong guess? In a new task, press Backspace right after the word.",
+  "Что можно написать": "What you can type",
 };

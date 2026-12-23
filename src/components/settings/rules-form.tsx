@@ -158,7 +158,7 @@ export function RulesForm({ initial, part }: { initial: Values; part: "games" | 
           ))}
         </SettingGroup>
       ) : (
-        <SettingGroup>
+        <SettingGroup title={t("День")}>
           <SettingRow title={t("Новый день начинается в")} field>
             <input
               type="time"
