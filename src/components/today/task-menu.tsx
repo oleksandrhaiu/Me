@@ -13,6 +13,7 @@ import { DatePicker, ListOptions, ParentOptions, TagOptions, scheduleOf } from "
 import { useToday } from "./today-provider";
 import { useTrash } from "./use-trash";
 import { useTaskActions } from "./use-task-actions";
+import { hasPoints } from "@/lib/rules/prefs";
 
 const VIEWS = {
   get date() {
@@ -112,7 +113,7 @@ export function TaskMenu({
       )}
       <PriorityPart value={task.priority} onPick={(priority) => set({ priority })} />
       {/* Очки — как у нескольких дел: в одно нажатие. После начала работы сложность не меняют. */}
-      {state.prefs.pointsMode === "points" && !task.done && task.focusMinutes === 0 && (
+      {hasPoints(state.prefs.pointsMode) && !task.done && task.focusMinutes === 0 && (
         <PointsPart value={task.difficulty} onPick={(difficulty) => set({ difficulty })} />
       )}
       <hr className="my-1.5 border-foreground/8" />

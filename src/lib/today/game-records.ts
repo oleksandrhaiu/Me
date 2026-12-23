@@ -4,6 +4,7 @@ import { RuleError } from "@/lib/rules/error";
 import { RECORD_DAYS, recordStart } from "@/lib/rules/focus-record";
 import { addDays, zonedClock } from "@/lib/rules/time";
 import { unwrap, type TodayContext } from "./context";
+import { hasGames } from "@/lib/rules/prefs";
 
 const MAX_RECORDS = 20;
 /** Сколько раз пробуем списать минуты, если банк в этот миг меняет кто-то ещё. */
@@ -68,7 +69,7 @@ export async function addGameRecord(
   dayDate: string,
 ) {
   const { db, userId } = context;
-  if (context.settings.points_mode === "tasks") {
+  if (!hasGames(context.settings.points_mode)) {
     throw new RuleError(t("Игры выключены в настройках"));
   }
   if (dayDate < addDays(context.dayDate, -RECORD_DAYS)) {

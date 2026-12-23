@@ -10,7 +10,7 @@ import {
   type ComponentProps,
   type CSSProperties,
 } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { Icon, ICONS } from "@/components/icon";
 import { setSheet } from "@/components/shell/browse";
 import { useQuietFocus } from "@/components/use-quiet-focus";
@@ -52,7 +52,12 @@ export function useKeyboard(active: boolean) {
     if (!active) return;
     const { style } = document.body;
     const top = window.scrollY;
-    Object.assign(style, { position: "fixed", top: `${-top}px`, left: "0", right: "0" });
+    Object.assign(style, {
+      position: "fixed",
+      top: `${-top}px`,
+      left: "0",
+      right: "0",
+    });
     return () => {
       Object.assign(style, { position: "", top: "", left: "", right: "" });
       window.scrollTo(0, top);
@@ -62,7 +67,12 @@ export function useKeyboard(active: boolean) {
 }
 
 /** Лист нового дела или привычки: вырастает из угла, где была «+», и едет вместе с клавиатурой. */
-const SHEET_SPRING = { type: "spring", stiffness: 420, damping: 38, mass: 0.9 } as const;
+const SHEET_SPRING = {
+  type: "spring",
+  stiffness: 420,
+  damping: 38,
+  mass: 0.9,
+} as const;
 export const sheetPose = (open: boolean, keyboard: number) =>
   open
     ? {
@@ -98,7 +108,7 @@ export function AddButton({
       animate={shown ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0.5, rotate: 90 }}
       whileTap={{ scale: 0.92 }}
       transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
-      className="fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-shade/40 md:hidden bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
+      className="fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-shade/40 md:hidden bottom-[calc(5.25rem+var(--strip,0px)+env(safe-area-inset-bottom))]"
     >
       <Icon path={ICONS.plus} className="size-6 [stroke-width:2.2]" />
     </motion.button>
@@ -116,7 +126,7 @@ function TaskCapsule({ shown, onAdd }: { shown: boolean; onAdd: () => void }) {
       initial={false}
       animate={shown ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }}
       transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
-      className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex origin-right items-center rounded-full border border-foreground/10 bg-raised p-1 shadow-lg shadow-shade/40 md:hidden"
+      className="fixed right-4 bottom-[calc(5.25rem+var(--strip,0px)+env(safe-area-inset-bottom))] z-40 flex origin-right items-center rounded-full border border-foreground/10 bg-raised p-1 shadow-lg shadow-shade/40 md:hidden"
     >
       <motion.button
         type="button"
@@ -171,7 +181,8 @@ export function MobileAdd({
     setTimeout(() => sheet.current && (sheet.current.style.translate = ""), 220);
   });
 
-  return (
+  // Вне экрана раздела: его сдвигает свайп между разделами, а «+» стоит на месте.
+  return createPortal(
     <>
       <AnimatePresence>
         {open && (
@@ -199,6 +210,7 @@ export function MobileAdd({
       >
         <TaskAdd {...props} docked onOpenChange={onOpenChange} />
       </motion.div>
-    </>
+    </>,
+    document.body,
   );
 }

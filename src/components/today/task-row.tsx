@@ -18,19 +18,14 @@ import { TitleText } from "./title-text";
 import type { ListColor } from "@/lib/rules/list-color";
 
 /** Cmd или Ctrl добавляет дело к выбранным, Shift — все дела до него. */
-const how = (event: {
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-}) =>
+const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =>
   event.metaKey || event.ctrlKey
     ? ("add" as const)
     : event.shiftKey
       ? ("range" as const)
       : undefined;
 
-const ACTION =
-  "grid size-7 place-items-center rounded-lg transition-colors hover:bg-foreground/10";
+const ACTION = "grid size-7 place-items-center rounded-lg transition-colors hover:bg-foreground/10";
 
 /** Приоритет виден только цветом кружка, как в Todoist: без флажков в строке. */
 export const PRIORITY_CHECK: Record<Priority, string | undefined> = {
@@ -154,9 +149,7 @@ export const TaskRow = memo(function TaskRow({
       }}
       exit={{ opacity: 0, height: 0, overflow: "hidden" }}
       transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-      onPointerDown={(event) =>
-        onGrab(event, { kind: "task", id: task.id, label: task.title })
-      }
+      onPointerDown={(event) => onGrab(event, { kind: "task", id: task.id, label: task.title })}
       onContextMenu={(event) => {
         event.preventDefault();
         onMenu(task.id, { x: event.clientX, y: event.clientY });
@@ -177,12 +170,7 @@ export const TaskRow = memo(function TaskRow({
           onClick={() => onToggle(task)}
           className={`group/check grid shrink-0 place-items-center active:scale-90 ${nested ? "h-9 w-10 pointer-coarse:h-11" : "h-12 w-12"}`}
         >
-          <Check
-            done={task.done}
-            round
-            small={nested}
-            tone={PRIORITY_CHECK[task.priority]}
-          />
+          <Check done={task.done} round small={nested} tone={PRIORITY_CHECK[task.priority]} />
         </button>
         <button
           type="button"
@@ -223,10 +211,7 @@ export const TaskRow = memo(function TaskRow({
                 </span>
               )}
               {task.repeat && !when && !time && (
-                <span
-                  title={t("Повторяется")}
-                  className="flex shrink-0 items-center"
-                >
+                <span title={t("Повторяется")} className="flex shrink-0 items-center">
                   <Icon path={ICONS.repeat} className="size-3.5" />
                   <span className="sr-only">{t("Повторяется")}</span>
                 </span>
@@ -241,10 +226,7 @@ export const TaskRow = memo(function TaskRow({
                 </span>
               )}
               {task.note && (
-                <span
-                  title={t("Есть заметка")}
-                  className="flex shrink-0 items-center"
-                >
+                <span title={t("Есть заметка")} className="flex shrink-0 items-center">
                   <Icon path={ICONS.note} className="size-3.5" />
                   <span className="sr-only">{t("Есть заметка")}</span>
                 </span>
@@ -264,10 +246,7 @@ export const TaskRow = memo(function TaskRow({
               )}
               {/* Список всегда последним: в одном месте у всех строк, а название — во всю ширину. */}
               {place && (
-                <span
-                  title={place.title}
-                  className="flex min-w-0 flex-1 items-center gap-1"
-                >
+                <span title={place.title} className="flex min-w-0 flex-1 items-center gap-1">
                   {place.parent ? (
                     <Icon path={ICONS.parent} className="size-3.5 shrink-0" />
                   ) : (
@@ -287,11 +266,7 @@ export const TaskRow = memo(function TaskRow({
         >
           <span className="flex justify-end transition-opacity duration-150 pointer-fine:w-14 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
             <span className="grid w-7 place-items-center empty:hidden">
-              <DifficultyMark
-                difficulty={task.difficulty}
-                done={task.done}
-                small={nested}
-              />
+              <DifficultyMark difficulty={task.difficulty} done={task.done} small={nested} />
             </span>
           </span>
         </span>
@@ -304,12 +279,7 @@ export const TaskRow = memo(function TaskRow({
               onClick={() => onFocus(task.id)}
               className={`${ACTION} text-primary`}
             >
-              <svg
-                aria-hidden
-                viewBox="0 0 16 16"
-                className="size-3.5"
-                fill="currentColor"
-              >
+              <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
                 <path d="M4.5 2.6v10.8c0 .5.5.8.9.5l8.2-5.4a.6.6 0 0 0 0-1L5.4 2.1c-.4-.3-.9 0-.9.5Z" />
               </svg>
             </button>

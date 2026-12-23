@@ -13,6 +13,7 @@ import {
   withFocusStarted,
   withoutFocus,
 } from "@/lib/rules/optimistic";
+import { hasGames, hasPoints } from "@/lib/rules/prefs";
 
 const POMODORO = 25;
 const LONG = 50;
@@ -52,7 +53,7 @@ export function DesktopMenu() {
   const mode = state.prefs.pointsMode;
   items.push(
     { id: "-", label: "" },
-    ...(mode === "points"
+    ...(hasPoints(mode)
       ? [
           {
             id: "points",
@@ -61,7 +62,7 @@ export function DesktopMenu() {
           },
         ]
       : []),
-    ...(mode !== "tasks" && state.gate.remainingMinutes > 0
+    ...(hasGames(mode) && state.gate.remainingMinutes > 0
       ? [{ id: "games", label: t("Играть: {0}", gameTitle(state.recentGames[0] ?? ANY_GAME)) }]
       : []),
     { id: "-", label: "" },

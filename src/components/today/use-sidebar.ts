@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { withSidebar } from "@/lib/rules/optimistic";
 import type { MobileTab } from "@/lib/rules/prefs";
-import type { Show, Sidebar } from "@/lib/rules/sidebar";
+import type { ExtraKey, Show, Sidebar } from "@/lib/rules/sidebar";
 import { tabKeys, type GroupKey, type TabKey } from "./lists";
 import { useToday } from "./today-provider";
 
@@ -33,6 +33,8 @@ export function useSidebar() {
     },
     setGroupHidden: (key: GroupKey, hidden: boolean) =>
       save({ show: hidden ? { ...sidebar.show, [key]: "never" } : without(sidebar.show, key) }),
+    setExtra: (key: ExtraKey, on: boolean) =>
+      save({ show: on ? without(sidebar.show, key) : { ...sidebar.show, [key]: "never" } }),
     setNav: (nav: MobileTab[]) => save({ nav }),
     setNote(key: TabKey, text: string) {
       const note = text.trim();

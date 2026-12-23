@@ -55,13 +55,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <AccountAppearanceScript {...prefs} />
       {/* Не ниже экрана: если страница короче, iPhone кончает окно над полоской «Домой»,
           и под меню остаётся пустая полоса. */}
-      <div className="flex min-h-lvh flex-col pt-[env(safe-area-inset-top)] pb-24 md:h-dvh md:min-h-0 md:overflow-hidden md:p-0">
+      <div className="flex min-h-lvh flex-col pt-[env(safe-area-inset-top)] pb-[calc(6rem+var(--strip,0px))] md:h-dvh md:min-h-0 md:overflow-hidden md:p-0">
         <AppNav
           person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }}
           prefs={prefs}
           order={readSidebar(settings?.sidebar).nav}
         />
-        <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <div className="flex min-h-0 flex-1 max-md:flex-col max-md:overflow-x-clip">
           <Suspense fallback={<AppSkeleton />}>
             <Today userId={user.id}>{children}</Today>
           </Suspense>

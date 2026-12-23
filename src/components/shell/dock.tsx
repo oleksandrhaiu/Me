@@ -44,10 +44,10 @@ export function Dock() {
         // У дел и привычек на телефоне «+» справа снизу: стопка встаёт над ней, а под открытой
         // карточкой, где «+» нет, — сразу над панелью карточки.
         {
-          tasks: "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]",
-          habits: "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]",
+          tasks: "bottom-[calc(9.5rem+var(--strip,0px)+env(safe-area-inset-bottom))]",
+          habits: "bottom-[calc(9.5rem+var(--strip,0px)+env(safe-area-inset-bottom))]",
           card: "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]",
-          none: "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]",
+          none: "bottom-[calc(5.25rem+var(--strip,0px)+env(safe-area-inset-bottom))]",
         }[corner]
       } ${beside ? "xl:right-[calc(28rem+1.5rem)]" : ""} ${besideHabit ? "lg:right-[calc(28rem+1.5rem)]" : ""}`}
     />
@@ -61,8 +61,7 @@ export function usePhoneCorner(): "tasks" | "habits" | "card" | "none" {
   if (path !== "/" && path !== "/habits") return "none";
   // Удалённая задача ещё может числиться открытой, но карточки уже нет.
   const task =
-    path === "/" &&
-    state.tasks.some(({ id, archived }) => id === selectedId && !archived);
+    path === "/" && state.tasks.some(({ id, archived }) => id === selectedId && !archived);
   if (task || state.habits.some(({ id }) => id === habitId)) return "card";
   return path === "/" ? "tasks" : "habits";
 }

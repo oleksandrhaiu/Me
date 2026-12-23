@@ -2,10 +2,11 @@ import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { weekStart } from "@/lib/rules/progress";
-import { loadContext, unwrap } from "@/lib/today/context";
+import { daysInRow, weekStart } from "@/lib/rules/progress";
+import { hasPoints } from "@/lib/rules/prefs";
+import { loadContext, unwrap, type TodayContext } from "@/lib/today/context";
 import { loadDay } from "@/lib/today/day";
-import type { Friend, FriendStatus, Profile, Standing } from "./types";
+import type { Friend, FriendStatus, Person, Profile, Standing } from "./types";
 
 const refusals = (): Record<string, [message: string, status: number]> => ({
   name: [t("Сначала укажи имя в аккаунте"), 409],
@@ -53,11 +54,37 @@ export async function listFriends(viewer: string): Promise<Friend[]> {
   return (rows ?? []).map((row) => ({ ...row, friend: row.friend as FriendStatus }));
 }
 
+/** Очки выключены — считаем сделанные задачи. Горит и тот, кто сегодня только фокусился или отметил привычку. */
+async function taskStanding(context: TodayContext): Promise<Omit<Standing, "me" | keyof Person>> {
+  const { db, userId, dayDate, now } = context;
+  const [day, done] = await Promise.all([
+    loadDay(context, now),
+    // Число — от всех, а строки база отдаёт до тысячи последних: на неделю и стрик хватает.
+    db
+      .from("focus_tasks")
+      .select("day_date", { count: "exact" })
+      .match({ user_id: userId, status: "done" })
+      .is("archived_at", null)
+      .lte("day_date", dayDate)
+      .order("day_date", { ascending: false }),
+  ]);
+  const days = (unwrap(done) ?? []).map(({ day_date }) => day_date!);
+  const monday = weekStart(dayDate);
+  const today = days.filter((date) => date === dayDate).length;
+  return {
+    unit: "tasks",
+    today,
+    week: days.filter((date) => date >= monday).length,
+    total: done.count ?? days.length,
+    streak: daysInRow(days, dayDate),
+    active: today > 0 || day.points.total > 0,
+  };
+}
+
 /** Очки одного человека: закрытые дни и то, что набрано сегодня. */
-async function standing(
-  userId: string,
-): Promise<Pick<Standing, "today" | "week" | "total" | "streak">> {
+async function standing(userId: string): Promise<Omit<Standing, "me" | keyof Person>> {
   const context = await loadContext(userId);
+  if (!hasPoints(context.settings.points_mode)) return taskStanding(context);
   const [today, days, streak] = await Promise.all([
     loadDay(context, context.now),
     context.db
@@ -77,6 +104,8 @@ async function standing(
   const sum = (items: typeof closed) =>
     items.reduce((all, { points }) => all + points, today.points.total);
   return {
+    unit: "points",
+    active: today.points.total > 0,
     today: today.points.total,
     week: sum(closed.filter(({ day_date }) => day_date >= monday)),
     total: sum(closed),
@@ -85,7 +114,7 @@ async function standing(
 }
 
 /**
- * Таблица «я и друзья». Очки видны только после того, как дружбу приняли оба. Кого
+ * Таблица «я и друзья». Очки, а у кого они выключены — число сделанных задач, видны только после того, как дружбу приняли оба. Кого
  * показывать, решает friends_of: блокировку она тоже учитывает.
  */
 export async function getStandings(viewer: string): Promise<Standing[]> {

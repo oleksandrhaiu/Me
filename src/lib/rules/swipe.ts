@@ -25,3 +25,10 @@ export const swipeOffset = (dx: number, allowed: boolean) => (allowed ? dx : dx 
 /** Закрыть ли лист: утащили на треть или смахнули быстро (px за мс). */
 export const closesSheet = (distance: number, height: number, speed: number) =>
   distance > 24 && (distance > height / 3 || speed > 0.5);
+
+/** Где стоит экран под пальцем: идёт вполсилы, а когда листать некуда — едва поддаётся. */
+export const pageOffset = (dx: number, allowed: boolean) => dx * (allowed ? 0.5 : 0.1);
+
+/** Листать ли раздел: провели четверть экрана или смахнули быстро в ту же сторону (px за мс). */
+export const turnsPage = (dx: number, width: number, speed: number) =>
+  Math.abs(dx) > width / 4 || (Math.abs(dx) > 32 && speed * Math.sign(dx) > 0.35);

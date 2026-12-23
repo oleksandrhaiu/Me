@@ -13,6 +13,7 @@ import { BackdropPicker, usePrefs } from "./prefs-settings";
 import { SnowSwitch } from "./snow-switch";
 import { PaletteSettings } from "./palette-settings";
 import { ThemePicker } from "./theme-picker";
+import { hasPoints } from "@/lib/rules/prefs";
 
 /** Цвет тянут мышью: в аккаунт уходит последний, когда рука остановилась. */
 const ACCENT_PAUSE_MS = 400;
@@ -55,7 +56,7 @@ export function AppearanceSettings() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Preview points={prefs.pointsMode === "points"} />
+      <Preview points={hasPoints(prefs.pointsMode)} />
 
       <SettingGroup>
         <SettingRow title={t("Вид")} note={LOOK_NOTES[look]()}>

@@ -24,8 +24,8 @@ export function FriendsRace() {
   const asks = data?.people.filter(({ friend }) => friend === "received").length ?? 0;
   const hot = (person: Standing) => fireOf(person) === "hot";
   const busy = (data?.table ?? [])
-    .filter(({ me, today }) => !me && today > 0)
-    .toSorted((a, b) => Number(hot(b)) - Number(hot(a)) || b.today - a.today)
+    .filter(({ me, active }) => !me && active)
+    .toSorted((a, b) => Number(hot(b)) - Number(hot(a)) || b.streak - a.streak)
     .slice(0, SHOWN);
   const label = [
     t("Друзья"),

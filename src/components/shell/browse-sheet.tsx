@@ -11,8 +11,11 @@ import { useCanInstall, useInstalled } from "@/components/use-installed";
 import { t } from "@/lib/i18n";
 import { isActive, TABS } from "./app-nav";
 import { BottomSheet } from "./bottom-sheet";
+import { onPressAgain } from "./again";
 import { setSheet } from "./browse";
 import { NowCards } from "./now-cards";
+import { openSearch } from "./search";
+import { hasGames } from "@/lib/rules/prefs";
 
 const close = () => setSheet(null);
 
@@ -29,7 +32,9 @@ const ME = [
  */
 export function PhoneSheets() {
   const path = usePathname();
-  const { list } = useToday();
+  const { list, setList } = useToday();
+  // Второе нажатие на «Задачи» возвращает к «Сегодня».
+  useEffect(() => onPressAgain((href) => href === "/" && setList("today")), [setList]);
   // Выбрал раздел или список — лист уходит. В эффекте, а не при отрисовке: закрытие меняет и
   // кнопку в нижнем меню, а чужой компонент во время своей отрисовки трогать нельзя.
   const place = `${path}|${list}`;
@@ -91,13 +96,21 @@ function Browse({ path }: { path: string }) {
     ({ key }) =>
       key !== "me" &&
       !state.prefs.mobileTabs.includes(key) &&
-      (key !== "games" || state.prefs.pointsMode !== "tasks"),
+      (key !== "games" || hasGames(state.prefs.pointsMode)),
   );
   const mood = stateLink(state);
 
   return (
     <div className="flex flex-col gap-4">
       <NowCards />
+      <button
+        type="button"
+        onClick={openSearch}
+        className="flex h-11 items-center gap-2.5 rounded-full bg-tile px-4 text-left text-muted active:bg-foreground/8"
+      >
+        <Icon path={ICONS.search} className="size-4.5" />
+        {t("Поиск")}
+      </button>
       {sections.length > 0 && (
         <ul
           className="grid gap-2"

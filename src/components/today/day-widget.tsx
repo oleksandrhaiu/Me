@@ -7,9 +7,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { DockItem } from "@/components/shell/dock";
 import { DAY_GOAL_POINTS, MAX_UNTIMED_POINTS } from "@/lib/rules/points";
+import { flyTo, hasFlying } from "./fly-points";
 import { dayGoal, goalHint } from "./day-goal";
 import { formatDuration, formatPoints } from "./format";
 import { useToday } from "./today-provider";
+import { hasPoints, hasGames } from "@/lib/rules/prefs";
 
 /** День, за который уже поздравили. */
 const SEEN = "me:day-done";
@@ -18,6 +20,8 @@ const RADIUS = 20;
 const LEAVE_MS = 220;
 /** Столько плашка видна после выполненного дела. */
 const FLASH_MS = 5000;
+/** За столько плашка вырастает. */
+const RISE_MS = 260;
 
 /** Окошко вырастает из плашки, строки появляются одна за другой. */
 const PANEL: Variants = {
@@ -46,7 +50,9 @@ export function DayWidget() {
   const { state } = useToday();
   const { dayDate, points, minutesPerPoint, gate, sleep, mode, session, prefs } = state;
   const goal = dayGoal(state);
-  const plan = prefs.goalView === "plan";
+  const games = hasGames(prefs.pointsMode);
+  // Без игр считать до них нечего: остаётся план.
+  const plan = prefs.goalView === "plan" || !games;
   const target = plan ? prefs.dayPlan : DAY_GOAL_POINTS;
   const left = plan ? Math.max(0, target - points.total) : goal.left;
   const part = plan ? Math.min(1, points.total / target) : goal.part;
@@ -67,13 +73,31 @@ export function DayWidget() {
   const [flash, setFlash] = useState(false);
   const [gain, setGain] = useState(0);
   const [total, setTotal] = useState(points.total);
+  const [held, setHeld] = useState<number | null>(null);
   if (total !== points.total) {
     setTotal(points.total);
     if (points.total > total) {
       setGain(points.total - total);
       setFlash(true);
-    }
+      // Кружок ещё летит: число в плашке меняется, когда он долетит.
+      setHeld(state.sidebar.show["extra:fly"] !== "never" && hasFlying() ? total : null);
+    } else setHeld(null);
   }
+  const disc = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (held === null) return;
+    // Плашка сначала вырастает: цель меряем, когда она встала на место.
+    let stop: (() => void) | undefined;
+    const land = () => setHeld(null);
+    const timer = setTimeout(() => {
+      if (disc.current) stop = flyTo(disc.current, land);
+      else land();
+    }, RISE_MS);
+    return () => {
+      clearTimeout(timer);
+      stop?.();
+    };
+  }, [held]);
   useEffect(() => {
     if (!flash) return;
     const timer = setTimeout(() => setFlash(false), FLASH_MS);
@@ -100,7 +124,7 @@ export function DayWidget() {
     () => localStorage.getItem(SEEN),
     () => dayDate,
   );
-  if (mode === "sick" || session || prefs.pointsMode !== "points" || prefs.goalView === "off") {
+  if (mode === "sick" || session || !hasPoints(prefs.pointsMode) || prefs.goalView === "off") {
     return null;
   }
 
@@ -235,7 +259,9 @@ export function DayWidget() {
                             formatDuration(minutesPerPoint),
                             formatDuration(gate.capMinutes),
                           )
-                        : t("Сегодня без игр, но стрик продлится.")}
+                        : games
+                          ? t("Сегодня без игр, но стрик продлится.")
+                          : t("Хороший день — от {0} очков.", DAY_GOAL_POINTS)}
                   </motion.p>
                   {!plan && canPlay && (
                     <motion.div variants={LINE}>
@@ -270,7 +296,7 @@ export function DayWidget() {
               aria-label={`${title}. ${note}`}
               className="pointer-events-auto flex items-center gap-3 rounded-full bg-raised py-2 pr-6 pl-2 text-left shadow-xl ring-1 shadow-shade/45 ring-foreground/8 transition-transform ring-inset hover:scale-102 active:scale-98"
             >
-              <span className="relative grid size-11 place-items-center md:size-12">
+              <span ref={disc} className="relative grid size-11 place-items-center md:size-12">
                 <svg
                   aria-hidden
                   viewBox="0 0 48 48"
@@ -285,12 +311,12 @@ export function DayWidget() {
                     r={RADIUS}
                     pathLength="1"
                     strokeLinecap="round"
-                    strokeDasharray={`${part} 1`}
+                    strokeDasharray={`${held === null ? part : Math.min(1, held / target)} 1`}
                     opacity={part > 0 ? 1 : 0}
                     className="stroke-primary transition-[stroke-dasharray] duration-500 ease-out"
                   />
                 </svg>
-                {left === 0 ? (
+                {left === 0 && held === null ? (
                   // Набрано — кружок залит цветом темы.
                   <motion.span
                     initial={{ scale: 0.6, opacity: 0 }}
@@ -302,12 +328,12 @@ export function DayWidget() {
                   </motion.span>
                 ) : (
                   <motion.span
-                    key={points.total}
+                    key={held ?? points.total}
                     initial={{ scale: 1.35 }}
                     animate={{ scale: 1 }}
                     className="relative text-sm font-bold tabular-nums"
                   >
-                    {points.total}
+                    {held ?? points.total}
                   </motion.span>
                 )}
               </span>

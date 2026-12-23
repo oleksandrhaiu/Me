@@ -7,6 +7,7 @@ import { CHOICES, effects, currentChoice, type Choice } from "@/components/state
 import { useAction, useToday } from "@/components/today/today-provider";
 import type { GraceTarget } from "@/lib/rules/gate";
 import { Icon } from "@/components/icon";
+import { hasGames } from "@/lib/rules/prefs";
 
 const GRACES: GraceTarget[] = ["sleep", "slots", "habit"];
 
@@ -41,8 +42,9 @@ export function StateScreen() {
     if (await run("POST", "/api/mode", body)) setPicked(null);
   }
 
+  const rows = effects().filter(([key]) => key !== "games" || hasGames(state.prefs.pointsMode));
   const changesOf = (choice: Choice) =>
-    effects().flatMap(([key, name]) => {
+    rows.flatMap(([key, name]) => {
       const text = CHOICES[choice][key];
       return text ? [{ name, text }] : [];
     });
@@ -129,7 +131,7 @@ export function StateScreen() {
             )}
           </div>
           <dl key={shown} className="group-card screen-in">
-            {effects().map(([key, name, usual]) => (
+            {rows.map(([key, name, usual]) => (
               <div key={key} className="row-line flex gap-4 p-3">
                 <dt className="w-24 shrink-0 text-muted">{name}</dt>
                 <dd className={CHOICES[shown][key] ? "font-bold" : "text-muted"}>

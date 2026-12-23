@@ -59,6 +59,7 @@ export function PointsMark({
       role="img"
       aria-label={text}
       title={text}
+      data-points={points}
       className={`grid ${small ? "size-5.5 text-[0.625rem]" : "size-7 text-xs"} shrink-0 place-items-center rounded-full leading-none font-bold tabular-nums ring-[1.5px] transition-colors duration-200 ring-inset ${
         done ? "bg-done/15 text-done ring-transparent" : `${tone} ring-current/45`
       }`}

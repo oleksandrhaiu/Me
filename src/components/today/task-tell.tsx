@@ -11,19 +11,11 @@ export function useTaskTell(): { id: string; text: string } | null {
   const phone = useMedia(PHONE, false);
   const { toasts } = useToday();
   const toast = toasts.findLast((item) => toastPlace(item) === "inline");
-  return phone && toast?.taskId
-    ? { id: toast.taskId, text: toast.title }
-    : null;
+  return phone && toast?.taskId ? { id: toast.taskId, text: toast.title } : null;
 }
 
 /** Строка под названием. Вслух её читает общий список в alerts.tsx. */
-export function TaskTell({
-  text,
-  className = "",
-}: {
-  text: string | null;
-  className?: string;
-}) {
+export function TaskTell({ text, className = "" }: { text: string | null; className?: string }) {
   return (
     <AnimatePresence initial={false}>
       {text && (

@@ -22,10 +22,14 @@ export interface Friend extends Person {
 /** Строка таблицы друзей. */
 export interface Standing extends Person {
   me: boolean;
+  /** Что считают числа ниже: у кого очки выключены, там сделанные задачи. */
+  unit: "points" | "tasks";
+  /** Сегодня что-то сделал: аватарка горит. */
+  active: boolean;
   today: number;
   week: number;
   total: number;
-  /** Хороших дней подряд. */
+  /** Хороших дней подряд, без очков — дней, когда сделана хоть одна задача. */
   streak: number;
 }
 

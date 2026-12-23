@@ -17,8 +17,8 @@ export function useTrash() {
 
   const fail = (title: string) => showToast({ id: TOAST, title, tone: "error" });
 
-  /** onUndo — вернуть строку на экране, который живёт своими данными. */
-  async function remove(picked: Removable[], onUndo?: () => void): Promise<boolean> {
+  /** Кладёт в корзину молча. undo возвращает всё, как было, sent — получилось ли. */
+  function take(picked: Removable[]) {
     const chosen = new Set(picked.map(({ id }) => id));
     const parentOf = (id: string) => state.tasks.find((task) => task.id === id)?.parentId;
     // Подзадача выбранного дела уйдёт вместе с ним.
@@ -36,9 +36,7 @@ export function useTrash() {
       tasks: [...current.tasks.filter(({ id }) => !ids.has(id)), ...gone],
     });
 
-    async function undo() {
-      hideToast(TOAST);
-      onUndo?.();
+    function undo() {
       for (const { id } of items) {
         act("DELETE", `/api/tasks/${id}/archive`, undefined, withBack);
       }
@@ -48,18 +46,31 @@ export function useTrash() {
         if (!task.done && day) act("PATCH", `/api/tasks/${task.id}`, { day }, withBack);
       }
     }
+    async function sendAll(): Promise<boolean> {
+      const errors = await Promise.all(
+        items.map(({ id }) => send("POST", `/api/tasks/${id}/archive`, undefined, without)),
+      );
+      const error = errors.find(Boolean);
+      if (error) fail(error);
+      return !error;
+    }
+    return { items, undo, sent: sendAll() };
+  }
+
+  /** onUndo — вернуть строку на экране, который живёт своими данными. */
+  function remove(picked: Removable[], onUndo?: () => void): Promise<boolean> {
+    const { items, undo, sent } = take(picked);
     showToast({
       id: TOAST,
       title: t("В корзине"),
       body: items.length === 1 ? undefined : plural(items.length, "задача|задачи|задач"),
-      undo: () => void undo(),
+      undo: () => {
+        hideToast(TOAST);
+        onUndo?.();
+        undo();
+      },
     });
-    const errors = await Promise.all(
-      items.map(({ id }) => send("POST", `/api/tasks/${id}/archive`, undefined, without)),
-    );
-    const error = errors.find(Boolean);
-    if (error) fail(error);
-    return !error;
+    return sent;
   }
 
   /** Возвращает дело из корзины и говорит, где его искать. */
@@ -86,5 +97,5 @@ export function useTrash() {
     return true;
   }
 
-  return { remove, restore };
+  return { take, remove, restore };
 }

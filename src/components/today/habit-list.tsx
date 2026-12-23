@@ -21,6 +21,7 @@ import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-
 import { WeekCells, type HabitWeek } from "@/components/habits/habit-week";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
 import { scheduleLabel } from "./weekdays";
+import { hasPoints } from "@/lib/rules/prefs";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
 /** week — на своём экране: без сворачиваемого заголовка, с неделей и отметками выбранного дня. */
@@ -43,7 +44,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
   const [folded, toggle] = useSection("habits");
   const closed = folded && !standalone;
   // В «Сегодня» справа кружок очков, под мышью на его месте кнопка действий.
-  const scored = state.prefs.pointsMode === "points" && !standalone;
+  const scored = hasPoints(state.prefs.pointsMode) && !standalone;
   const [adding, setAdding] = useState(false);
   const add = onAdd ?? (() => setAdding(true));
   const done = due.filter((habit) => habit.done).length;
@@ -97,6 +98,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                     event.preventDefault();
                     setMenu({ habit, at: { x: event.clientX, y: event.clientY } });
                   }}
+                  data-tell={habit.id}
                   data-selected={habitId === habit.id || undefined}
                   className={`row-line group rounded-control transition-colors duration-500 ${habitId === habit.id ? "bg-primary/15" : "hover:bg-foreground/5"} ${rest ? "text-muted" : ""}`}
                 >

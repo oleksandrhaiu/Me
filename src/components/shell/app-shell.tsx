@@ -16,8 +16,11 @@ import { NavOrderSync } from "./nav-order";
 import { NowCards } from "./now-cards";
 import { DesktopMenu } from "./desktop-menu";
 import { NotifyPrompt } from "./notify-prompt";
+import { Search } from "./search";
 import { SleepNudge } from "./sleep-nudge";
 import { UpdateBanner } from "./update-banner";
+import { TimerStrip } from "./timer-strip";
+import { SwipePages } from "./swipe-pages";
 import { isTaskPath } from "./task-paths";
 import { SideFoot } from "./side-foot";
 
@@ -42,9 +45,11 @@ export function AppBody({ children }: { children: ReactNode }) {
             <SideFoot />
           </aside>
         )}
-        <main className="min-w-0 flex-1">{children}</main>
+        <SwipePages>{children}</SwipePages>
       </TaskDrag>
       <PhoneSheets />
+      <Search />
+      <TimerStrip />
       <EdgeGuard />
       <HoldMenu />
       <Dock />

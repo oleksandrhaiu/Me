@@ -6,7 +6,7 @@ import { MOBILE_TABS, type MobileTab } from "./prefs";
 export const SHOWS = ["always", "filled", "never"] as const;
 export type Show = (typeof SHOWS)[number];
 
-/** Порядок, видимость и описания вкладок. Ключи: today, done, list:…, folder:…, tag:…, а group:… — целые группы. */
+/** Порядок, видимость и описания вкладок. Ключи: today, done, list:…, folder:…, tag:…, а group:… — целые группы, extra:… — мелочи, которые включены, пока их не выключат. */
 export interface Sidebar {
   order: string[];
   show: Record<string, Show>;
@@ -15,11 +15,14 @@ export interface Sidebar {
   nav: MobileTab[];
 }
 
+/** review — разбор просроченного, fly — кружок очков летит в цель дня. */
+export type ExtraKey = "extra:review" | "extra:fly";
+
 export const EMPTY_SIDEBAR: Sidebar = { order: [], show: {}, notes: {}, nav: [] };
 export const MAX_TAB_NOTE = 120;
 const MAX_TABS = 400;
 const KEY =
-  /^(group:(lists|tags)|today|upcoming|inbox|all|done|archive|(list|folder):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tag:.{1,30})$/i;
+  /^(group:(lists|tags)|extra:(review|fly)|today|upcoming|inbox|all|done|archive|(list|folder):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|tag:.{1,30})$/i;
 
 const isKey = (value: unknown): value is string => typeof value === "string" && KEY.test(value);
 

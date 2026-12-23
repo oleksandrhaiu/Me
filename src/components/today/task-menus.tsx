@@ -9,6 +9,7 @@ import { DIFFICULTY, DifficultyMark } from "./difficulty";
 import { formatShortDay } from "./format";
 import { DatePicker, ListOptions, TagOptions, type Schedule } from "./task-options";
 import { useToday } from "./today-provider";
+import { hasPoints } from "@/lib/rules/prefs";
 
 export const PRIORITY: Record<Priority, { label: string; tone: string }> = {
   3: {
@@ -221,7 +222,7 @@ export function DifficultyMenu({
     (task) =>
       day !== null && task.day === day && task.difficulty === "hard" && task.id !== exceptId,
   ).length;
-  if (prefs.pointsMode !== "points") return null;
+  if (!hasPoints(prefs.pointsMode)) return null;
 
   return (
     <Menu

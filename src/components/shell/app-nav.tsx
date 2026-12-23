@@ -10,15 +10,17 @@ import { Avatar } from "@/components/account/avatar";
 import { Logo } from "@/components/brand/logo";
 import type { Person } from "@/lib/people/types";
 import type { MobileTab, Prefs } from "@/lib/rules/prefs";
+import { pressAgain } from "./again";
 import { setSheet, useSheet, useSheetOnScreen } from "./browse";
 import { saveNavOrder, useNavOrder } from "./nav-order";
 import { useInstalled } from "@/components/use-installed";
-import { useMedia } from "@/components/use-media";
+import { PHONE, useMedia } from "@/components/use-media";
 import { inOrder } from "@/lib/rules/sidebar";
 import { FriendsRace } from "./friends-race";
 import { useLivePrefs } from "./live-prefs";
 import { isMePath } from "./me-tabs";
 import { isTaskPath } from "./task-paths";
+import { hasGames } from "@/lib/rules/prefs";
 
 export const TABS: { key: MobileTab; href: string; label: string; icon: string | null }[] = [
   {
@@ -138,7 +140,7 @@ export function AppNav({
   const moved = useRef(false);
   const canDrag = useMedia("(min-width: 48rem) and (pointer: fine)", false);
   const tabs = inOrder(
-    TABS.filter(({ key }) => key !== "games" || prefs.pointsMode !== "tasks"),
+    TABS.filter(({ key }) => key !== "games" || hasGames(prefs.pointsMode)),
     ({ key }) => key,
     dragged ?? saved,
   );
@@ -153,7 +155,7 @@ export function AppNav({
   return (
     <nav
       aria-label={t("Основная навигация")}
-      className={`fixed inset-x-0 bottom-0 border-t border-foreground/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${above ? "z-50" : "z-20"}`}
+      className={`fixed inset-x-0 bottom-0 touch-pan-y touch-pinch-zoom border-t border-foreground/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${above ? "z-50" : "z-20"}`}
     >
       <div className="hidden md:block">
         {/* Логотип ведёт в первый раздел: порядок у каждого свой. */}
@@ -215,6 +217,10 @@ export function AppNav({
                   if (moved.current) return event.preventDefault();
                   // Раздел уже открыт — адрес не сменится, лист закрываем сами.
                   setSheet(null);
+                  // Этот экран и так открыт: наверх, а потом к началу раздела.
+                  if (pathname !== tab.href || !window.matchMedia(PHONE).matches) return;
+                  event.preventDefault();
+                  if (!browse) pressAgain(tab.href);
                 }}
                 aria-current={active ? "page" : undefined}
                 className={`${ITEM} ${active ? "text-foreground" : "text-muted hover:text-foreground"}`}

@@ -26,7 +26,7 @@ export interface GateSettings {
   penalty_enabled: boolean;
   penalty_limit_minutes: number;
   sick_day_grants_bank: boolean;
-  /** points — очки открывают игры, tracker — игры открыты и только считаются, tasks — игр нет. */
+  /** points — очки открывают игры, score — очки без игр, tracker — игры открыты и только считаются, tasks — игр нет. */
   points_mode?: string;
 }
 
@@ -75,7 +75,8 @@ function baseGate(input: GateInput): Allowed {
   if (settings.points_mode === "tracker") {
     return { status: "UNLOCKED", limitMinutes: FREE_PLAY_MINUTES, capMinutes: FREE_PLAY_MINUTES };
   }
-  if (settings.points_mode === "tasks") return { status: "REST", limitMinutes: 0, capMinutes: 0 };
+  if (settings.points_mode === "tasks" || settings.points_mode === "score")
+    return { status: "REST", limitMinutes: 0, capMinutes: 0 };
   if (mode === "sick") {
     // Иначе «Я болею» давал бы больше, чем целый день работы.
     const minutes = settings.sick_day_grants_bank ? settings.penalty_limit_minutes : 0;

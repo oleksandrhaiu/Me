@@ -16,6 +16,7 @@ import {
 } from "@/components/orbs";
 import { useToday } from "@/components/today/today-provider";
 import { soundsOn, setSoundsOn, SOUNDS_CHANGED } from "@/components/today/sounds";
+import { useSidebar } from "@/components/today/use-sidebar";
 import { t } from "@/lib/i18n";
 import { DAY_GOAL_POINTS } from "@/lib/rules/points";
 import {
@@ -27,6 +28,8 @@ import {
   type MobileTab,
   type PointsMode,
   type Prefs,
+  hasGames,
+  hasPoints,
 } from "@/lib/rules/prefs";
 
 /** Меняет настройку сразу, без кнопки «Сохранить». Меню видит её сразу (live-prefs). */
@@ -57,6 +60,12 @@ const MODES: {
     text: () => t("Задачи, фокус и привычки дают очки, очки открывают игры"),
   },
   {
+    key: "score",
+    icon: "focus",
+    title: () => t("Очки без игр"),
+    text: () => t("Очки, цель дня и стрик как обычно. Раздела игр нет"),
+  },
+  {
     key: "tracker",
     icon: "gamepad",
     title: () => t("Только учёт игр"),
@@ -65,16 +74,16 @@ const MODES: {
   {
     key: "tasks",
     icon: "check",
-    title: () => t("Без игр"),
-    text: () => t("Задачи, фокус, привычки и сон. Раздела игр нет"),
+    title: () => t("Без очков и игр"),
+    text: () => t("Только задачи, фокус, привычки и сон"),
   },
 ];
 
-/** Как устроены очки: три режима карточками. */
+/** Как устроены очки: четыре режима карточками. */
 export function ModePicker() {
   const { prefs, change } = usePrefs();
   return (
-    <div role="radiogroup" aria-label={t("Режим")} className="grid gap-2 sm:grid-cols-3">
+    <div role="radiogroup" aria-label={t("Режим")} className="grid gap-2 sm:grid-cols-2">
       {MODES.map(({ key, icon, title, text }) => {
         const on = prefs.pointsMode === key;
         return (
@@ -123,9 +132,11 @@ export function QuickInputLink() {
 /** Дела и привычки: вопрос об очках при создании и привычки в «Сегодня». */
 export function TaskPrefs() {
   const { prefs, change } = usePrefs();
+  const { state } = useToday();
+  const { setExtra } = useSidebar();
   return (
     <SettingGroup>
-      {prefs.pointsMode === "points" && (
+      {hasPoints(prefs.pointsMode) && (
         <Switch
           label={t("Спрашивать очки при создании")}
           note={t("На компьютере после Enter всплывает выбор: стрелки меняют, Enter сохраняет")}
@@ -133,6 +144,12 @@ export function TaskPrefs() {
           onChange={(askPoints) => void change({ askPoints })}
         />
       )}
+      <Switch
+        label={t("Разбор просроченного")}
+        note={t("Когда накопилось две и больше, над «Сегодня» можно разобрать их по одной")}
+        checked={state.sidebar.show["extra:review"] !== "never"}
+        onChange={(on) => setExtra("extra:review", on)}
+      />
       <Switch
         label={t("Привычки в «Сегодня»")}
         note={t("Иначе они только в своём разделе")}
@@ -167,7 +184,7 @@ const TAB_NAMES: Record<MobileTab, () => string> = {
 /** Нижнее меню телефона: до трёх разделов, остальное — в «Обзоре». */
 export function MobileTabsPicker() {
   const { prefs, change } = usePrefs();
-  const tabs = MOBILE_TABS.filter((tab) => tab !== "games" || prefs.pointsMode !== "tasks");
+  const tabs = MOBILE_TABS.filter((tab) => tab !== "games" || hasGames(prefs.pointsMode));
   const chosen = prefs.mobileTabs;
 
   function toggle(tab: MobileTab) {
@@ -270,27 +287,39 @@ const GOAL_NOTES: Record<GoalView, () => string> = {
   plan: () =>
     t("После каждой задачи всплывает плашка: сколько очков из плана и что примерно добрать"),
   games: () => t("То же, но считает до игр: сколько осталось и сколько можно играть"),
-  off: () => t("Цели дня в задачах не видно. Очки и игры считаются как обычно"),
+  off: () => t("Цели дня в задачах не видно. Очки считаются как обычно"),
 };
 
 /** Как в «Делах» видна цель дня: строка плана, плашка с играми или никак. */
 export function GoalPicker() {
   const { prefs, change } = usePrefs();
-  if (prefs.pointsMode !== "points") return null;
+  const { state } = useToday();
+  const { setExtra } = useSidebar();
+  if (!hasPoints(prefs.pointsMode)) return null;
+  const games = hasGames(prefs.pointsMode);
+  // Считать до игр без игр нечего: остаётся план.
+  const goalView = !games && prefs.goalView === "games" ? "plan" : prefs.goalView;
   return (
     <SettingGroup>
-      <SettingRow title={t("Цель дня в задачах")} note={GOAL_NOTES[prefs.goalView]()}>
+      <SettingRow title={t("Цель дня в задачах")} note={GOAL_NOTES[goalView]()}>
         <Segments
           label={t("Цель дня в задачах")}
-          options={GOAL_VIEWS.map((key) => ({ key, label: GOAL_NAMES[key]() }))}
-          value={prefs.goalView}
+          options={GOAL_VIEWS.filter((key) => games || key !== "games").map((key) => ({
+            key,
+            label: GOAL_NAMES[key](),
+          }))}
+          value={goalView}
           onChange={(goalView) => void change({ goalView })}
         />
       </SettingRow>
-      {prefs.goalView === "plan" && (
+      {goalView === "plan" && (
         <SettingRow
           title={t("План на день")}
-          note={t("Только для тебя: хороший день и игры — от {0} очков", DAY_GOAL_POINTS)}
+          note={
+            games
+              ? t("Только для тебя: хороший день и игры — от {0} очков", DAY_GOAL_POINTS)
+              : t("Только для тебя: хороший день — от {0} очков", DAY_GOAL_POINTS)
+          }
         >
           <Segments
             label={t("План на день")}
@@ -299,6 +328,14 @@ export function GoalPicker() {
             onChange={(key) => void change({ dayPlan: Number(key) })}
           />
         </SettingRow>
+      )}
+      {goalView !== "off" && (
+        <Switch
+          label={t("Очки летят в цель дня")}
+          note={t("Сделал задачу — её кружок улетает в плашку")}
+          checked={state.sidebar.show["extra:fly"] !== "never"}
+          onChange={(on) => setExtra("extra:fly", on)}
+        />
       )}
     </SettingGroup>
   );

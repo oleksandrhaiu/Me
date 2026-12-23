@@ -1,13 +1,7 @@
 "use client";
 
 import { t } from "@/lib/i18n";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Modal } from "@/components/modal";
 import { notifyDesktop, setDesktopTimer } from "@/lib/desktop";
 import { focusSeconds } from "@/lib/rules/focus";
@@ -26,11 +20,7 @@ const NOTICE_SOUNDS: Partial<Record<NotificationKind, Sound>> = {
   gate_open: "victory",
 };
 /** Про конец игры здесь скажут точнее: таймер в браузере и окно «Время вышло». */
-const SHOWN_HERE: NotificationKind[] = [
-  "session_10",
-  "session_2",
-  "session_end",
-];
+const SHOWN_HERE: NotificationKind[] = ["session_10", "session_2", "session_end"];
 
 function subscribeToStorage(onChange: () => void) {
   window.addEventListener("storage", onChange);
@@ -45,8 +35,7 @@ export function Alerts() {
   const { notify } = state.prefs;
   const { timeZone } = state;
   const isSilent = useCallback(
-    () =>
-      isQuiet(zonedClock(new Date(serverNow()), timeZone).slice(0, 5), notify),
+    () => isQuiet(zonedClock(new Date(serverNow()), timeZone).slice(0, 5), notify),
     [serverNow, timeZone, notify],
   );
   const show = useCallback(
@@ -65,8 +54,7 @@ export function Alerts() {
       if (fresh.length === 0) return;
       localStorage.setItem(LAST_NOTICE, fresh[fresh.length - 1].sentAt);
       for (const notice of fresh) {
-        if (!SHOWN_HERE.includes(notice.kind))
-          show(notice, NOTICE_SOUNDS[notice.kind] ?? "soft");
+        if (!SHOWN_HERE.includes(notice.kind)) show(notice, NOTICE_SOUNDS[notice.kind] ?? "soft");
       }
     });
     return () => clearTimeout(timer);
@@ -86,12 +74,7 @@ export function Alerts() {
     if (before?.id !== session.id) return;
     for (const minutes of [10, 2]) {
       const mark = minutes * 60_000;
-      if (
-        notify.session &&
-        before.remaining > mark &&
-        remaining <= mark &&
-        remaining > 0
-      ) {
+      if (notify.session && before.remaining > mark && remaining <= mark && remaining > 0) {
         show(
           {
             id: `${session.id}-${minutes}`,
@@ -158,13 +141,9 @@ export function Alerts() {
     () => localStorage.getItem(ACKNOWLEDGED) ?? "none",
     () => "",
   );
-  const overId =
-    remaining !== null && remaining <= 0 ? session?.id : expiredSession?.id;
+  const overId = remaining !== null && remaining <= 0 ? session?.id : expiredSession?.id;
   const ringing =
-    overId &&
-    acknowledged &&
-    overId !== acknowledged &&
-    overId !== justAcknowledged
+    overId && acknowledged && overId !== acknowledged && overId !== justAcknowledged
       ? overId
       : null;
 
@@ -190,9 +169,7 @@ export function Alerts() {
       <Toasts />
       {ringing && (
         <Modal title={t("Время вышло")}>
-          <p className="mt-2 text-muted">
-            {t("Если идёт матч, доиграй и закрывай.")}
-          </p>
+          <p className="mt-2 text-muted">{t("Если идёт матч, доиграй и закрывай.")}</p>
           <button
             type="button"
             onClick={() => acknowledge(ringing)}

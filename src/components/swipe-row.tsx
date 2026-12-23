@@ -91,6 +91,7 @@ export function SwipeRow({
   return (
     <div
       ref={box}
+      data-swipe-row
       onPointerDown={(event) => {
         if (event.pointerType !== "touch" || !event.isPrimary) return;
         swiped.current = false;

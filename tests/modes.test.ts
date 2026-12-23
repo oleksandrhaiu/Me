@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateGate, FREE_PLAY_MINUTES, type GateInput } from "@/lib/rules/gate";
-import { DEFAULT_PREFS, readPrefs } from "@/lib/rules/prefs";
+import { DEFAULT_PREFS, hasGames, hasPoints, POINTS_MODES, readPrefs } from "@/lib/rules/prefs";
 import { goalHint } from "@/components/today/day-goal";
 
 const input = (points_mode: string): GateInput => ({
@@ -33,6 +33,13 @@ describe("режимы очков", () => {
       status: "UNLOCKED",
       remainingMinutes: FREE_PLAY_MINUTES - 30,
     });
+  });
+
+  it("очки без игр: очки есть, минут нет", () => {
+    expect(evaluateGate(input("score"))).toMatchObject({ status: "REST", remainingMinutes: 0 });
+    expect(POINTS_MODES.filter(hasPoints)).toEqual(["points", "score"]);
+    expect(POINTS_MODES.filter(hasGames)).toEqual(["points", "tracker"]);
+    expect(readPrefs({ pointsMode: "score" })).toEqual({ points_mode: "score" });
   });
 
   it("без игр — отдых без минут", () => {

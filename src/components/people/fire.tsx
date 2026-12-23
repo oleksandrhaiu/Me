@@ -7,8 +7,8 @@ export const HOT_STREAK = 7;
 export type Fire = "hot" | "warm" | null;
 
 /** Сегодня что-то сделал — горит, держит режим неделю подряд — горит фиолетовым. */
-export const fireOf = ({ today, streak }: Pick<Standing, "today" | "streak">): Fire =>
-  today <= 0 ? null : streak >= HOT_STREAK ? "hot" : "warm";
+export const fireOf = ({ active, streak }: Pick<Standing, "active" | "streak">): Fire =>
+  !active ? null : streak >= HOT_STREAK ? "hot" : "warm";
 
 /** Кольцо огня вокруг аватарки: тёплый градиент со свечением, у недели подряд — фиолетовый. */
 export function FireRing({ fire, children }: { fire: Fire; children: ReactNode }) {

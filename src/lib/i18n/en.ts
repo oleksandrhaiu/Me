@@ -236,7 +236,6 @@ export const EN: Words = {
   Неделя: "Week",
   "Всё время": "All time",
   "Найти друга по имени": "Find a friend by name",
-  "Друзья видят очки и стрик друг друга": "Friends see each other’s points and streak",
   "Никого не нашлось": "Nobody found",
   "В блоке": "Blocked",
   Заявки: "Requests",
@@ -821,9 +820,6 @@ export const EN: Words = {
   "Только учёт игр": "Just track games",
   "Очков нет, игры открыты. Видно, сколько играешь":
     "No points, games are open. You see how much you play",
-  "Без игр": "No games",
-  "Задачи, фокус, привычки и сон. Раздела игр нет":
-    "Tasks, focus, habits and sleep. No games section",
   Режим: "Mode",
   "Спрашивать очки при создании": "Ask for points on create",
   "На компьютере после Enter всплывает выбор: стрелки меняют, Enter сохраняет":
@@ -867,8 +863,6 @@ export const EN: Words = {
     "After each task a badge pops up: points out of your plan and roughly what is left",
   "То же, но считает до игр: сколько осталось и сколько можно играть":
     "The same, counted toward games: what is left and how long you can play",
-  "Цели дня в задачах не видно. Очки и игры считаются как обычно":
-    "No day goal in tasks. Points and games count as usual",
   "Цель дня в задачах": "Day goal in tasks",
   "План на день": "Daily plan",
   "Только для тебя: хороший день и игры — от {0} очков":
@@ -1456,4 +1450,29 @@ export const EN: Words = {
   "Это проба, задача не создаётся. Узнал лишнее — в новой задаче нажми Backspace сразу после слова.":
     "This is just a test, no task is created. Wrong guess? In a new task, press Backspace right after the word.",
   "Что можно написать": "What you can type",
+  "Разбор просроченного": "Overdue review",
+  "Когда накопилось две и больше, над «Сегодня» можно разобрать их по одной":
+    "When two or more pile up, you can go through them one by one above “Today”",
+  "Очки летят в цель дня": "Points fly to the day goal",
+  "Сделал задачу — её кружок улетает в плашку":
+    "Finish a task and its circle flies to the goal badge",
+  Разделы: "Sections",
+  "Задача, привычка, раздел": "Task, habit, section",
+  "Разбор выключен": "Review is off",
+  "Разобрать просроченное": "Go through overdue",
+  "Не предлагать": "Don’t offer",
+  Сделана: "Done",
+  "Просроченных больше нет": "Nothing overdue left",
+  "Без очков и игр": "No points, no games",
+  "Только задачи, фокус, привычки и сон": "Just tasks, focus, habits and sleep",
+  "Цели дня в задачах не видно. Очки считаются как обычно":
+    "No day goal in tasks. Points are counted as usual",
+  "Друзья видят очки и стрик друг друга. Если очки выключены — число сделанных задач":
+    "Friends see each other’s points and streak. If points are off, the number of finished tasks",
+  "Очки без игр": "Points without games",
+  "Очки, цель дня и стрик как обычно. Раздела игр нет":
+    "Points, day goal and streak as usual. No games section",
+  "Только для тебя: хороший день — от {0} очков": "Just for you: a good day starts at {0} points",
+  "Хороший день — от {0} очков.": "A good day starts at {0} points.",
+  "Сделанные задачи": "Finished tasks",
 };

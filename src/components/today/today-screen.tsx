@@ -16,6 +16,7 @@ import { homeOf, listInfo, tabNote } from "./lists";
 import { TaskAdd } from "./task-add";
 import { MobileAdd } from "./mobile-add";
 import { PHONE, useMedia } from "@/components/use-media";
+import { ReviewRow } from "./review";
 import { TaskDetail, TaskPeek } from "./task-detail";
 import { BulkMenu, PickedBar } from "./bulk-menu";
 import { HabitDetail } from "./habit-detail";
@@ -171,6 +172,7 @@ export function TodayScreen() {
               tags={list.startsWith("tag:") ? [list.slice(4)] : []}
             />
           )}
+          {list === "today" && <ReviewRow />}
           <TaskList onMenu={openMenu}>
             {list === "today" && state.prefs.habitsInToday && <HabitList />}
           </TaskList>
@@ -181,7 +183,7 @@ export function TodayScreen() {
 
       <AnimatePresence>
         {selected && (
-          <TaskPeek key="peek" wide={wide} onClose={close}>
+          <TaskPeek key="peek" from={selected.id} wide={wide} onClose={close}>
             <TaskDetail
               key={selected.id}
               task={selected}
@@ -193,7 +195,7 @@ export function TodayScreen() {
           </TaskPeek>
         )}
         {habit && !selected && (
-          <TaskPeek key="habit" label={t("Привычка")} onClose={close}>
+          <TaskPeek key="habit" from={habit.id} label={t("Привычка")} onClose={close}>
             <HabitDetail key={habit.id} habit={habit} together={together} onClose={close} />
           </TaskPeek>
         )}

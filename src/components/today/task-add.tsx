@@ -19,6 +19,7 @@ import { findHints, QuickHints, QuickMarks, type Hint } from "./quick-hints";
 import { DayMenu, DifficultyMenu, PriorityMenu, whenText } from "./task-menus";
 import type { Schedule } from "./task-options";
 import { useToday } from "./today-provider";
+import { hasPoints } from "@/lib/rules/prefs";
 
 /** Недописанное дело переживает переход на другой экран и обратно. */
 const DRAFT = "me:task-draft";
@@ -93,7 +94,7 @@ export function TaskAdd({
   const [quiet, setQuiet] = useState<number | null>(null);
   const tagList = useMemo(() => tagsOf(state.tasks), [state.tasks]);
   const { timeZone, dayDate, lists, folders } = state;
-  const usesPoints = state.prefs.pointsMode === "points";
+  const usesPoints = hasPoints(state.prefs.pointsMode);
   const quick = useMemo(() => {
     const at = new Date(typedAt);
     return parseQuick(text, {

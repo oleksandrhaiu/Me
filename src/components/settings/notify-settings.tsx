@@ -8,6 +8,7 @@ import type { NotifyKind, NotifyPrefs } from "@/lib/rules/notify-prefs";
 import { REMINDS, type Remind } from "@/lib/rules/repeat";
 import { SettingGroup, SettingRow } from "./group";
 import { usePrefs } from "./prefs-settings";
+import { hasGames } from "@/lib/rules/prefs";
 
 const FIELD = "field w-auto min-w-28 py-2 tabular-nums";
 
@@ -103,7 +104,7 @@ export function NotifySettings() {
         {row("friends", t("Заявка в друзья"), t("Когда тебя зовут в друзья"))}
       </SettingGroup>
 
-      {pointsMode !== "tasks" && (
+      {hasGames(pointsMode) && (
         <SettingGroup
           title={t("Игры")}
           note={t("Окно «Время вышло» в самом приложении останется в любом случае.")}

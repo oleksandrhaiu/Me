@@ -6,6 +6,7 @@ import { MIN_PLAY_MINUTES } from "@/lib/rules/play";
 import { formatDuration } from "@/lib/rules/duration";
 import { unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
+import { hasGames } from "@/lib/rules/prefs";
 
 export interface PlayPlan {
   game: string;
@@ -15,7 +16,7 @@ export interface PlayPlan {
 export async function startSession(context: TodayContext, plan: PlayPlan) {
   const { gate, focus, dayDate, serverTime, closesAt } = await getTodayState(context);
   if (gate.status === "IN_SESSION") return;
-  if (context.settings.points_mode === "tasks") {
+  if (!hasGames(context.settings.points_mode)) {
     throw new RuleError(t("Игры выключены в настройках"));
   }
   if (gate.status === "EXHAUSTED") throw new RuleError(t("Заработанное время уже сыграно"));

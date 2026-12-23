@@ -29,6 +29,7 @@ import { publishPrefs } from "@/components/shell/live-prefs";
 import { useLiveSettings } from "./live-settings";
 import type { ListKey } from "./lists";
 import { playSound, unlockAudio, type Sound } from "./sounds";
+import { hasPoints } from "@/lib/rules/prefs";
 
 const REFRESH_MS = 60_000;
 
@@ -97,7 +98,7 @@ const TodayContext = createContext<Today | null>(null);
 /** Очки в этом режиме есть. Вне провайдера — да: так показываются старые экраны. */
 export function usePointsOn(): boolean {
   const today = useContext(TodayContext);
-  return !today || today.state.prefs.pointsMode === "points";
+  return !today || hasPoints(today.state.prefs.pointsMode);
 }
 
 export function useToday(): Today {
@@ -136,11 +137,7 @@ export function TodayProvider({
   const [toasts, setToasts] = useState<Toast[]>([]);
   const queue = useQueue();
   const state = useMemo(
-    () =>
-      guesses.reduce(
-        (current, guess) => guess(current),
-        applyMarks(serverState, queue),
-      ),
+    () => guesses.reduce((current, guess) => guess(current), applyMarks(serverState, queue)),
     [serverState, guesses, queue],
   );
 
@@ -158,23 +155,15 @@ export function TodayProvider({
       next.taskId && !document.querySelector(`[data-tell="${next.taskId}"]`)
         ? { ...next, taskId: undefined }
         : next;
-    setToasts((current) => [
-      ...current.filter((item) => item.id !== toast.id),
-      toast,
-    ]);
-    setTimeout(
-      () => setToasts((current) => current.filter((item) => item !== toast)),
-      TOAST_MS,
-    );
+    setToasts((current) => [...current.filter((item) => item.id !== toast.id), toast]);
+    setTimeout(() => setToasts((current) => current.filter((item) => item !== toast)), TOAST_MS);
   }, []);
   const hideToast = useCallback(
-    (id: string) =>
-      setToasts((current) => current.filter((item) => item.id !== id)),
+    (id: string) => setToasts((current) => current.filter((item) => item.id !== id)),
     [],
   );
   const showError = useCallback(
-    (title: string) =>
-      showToast({ id: `error-${title}`, title, tone: "error" }),
+    (title: string) => showToast({ id: `error-${title}`, title, tone: "error" }),
     [showToast],
   );
 
@@ -183,9 +172,7 @@ export function TodayProvider({
     const offset = Date.parse(serverTime) - Date.now();
     const known = clock.current;
     clock.current =
-      known === null || Math.abs(offset - known) > CLOCK_STEP_MS
-        ? offset
-        : Math.max(known, offset);
+      known === null || Math.abs(offset - known) > CLOCK_STEP_MS ? offset : Math.max(known, offset);
   }, []);
   const now = useCallback(() => Date.now() + (clock.current ?? 0), []);
 
@@ -225,9 +212,7 @@ export function TodayProvider({
         // Нет сети. Экран мог открыться из кэша, тогда сохранённое состояние свежее.
         const saved = readSavedState();
         if (saved) {
-          setServerState((current) =>
-            saved.serverTime > current.serverTime ? saved : current,
-          );
+          setServerState((current) => (saved.serverTime > current.serverTime ? saved : current));
         }
       }
     });
@@ -255,16 +240,12 @@ export function TodayProvider({
       // Сделал дело или привычку — отклик звуком сразу, не дожидаясь сервера.
       if (isDone(method, path, body)) playSound("done");
       if (optimistic) setGuesses((current) => [...current, optimistic]);
-      const forget = () =>
-        setGuesses((current) => current.filter((item) => item !== optimistic));
+      const forget = () => setGuesses((current) => current.filter((item) => item !== optimistic));
       return inOrder(async () => {
         try {
           const response = await fetch(path, {
             method,
-            headers:
-              body === undefined
-                ? undefined
-                : { "Content-Type": "application/json" },
+            headers: body === undefined ? undefined : { "Content-Type": "application/json" },
             body: body === undefined ? undefined : JSON.stringify(body),
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
           });
@@ -301,10 +282,7 @@ export function TodayProvider({
     setSelectedId((current) => (current === id ? null : id));
   }, []);
 
-  useEffect(
-    () => syncClock(initialState.serverTime),
-    [initialState.serverTime, syncClock],
-  );
+  useEffect(() => syncClock(initialState.serverTime), [initialState.serverTime, syncClock]);
   // Режим очков решает, что рисует сервер (раздел игр, правила): его перерисовываем тоже.
   const pointsMode = state.prefs.pointsMode;
   useLiveSettings(

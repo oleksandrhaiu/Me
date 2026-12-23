@@ -17,6 +17,7 @@ import { GamesStats } from "./games-stats";
 import { Launcher } from "./launcher";
 import { StopButton } from "./stop-button";
 import { Icon, ICONS } from "@/components/icon";
+import { hasGames } from "@/lib/rules/prefs";
 
 /** Слева одно действие: играть, остановить или заработать. Справа статистика. */
 export function GamesScreen() {
@@ -27,7 +28,7 @@ export function GamesScreen() {
     <SplitScreen title={t("Игры")} side={<GamesStats key={session?.id ?? "idle"} />}>
       {session ? (
         <Running />
-      ) : prefs.pointsMode === "tasks" ? (
+      ) : !hasGames(prefs.pointsMode) ? (
         <Message
           icon={ICONS.pause}
           title={t("Игры выключены")}

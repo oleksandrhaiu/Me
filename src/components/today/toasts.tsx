@@ -25,18 +25,11 @@ export function Toasts() {
   const phone = useMedia(PHONE, false);
   const corner = usePhoneCorner();
 
-  const inline = phone
-    ? toasts.filter((toast) => toastPlace(toast) === "inline")
-    : [];
-  const top = phone
-    ? toasts.filter((toast) => toastPlace(toast) === "top")
-    : [];
+  const inline = phone ? toasts.filter((toast) => toastPlace(toast) === "inline") : [];
+  const top = phone ? toasts.filter((toast) => toastPlace(toast) === "top") : [];
   // Под пальцем место одно: новое сообщение сменяет прежнее.
-  const low = phone
-    ? toasts.filter((toast) => toastPlace(toast) === "thumb").slice(-1)
-    : toasts;
-  const beside =
-    phone && (corner === "tasks" || corner === "habits") ? corner : null;
+  const low = phone ? toasts.filter((toast) => toastPlace(toast) === "thumb").slice(-1) : toasts;
+  const beside = phone && (corner === "tasks" || corner === "habits") ? corner : null;
 
   return (
     <>
@@ -57,15 +50,12 @@ export function Toasts() {
       </div>
       <div
         aria-live="polite"
-        className={`pointer-events-none fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-4 z-50 grid md:hidden ${
+        className={`pointer-events-none fixed bottom-[calc(5.25rem+var(--strip,0px)+env(safe-area-inset-bottom))] left-4 z-50 grid md:hidden ${
           beside ? BESIDE[beside] : "right-4"
         }`}
       >
         <AnimatePresence initial={false} mode="popLayout">
-          {beside &&
-            low.map((toast) => (
-              <ToastPill key={toast.id} toast={toast} from={16} tight />
-            ))}
+          {beside && low.map((toast) => <ToastPill key={toast.id} toast={toast} from={16} tight />)}
         </AnimatePresence>
       </div>
       <DockItem order="toasts">
@@ -74,10 +64,7 @@ export function Toasts() {
           className="pointer-events-none flex w-full flex-col gap-2 md:items-end"
         >
           <AnimatePresence initial={false}>
-            {!beside &&
-              low.map((toast) => (
-                <ToastPill key={toast.id} toast={toast} from={24} />
-              ))}
+            {!beside && low.map((toast) => <ToastPill key={toast.id} toast={toast} from={24} />)}
           </AnimatePresence>
         </div>
       </DockItem>
@@ -126,20 +113,14 @@ function ToastPill({
           }`}
         >
           <Icon
-            path={
-              failed ? ICONS.cross : toast.notice ? ICONS.bell : ICONS.check
-            }
+            path={failed ? ICONS.cross : toast.notice ? ICONS.bell : ICONS.check}
             className="size-3.5 [stroke-width:2.4]"
           />
         </span>
       )}
-      <p
-        className={`min-w-0 flex-1 text-sm leading-tight ${action ? "" : "pr-3"}`}
-      >
+      <p className={`min-w-0 flex-1 text-sm leading-tight ${action ? "" : "pr-3"}`}>
         <span className="font-semibold">{toast.title}</span>
-        {toast.body && (
-          <span className="block truncate text-muted">{toast.body}</span>
-        )}
+        {toast.body && <span className="block truncate text-muted">{toast.body}</span>}
       </p>
       {action && (
         <button

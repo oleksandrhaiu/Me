@@ -19,6 +19,7 @@ import {
 import { type Difficulty, REWARD } from "@/lib/rules/points";
 import { SettingGroup, SettingRow } from "./group";
 import { usePrefs } from "./prefs-settings";
+import { hasPoints } from "@/lib/rules/prefs";
 
 /** Цвет тянут мышью: в аккаунт уходит последний, когда рука остановилась. */
 const PAUSE_MS = 400;
@@ -162,7 +163,7 @@ export function PaletteSettings() {
           </SettingRow>
         )}
       </SettingGroup>
-      {GROUPS.filter((group) => !group.points || prefs.pointsMode === "points").map((group) => (
+      {GROUPS.filter((group) => !group.points || hasPoints(prefs.pointsMode)).map((group) => (
         <SettingGroup key={group.title()} title={group.title()} note={group.note()}>
           {group.rows.map(({ role, name, sample }) => (
             <ColorRow

@@ -3,6 +3,7 @@
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AddButton, sheetPose, useKeyboard } from "@/components/today/mobile-add";
 import { useToday } from "@/components/today/today-provider";
 import { useQuietFocus } from "@/components/use-quiet-focus";
@@ -18,7 +19,8 @@ export function HabitAdd({ open, onOpen }: { open: boolean; onOpen: (open: boole
   const keyboard = useKeyboard(open);
   const close = () => onOpen(false);
 
-  return (
+  // Вне экрана раздела, как у задач: свайп между разделами его сдвигает.
+  return createPortal(
     <>
       <AnimatePresence>
         {open && (
@@ -46,7 +48,8 @@ export function HabitAdd({ open, onOpen }: { open: boolean; onOpen: (open: boole
           </Sheet>
         )}
       </AnimatePresence>
-    </>
+    </>,
+    document.body,
   );
 }
 

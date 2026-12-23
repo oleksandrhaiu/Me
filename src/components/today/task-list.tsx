@@ -11,6 +11,7 @@ import type { Point } from "@/components/popover";
 import type { TodayTask } from "@/lib/today/types";
 import { useGrab } from "./drag";
 import { formatShortDay } from "./format";
+import { cancelFly, readyToFly } from "./fly-points";
 import { listInfo, nest, overdueSince, tasksOf } from "./lists";
 import { MenuLink, MoreMenu } from "./more-menu";
 import { addDays } from "@/lib/rules/time";
@@ -22,6 +23,7 @@ import { useStartFocus } from "./start-focus";
 import { TaskRow, type Place, type When } from "./task-row";
 import { useTaskTell } from "./task-tell";
 import { useToday, type Toast } from "./today-provider";
+import { hasPoints } from "@/lib/rules/prefs";
 
 /** Длиннее этого списки меняются без анимации переезда. */
 const MAX_ANIMATED = 60;
@@ -94,11 +96,13 @@ export function TaskList({
   const toggle = useCallback(
     (task: TodayTask) => {
       act("PATCH", `/api/tasks/${task.id}`, { done: !task.done });
-      if (task.done) return;
+      if (task.done) return cancelFly(task.id);
+      readyToFly(task.id);
       const toast: Toast = {
         id: `done-${task.id}`,
         title: t("Сделано"),
         undo: () => {
+          cancelFly(task.id);
           act("PATCH", `/api/tasks/${task.id}`, { done: false });
           hideToast(toast.id);
         },
@@ -290,7 +294,7 @@ export function TaskList({
             closed={openClosed}
             onToggle={toggleOpen}
           >
-            {!openClosed && state.prefs.pointsMode === "points" && (
+            {!openClosed && hasPoints(state.prefs.pointsMode) && (
               <span className="text-xs text-muted">{t("очки")}</span>
             )}
           </SectionHead>

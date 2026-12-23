@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { closesSheet, swipeAxis, swipeOffset, swipeStage } from "@/lib/rules/swipe";
+import { neighbour, sectionLine, sideOf } from "@/lib/rules/sections";
+import { closesSheet, swipeAxis, swipeOffset, swipeStage, turnsPage } from "@/lib/rules/swipe";
 
 describe("свайпы", () => {
   it("отличает нажатие, прокрутку и движение вбок", () => {
@@ -28,5 +29,37 @@ describe("свайпы", () => {
     expect(closesSheet(60, 600, 0.9)).toBe(true);
     expect(closesSheet(60, 600, 0.1)).toBe(false);
     expect(closesSheet(10, 600, 2)).toBe(false);
+  });
+
+  it("раздел листает четверть экрана или быстрый смах в ту же сторону", () => {
+    expect(turnsPage(-120, 390, 0)).toBe(true);
+    expect(turnsPage(-60, 390, -0.6)).toBe(true);
+    expect(turnsPage(-60, 390, 0.6)).toBe(false);
+    expect(turnsPage(-60, 390, 0)).toBe(false);
+    expect(turnsPage(10, 390, 2)).toBe(false);
+  });
+
+  it("сначала разделы из нижнего меню, за ними остальные", () => {
+    const line = sectionLine(
+      ["tasks", "focus", "games", "sleep", "habits", "me"],
+      ["habits", "tasks", "sleep"],
+    );
+    expect(line).toEqual([
+      "/",
+      "/sleep",
+      "/habits",
+      "/focus",
+      "/games",
+      "/progress",
+      "/people",
+      "/settings",
+    ]);
+    expect(neighbour(line, "/", 1)).toBe("/sleep");
+    expect(neighbour(line, "/", -1)).toBeNull();
+    expect(neighbour(line, "/settings", 1)).toBeNull();
+    expect(neighbour(line, "/settings/general", 1)).toBeNull();
+    expect(sideOf(line, "/", "/habits")).toBe(1);
+    expect(sideOf(line, "/habits", "/")).toBe(-1);
+    expect(sideOf(line, "/", "/done")).toBe(0);
   });
 });

@@ -78,9 +78,11 @@ export function SplitScreen({
       </div>
       <SidePanel
         label={t("Статистика")}
-        className="border-foreground/5 max-lg:flex-1 max-lg:border-t max-md:-mb-24 lg:w-96"
+        className="border-foreground/5 max-lg:flex-1 max-lg:border-t max-md:-mb-[calc(6rem+var(--strip,0px))] lg:w-96"
       >
-        <div className="flex flex-col gap-8 p-4 max-md:pb-28 md:p-6">{side}</div>
+        <div className="flex flex-col gap-8 p-4 max-md:pb-[calc(7rem+var(--strip,0px))] md:p-6">
+          {side}
+        </div>
       </SidePanel>
     </div>
   );

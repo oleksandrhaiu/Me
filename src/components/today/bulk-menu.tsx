@@ -13,6 +13,7 @@ import { DatePicker, ListOptions } from "./task-options";
 import { useToday } from "./today-provider";
 import { useTrash } from "./use-trash";
 import { useTaskActions } from "./use-task-actions";
+import { hasPoints } from "@/lib/rules/prefs";
 
 /** Меню для нескольких выбранных дел: всё применяется ко всем сразу. */
 export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
@@ -62,7 +63,7 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
         />
       )}
       <PriorityPart onPick={(priority) => set({ priority })} />
-      {state.prefs.pointsMode === "points" && open.length > 0 && (
+      {hasPoints(state.prefs.pointsMode) && open.length > 0 && (
         <PointsPart onPick={(difficulty) => set({ difficulty }, open)} />
       )}
       <hr className="my-1.5 border-foreground/8" />

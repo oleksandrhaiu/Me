@@ -15,11 +15,16 @@ import { DEFAULT_NOTIFY, notifyOf, type NotifyPrefs, readNotify } from "./notify
 import { type Colors, DEFAULT_PALETTE, isPalette, type Palette, readColors } from "./palette";
 
 /**
- * points — очки открывают игры; tracker — очков нет, игры только считаются;
+ * points — очки открывают игры; score — очки есть, игр нет; tracker — очков нет, игры только считаются;
  * tasks — без очков и игр: дела, привычки и сон.
  */
-export const POINTS_MODES = ["points", "tracker", "tasks"] as const;
+export const POINTS_MODES = ["points", "score", "tracker", "tasks"] as const;
 export type PointsMode = (typeof POINTS_MODES)[number];
+
+/** Видны ли в этом режиме очки. */
+export const hasPoints = (mode: string) => mode === "points" || mode === "score";
+/** Есть ли в этом режиме игры. */
+export const hasGames = (mode: string) => mode === "points" || mode === "tracker";
 
 /** Разделы, которые можно поставить в нижнее меню телефона. */
 export const MOBILE_TABS = ["tasks", "focus", "games", "sleep", "habits", "me"] as const;

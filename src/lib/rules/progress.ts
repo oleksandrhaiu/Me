@@ -28,6 +28,16 @@ export function weekStart(date: string): string {
   return addDays(date, -((weekday + 6) % 7));
 }
 
+/** Сколько дней подряд до сегодня есть в списке. Сегодня ещё не кончилось: пустое, оно стрик не рвёт. */
+export function daysInRow(days: string[], today: string): number {
+  const known = new Set(days);
+  let count = 0;
+  for (let day = known.has(today) ? today : addDays(today, -1); known.has(day); count += 1) {
+    day = addDays(day, -1);
+  }
+  return count;
+}
+
 export interface Week {
   start: string;
   end: string;

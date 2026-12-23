@@ -19,6 +19,7 @@ import { monthName } from "./month";
 import { Popover, type Point } from "@/components/popover";
 import { SidePanel } from "@/components/shell/screen";
 import { formatDay } from "@/components/today/format";
+import { hasPoints } from "@/lib/rules/prefs";
 
 /**
  * Раздел привычек: список с неделей отметок за любой день, справа карточка выбранной. На компьютере карточка
@@ -99,7 +100,7 @@ export function HabitsScreen() {
               <span className="font-semibold text-foreground first-letter:uppercase">
                 {formatDay(week.day)}
               </span>
-              {state.prefs.pointsMode === "points" && t("Отметка войдёт в стрик, но очков не даст")}
+              {hasPoints(state.prefs.pointsMode) && t("Отметка войдёт в стрик, но очков не даст")}
               <button
                 type="button"
                 onClick={week.reset}
@@ -134,7 +135,7 @@ export function HabitsScreen() {
       <div className="lg:hidden">
         <AnimatePresence>
           {habit && !wide && (
-            <TaskPeek key="habit" label={t("Привычка")} onClose={close}>
+            <TaskPeek key="habit" from={habit.id} label={t("Привычка")} onClose={close}>
               <HabitDetail key={habit.id} habit={habit} together={together} onClose={close} />
             </TaskPeek>
           )}

@@ -13,6 +13,7 @@ import { whenText } from "./task-menus";
 import { remindLabel, repeatLabel } from "./task-options";
 import { PRIORITY_CHECK } from "./task-row";
 import { useServerNow, useToday } from "./today-provider";
+import { hasPoints } from "@/lib/rules/prefs";
 
 /** Разбор как в настоящем поле, а список «универ» из примера есть всегда. */
 function useParse() {
@@ -27,7 +28,7 @@ function useParse() {
         now: clock,
         lists,
         folders: state.folders,
-        points: prefs.pointsMode === "points",
+        points: hasPoints(prefs.pointsMode),
       });
     return { parse, lists };
   }, [state.lists, state.folders, dayDate, clock, prefs.pointsMode]);
@@ -104,7 +105,7 @@ export function GuideScreen() {
   const { parse, lists } = useParse();
   const [text, setText] = useState(guideExample);
   const [kind, setKind] = useState<MarkKind>("day");
-  const sections = quickGuide(pointsMode === "points");
+  const sections = quickGuide(hasPoints(pointsMode));
   const { note, examples } = sections.find((section) => section.kind === kind) ?? sections[0];
   const quick = parse(text);
 
