@@ -54,7 +54,7 @@ export function Dock() {
   );
 }
 
-/** Что на телефоне в правом нижнем углу: капсула «☰ +», круглая «+», открытая карточка или ничего. */
+/** Что на телефоне в правом нижнем углу: капсула «☰ +» задач или привычек, открытая карточка или ничего. */
 export function usePhoneCorner(): "tasks" | "habits" | "card" | "none" {
   const path = usePathname();
   const { state, selectedId, habitId } = useToday();

@@ -8,6 +8,7 @@ import { Icon, ICONS } from "@/components/icon";
 import { SwipeRow } from "@/components/swipe-row";
 import { PHONE, useMedia } from "@/components/use-media";
 import { MenuItem } from "@/components/menu";
+import { Unfold } from "@/components/unfold";
 import { Popover, type Point } from "@/components/popover";
 import { HABIT_POINTS, MAX_HABIT_POINTS } from "@/lib/rules/points";
 import type { TodayHabit } from "@/lib/today/types";
@@ -71,7 +72,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
           )}
         </SectionHead>
       )}
-      {!closed && (
+      <Unfold show={!closed}>
         <ul>
           {together && <HabitInvites together={together} />}
           <AnimatePresence initial={false}>
@@ -98,7 +99,6 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                     event.preventDefault();
                     setMenu({ habit, at: { x: event.clientX, y: event.clientY } });
                   }}
-                  data-tell={habit.id}
                   data-selected={habitId === habit.id || undefined}
                   className={`row-line group rounded-control transition-colors duration-500 ${habitId === habit.id ? "bg-primary/15" : "hover:bg-foreground/5"} ${rest ? "text-muted" : ""}`}
                 >
@@ -242,7 +242,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
             })}
           </AnimatePresence>
         </ul>
-      )}
+      </Unfold>
       {habits.length === 0 && !closed && (
         <button
           type="button"

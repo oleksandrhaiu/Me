@@ -46,6 +46,8 @@ export function useSheetDrag(
       const typing = target.closest("input, textarea, select, [contenteditable]");
       start = null;
       dragging = false;
+      // За ручку переставляют строку, а не тянут лист.
+      if (target.closest("[data-grip]")) return;
       if (event.touches.length !== 1 || !window.matchMedia(PHONE).matches) return;
       if (typing?.contains(document.activeElement) || scrolledInside(target, box)) return;
       const { clientX: x, clientY: y } = event.touches[0];

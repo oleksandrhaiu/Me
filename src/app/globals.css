@@ -49,6 +49,9 @@
 
 :root {
   color-scheme: dark;
+  /* Верх экрана на iPhone: система размывает ещё полоску под часами, поэтому закреплённое сверху стоит
+     чуть ниже выреза. Нет выреза — ноль. */
+  --top: calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), 1rem));
 }
 
 /* Общее для светлых тем: тёмный текст, мягкие тени и цвета, которые читаются на белом. Фон, акцент и
@@ -268,10 +271,13 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+/* В слое base: touch-none на ручках перестановки должен быть сильнее. */
+@layer base {
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
 }
 
 button:not(:disabled),

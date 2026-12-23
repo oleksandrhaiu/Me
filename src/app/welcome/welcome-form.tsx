@@ -4,9 +4,11 @@ import { useActionState, useState } from "react";
 import { applyNow } from "@/components/appearance";
 import { setBackdrop } from "@/components/orbs";
 import { Segments } from "@/components/segments";
+import { ModeCards } from "@/components/settings/mode-cards";
 import { ThemePicker } from "@/components/settings/theme-picker";
 import { t } from "@/lib/i18n";
 import { DEFAULT_LOOK, DEFAULT_THEME, type Look, LOOKS, type Theme } from "@/lib/rules/appearance";
+import type { PointsMode } from "@/lib/rules/prefs";
 import { introduce } from "./actions";
 
 /** На знакомстве хватает первых тем, остальные — в настройках. */
@@ -21,13 +23,16 @@ const LOOK_NOTES: Record<Look, () => string> = {
   live: () => t("Сферы плывут на фоне, по полям бежит свет, кнопки с бликом"),
 };
 
-/** Имя, потом оформление: выбор виден сразу на этом же экране. */
+/** Имя, потом оформление (выбор виден сразу на этом же экране) и нужны ли очки с играми. */
 export function WelcomeForm({ name: known }: { name: string }) {
   const [state, action, pending] = useActionState(introduce, null);
-  const [step, setStep] = useState<"name" | "look">("name");
+  const [step, setStep] = useState<"name" | "look" | "mode">("name");
   const [name, setName] = useState(known);
   const [look, setLook] = useState<Look>(DEFAULT_LOOK);
   const [theme, setTheme] = useState<Theme>(DEFAULT_THEME);
+
+  // Очки включает сам человек: без выбора их нет.
+  const [mode, setMode] = useState<PointsMode>("tasks");
 
   function submit(data: FormData) {
     if (step === "name") {
@@ -35,7 +40,9 @@ export function WelcomeForm({ name: known }: { name: string }) {
       setBackdrop(look === "live" ? "live" : "off");
       return setStep("look");
     }
+    if (step === "look") return setStep("mode");
     data.set("name", name);
+    data.set("mode", mode);
     data.set("look", look);
     data.set("theme", theme);
     data.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -62,6 +69,12 @@ export function WelcomeForm({ name: known }: { name: string }) {
           <p className="text-sm text-muted">
             {t("Имя видят другие. Задачи, сон и очки — только ты, пока не решишь показать.")}
           </p>
+        </>
+      ) : step === "mode" ? (
+        <>
+          <h1 className="section-title">{t("Нужны очки и игры?")}</h1>
+          <ModeCards value={mode} onChange={setMode} />
+          <p className="text-sm text-muted">{t("Поменять можно в настройках.")}</p>
         </>
       ) : (
         <>
@@ -96,7 +109,7 @@ export function WelcomeForm({ name: known }: { name: string }) {
         </p>
       )}
       <button type="submit" disabled={pending} className="btn btn-primary py-3">
-        {pending ? t("Секунду…") : step === "name" ? t("Дальше") : t("Начать")}
+        {pending ? t("Секунду…") : step === "mode" ? t("Начать") : t("Дальше")}
       </button>
     </form>
   );

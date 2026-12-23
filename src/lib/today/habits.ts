@@ -53,6 +53,22 @@ export async function updateHabit(
   );
 }
 
+/**
+ * Порядок в списке. Числа отрицательные: у новой привычки 0, и она встаёт в конец, кто бы её ни завёл —
+ * форма, экран сна или приглашение друга.
+ */
+export async function orderHabits({ db, userId }: TodayContext, ids: string[]) {
+  const saved = await Promise.all(
+    ids.map((id, index) =>
+      db
+        .from("habits")
+        .update({ sort_order: index - ids.length })
+        .match({ id, user_id: userId }),
+    ),
+  );
+  saved.forEach(unwrap);
+}
+
 /** Убирает привычку из списка. Её история и рекорд остаются в базе. */
 export async function archiveHabit({ db, userId }: TodayContext, id: string) {
   unwrap(await db.from("habits").update({ active: false }).match({ id, user_id: userId }));

@@ -4,14 +4,15 @@ import { t } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AddButton, sheetPose, useKeyboard } from "@/components/today/mobile-add";
+import { Capsule, sheetPose, useKeyboard } from "@/components/today/mobile-add";
+import { setSheet } from "@/components/shell/browse";
 import { useToday } from "@/components/today/today-provider";
 import { useQuietFocus } from "@/components/use-quiet-focus";
 import { useSheetDrag } from "@/components/use-sheet-drag";
 import { HabitForm } from "./habit-form";
 
 /**
- * Новая привычка на телефоне: круглая «+» справа над меню, как у дел. Нажал — снизу выезжает
+ * Новая привычка на телефоне: «+» в капсуле справа над меню, как у дел, слева в ней — настройка. Нажал — снизу выезжает
  * та же форма, что в окне на компьютере.
  */
 export function HabitAdd({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
@@ -35,11 +36,13 @@ export function HabitAdd({ open, onOpen }: { open: boolean; onOpen: (open: boole
           />
         )}
       </AnimatePresence>
-      {/* Открыта карточка привычки — кнопка её не перекрывает. */}
-      <AddButton
-        label={t("Новая привычка")}
+      {/* Открыта карточка привычки — капсула её не перекрывает. */}
+      <Capsule
         shown={!open && !habitId}
-        onClick={() => onOpen(true)}
+        menu={t("Настройка привычек")}
+        add={t("Новая привычка")}
+        onMenu={() => setSheet("habits")}
+        onAdd={() => onOpen(true)}
       />
       <AnimatePresence>
         {open && (

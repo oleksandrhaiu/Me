@@ -1,19 +1,11 @@
 "use client";
 
 import { t } from "@/lib/i18n";
-import { motion, usePresence, useReducedMotion } from "motion/react";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AutosaveField } from "@/components/autosave-field";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
-import { PHONE } from "@/components/use-media";
 import { useSheetDrag } from "@/components/use-sheet-drag";
 import { withTask, withTaskPatch } from "@/lib/rules/optimistic";
 import { FELT, REWARD, type Difficulty } from "@/lib/rules/points";
@@ -33,43 +25,17 @@ import { TitleLinks, TitleText } from "./title-text";
 import { useToday } from "./today-provider";
 import { useTaskActions } from "./use-task-actions";
 
-const GROW_MS = 300;
-const FOLD_MS = 260;
-const GROW_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
-const WHOLE = { translate: "0 0", clipPath: "inset(0px 0px 0px 0px round 20px 20px 0px 0px)" };
-
-/** Где на экране строка этой карточки. null — её не видно или это не телефон. */
-function rowBox(id: string | undefined): DOMRect | null {
-  if (!id || !window.matchMedia(PHONE).matches) return null;
-  const box = document.querySelector(`li[data-tell="${id}"]`)?.getBoundingClientRect();
-  return box && box.height > 8 && box.bottom > 0 && box.top < window.innerHeight - 72 ? box : null;
-}
-
-/** Карточка, от которой видно только место строки: размер не меняется, поэтому текст не тянется. */
-function asRow(panel: HTMLElement, row: DOMRect): Keyframe {
-  const bottom = window.innerHeight;
-  const top = bottom - panel.offsetHeight;
-  const right = panel.offsetWidth - row.right;
-  return {
-    translate: `0 ${row.top - top}px`,
-    clipPath: `inset(0px ${right}px ${Math.max(0, panel.offsetHeight - row.height)}px ${row.left}px round 14px 14px 14px 14px)`,
-  };
-}
-
 /**
  * Дело сбоку от списка: на компьютере выезжает справа, на телефоне снизу. Список
  * остаётся рабочим, нажатие на другое дело меняет содержимое без повторного выезда.
  */
 export function TaskPeek({
   label = t("Задача"),
-  from,
   wide = false,
   children,
   onClose,
 }: {
   label?: string;
-  /** Чья это карточка: на телефоне она вырастает из своей строки (data-tell) и сворачивается в неё. */
-  from?: string;
   /** Развёрнуто поверх списка, чтобы писать на просторе. */
   wide?: boolean;
   children: ReactNode;
@@ -77,59 +43,8 @@ export function TaskPeek({
 }) {
   const still = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
-  const [present, remove] = usePresence();
-  // Строка видна — карточка растёт из неё, иначе выезжает снизу, как обычно.
-  const [grows] = useState(() => !still && rowBox(from) !== null);
-  const [dragged, setDragged] = useState(false);
-  const [folds, setFolds] = useState(false);
-  const [wasPresent, setWasPresent] = useState(present);
-  if (wasPresent !== present) {
-    setWasPresent(present);
-    // Лист утащили пальцем — он уходит вниз, туда, куда его и вели.
-    setFolds(!present && !still && !dragged && rowBox(from) !== null);
-  }
-  useLayoutEffect(() => {
-    const panel = ref.current;
-    const row = grows && panel && rowBox(from);
-    if (!row) return;
-    panel.animate([asRow(panel, row), WHOLE], { duration: GROW_MS, easing: GROW_EASE });
-    panel.firstElementChild?.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: GROW_MS * 0.7,
-      delay: GROW_MS * 0.2,
-      fill: "backwards",
-    });
-    // Только при открытии: другую задачу карточка показывает на месте.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useLayoutEffect(() => {
-    if (present) return;
-    const panel = ref.current;
-    const row = folds && panel && rowBox(from);
-    if (!row) return remove?.();
-    panel.firstElementChild?.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: FOLD_MS * 0.5,
-      fill: "forwards",
-    });
-    const fold = panel.animate(
-      [
-        WHOLE,
-        { ...asRow(panel, row), opacity: 1, offset: 0.8 },
-        { ...asRow(panel, row), opacity: 0 },
-      ],
-      { duration: FOLD_MS, easing: GROW_EASE, fill: "forwards" },
-    );
-    fold.onfinish = () => remove?.();
-    fold.oncancel = () => remove?.();
-  }, [present, folds, from, remove]);
   // Выезд ведёт translate (--peek), палец — transform.
-  useSheetDrag(
-    ref,
-    () => {
-      setDragged(true);
-      onClose();
-    },
-    "transform",
-  );
+  useSheetDrag(ref, onClose, "transform");
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -171,9 +86,9 @@ export function TaskPeek({
       <motion.aside
         ref={ref}
         aria-label={label}
-        initial={{ "--peek": grows ? "0%" : "100%" }}
+        initial={{ "--peek": "100%" }}
         animate={{ "--peek": "0%" }}
-        exit={{ "--peek": folds ? "0%" : "100%" }}
+        exit={{ "--peek": "100%" }}
         transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0.8, 0.2, 1] }}
         className={`fixed inset-x-0 bottom-0 z-30 max-h-[88dvh] translate-y-(--peek) overflow-y-auto overscroll-contain rounded-t-card border-foreground/10 bg-raised pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-shade/60 md:top-15 md:right-0 md:left-auto md:max-h-none md:translate-x-(--peek) md:translate-y-0 md:rounded-none md:rounded-tl-card md:border-t md:border-l md:transition-[width] md:duration-240 md:ease-out xl:bg-pane ${
           wide ? "md:w-[min(100vw-5rem,60rem)]" : "md:w-md"

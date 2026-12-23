@@ -101,8 +101,8 @@ export const EN: Words = {
   "Убрать фото": "Remove photo",
   "Без имени": "No name",
   "О себе": "About me",
-  "Имя, аватар и «О себе» видят все, очки и стрик — только друзья, почту — никто":
-    "Everyone sees your name, avatar and bio, only friends see points and streak, nobody sees your email",
+  "Имя, аватар и «О себе» видят все, очки, стрики и активность — только друзья, почту — никто":
+    "Everyone sees your name, avatar and bio, only friends see points, streaks and activity, nobody sees your email",
   Сохранено: "Saved",
   Сохранить: "Save",
   "Сменить пароль": "Change password",
@@ -725,8 +725,6 @@ export const EN: Words = {
   "Главная задача не найдена": "Parent task not found",
   Шахматы: "Chess",
   "Ведьмак 3": "The Witcher 3",
-  "за неделю {0}": "week {0}",
-  "сегодня {0}": "today {0}",
   "Кто со мной": "Who’s with me",
   "Делать с друзьями": "Do it with friends",
   "{0}: отмечено": "{0}: done",
@@ -1467,12 +1465,22 @@ export const EN: Words = {
   "Только задачи, фокус, привычки и сон": "Just tasks, focus, habits and sleep",
   "Цели дня в задачах не видно. Очки считаются как обычно":
     "No day goal in tasks. Points are counted as usual",
-  "Друзья видят очки и стрик друг друга. Если очки выключены — число сделанных задач":
-    "Friends see each other’s points and streak. If points are off, the number of finished tasks",
   "Очки без игр": "Points without games",
   "Очки, цель дня и стрик как обычно. Раздела игр нет":
     "Points, day goal and streak as usual. No games section",
   "Только для тебя: хороший день — от {0} очков": "Just for you: a good day starts at {0} points",
   "Хороший день — от {0} очков.": "A good day starts at {0} points.",
-  "Сделанные задачи": "Finished tasks",
+  "Настройка привычек": "Habit settings",
+  "Потяни за ручку, чтобы переставить. Нажми, чтобы изменить":
+    "Drag the handle to reorder. Tap to edit",
+  "Для всех привычек": "For all habits",
+  "Нужны очки и игры?": "Want points and games?",
+  "Поменять можно в настройках.": "You can change it in settings.",
+  задачи: "tasks",
+  Активность: "Activity",
+  "За полгода: {0} с делами": "Past six months: {0} with something done",
+  "день подряд|дня подряд|дней подряд": "day in a row|days in a row",
+  "Появится после первой задачи или привычки": "Appears after the first task or habit",
+  "Друзья видят, сколько задач ты сделал, стрики, активность по дням и очки, если они включены":
+    "Friends see how many tasks you finished, your streaks, activity by day, and points if they’re on",
 };

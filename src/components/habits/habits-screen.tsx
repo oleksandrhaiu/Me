@@ -14,6 +14,7 @@ import { useToday } from "@/components/today/today-provider";
 import { withHabit } from "@/lib/rules/optimistic";
 import { HabitAdd } from "./habit-add";
 import { HabitDialog } from "./habit-form";
+import { HabitSettingsDialog } from "./habit-settings";
 import { HabitCalendar, useHabitWeek, WeekHead, WeekStrip } from "./habit-week";
 import { monthName } from "./month";
 import { Popover, type Point } from "@/components/popover";
@@ -35,6 +36,7 @@ export function HabitsScreen() {
   const phone = useMedia(PHONE, false);
   const week = useHabitWeek();
   const [adding, setAdding] = useState(false);
+  const [tuning, setTuning] = useState(false);
   const [calendar, setCalendar] = useState<Point | null>(null);
   const closeCalendar = useCallback(() => setCalendar(null), []);
 
@@ -49,7 +51,7 @@ export function HabitsScreen() {
             {/* Раздел уже назван в меню: заголовок только для чтения с экрана. */}
             <h1 className="sr-only">{t("Привычки")}</h1>
             <div className="flex items-center justify-between gap-2 md:items-end">
-              {/* На телефоне новая привычка — круглой «+» справа внизу. */}
+              {/* На телефоне новая привычка и настройка — капсулой справа внизу. */}
               <button
                 type="button"
                 onClick={() => setAdding(true)}
@@ -57,6 +59,15 @@ export function HabitsScreen() {
               >
                 <Icon path={ICONS.plus} className="size-4" />
                 {t("Новая привычка")}
+              </button>
+              <button
+                type="button"
+                aria-label={t("Настройка привычек")}
+                title={t("Настройка привычек")}
+                onClick={() => setTuning(true)}
+                className="icon-btn mr-auto max-md:hidden"
+              >
+                <Icon path={ICONS.settings} className="size-4.5" />
               </button>
               {state.habits.length > 0 && (
                 <div className="flex items-end gap-1">
@@ -132,10 +143,11 @@ export function HabitsScreen() {
       ) : (
         adding && <HabitDialog onClose={() => setAdding(false)} />
       )}
+      {tuning && !phone && <HabitSettingsDialog onClose={() => setTuning(false)} />}
       <div className="lg:hidden">
         <AnimatePresence>
           {habit && !wide && (
-            <TaskPeek key="habit" from={habit.id} label={t("Привычка")} onClose={close}>
+            <TaskPeek key="habit" label={t("Привычка")} onClose={close}>
               <HabitDetail key={habit.id} habit={habit} together={together} onClose={close} />
             </TaskPeek>
           )}

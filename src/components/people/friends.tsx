@@ -2,12 +2,12 @@
 
 import { t } from "@/lib/i18n";
 import Link from "next/link";
-import { Fragment, useDeferredValue, useState, type ReactNode } from "react";
+import { useDeferredValue, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { Segments } from "@/components/segments";
 import { MeTabs } from "@/components/shell/me-tabs";
 import { Screen } from "@/components/shell/screen";
-import type { Friend, Person, Profile, Standing } from "@/lib/people/types";
+import type { Friend, Period, Person, Profile, Standing } from "@/lib/people/types";
 import { FriendButton } from "./friend-button";
 import { Empty, Loading } from "./people-page";
 import { useRemote } from "./remote";
@@ -35,14 +35,7 @@ const PERIODS = [
   },
 ] as const;
 
-type Period = (typeof PERIODS)[number]["key"];
-
-const UNIT_NAMES: Record<Standing["unit"], () => string> = {
-  points: () => t("Очки"),
-  tasks: () => t("Сделанные задачи"),
-};
-
-/** Друзья: таблица по очкам или задачам, заявки и поиск по имени. */
+/** Друзья: таблица по задачам и очкам, заявки и поиск по имени. */
 export function Friends() {
   const [query, setQuery] = useState("");
   const [period, setPeriod] = useState<Period>("today");
@@ -52,21 +45,15 @@ export function Friends() {
   const people = friends.data?.people ?? [];
   const requests = people.filter(({ friend }) => friend !== "friends");
   const table = (friends.data?.table ?? []).toSorted(
-    (a, b) => b[period] - a[period] || a.name.localeCompare(b.name),
+    (a, b) =>
+      b.tasks[period] - a.tasks[period] ||
+      (b.points?.[period] ?? 0) - (a.points?.[period] ?? 0) ||
+      a.name.localeCompare(b.name),
   );
 
   const refresh = async () => {
     await Promise.all([friends.reload(), found.reload()]);
   };
-
-  // Своя таблица первой.
-  const mine = table.find(({ me }) => me)?.unit ?? "points";
-  const tables = [mine, mine === "points" ? "tasks" : "points"]
-    .map((unit) => ({
-      unit: unit as Standing["unit"],
-      rows: table.filter((person) => person.unit === unit),
-    }))
-    .filter(({ rows }) => rows.length > 0);
 
   return (
     <Screen title={t("Друзья")} head={<MeTabs />}>
@@ -85,7 +72,7 @@ export function Friends() {
             />
             <p className="px-4 text-sm text-muted">
               {t(
-                "Друзья видят очки и стрик друг друга. Если очки выключены — число сделанных задач",
+                "Друзья видят, сколько задач ты сделал, стрики, активность по дням и очки, если они включены",
               )}
             </p>
           </div>
@@ -127,17 +114,11 @@ export function Friends() {
 
         <section aria-label={t("Таблица")} className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="section-title">{UNIT_NAMES[tables[0]?.unit ?? "points"]()}</h2>
+            <h2 className="section-title">{t("Сделано")}</h2>
             <Segments label={t("Период")} options={PERIODS} value={period} onChange={setPeriod} />
           </div>
           {!friends.data && <Loading error={friends.error} />}
-          {/* Очки с задачами не сравнить, поэтому у каждых свои места. */}
-          {tables.map(({ unit, rows }, index) => (
-            <Fragment key={unit}>
-              {index > 0 && <h2 className="section-title mt-4">{UNIT_NAMES[unit]()}</h2>}
-              <Table rows={rows} period={period} />
-            </Fragment>
-          ))}
+          <Table rows={table} period={period} />
           {table.length === 1 && (
             <p className="py-4 text-center text-muted">{t("Найди друга по имени и позови сюда")}</p>
           )}
@@ -147,57 +128,55 @@ export function Friends() {
   );
 }
 
-/** Места по очкам или по сделанным задачам. */
+/** Места по сделанным задачам: они есть у всех. Очки рядом, если человек их включил. */
 function Table({ rows, period }: { rows: Standing[]; period: Period }) {
-  const best = Math.max(1, ...rows.map((person) => person[period]));
+  const best = Math.max(1, ...rows.map(({ tasks }) => tasks[period]));
   return (
     <ol className="group-card">
       {rows.map((person) => {
+        const count = person.tasks[period];
         // У равных одно место.
-        const place = rows.findIndex((item) => item[period] === person[period]) + 1;
+        const place = rows.findIndex(({ tasks }) => tasks[period] === count) + 1;
         return (
           <li
             key={person.id}
-            className={`row-line flex items-center gap-4 rounded-control px-3 transition-colors ${person.me ? "bg-primary/15" : "hover:bg-foreground/5"}`}
+            className={`row-line flex items-center gap-3 rounded-control px-3 transition-colors md:gap-4 ${person.me ? "bg-primary/15" : "hover:bg-foreground/5"}`}
           >
             <span
-              className={`w-6 shrink-0 text-center text-lg font-extrabold tabular-nums ${place === 1 && person[period] > 0 ? "text-amber" : "text-muted"}`}
+              className={`w-5 shrink-0 text-center text-lg font-extrabold tabular-nums ${place === 1 && count > 0 ? "text-amber" : "text-muted"}`}
             >
               {/* Пока ноль, места нет. */}
-              {person[period] > 0 ? place : "–"}
+              {count > 0 ? place : "–"}
             </span>
             <Link
-              href={person.me ? "/settings/profile" : `/people/${person.id}`}
-              className="flex min-w-0 flex-1 items-center gap-4 py-4"
+              href={`/people/${person.id}`}
+              className="flex min-w-0 flex-1 items-center gap-3 py-4 md:gap-4"
             >
               <FireRing fire={fireOf(person)}>
                 <Avatar person={person} className="size-12 text-xl" />
               </FireRing>
               <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-lg font-bold">
-                    {person.name || t("Без имени")}
-                  </span>
-                  <span className="text-2xl leading-none font-extrabold tabular-nums">
-                    {person[period]}
-                  </span>
+                <span className="truncate text-lg leading-6 font-bold">
+                  {person.name || t("Без имени")}
                 </span>
                 {/* Доля от лидера: видно, насколько близко. */}
                 <span className="h-1.5 overflow-hidden rounded-full bg-foreground/8">
                   <span
                     className="goal-bar block h-full rounded-full transition-[width] duration-500 ease-out"
-                    style={{ width: `${(person[period] / best) * 100}%` }}
+                    style={{ width: `${(count / best) * 100}%` }}
                   />
                 </span>
-                <span className="truncate text-sm text-muted">
-                  {[
-                    period === "today"
-                      ? t("за неделю {0}", person.week)
-                      : t("сегодня {0}", person.today),
-                    person.streak > 0 && t("{0} подряд", formatDays(person.streak)),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                {person.streak > 0 && (
+                  <span className="truncate text-sm text-muted">
+                    {t("{0} подряд", formatDays(person.streak))}
+                  </span>
+                )}
+              </span>
+              {/* Очков нет — их место пустое: числа задач у всех стоят друг под другом. */}
+              <span className="flex shrink-0 text-center">
+                <Count value={count} label={t("задачи")} />
+                <span className="w-13 md:w-16">
+                  {person.points && <Count value={person.points[period]} label={t("очки")} quiet />}
                 </span>
               </span>
             </Link>
@@ -207,6 +186,17 @@ function Table({ rows, period }: { rows: Standing[]; period: Period }) {
     </ol>
   );
 }
+
+const Count = ({ value, label, quiet }: { value: number; label: string; quiet?: boolean }) => (
+  <span className="flex w-13 flex-col items-center gap-1 md:w-16">
+    <span
+      className={`text-xl leading-none font-extrabold tabular-nums ${quiet ? "text-muted" : ""}`}
+    >
+      {value}
+    </span>
+    <span className="text-xs text-muted">{label}</span>
+  </span>
+);
 
 function Row({
   person,

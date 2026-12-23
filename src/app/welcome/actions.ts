@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 import { enterLanguage, loadLanguage } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { isLook, isTheme } from "@/lib/rules/appearance";
+import { POINTS_MODES } from "@/lib/rules/prefs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { currentUserId } from "@/lib/supabase/user";
@@ -17,7 +18,7 @@ function isTimeZone(zone: string) {
   }
 }
 
-/** Имя, часовой пояс и оформление нового профиля. */
+/** Имя, часовой пояс, оформление и режим очков нового профиля. */
 export async function introduce(
   _previous: { error: string } | null,
   formData: FormData,
@@ -40,6 +41,8 @@ export async function introduce(
   if (isLook(look) && isTheme(theme)) {
     await db.from("settings").update({ look, theme }).eq("user_id", userId);
   }
+  const mode = POINTS_MODES.find((key) => key === formData.get("mode"));
+  if (mode) await db.from("settings").update({ points_mode: mode }).eq("user_id", userId);
   const { auth } = await createClient();
   await auth.updateUser({ data: { nick: name } });
   await auth.refreshSession();

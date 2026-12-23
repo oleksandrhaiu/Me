@@ -19,16 +19,17 @@ export interface Friend extends Person {
   friend: FriendStatus;
 }
 
+export type Period = "today" | "week" | "total";
+
 /** Строка таблицы друзей. */
 export interface Standing extends Person {
   me: boolean;
-  /** Что считают числа ниже: у кого очки выключены, там сделанные задачи. */
-  unit: "points" | "tasks";
+  /** Сделанные задачи: они есть у всех, по ним и места. */
+  tasks: Record<Period, number>;
+  /** null — человек пользуется приложением без очков. */
+  points: Record<Period, number> | null;
   /** Сегодня что-то сделал: аватарка горит. */
   active: boolean;
-  today: number;
-  week: number;
-  total: number;
   /** Хороших дней подряд, без очков — дней, когда сделана хоть одна задача. */
   streak: number;
 }

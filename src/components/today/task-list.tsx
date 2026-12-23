@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
+import { Unfold } from "@/components/unfold";
 import { ShowMore } from "@/components/show-more";
 import type { Point } from "@/components/popover";
 import type { TodayTask } from "@/lib/today/types";
@@ -27,6 +28,9 @@ import { hasPoints } from "@/lib/rules/prefs";
 
 /** Длиннее этого списки меняются без анимации переезда. */
 const MAX_ANIMATED = 60;
+
+/** Отступ между блоками экрана дел (gap-4). */
+export const GAP = 16;
 
 /** Сделанных дел в блоке «Выполнено» за раз. */
 const DONE_PAGE = 10;
@@ -283,41 +287,44 @@ export function TaskList({
   const titled = list === "today" && open.length > 0 && state.prefs.habitsInToday;
   return (
     <>
-      <section aria-label={t("Задачи")} className="group-card">
-        {tasks.length === 0 && (
-          <p className="px-3.5 py-6 text-center text-muted">{listInfo(list, state.lists).empty}</p>
-        )}
-        {titled && (
-          <SectionHead
-            title={t("Задачи")}
-            count={open.filter(({ task }) => !doneIds.has(task.id)).length}
-            closed={openClosed}
-            onToggle={toggleOpen}
-          >
-            {!openClosed && hasPoints(state.prefs.pointsMode) && (
-              <span className="text-xs text-muted">{t("очки")}</span>
-            )}
-          </SectionHead>
-        )}
-        {/* Пустой список не рисуем: подложка раздела тогда прячется целиком. */}
-        {!(titled && openClosed) && open.length > 0 && (
-          <ul key={list}>
-            <AnimatePresence initial={false}>
-              {open.flatMap(({ task, nested }, index) => {
-                const split = !nested && Boolean(open[index + 1]?.nested);
-                return list === "upcoming" && task.day !== open[index - 1]?.task.day
-                  ? [
-                      heading(`day-${task.day}`, formatShortDay(task.day, dayDate)),
-                      row(task, nested, split),
-                    ]
-                  : [row(task, nested, split)];
-              })}
-            </AnimatePresence>
-          </ul>
-        )}
-      </section>
+      <Unfold key={`open-${list}`} show={open.length > 0 || tasks.length === 0} gap={GAP}>
+        <section aria-label={t("Задачи")} className="group-card">
+          {tasks.length === 0 && (
+            <p className="px-3.5 py-6 text-center text-muted">
+              {listInfo(list, state.lists).empty}
+            </p>
+          )}
+          {titled && (
+            <SectionHead
+              title={t("Задачи")}
+              count={open.filter(({ task }) => !doneIds.has(task.id)).length}
+              closed={openClosed}
+              onToggle={toggleOpen}
+            >
+              {!openClosed && hasPoints(state.prefs.pointsMode) && (
+                <span className="text-xs text-muted">{t("очки")}</span>
+              )}
+            </SectionHead>
+          )}
+          <Unfold show={!(titled && openClosed) && open.length > 0}>
+            <ul>
+              <AnimatePresence initial={false}>
+                {open.flatMap(({ task, nested }, index) => {
+                  const split = !nested && Boolean(open[index + 1]?.nested);
+                  return list === "upcoming" && task.day !== open[index - 1]?.task.day
+                    ? [
+                        heading(`day-${task.day}`, formatShortDay(task.day, dayDate)),
+                        row(task, nested, split),
+                      ]
+                    : [row(task, nested, split)];
+                })}
+              </AnimatePresence>
+            </ul>
+          </Unfold>
+        </section>
+      </Unfold>
       {children}
-      {done.length > 0 && (
+      <Unfold key={`done-${list}`} show={done.length > 0} gap={GAP}>
         <section aria-label={t("Выполнено")} className="group-card">
           <SectionHead
             title={t("Выполнено")}
@@ -345,20 +352,20 @@ export function TaskList({
               )}
             </MoreMenu>
           </SectionHead>
-          {!doneClosed && (
-            <ul key={list} className="opacity-70">
+          <Unfold show={!doneClosed}>
+            <ul className="opacity-70">
               <AnimatePresence initial={false}>
                 {done.slice(0, doneCount).map((task) => row(task))}
               </AnimatePresence>
             </ul>
-          )}
+          </Unfold>
           {!doneClosed && done.length > doneCount && (
             <div className="flex justify-center pt-1 pb-2">
               <ShowMore onMore={async () => setDoneShown({ list, count: doneCount + DONE_PAGE })} />
             </div>
           )}
         </section>
-      )}
+      </Unfold>
     </>
   );
 }

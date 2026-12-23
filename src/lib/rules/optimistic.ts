@@ -180,3 +180,12 @@ export const withHabitPatch =
 export const withoutHabit =
   (id: string): Optimistic =>
   (state) => ({ ...state, habits: state.habits.filter((habit) => habit.id !== id) });
+
+/** Привычки в новом порядке. Кого в нём нет, те в конце. */
+export const withHabitOrder =
+  (order: string[]): Optimistic =>
+  (state) => {
+    const place = ({ id }: { id: string }) =>
+      order.includes(id) ? order.indexOf(id) : order.length;
+    return { ...state, habits: state.habits.toSorted((a, b) => place(a) - place(b)) };
+  };

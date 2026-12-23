@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon, ICONS } from "@/components/icon";
+import { Unfold } from "@/components/unfold";
 import { t } from "@/lib/i18n";
 import { MIN_REVIEW, verdictOf, type Verdict } from "@/lib/rules/review";
 import { addDays } from "@/lib/rules/time";
@@ -19,6 +20,7 @@ import { DifficultyMark } from "./difficulty";
 import { formatShortDay } from "./format";
 import { ListMark } from "./list-mark";
 import { overdueSince } from "./lists";
+import { GAP } from "./task-list";
 import { useToday } from "./today-provider";
 import { useSidebar } from "./use-sidebar";
 import { useTaskActions } from "./use-task-actions";
@@ -62,7 +64,7 @@ export function ReviewRow() {
   const offered = late.length >= MIN_REVIEW && state.sidebar.show["extra:review"] !== "never";
   return (
     <>
-      {offered && (
+      <Unfold show={offered} gap={GAP}>
         <div className="-my-1 flex items-center justify-between gap-2 px-1">
           <button
             type="button"
@@ -81,7 +83,7 @@ export function ReviewRow() {
             {t("Не предлагать")}
           </button>
         </div>
-      )}
+      </Unfold>
       {picked && <Review tasks={picked} onClose={() => setPicked(null)} />}
     </>
   );
@@ -189,7 +191,7 @@ function Review({ tasks, onClose }: { tasks: TodayTask[]; onClose: () => void })
         event.preventDefault();
         decide(verdict);
       }}
-      className="screen-in fixed inset-0 z-60 flex touch-none flex-col items-center overflow-hidden bg-background px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none"
+      className="screen-in fixed inset-0 z-60 flex touch-none flex-col items-center overflow-hidden bg-background px-4 pt-[calc(0.75rem+var(--top))] pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none"
     >
       <div className="flex w-full max-w-md items-center justify-between">
         <button type="button" onClick={onClose} className="btn btn-sm h-11 bg-transparent px-3">

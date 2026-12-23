@@ -250,7 +250,7 @@ function Panel() {
       exit={{ opacity: 0, y: -16, transition: { duration: 0.14 } }}
       onKeyDown={(event) => event.key === "Escape" && close()}
       style={{ paddingBottom: keyboard }}
-      className="fixed inset-x-0 top-(--pan,0px) z-60 flex h-lvh flex-col bg-background pt-[env(safe-area-inset-top)]"
+      className="fixed inset-x-0 top-(--pan,0px) z-60 flex h-lvh flex-col bg-background pt-(--top)"
     >
       <form
         onSubmit={(event) => {

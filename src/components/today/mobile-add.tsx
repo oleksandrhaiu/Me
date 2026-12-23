@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Icon, ICONS } from "@/components/icon";
-import { setSheet } from "@/components/shell/browse";
+import { setSheet, useSheet } from "@/components/shell/browse";
 import { useQuietFocus } from "@/components/use-quiet-focus";
 import { useSheetDrag } from "@/components/use-sheet-drag";
 import { t } from "@/lib/i18n";
@@ -88,51 +88,40 @@ export const sheetPose = (open: boolean, keyboard: number) =>
         transition: { duration: 0.18, ease: [0.4, 0, 1, 1] as const },
       };
 
-/** Круглая «+» справа над меню. Лист открыт — она уходит, поворачиваясь, и возвращается с ним же. */
-export function AddButton({
-  label,
-  shown,
-  onClick,
-}: {
-  label: string;
-  shown: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <motion.button
-      type="button"
-      aria-label={label}
-      inert={!shown}
-      onClick={onClick}
-      initial={false}
-      animate={shown ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0.5, rotate: 90 }}
-      whileTap={{ scale: 0.92 }}
-      transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
-      className="fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-shade/40 md:hidden bottom-[calc(5.25rem+var(--strip,0px)+env(safe-area-inset-bottom))]"
-    >
-      <Icon path={ICONS.plus} className="size-6 [stroke-width:2.2]" />
-    </motion.button>
-  );
-}
-
 /**
- * Списки и «+» одной капсулой справа над меню: занимают один угол и не спорят друг с другом. Половины
+ * Меню раздела (списки задач, настройка привычек) и «+» одной капсулой справа над меню: занимают один угол
+ * и не спорят друг с другом. Половины
  * широкие, по 56 px, чтобы палец не попадал в соседнюю. Лист открыт — капсула уходит целиком.
  */
-function TaskCapsule({ shown, onAdd }: { shown: boolean; onAdd: () => void }) {
+export function Capsule({
+  shown,
+  menu,
+  add,
+  onMenu,
+  onAdd,
+}: {
+  shown: boolean;
+  /** Названия двух половин. */
+  menu: string;
+  add: string;
+  onMenu: () => void;
+  onAdd: () => void;
+}) {
+  // Под листом капсуле не место: она бы закрывала его нижние строки.
+  const visible = useSheet() === null && shown;
   return (
     <motion.div
-      inert={!shown}
+      inert={!visible}
       initial={false}
-      animate={shown ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }}
+      animate={visible ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }}
       transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
       className="fixed right-4 bottom-[calc(5.25rem+var(--strip,0px)+env(safe-area-inset-bottom))] z-40 flex origin-right items-center rounded-full border border-foreground/10 bg-raised p-1 shadow-lg shadow-shade/40 md:hidden"
     >
       <motion.button
         type="button"
-        aria-label={t("Списки задач")}
+        aria-label={menu}
         aria-haspopup="dialog"
-        onClick={() => setSheet("lists")}
+        onClick={onMenu}
         whileTap={{ scale: 0.88 }}
         className="grid h-13 w-14 place-items-center rounded-full text-foreground"
       >
@@ -140,7 +129,7 @@ function TaskCapsule({ shown, onAdd }: { shown: boolean; onAdd: () => void }) {
       </motion.button>
       <motion.button
         type="button"
-        aria-label={t("Новая задача")}
+        aria-label={add}
         onClick={onAdd}
         whileTap={{ scale: 0.92 }}
         className="grid h-13 w-14 place-items-center rounded-full bg-primary text-background"
@@ -198,7 +187,13 @@ export function MobileAdd({
           />
         )}
       </AnimatePresence>
-      <TaskCapsule shown={!open && !hidden} onAdd={show} />
+      <Capsule
+        shown={!open && !hidden}
+        menu={t("Списки задач")}
+        add={t("Новая задача")}
+        onMenu={() => setSheet("lists")}
+        onAdd={show}
+      />
       {/* Закрытая остаётся в дереве: черновик в поле не теряется. */}
       <motion.div
         ref={sheet}

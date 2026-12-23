@@ -183,7 +183,7 @@ export function TodayScreen() {
 
       <AnimatePresence>
         {selected && (
-          <TaskPeek key="peek" from={selected.id} wide={wide} onClose={close}>
+          <TaskPeek key="peek" wide={wide} onClose={close}>
             <TaskDetail
               key={selected.id}
               task={selected}
@@ -195,7 +195,7 @@ export function TodayScreen() {
           </TaskPeek>
         )}
         {habit && !selected && (
-          <TaskPeek key="habit" from={habit.id} label={t("Привычка")} onClose={close}>
+          <TaskPeek key="habit" label={t("Привычка")} onClose={close}>
             <HabitDetail key={habit.id} habit={habit} together={together} onClose={close} />
           </TaskPeek>
         )}

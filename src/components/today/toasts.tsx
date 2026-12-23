@@ -10,10 +10,7 @@ import { toastPlace } from "@/lib/rules/toast-place";
 import { useToday, type Toast } from "./today-provider";
 
 /** Слева от «+», в один ряд с ней: правый отступ — ширина капсулы или круглой кнопки. */
-const BESIDE = {
-  tasks: "right-[9.125rem] [&>*]:min-h-15.5",
-  habits: "right-20 [&>*]:min-h-14",
-};
+const BESIDE = "right-[9.125rem] [&>*]:min-h-15.5";
 
 /**
  * Всплывающие сообщения. На компьютере — справа снизу, в общей стопке. На телефоне место зависит от
@@ -29,7 +26,7 @@ export function Toasts() {
   const top = phone ? toasts.filter((toast) => toastPlace(toast) === "top") : [];
   // Под пальцем место одно: новое сообщение сменяет прежнее.
   const low = phone ? toasts.filter((toast) => toastPlace(toast) === "thumb").slice(-1) : toasts;
-  const beside = phone && (corner === "tasks" || corner === "habits") ? corner : null;
+  const beside = phone && (corner === "tasks" || corner === "habits");
 
   return (
     <>
@@ -40,7 +37,7 @@ export function Toasts() {
       </div>
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.5rem)] z-50 flex flex-col gap-2 md:hidden"
+        className="pointer-events-none fixed inset-x-3 top-[calc(var(--top)+0.25rem)] z-50 flex flex-col gap-2 md:hidden"
       >
         <AnimatePresence initial={false}>
           {top.map((toast) => (
@@ -51,7 +48,7 @@ export function Toasts() {
       <div
         aria-live="polite"
         className={`pointer-events-none fixed bottom-[calc(5.25rem+var(--strip,0px)+env(safe-area-inset-bottom))] left-4 z-50 grid md:hidden ${
-          beside ? BESIDE[beside] : "right-4"
+          beside ? BESIDE : "right-4"
         }`}
       >
         <AnimatePresence initial={false} mode="popLayout">

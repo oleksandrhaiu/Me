@@ -86,3 +86,14 @@ export function readOfflineStamp({ dayDate, clientAt }: Record<string, unknown>)
   }
   return { dayDate: dayDate as string | undefined, clientAt: clientAt as string | undefined };
 }
+
+/** Список id без повторов, не длиннее сотни. */
+export function readIds(value: unknown): string[] {
+  const valid =
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.length <= 100 &&
+    value.every((id) => typeof id === "string" && UUID.test(id));
+  if (!valid) throw new RuleError(t("Неверный запрос"), 400);
+  return [...new Set(value)];
+}

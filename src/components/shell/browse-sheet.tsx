@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { HabitSettings } from "@/components/habits/habit-settings";
 import { stateLink } from "@/components/state-choices";
 import { ListNav } from "@/components/today/list-nav";
 import { useToday } from "@/components/today/today-provider";
@@ -52,6 +53,9 @@ export function PhoneSheets() {
       </BottomSheet>
       <BottomSheet id="lists" label={t("Списки задач")}>
         <Lists path={path} />
+      </BottomSheet>
+      <BottomSheet id="habits" label={t("Настройка привычек")}>
+        <HabitSettings />
       </BottomSheet>
     </>
   );

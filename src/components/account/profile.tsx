@@ -62,7 +62,9 @@ export function Profile({
           />
         </label>
         <p className="text-sm text-muted">
-          {t("Имя, аватар и «О себе» видят все, очки и стрик — только друзья, почту — никто")}
+          {t(
+            "Имя, аватар и «О себе» видят все, очки, стрики и активность — только друзья, почту — никто",
+          )}
         </p>
         <Result state={profileState} saved={t("Сохранено")} />
         <button type="submit" disabled={saving} className="btn btn-primary self-start px-6">

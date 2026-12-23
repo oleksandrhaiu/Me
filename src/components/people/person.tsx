@@ -8,13 +8,20 @@ import { Modal } from "@/components/modal";
 import { BackHead, Screen } from "@/components/shell/screen";
 import { useToday } from "@/components/today/today-provider";
 import type { Profile } from "@/lib/people/types";
+import type { Activity } from "@/lib/rules/activity";
+import { ActivityCard } from "./activity";
+import { fireOf, FireRing } from "./fire";
 import { FriendButton } from "./friend-button";
 import { Loading } from "./people-page";
 import { request, useRemote } from "./remote";
 
 export function PersonScreen({ id, me }: { id: string; me: string }) {
   const { showToast } = useToday();
-  const { data: person, error, reload } = useRemote<Profile>(`/api/people/${id}`);
+  const {
+    data: person,
+    error,
+    reload,
+  } = useRemote<Profile & { activity: Activity | null }>(`/api/people/${id}`);
   const title = person?.name ?? t("Профиль");
   const [asking, setAsking] = useState(false);
 
@@ -36,11 +43,22 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
         {person && (
           <section aria-label={t("Профиль")} className="flex flex-col gap-5 pb-2">
             <div className="flex items-center gap-4">
-              <Avatar person={person} className="size-20 text-4xl" />
+              <FireRing
+                fire={
+                  person.activity &&
+                  fireOf({
+                    active: person.activity.active,
+                    streak: Math.max(person.activity.tasks, person.activity.habits),
+                  })
+                }
+              >
+                <Avatar person={person} className="size-20 text-4xl" />
+              </FireRing>
               <p className={`min-w-0 flex-1 break-words ${person.bio ? "" : "text-muted"}`}>
                 {person.bio ?? t("Пока ничего о себе")}
               </p>
             </div>
+            {person.activity && <ActivityCard activity={person.activity} />}
             <div className="flex flex-wrap gap-2">
               {id === me && (
                 <Link href="/settings/profile" className="btn">
