@@ -8,6 +8,8 @@ import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
 import { notifyDesktop, setDesktopTimer } from "@/lib/desktop";
 import { focusSeconds } from "@/lib/rules/focus";
+import { isQuiet } from "@/lib/rules/notify-prefs";
+import { zonedClock } from "@/lib/rules/time";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import { formatDuration } from "./format";
 import { playSound, type Sound } from "./sounds";
@@ -31,12 +33,19 @@ function subscribeToStorage(onChange: () => void) {
 export function Alerts() {
   const { state, refresh, toasts, showToast, now: serverNow } = useToday();
   const now = useServerNow();
+  // В тихие часы системных уведомлений нет, плашки в самом приложении остаются.
+  const { notify } = state.prefs;
+  const { timeZone } = state;
+  const isSilent = useCallback(
+    () => isQuiet(zonedClock(new Date(serverNow()), timeZone).slice(0, 5), notify),
+    [serverNow, timeZone, notify],
+  );
   const show = useCallback(
     (toast: Toast, sound: Sound) => {
       showToast(toast, sound);
-      notifyDesktop(toast.title, toast.body);
+      if (!isSilent()) notifyDesktop(toast.title, toast.body);
     },
-    [showToast],
+    [showToast, isSilent],
   );
 
   // Уведомления по расписанию приходят с сервера вместе с состоянием дня.
@@ -55,7 +64,6 @@ export function Alerts() {
 
   // Предупреждения за 10 и 2 минуты: срабатывают, когда таймер пересекает отметку.
   const { session, expiredSession } = state;
-  const { notify } = state.prefs;
   const remaining = session ? Date.parse(session.endsAt) - now : null;
   const previous = useRef<{ id: string; remaining: number } | null>(null);
   useEffect(() => {
@@ -132,12 +140,16 @@ export function Alerts() {
       : null;
 
   useEffect(() => {
-    if (!ringing) return;
-    if (notify.sessionEnd) {
+    if (ringing) return playSound("alarm", true);
+  }, [ringing]);
+  const tellEnd = Boolean(ringing) && notify.sessionEnd;
+  useEffect(() => {
+    if (tellEnd && !isSilent()) {
       notifyDesktop(t("Время вышло"), t("Если идёт матч, доиграй и закрывай"));
     }
-    return playSound("alarm", true);
-  }, [ringing, notify.sessionEnd]);
+    // Говорим один раз, когда время вышло: смена настроек повторять это не должна.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tellEnd]);
 
   function acknowledge(id: string) {
     localStorage.setItem(ACKNOWLEDGED, id);

@@ -15,7 +15,6 @@ import { ListDialog } from "./list-dialog";
 import { homeOf, listInfo, tabNote } from "./lists";
 import { TaskAdd } from "./task-add";
 import { MobileAdd } from "./mobile-add";
-import { setSheet } from "@/components/shell/browse";
 import { PHONE, useMedia } from "@/components/use-media";
 import { TaskDetail, TaskPeek } from "./task-detail";
 import { BulkMenu, PickedBar } from "./bulk-menu";
@@ -113,28 +112,7 @@ export function TodayScreen() {
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
           <header className="relative flex flex-col gap-2 pb-2">
             <div className="flex items-center gap-1.5">
-              {phone ? (
-                // На телефоне списки открывает сам заголовок.
-                <h1 className="screen-title min-w-0">
-                  <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    title={t("Списки задач")}
-                    onClick={() => setSheet("lists")}
-                    className="-my-1.5 flex min-h-11 max-w-full items-center gap-2 transition active:opacity-60"
-                  >
-                    <span className="min-w-0 truncate">{listInfo(list, state.lists).label}</span>
-                    <Icon
-                      path={ICONS.next}
-                      className="size-4.5 rotate-90 text-muted [stroke-width:2]"
-                    />
-                  </button>
-                </h1>
-              ) : (
-                <h1 className="screen-title min-w-0 truncate">
-                  {listInfo(list, state.lists).label}
-                </h1>
-              )}
+              <h1 className="screen-title min-w-0 truncate">{listInfo(list, state.lists).label}</h1>
               {own && (
                 <button
                   type="button"

@@ -1349,10 +1349,6 @@ export const EN: Words = {
   Приложения: "Apps",
   Подсказки: "Suggestions",
   "Задача добавлена": "Task added",
-  "Что можно писать в задаче": "What you can type in a task",
-  "Быстрый ввод": "Quick add",
-  "«Завтра в 18:30 #универ» в новой задаче — и другие примеры":
-    "“Tomorrow at 18:30 #uni” in a new task, and more examples",
   Срок: "Date",
   "Число без года — ближайшее. День недели — тоже ближайший, не считая сегодня.":
     "A date without a year is the nearest one. A weekday is the nearest too, not counting today.",
@@ -1411,4 +1407,33 @@ export const EN: Words = {
   Включить: "Turn on",
   "Что на сегодня и что просрочено, каждое утро":
     "What is due today and what is overdue, every morning",
+  "Заявка в друзья": "Friend request",
+  "Когда тебя зовут в друзья": "When someone wants to add you",
+  "Тихие часы": "Quiet hours",
+  "Ничего не приходит, даже напоминания. План на день и заявки в друзья придут сразу после":
+    "Nothing arrives, not even reminders. The daily plan and friend requests come right after",
+  Конец: "End",
+  Гайд: "Guide",
+  "Показать знакомство": "Show the intro",
+  "Купить хлеб завтра в 18:30 #дом": "Buy bread tomorrow at 18:30 #home",
+  дом: "home",
+  "Полить цветы": "Water the plants",
+  Билеты: "Tickets",
+  Зарядка: "Charger",
+  "Собрать рюкзак": "Pack the backpack",
+  "Подготовить отчёт": "Prepare the report",
+  "Пиши обычными словами": "Just type it",
+  "Срок, время и список поставятся сами. Все примеры — в настройках, раздел «Гайд».":
+    "The date, time and list are set for you. More examples are in Settings, under “Guide”.",
+  "Смахни задачу": "Swipe a task",
+  "Вправо — сделано, влево — на завтра. Удержи — откроется меню.":
+    "Right marks it done, left moves it to tomorrow. Press and hold for the menu.",
+  "Быстрее с клавиатуры": "Faster from the keyboard",
+  "Shift+Enter открывает заметку к новой задаче. Правый клик по задаче — её меню.":
+    "Shift+Enter opens a note for the new task. Right-click a task for its menu.",
+  "Очки открывают игры": "Points unlock games",
+  "Очки дают задачи, фокус и привычки. {0} очков за день и сон вовремя — и можно играть.":
+    "Tasks, focus and habits give points. {0} points a day and sleep on time, and you can play.",
+  "Шаг {0} из {1}": "Step {0} of {1}",
+  Пропустить: "Skip",
 };

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -103,18 +102,6 @@ export function TaskPrefs() {
   const { prefs, change } = usePrefs();
   return (
     <SettingGroup>
-      <Link
-        href="/guide"
-        className="row-line flex min-h-14 items-center justify-between gap-4 px-3 py-2"
-      >
-        <span>
-          <span className="block font-semibold">{t("Быстрый ввод")}</span>
-          <span className="mt-0.5 block text-sm text-muted">
-            {t("«Завтра в 18:30 #универ» в новой задаче — и другие примеры")}
-          </span>
-        </span>
-        <Icon path={ICONS.next} className="size-4 shrink-0 text-muted" />
-      </Link>
       {prefs.pointsMode === "points" && (
         <Switch
           label={t("Спрашивать очки при создании")}

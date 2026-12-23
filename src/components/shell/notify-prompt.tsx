@@ -2,8 +2,9 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { introSeen, onIntroChange } from "@/components/intro/seen";
 import { usePrefs } from "@/components/settings/prefs-settings";
 import { useToday } from "@/components/today/today-provider";
 import { t } from "@/lib/i18n";
@@ -23,6 +24,8 @@ export function NotifyPrompt() {
   const [pending, setPending] = useState(false);
   const [time, setTime] = useState(prefs.notify.dailyAt);
   const path = usePathname();
+  // Сначала знакомство, потом вопрос об уведомлениях.
+  const introduced = useSyncExternalStore(onIntroChange, introSeen, () => false);
 
   useEffect(() => {
     syncPush().catch((error) => console.error("Устройство не сверено", error));
@@ -64,7 +67,8 @@ export function NotifyPrompt() {
   }
 
   // Открыто окно отметки сна — там своя плашка, две сразу не показываем.
-  const shown = offered && path === "/" && state.tasks.length > 0 && !state.nextSleep.isOpen;
+  const shown =
+    offered && introduced && path === "/" && state.tasks.length > 0 && !state.nextSleep.isOpen;
   return (
     <DockItem order="notify" quiet>
       <AnimatePresence>

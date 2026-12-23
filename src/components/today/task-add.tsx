@@ -2,7 +2,6 @@
 
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Icon, ICONS } from "@/components/icon";
@@ -317,16 +316,6 @@ export function TaskAdd({
       >
         <Icon path={ICONS.note} className="size-4.5" />
       </button>
-      {!docked && (
-        <Link
-          href="/guide"
-          aria-label={t("Что можно писать в задаче")}
-          title={t("Что можно писать в задаче")}
-          className="icon-btn"
-        >
-          <Icon path={ICONS.help} className="size-4.5" />
-        </Link>
-      )}
       {docked ? (
         <button
           type="submit"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_NOTIFY, isWanted, notifyOf } from "@/lib/rules/notify-prefs";
+import { DEFAULT_NOTIFY, dailyTime, isQuiet, isWanted, notifyOf } from "@/lib/rules/notify-prefs";
 import { readPrefs } from "@/lib/rules/prefs";
 
 describe("настройки уведомлений", () => {
@@ -17,6 +17,21 @@ describe("настройки уведомлений", () => {
     expect(isWanted("session_10", prefs)).toBe(true);
     expect(isWanted("focus:1", prefs)).toBe(true);
     expect(isWanted("daily", prefs)).toBe(true);
+  });
+  it("тихие часы идут через полночь, план ждёт их конца", () => {
+    const prefs = notifyOf({ quiet: true, dailyAt: "07:00" });
+    expect(["22:59", "23:00", "03:00", "07:59", "08:00"].map((at) => isQuiet(at, prefs))).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(isQuiet("13:30", { ...prefs, quietFrom: "13:00", quietTo: "14:00" })).toBe(true);
+    expect(isQuiet("03:00", notifyOf({}))).toBe(false);
+    expect(dailyTime(prefs)).toBe("08:00");
+    expect(dailyTime({ ...prefs, quiet: false })).toBe("07:00");
+    expect(isWanted("friend:1", notifyOf({ friends: false }))).toBe(false);
   });
   it("запрос с чужим ключом или неверным временем не проходит", () => {
     expect(readPrefs({ notify: { ...DEFAULT_NOTIFY, wake: false } })).toEqual({

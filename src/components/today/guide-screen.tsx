@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { setIntroSeen } from "@/components/intro/seen";
 import { t } from "@/lib/i18n";
 import { parseQuick } from "@/lib/rules/quick-add";
 import { guideExample, guideLists, quickGuide } from "./quick-guide";
@@ -32,6 +34,7 @@ function Example({ text, large = false }: { text: string; large?: boolean }) {
 /** Что можно писать прямо в новой задаче. */
 export function GuideScreen() {
   const { pointsMode } = useToday().state.prefs;
+  const router = useRouter();
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -43,6 +46,16 @@ export function GuideScreen() {
             "Пиши в новой задаче обычными словами: срок, время и список поставятся сами, а из названия эти слова уйдут. Не то узнал — Backspace сразу после слова вернёт его в название.",
           )}
         </p>
+        <button
+          type="button"
+          onClick={() => {
+            setIntroSeen(false);
+            router.push("/");
+          }}
+          className="btn self-start"
+        >
+          {t("Показать знакомство")}
+        </button>
       </div>
       {quickGuide(pointsMode === "points").map(({ kind, title, note, examples }) => (
         <section key={kind} aria-labelledby={`guide-${kind}`} className="flex flex-col gap-2">

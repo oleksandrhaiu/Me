@@ -21,6 +21,7 @@ import { sectionTitle, type SettingsSection } from "@/components/settings/sectio
 import { SettingsBack } from "@/components/settings/settings-nav";
 import { ShortcutSettings } from "@/components/settings/shortcut-settings";
 import { TabSettings } from "@/components/settings/tab-settings";
+import { GuideScreen } from "@/components/today/guide-screen";
 import { t } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/user";
@@ -84,6 +85,8 @@ async function Body({
           <TabSettings />
         </>
       );
+    case "guide":
+      return <GuideScreen />;
     case "points":
     case "day": {
       const [settings, profile] = await Promise.all([

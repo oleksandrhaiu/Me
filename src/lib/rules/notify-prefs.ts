@@ -14,6 +14,7 @@ export const NOTIFY_KINDS = [
   "gate",
   "session",
   "sessionEnd",
+  "friends",
 ] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 
@@ -24,9 +25,13 @@ export interface NotifyPrefs extends Record<NotifyKind, boolean> {
   habitsAt: string;
   /** За сколько минут напоминать о задаче со временем, если не выбрано руками. */
   autoRemind: Remind | null;
+  /** Тихие часы: от и до, можно через полночь. */
+  quiet: boolean;
+  quietFrom: string;
+  quietTo: string;
 }
 
-/** Всё включено: без этого напоминаний никто не находит. Лишнее выключают по одному. */
+/** Всё включено: без этого напоминаний никто не находит. Лишнее выключают по одному, тихие часы — по желанию. */
 export const DEFAULT_NOTIFY: NotifyPrefs = {
   task: true,
   daily: true,
@@ -40,12 +45,16 @@ export const DEFAULT_NOTIFY: NotifyPrefs = {
   gate: true,
   session: true,
   sessionEnd: true,
+  friends: true,
   dailyAt: "09:00",
   habitsAt: "20:30",
   autoRemind: 0,
+  quiet: false,
+  quietFrom: "23:00",
+  quietTo: "08:00",
 };
 
-const TIMES = ["dailyAt", "habitsAt"] as const;
+const TIMES = ["dailyAt", "habitsAt", "quietFrom", "quietTo"] as const;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Из базы или запроса. Незнакомое и неверное пропускает: останется как по умолчанию. */
@@ -57,6 +66,7 @@ export function readNotify(value: unknown): Partial<NotifyPrefs> {
     const on = row[kind];
     if (typeof on === "boolean") found[kind] = on;
   }
+  if (typeof row.quiet === "boolean") found.quiet = row.quiet;
   for (const key of TIMES) {
     const time = row[key];
     if (typeof time === "string" && TIME.test(time)) found[key] = time;
@@ -85,9 +95,22 @@ const SWITCH: Record<string, NotifyKind> = {
   session_10: "session",
   session_2: "session",
   session_end: "sessionEnd",
+  friend: "friends",
 };
 
 export function isWanted(kind: string, prefs: NotifyPrefs): boolean {
   const key = SWITCH[kind.split(":")[0]];
   return key === undefined || prefs[key];
 }
+
+/** Идут ли тихие часы. Время — «23:30». Конец не входит: в 08:00 уже можно. */
+export function isQuiet(time: string, { quiet, quietFrom, quietTo }: NotifyPrefs): boolean {
+  if (!quiet) return false;
+  return quietFrom <= quietTo
+    ? quietFrom <= time && time < quietTo
+    : quietFrom <= time || time < quietTo;
+}
+
+/** План на день, который попал в тихие часы, приходит сразу после них. */
+export const dailyTime = (prefs: NotifyPrefs) =>
+  isQuiet(prefs.dailyAt, prefs) ? prefs.quietTo : prefs.dailyAt;

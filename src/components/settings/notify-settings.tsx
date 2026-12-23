@@ -25,7 +25,7 @@ export function NotifySettings() {
       onChange={(on) => set({ [kind]: on })}
     />
   );
-  const time = (key: "dailyAt" | "habitsAt", title: string) => (
+  const time = (key: "dailyAt" | "habitsAt" | "quietFrom" | "quietTo", title: string) => (
     <SettingRow title={title} field>
       <input
         type="time"
@@ -38,6 +38,23 @@ export function NotifySettings() {
 
   return (
     <>
+      <SettingGroup>
+        <Switch
+          label={t("Тихие часы")}
+          note={t(
+            "Ничего не приходит, даже напоминания. План на день и заявки в друзья придут сразу после",
+          )}
+          checked={notify.quiet}
+          onChange={(quiet) => set({ quiet })}
+        />
+        {notify.quiet && (
+          <>
+            {time("quietFrom", t("Начало"))}
+            {time("quietTo", t("Конец"))}
+          </>
+        )}
+      </SettingGroup>
+
       <SettingGroup title={t("Задачи")}>
         {row("task", t("Напоминания о задачах"), t("В то время, которое выбрано у задачи"))}
         {notify.task && (
@@ -80,6 +97,10 @@ export function NotifySettings() {
         {row("bed", t("Скоро спать"), t("Когда уже можно отметить отбой"))}
         {row("bedClosing", t("Пора спать"), t("За полчаса до конца окна отбоя"))}
         {row("wake", t("Доброе утро"), t("Когда пора отметить подъём"))}
+      </SettingGroup>
+
+      <SettingGroup title={t("Друзья")}>
+        {row("friends", t("Заявка в друзья"), t("Когда тебя зовут в друзья"))}
       </SettingGroup>
 
       {pointsMode !== "tasks" && (

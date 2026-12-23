@@ -3,6 +3,7 @@
 import { t } from "@/lib/i18n";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { Intro } from "@/components/intro/intro";
 import { OfflineBanner } from "@/components/offline/offline-banner";
 import { Alerts } from "@/components/today/alerts";
 import { ListNav } from "@/components/today/list-nav";
@@ -51,6 +52,7 @@ export function AppBody({ children }: { children: ReactNode }) {
       <UpdateBanner />
       <SleepNudge />
       <NotifyPrompt />
+      <Intro />
       <DesktopMenu />
       <Alerts />
     </>

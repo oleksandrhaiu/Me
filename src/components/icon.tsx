@@ -17,7 +17,6 @@ export function Icon({ path, className = "size-4" }: { path: string; className?:
 }
 
 export const ICONS = {
-  help: "M8 14.2A6.2 6.2 0 1 0 8 1.8a6.2 6.2 0 0 0 0 12.4ZM6.2 6.3a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.6-.8 1.2M8 11.2v.1",
   bell: "M4 11.5V7a4 4 0 0 1 8 0v4.5l1.5 1.5h-11L4 11.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0",
   repeat:
     "M2.5 7V6a2.5 2.5 0 0 1 2.5-2.5h8.5M11.5 1.5l2 2-2 2M13.5 9v1a2.5 2.5 0 0 1-2.5 2.5H2.5M4.5 14.5l-2-2 2-2",

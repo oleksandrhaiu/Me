@@ -5,8 +5,8 @@ import { sendPush } from "@/lib/push/send";
 import { dailyPlan } from "@/lib/rules/daily-plan";
 import { isFocusOver } from "@/lib/rules/focus";
 import { dueNotifications } from "@/lib/rules/notifications";
-import { isWanted } from "@/lib/rules/notify-prefs";
-import { addDays, zonedInstant } from "@/lib/rules/time";
+import { dailyTime, isQuiet, isWanted } from "@/lib/rules/notify-prefs";
+import { addDays, zonedClock, zonedInstant } from "@/lib/rules/time";
 import { loadContext, unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
 import type { TodayState } from "./types";
@@ -49,6 +49,8 @@ function habitReminders(state: TodayState) {
   });
 }
 
+/** Заявки старше не напоминаем: о них уже знают. */
+const FRIEND_DAYS = 3;
 const TASKS_LEFT = ["17:00:00", "20:00:00"] as const;
 /** О неотмеченных привычках напоминаем в выбранное время, а если не вышло — ещё два часа. */
 const HABITS_LEFT_MS = 2 * 60 * 60_000;
@@ -56,7 +58,7 @@ const HABITS_LEFT_MS = 2 * 60 * 60_000;
 /** Утром в выбранное время: что на сегодня и что просрочено (rules/daily-plan.ts). */
 function morningPlan(state: TodayState) {
   const now = Date.parse(state.serverTime);
-  const sendAt = clockToday(state, state.prefs.notify.dailyAt);
+  const sendAt = clockToday(state, dailyTime(state.prefs.notify));
   if (now < sendAt || now - sendAt > LATE_MS) return [];
   const plan = dailyPlan(state.tasks, state.dayDate);
   return plan ? [{ kind: "daily", ...plan, sessionId: null }] : [];
@@ -68,6 +70,7 @@ function delivery(kind: string): { url?: string; minutes?: number } {
   if (name === "task") return { url: `/?task=${id}`, minutes: 120 };
   if (name === "daily") return { minutes: 360 };
   if (name === "habit" || name === "habits_left") return { url: "/habits", minutes: 120 };
+  if (name === "friend") return { url: "/people", minutes: 360 };
   if (name === "focus") return { url: "/focus" };
   if (name.startsWith("bed_") || name === "wake_open") return { url: "/sleep" };
   return {};
@@ -102,6 +105,43 @@ async function finishedFocus({ db, userId, now }: TodayContext) {
   return [{ kind: `focus:${session.id}`, title: t("Фокус завершён"), body, sessionId: null }];
 }
 
+/** Заявки в друзья, на которые ещё не ответили. О каждом человеке говорим один раз. */
+async function friendRequests({ db, userId, now }: TodayContext) {
+  const pending =
+    unwrap(
+      await db
+        .from("friendships")
+        .select("user_id")
+        .eq("friend_id", userId)
+        .is("accepted_at", null)
+        .gt("created_at", new Date(now.getTime() - FRIEND_DAYS * 86_400_000).toISOString()),
+    ) ?? [];
+  if (pending.length === 0) return [];
+  const kinds = pending.map(({ user_id }) => `friend:${user_id}`);
+  const told = unwrap(
+    await db.from("notification_log").select("kind").eq("user_id", userId).in("kind", kinds),
+  );
+  const fresh = pending.filter(
+    ({ user_id }) => !told?.some(({ kind }) => kind === `friend:${user_id}`),
+  );
+  if (fresh.length === 0) return [];
+  const people = unwrap(
+    await db
+      .from("profiles")
+      .select("user_id, name")
+      .in(
+        "user_id",
+        fresh.map(({ user_id }) => user_id),
+      ),
+  );
+  return (people ?? []).map(({ user_id, name }) => ({
+    kind: `friend:${user_id}`,
+    title: t("Заявка в друзья"),
+    body: name,
+    sessionId: null,
+  }));
+}
+
 /** Отправляет всё, что пора отправить. Запись в журнале не даёт сделать это дважды. */
 export async function sendDueNotifications(userId: string) {
   const context = await loadContext(userId);
@@ -120,6 +160,8 @@ async function send(context: TodayContext) {
   const focus = await finishedFocus(context);
   const state = await getTodayState(context);
   const { notify } = state.prefs;
+  // В тихие часы молчим. План и заявки в друзья придут после них, остальное к тому времени уже не нужно.
+  if (isQuiet(zonedClock(new Date(state.serverTime), state.timeZone).slice(0, 5), notify)) return;
   const habitsAt = clockToday(state, notify.habitsAt);
   const due = dueNotifications(state, new Date(state.serverTime), {
     tasks: {
@@ -135,6 +177,7 @@ async function send(context: TodayContext) {
     ...habitReminders(state),
     ...morningPlan(state),
     ...focus,
+    ...(notify.friends ? await friendRequests(context) : []),
   ].filter(({ kind }) => isWanted(kind, notify))) {
     const inserted = unwrap(
       await db

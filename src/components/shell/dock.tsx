@@ -40,19 +40,24 @@ export function Dock() {
       id={DOCK_ID}
       ref={placeDock}
       className={`pointer-events-none fixed inset-x-3 z-50 flex flex-col items-end gap-2.5 transition-[right,bottom] duration-240 ease-out md:inset-x-auto md:right-6 md:bottom-6 md:w-80 ${
-        // У дел и привычек на телефоне круглая «+» справа снизу: стопка встаёт над ней. У задач под «+» ещё меню.
-        path === "/"
-          ? "bottom-[calc(13.25rem+env(safe-area-inset-bottom))]"
-          : onTasks || onHabits
-            ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]"
-            : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
+        // У дел и привычек на телефоне круглая «+» справа снизу: стопка встаёт над ней.
+        onTasks || onHabits
+          ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]"
+          : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
       } ${beside ? "xl:right-[calc(28rem+1.5rem)]" : ""} ${besideHabit ? "lg:right-[calc(28rem+1.5rem)]" : ""}`}
     />
   );
 }
 
 /** Место в стопке: чем больше order, тем ниже. Тихие плашки прячутся под окнами. */
-export const DOCK_ORDER = { goal: 1, sleep: 2, notify: 2, offline: 3, picked: 4, toasts: 5 } as const;
+export const DOCK_ORDER = {
+  goal: 1,
+  sleep: 2,
+  notify: 2,
+  offline: 3,
+  picked: 4,
+  toasts: 5,
+} as const;
 
 export function DockItem({
   order,

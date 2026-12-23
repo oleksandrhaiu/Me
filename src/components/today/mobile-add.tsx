@@ -75,13 +75,10 @@ export const sheetPose = (open: boolean, keyboard: number) =>
 export function AddButton({
   label,
   shown,
-  raised = false,
   onClick,
 }: {
   label: string;
   shown: boolean;
-  /** Под «+» стоит ещё кнопка меню (ListsButton). */
-  raised?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -94,39 +91,51 @@ export function AddButton({
       animate={shown ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0.5, rotate: 90 }}
       whileTap={{ scale: 0.92 }}
       transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
-      className={`fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-shade/40 md:hidden ${
-        raised
-          ? "bottom-[calc(9rem+env(safe-area-inset-bottom))]"
-          : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
-      }`}
+      className="fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-shade/40 md:hidden bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
     >
       <Icon path={ICONS.plus} className="size-6 [stroke-width:2.2]" />
     </motion.button>
   );
 }
 
-/** Списки задач под большим пальцем: тихая круглая кнопка под «+», тянуться к заголовку не нужно. */
-function ListsButton({ shown }: { shown: boolean }) {
+/**
+ * Списки и «+» одной капсулой справа над меню: занимают один угол и не спорят друг с другом. Половины
+ * широкие, по 56 px, чтобы палец не попадал в соседнюю. Лист открыт — капсула уходит целиком.
+ */
+function TaskCapsule({ shown, onAdd }: { shown: boolean; onAdd: () => void }) {
   return (
-    <motion.button
-      type="button"
-      aria-label={t("Списки задач")}
-      aria-haspopup="dialog"
+    <motion.div
       inert={!shown}
-      onClick={() => setSheet("lists")}
       initial={false}
-      animate={shown ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.5 }}
-      whileTap={{ scale: 0.92 }}
+      animate={shown ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }}
       transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
-      className="fixed right-5 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 grid size-12 place-items-center rounded-full border border-foreground/10 bg-raised text-foreground shadow-lg shadow-shade/40 md:hidden"
+      className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex origin-right items-center rounded-full border border-foreground/10 bg-raised p-1 shadow-lg shadow-shade/40 md:hidden"
     >
-      <Icon path={ICONS.menu} className="size-5 [stroke-width:1.8]" />
-    </motion.button>
+      <motion.button
+        type="button"
+        aria-label={t("Списки задач")}
+        aria-haspopup="dialog"
+        onClick={() => setSheet("lists")}
+        whileTap={{ scale: 0.88 }}
+        className="grid h-13 w-14 place-items-center rounded-full text-foreground"
+      >
+        <Icon path={ICONS.menu} className="size-5.5 [stroke-width:1.8]" />
+      </motion.button>
+      <motion.button
+        type="button"
+        aria-label={t("Новая задача")}
+        onClick={onAdd}
+        whileTap={{ scale: 0.92 }}
+        className="grid h-13 w-14 place-items-center rounded-full bg-primary text-background"
+      >
+        <Icon path={ICONS.plus} className="size-6 [stroke-width:2.2]" />
+      </motion.button>
+    </motion.div>
   );
 }
 
 /**
- * Добавление дела на телефоне, как в Todoist: в покое круглая кнопка «+» справа над меню.
+ * Добавление дела на телефоне, как в Todoist: в покое «+» в капсуле справа над меню.
  * Нажал — над клавиатурой встаёт готовая форма: размер и скругление у неё не меняются,
  * двигаются только место, масштаб и прозрачность.
  */
@@ -170,8 +179,7 @@ export function MobileAdd({
           />
         )}
       </AnimatePresence>
-      <AddButton label={t("Новая задача")} shown={!open && !hidden} raised onClick={show} />
-      <ListsButton shown={!open && !hidden} />
+      <TaskCapsule shown={!open && !hidden} onAdd={show} />
       {/* Закрытая остаётся в дереве: черновик в поле не теряется. */}
       <motion.div
         ref={sheet}
