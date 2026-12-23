@@ -49,6 +49,9 @@ export async function addHabit(
   {
     name = "",
     emoji = null,
+    goal = null,
+    unit = null,
+    step = 1,
     weekdays = null,
     link = null,
     remind = null,
@@ -64,6 +67,9 @@ export async function addHabit(
       user_id: userId,
       name,
       emoji,
+      goal,
+      unit,
+      step,
       link,
       ...scheduleColumns(weekdays),
       ...(remind && { remind_at: remind }),
@@ -77,7 +83,7 @@ export async function addHabit(
 export async function updateHabit(
   context: TodayContext,
   id: string,
-  { name, emoji, weekdays, link, remind, starts, ends }: HabitPatch,
+  { name, emoji, goal, unit, step, weekdays, link, remind, starts, ends }: HabitPatch,
 ) {
   const habit = await ownHabit(context, id);
   if (starts !== undefined || ends !== undefined) {
@@ -93,6 +99,9 @@ export async function updateHabit(
       .update({
         ...(name !== undefined && { name }),
         ...(emoji !== undefined && { emoji }),
+        ...(goal !== undefined && { goal }),
+        ...(unit !== undefined && { unit }),
+        ...(step !== undefined && { step }),
         ...(link !== undefined && { link }),
         ...(remind !== undefined && { remind_at: remind }),
         ...(starts !== undefined && { starts_on: starts }),
@@ -100,6 +109,43 @@ export async function updateHabit(
         ...(weekdays !== undefined && scheduleColumns(weekdays, Boolean(habit.schedule))),
       })
       .match({ id, user_id: context.userId }),
+  );
+  if (goal && goal !== habit.goal) await recheckGoal(context, id, goal);
+}
+
+/** Цель сменили посреди дня: набранное сегодня сверяем с новой. */
+async function recheckGoal({ db, userId, dayDate, now }: TodayContext, id: string, goal: number) {
+  const key = { user_id: userId, habit_id: id, day_date: dayDate };
+  const saved = unwrap(await db.from("habit_amounts").select("amount").match(key).maybeSingle());
+  if (saved) await saveLog(db, key, saved.amount >= goal, { done_at: now.toISOString() });
+}
+
+type DayKey = { user_id: string; habit_id: string; day_date: string };
+
+/** Отметка дня: есть строка — засчитан. */
+async function saveLog(
+  db: TodayContext["db"],
+  key: DayKey,
+  done: boolean,
+  at: { done_at: string; client_done_at?: string | null },
+) {
+  unwrap(
+    done
+      ? await db
+          .from("habit_logs")
+          .upsert({ ...key, ...at }, { onConflict: "habit_id,day_date", ignoreDuplicates: true })
+      : await db.from("habit_logs").delete().match(key),
+  );
+}
+
+/** Набранное за день. Ноль строки не оставляет. */
+async function saveAmount(db: TodayContext["db"], key: DayKey, amount: number) {
+  unwrap(
+    amount > 0
+      ? await db
+          .from("habit_amounts")
+          .upsert({ ...key, amount }, { onConflict: "habit_id,day_date" })
+      : await db.from("habit_amounts").delete().match(key),
   );
 }
 
@@ -164,58 +210,50 @@ export async function checkSleepHabits({ db, userId, dayDate, now }: TodayContex
   );
 }
 
+/** Отметка за сегодня: целиком (done) или числом (amount). Число засчитывает день, когда набрана вся цель. */
 export async function checkHabit(
   context: TodayContext,
   id: string,
-  done: boolean,
+  mark: { done: boolean } | { amount: number },
   stamp: OfflineStamp,
 ) {
   assertSameDay(context, stamp);
   const { db, userId, dayDate, now } = context;
   const key = { user_id: userId, habit_id: id, day_date: dayDate };
-  if (!done) {
-    unwrap(await db.from("habit_logs").delete().match(key));
-    return;
-  }
-
   const habit = unwrap(
     await db.from("habits").select().match({ id, user_id: userId, active: true }).maybeSingle(),
   );
-  if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
-  const reason = notDue(habit, dayDate, dayDate);
-  if (reason) throw new RuleError(reason, 409);
-  unwrap(
-    await db
-      .from("habit_logs")
-      .upsert(
-        { ...key, done_at: now.toISOString(), client_done_at: stamp.clientAt ?? null },
-        { onConflict: "habit_id,day_date", ignoreDuplicates: true },
-      ),
-  );
+  // Снять отметку можно всегда, и у привычки, которую уже убрали.
+  const clear = "done" in mark ? !mark.done : mark.amount === 0;
+  if (!clear) {
+    if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
+    const reason = notDue(habit, dayDate, dayDate);
+    if (reason) throw new RuleError(reason, 409);
+  }
+  const goal = habit?.goal ?? null;
+  // Цель убрали, а число ещё шло с другого устройства: любое больше нуля — отметка.
+  const amount = "amount" in mark ? mark.amount : mark.done ? (goal ?? 1) : 0;
+  if (goal || clear) await saveAmount(db, key, amount);
+  await saveLog(db, key, amount >= (goal ?? 1), {
+    done_at: now.toISOString(),
+    client_done_at: stamp.clientAt ?? null,
+  });
 }
 
 /**
- * Отметка за прошлый день: история и стрик меняются, а очки и бонус закрытого дня — нет.
+ * Отметка за прошлый день, у цели — сразу вся: история и стрик меняются, а очки и бонус закрытого дня — нет.
  */
 export async function markHabitDay(context: TodayContext, id: string, day: string, done: boolean) {
   const { db, userId, dayDate, now } = context;
-  if (day === dayDate) return checkHabit(context, id, done, {});
+  if (day === dayDate) return checkHabit(context, id, { done }, {});
   if (day > dayDate) throw new RuleError(t("Этот день ещё не наступил"), 422);
   if (day < addDays(dayDate, -MARK_DAYS)) throw new RuleError(t("Слишком давний день"), 422);
   const habit = await ownHabit(context, id);
   const reason = done && notDue(habit, day, dayDate);
   if (reason) throw new RuleError(reason, 409);
   const key = { user_id: userId, habit_id: id, day_date: day };
-  unwrap(
-    done
-      ? await db
-          .from("habit_logs")
-          .upsert(
-            { ...key, done_at: now.toISOString() },
-            { onConflict: "habit_id,day_date", ignoreDuplicates: true },
-          )
-      : await db.from("habit_logs").delete().match(key),
-  );
+  if (habit.goal || !done) await saveAmount(db, key, done ? (habit.goal ?? 1) : 0);
+  await saveLog(db, key, done, { done_at: now.toISOString() });
   await recountStreak(context, id, dueOf(habit), done);
 }
 
@@ -338,6 +376,7 @@ export async function resetHabit(context: TodayContext, id: string) {
   const { starts_on: starts, ends_on: ends } = await ownHabit(context, id);
   const again = starts && starts < dayDate;
   unwrap(await db.from("habit_logs").delete().match({ habit_id: id, user_id: userId }));
+  unwrap(await db.from("habit_amounts").delete().match({ habit_id: id, user_id: userId }));
   unwrap(await db.from("streaks").delete().match({ user_id: userId, kind: "habit", habit_id: id }));
   unwrap(
     await db

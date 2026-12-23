@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Mark } from "@/lib/rules/offline";
+import { withMark, type Mark } from "@/lib/rules/offline";
 import type { TodayState } from "@/lib/today/types";
 
 const QUEUE = "me:queue";
@@ -27,7 +27,7 @@ function writeQueue(marks: Mark[]) {
 }
 
 export function enqueue(mark: Mark) {
-  writeQueue([...readQueue(), mark]);
+  writeQueue(withMark(readQueue(), mark));
 }
 
 function subscribe(listener: () => void) {

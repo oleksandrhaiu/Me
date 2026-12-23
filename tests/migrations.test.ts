@@ -41,12 +41,12 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("миграции", () => {
-  it("создают все 27 таблиц с включённым RLS", async () => {
+  it("создают все 28 таблиц с включённым RLS", async () => {
     const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
       `select relname, relrowsecurity from pg_class
        where relnamespace = 'public'::regnamespace and relkind = 'r'`,
     );
-    expect(rows).toHaveLength(27);
+    expect(rows).toHaveLength(28);
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
   });
 
@@ -71,7 +71,11 @@ describe("миграции", () => {
 
 describe("RLS", () => {
   it("показывает пользователю только его строки", async () => {
-    const rows = await as<{ user_id: string }>("authenticated", ALICE, "select user_id from profiles");
+    const rows = await as<{ user_id: string }>(
+      "authenticated",
+      ALICE,
+      "select user_id from profiles",
+    );
     expect(rows).toEqual([{ user_id: ALICE }]);
   });
 
@@ -113,7 +117,9 @@ describe("ограничения", () => {
     await expect(add("open")).resolves.toBeDefined();
     await expect(add("done")).rejects.toThrow(/check constraint/);
     await db.query("select carry_over_tasks($1, '2026-04-01')", [BOB]);
-    const { rows } = await db.query("select day_date, status from focus_tasks where user_id = $1", [BOB]);
+    const { rows } = await db.query("select day_date, status from focus_tasks where user_id = $1", [
+      BOB,
+    ]);
     expect(rows).toEqual([{ day_date: null, status: "open" }]);
   });
 });
@@ -140,10 +146,34 @@ describe("перенос задач", () => {
       [ALICE],
     );
     expect(rows).toEqual([
-      { title: "Открытая", day_date: "2026-03-02", status: "carried", carried_from_date: null, carry_count: 0 },
-      { title: "Открытая", day_date: "2026-03-03", status: "carried", carried_from_date: "2026-03-02", carry_count: 1 },
-      { title: "Открытая", day_date: "2026-03-04", status: "open", carried_from_date: "2026-03-03", carry_count: 2 },
-      { title: "Закрытая", day_date: "2026-03-02", status: "done", carried_from_date: null, carry_count: 0 },
+      {
+        title: "Открытая",
+        day_date: "2026-03-02",
+        status: "carried",
+        carried_from_date: null,
+        carry_count: 0,
+      },
+      {
+        title: "Открытая",
+        day_date: "2026-03-03",
+        status: "carried",
+        carried_from_date: "2026-03-02",
+        carry_count: 1,
+      },
+      {
+        title: "Открытая",
+        day_date: "2026-03-04",
+        status: "open",
+        carried_from_date: "2026-03-03",
+        carry_count: 2,
+      },
+      {
+        title: "Закрытая",
+        day_date: "2026-03-02",
+        status: "done",
+        carried_from_date: null,
+        carry_count: 0,
+      },
     ]);
   });
 
@@ -158,7 +188,10 @@ describe("игровые сессии", () => {
   const DAY = "2026-04-01";
   const start = (time: string, granted = 120) =>
     db.query("select start_game_session($1, $2, 'normal', $3, $4, 'Dota 2', 'rest', 4)", [
-      BOB, DAY, granted, `${DAY}T${time}Z`,
+      BOB,
+      DAY,
+      granted,
+      `${DAY}T${time}Z`,
     ]);
   const finish = (time: string, manual: boolean) =>
     db.query("select finish_game_session($1, $2, $3)", [BOB, `${DAY}T${time}Z`, manual]);
@@ -245,7 +278,12 @@ describe("игровые сессии", () => {
 describe("подзадачи", () => {
   it("при переносе остаются у того же дела", async () => {
     await db.query("delete from focus_tasks where user_id = $1", [BOB]);
-    const add = async (title: string, day: string | null, status: string, parent: string | null) => {
+    const add = async (
+      title: string,
+      day: string | null,
+      status: string,
+      parent: string | null,
+    ) => {
       const { rows } = await db.query<{ id: string }>(
         `insert into focus_tasks (user_id, title, day_date, status, done_at, parent_id, tags, pinned)
          values ($1, $2, $3, $4, case when $4 = 'done' then now() end, $5, '{дом}', true) returning id`,
@@ -267,7 +305,11 @@ describe("подзадачи", () => {
       [BOB],
     );
     const row = (title: string) => ({
-      title, parent: "Главное", day: "2026-03-12", tags: ["дом"], pinned: true,
+      title,
+      parent: "Главное",
+      day: "2026-03-12",
+      tags: ["дом"],
+      pinned: true,
     });
     expect(rows).toEqual([row("Без даты"), row("Открытая"), row("Сделанная")]);
     await db.query("delete from focus_tasks where user_id = $1", [BOB]);
@@ -357,17 +399,23 @@ describe("закрытие дня", () => {
       "insert into focus_tasks (user_id, day_date, title) values ($1, '2026-06-01', 'Хвост')",
       [ALICE],
     );
-    await db.query(
-      "insert into days (user_id, day_date, mode) values ($1, '2026-06-01', 'sick')",
-      [ALICE],
-    );
+    await db.query("insert into days (user_id, day_date, mode) values ($1, '2026-06-01', 'sick')", [
+      ALICE,
+    ]);
     const close = (current: number) =>
       db.query("select close_day($1, '2026-06-01', $2, $3, 15, '2026-06-15', now())", [
         ALICE,
         JSON.stringify({
-          mode: "normal", sleep_status: "ok", slots_total: 9, slots_done: 0, points: 42, gate_status: "LOCKED_TASKS",
+          mode: "normal",
+          sleep_status: "ok",
+          slots_total: 9,
+          slots_done: 0,
+          points: 42,
+          gate_status: "LOCKED_TASKS",
         }),
-        JSON.stringify([{ kind: "sleep", habit_id: null, current, best: 7, last_day: "2026-06-01" }]),
+        JSON.stringify([
+          { kind: "sleep", habit_id: null, current, best: 7, last_day: "2026-06-01" },
+        ]),
       ]);
     await close(3);
     await close(4);
@@ -382,8 +430,15 @@ describe("закрытие дня", () => {
     );
     expect(rows).toEqual([
       {
-        mode: "normal", points: 42, sleep_status: "ok", closed: true, current: 3, best: 7,
-        balance_minutes: 15, day_date: "2026-06-02", carry_count: 1,
+        mode: "normal",
+        points: 42,
+        sleep_status: "ok",
+        closed: true,
+        current: 3,
+        best: 7,
+        balance_minutes: 15,
+        day_date: "2026-06-02",
+        carry_count: 1,
       },
     ]);
   });

@@ -16,6 +16,7 @@ import type { NotifyPrefs } from "@/lib/rules/notify-prefs";
 import { withHabitOrder } from "@/lib/rules/optimistic";
 import type { TodayHabit } from "@/lib/today/types";
 import { HabitDialog } from "./habit-form";
+import { goalLabel } from "./habit-goal";
 import { LINKS } from "./habit-sleep";
 
 /** На компьютере настройка привычек — окном, на телефоне — листом из капсулы. */
@@ -152,6 +153,7 @@ function Row({
           <span className="block truncate font-semibold">{withEmoji(habit)}</span>
           <span className="block truncate text-sm text-muted">
             {[
+              goalLabel(habit),
               scheduleLabel(habit.weekdays),
               periodLabel(habit, dayDate),
               link?.label(),

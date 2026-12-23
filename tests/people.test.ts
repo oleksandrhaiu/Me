@@ -259,15 +259,21 @@ describe("совместные привычки", () => {
     expect(await rows("select habit, name from habit_invites_of($1)", [DENYS])).toEqual([
       { habit: "Вода", name: "Клара" },
     ]);
-    await db.query("update habits set emoji = '💧' where id = $1", [water]);
+    await db.query(
+      "update habits set emoji = '💧', goal = 8, unit = 'стаканов', step = 2 where id = $1",
+      [water],
+    );
     expect(await rows("select habit from habit_invites_of($1)", [DENYS])).toEqual([
       { habit: "💧 Вода" },
     ]);
     expect(await partners(CLARA)).toEqual([]);
     expect(await answer(DENYS, water, true)).toBe("ok");
     expect(
-      await one("select emoji from habits where user_id = $1 and name = 'Вода'", [DENYS]),
-    ).toBe("💧");
+      await rows(
+        "select emoji, goal, unit, step from habits where user_id = $1 and name = 'Вода'",
+        [DENYS],
+      ),
+    ).toEqual([{ emoji: "💧", goal: 8, unit: "стаканов", step: 2 }]);
     expect(await answer(DENYS, water, true)).toBe("missing");
     const own = await one<string>("select id from habits where user_id = $1 and name = 'Вода'", [
       DENYS,

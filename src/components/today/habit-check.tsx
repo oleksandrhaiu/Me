@@ -11,7 +11,16 @@ const LENGTH = 2 * Math.PI * R;
  * Отметка привычки — не галочка дела, а кольцо: оно замыкается, внутри загорается точка,
  * а наружу разлетаются искры. Привычка остаётся на месте, завтра её отметят снова.
  */
-export function HabitCheck({ done }: { done: boolean }) {
+export function HabitCheck({
+  done,
+  progress,
+}: {
+  done: boolean;
+  /** Цель числом: кольцо заполняется по мере набора, внутри — сколько уже есть. */
+  progress?: { amount: number; goal: number };
+}) {
+  const share = done ? 1 : progress ? Math.min(1, progress.amount / progress.goal) : 0;
+  const count = !done && progress && progress.amount > 0 ? String(progress.amount) : null;
   const still = useReducedMotion();
   // Искры только при отметке сейчас, а не при каждом показе списка.
   const [was, setWas] = useState(done);
@@ -42,7 +51,7 @@ export function HabitCheck({ done }: { done: boolean }) {
           className="stroke-done"
           strokeDasharray={LENGTH}
           initial={false}
-          animate={{ strokeDashoffset: done ? 0 : LENGTH }}
+          animate={{ strokeDashoffset: LENGTH * (1 - share), opacity: share ? 1 : 0 }}
           transition={{ duration: still ? 0 : 0.45, ease: [0.3, 0.7, 0.2, 1] }}
         />
       </svg>
@@ -57,6 +66,13 @@ export function HabitCheck({ done }: { done: boolean }) {
           damping: 18,
         }}
       />
+      {count && (
+        <span
+          className={`absolute font-bold tabular-nums ${count.length > 3 ? "text-[0.45rem]" : count.length > 2 ? "text-[0.55rem]" : "text-xs"}`}
+        >
+          {count}
+        </span>
+      )}
       <AnimatePresence>
         {done && bursts > 0 && !still && (
           <motion.span key={bursts} className="pointer-events-none absolute inset-0">

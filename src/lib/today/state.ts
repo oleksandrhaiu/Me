@@ -192,7 +192,24 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
     },
     weekendBankMinutes: weekendBank.balance_minutes,
     habits: habits.map(
-      ({ id, name, emoji, done, weekdays, remind, scheduled, link, past, since, starts, ends }) => {
+      ({
+        id,
+        name,
+        emoji,
+        goal,
+        unit,
+        step,
+        amount,
+        done,
+        weekdays,
+        remind,
+        scheduled,
+        link,
+        past,
+        since,
+        starts,
+        ends,
+      }) => {
         const streak = streaks.find((item) => item.habit_id === id);
         const current = (streak?.current ?? 0) + (done ? 1 : 0);
         const best = Math.max(streak?.best ?? 0, current);
@@ -200,6 +217,10 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
           id,
           name,
           emoji,
+          goal,
+          unit,
+          step,
+          amount,
           done,
           streak: current,
           best,

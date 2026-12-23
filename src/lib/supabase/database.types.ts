@@ -504,6 +504,13 @@ export type Database = {
         Update: { created_at?: string; from_id?: string; habit_id?: string; user_id?: string };
         Relationships: [];
       };
+      habit_amounts: {
+        Row: { amount: number; day_date: string; habit_id: string; user_id: string };
+        ComputedFields: never;
+        Insert: { amount: number; day_date: string; habit_id: string; user_id: string };
+        Update: { amount?: number; day_date?: string; habit_id?: string; user_id?: string };
+        Relationships: [];
+      };
       habits: {
         Row: {
           active: boolean;
@@ -522,6 +529,9 @@ export type Database = {
           starts_on: string | null;
           user_id: string;
           weekdays: number[] | null;
+          goal: number | null;
+          unit: string | null;
+          step: number;
         };
         ComputedFields: never;
         Insert: {
@@ -541,6 +551,9 @@ export type Database = {
           starts_on?: string | null;
           user_id: string;
           weekdays?: number[] | null;
+          goal?: number | null;
+          unit?: string | null;
+          step?: number;
         };
         Update: {
           active?: boolean;
@@ -559,6 +572,9 @@ export type Database = {
           starts_on?: string | null;
           user_id?: string;
           weekdays?: number[] | null;
+          goal?: number | null;
+          unit?: string | null;
+          step?: number;
         };
         Relationships: [];
       };

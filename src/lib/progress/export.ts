@@ -133,7 +133,7 @@ const exporters = {
   },
 
   async habits(db, userId, time) {
-    const [habits, logs] = await Promise.all([
+    const [habits, logs, amounts] = await Promise.all([
       fetchAll((from, to) =>
         db.from("habits").select().eq("user_id", userId).order("id").range(from, to),
       ),
@@ -146,11 +146,33 @@ const exporters = {
           .order("id")
           .range(from, to),
       ),
+      fetchAll((from, to) =>
+        db
+          .from("habit_amounts")
+          .select()
+          .eq("user_id", userId)
+          .order("day_date")
+          .order("habit_id")
+          .range(from, to),
+      ),
     ]);
     const names = new Map(habits.map((habit) => [habit.id, habit.name]));
+    const keyOf = (row: { habit_id: string; day_date: string }) =>
+      `${row.habit_id}/${row.day_date}`;
+    const done = new Map(logs.map((log) => [keyOf(log), log.done_at]));
+    const counted = new Map(amounts.map((row) => [keyOf(row), row.amount]));
+    // Начатая, но не набранная цель тоже попадает в выгрузку: без времени отметки.
+    const rows = [...logs, ...amounts.filter((row) => !done.has(keyOf(row)))].toSorted((a, b) =>
+      a.day_date.localeCompare(b.day_date),
+    );
     return toCsv(
-      [t("день"), t("привычка"), t("отмечена")],
-      logs.map((log) => [log.day_date, names.get(log.habit_id), time(log.done_at)]),
+      [t("день"), t("привычка"), t("отмечена"), t("набрано")],
+      rows.map((row) => [
+        row.day_date,
+        names.get(row.habit_id),
+        time(done.get(keyOf(row)) ?? null),
+        counted.get(keyOf(row)),
+      ]),
     );
   },
 

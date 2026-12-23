@@ -8,6 +8,7 @@ import { useToday } from "@/components/today/today-provider";
 import { weekdayNames } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
 import { isDue, weekdayOf } from "@/lib/rules/habit-days";
+import { amountOf, tapBody } from "@/lib/rules/habit-goal";
 import { shiftMonth } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import type { HabitMarks } from "@/lib/today/habits";
@@ -60,7 +61,7 @@ export function useHabitWeek() {
 
   async function mark(habit: TodayHabit, at: string) {
     const done = !isDone(habit, at);
-    if (at === dayDate) return act("POST", `/api/habits/${habit.id}/check`, { done });
+    if (at === dayDate) return act("POST", `/api/habits/${habit.id}/check`, tapBody(habit));
     const key = `${habit.id}/${at}`;
     setLocal((current) => ({ ...current, [key]: done }));
     const error = await send("POST", `/api/habits/${habit.id}/days`, { day: at, done });
@@ -333,6 +334,11 @@ export function WeekCells({ habit, week }: { habit: TodayHabit; week: HabitWeek 
           >
             {rest && !done ? (
               <span className="size-1 rounded-full bg-current" />
+            ) : !done && habit.goal && day === week.today && amountOf(habit) > 0 ? (
+              // Сегодня цель набирается: на месте галочки — сколько уже есть.
+              <span className="text-[0.625rem] font-bold text-foreground tabular-nums">
+                {amountOf(habit)}
+              </span>
             ) : (
               <Icon path={ICONS.check} className="size-3.5 [stroke-width:2.2]" />
             )}

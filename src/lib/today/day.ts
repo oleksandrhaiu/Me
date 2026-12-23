@@ -25,6 +25,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     streaksResult,
     weekendBankResult,
     focusResult,
+    amountsResult,
   ] = await Promise.all([
     db
       .from("sleep_logs")
@@ -57,6 +58,7 @@ export async function loadDay(context: TodayContext, at: Date) {
       .select("*, focus_tasks(title, difficulty)")
       .match(ofDay)
       .order("started_at"),
+    db.from("habit_amounts").select("habit_id, amount").match(ofDay),
   ]);
   if (weekendBankResult.error) throw weekendBankResult.error;
 
@@ -67,6 +69,7 @@ export async function loadDay(context: TodayContext, at: Date) {
   const doneHabits = new Set(
     habitLogs.filter((log) => log.day_date === dayDate).map((log) => log.habit_id),
   );
+  const amounts = new Map((unwrap(amountsResult) ?? []).map((row) => [row.habit_id, row.amount]));
   const week = [6, 5, 4, 3, 2, 1].map((back) => addDays(dayDate, -back));
   const log = logs.find((item) => item.day_date === dayDate);
   const mode: DayMode =
@@ -76,6 +79,12 @@ export async function loadDay(context: TodayContext, at: Date) {
     id: habit.id,
     name: habit.name,
     emoji: habit.emoji,
+    goal: habit.goal,
+    unit: habit.unit,
+    step: habit.step,
+    amount: habit.goal
+      ? (amounts.get(habit.id) ?? (doneHabits.has(habit.id) ? habit.goal : 0))
+      : undefined,
     bonusEligible: habit.bonus_eligible,
     done: doneHabits.has(habit.id),
     weekdays: scheduleOf(habit),

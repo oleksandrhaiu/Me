@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 import { isEmoji } from "@/lib/rules/emoji";
 import { RuleError } from "@/lib/rules/error";
 import { isDay, readSchedule } from "@/lib/rules/habit-days";
+import { isGoal, MAX_GOAL, MAX_UNIT } from "@/lib/rules/habit-goal";
 import type { HabitPatch } from "@/lib/rules/optimistic";
 import { readHabitLink } from "@/lib/today/habits";
 
@@ -20,6 +21,19 @@ export function readHabit(body: Record<string, unknown>): HabitPatch {
       throw new RuleError(t("Нужен один смайлик"), 400);
     }
     patch.emoji = body.emoji;
+  }
+  if (body.goal !== undefined) {
+    if (body.goal !== null && !isGoal(body.goal)) {
+      throw new RuleError(t("Цель — целое число до {0}", MAX_GOAL), 400);
+    }
+    patch.goal = body.goal;
+  }
+  if (body.unit !== undefined) {
+    patch.unit = body.unit === null ? null : readText(body.unit, MAX_UNIT) || null;
+  }
+  if (body.step !== undefined) {
+    if (!isGoal(body.step)) throw new RuleError(t("Неверный запрос"), 400);
+    patch.step = body.step;
   }
   if (body.weekdays !== undefined) {
     const schedule = readSchedule(body.weekdays);

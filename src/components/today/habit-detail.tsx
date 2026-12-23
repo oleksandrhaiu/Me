@@ -5,6 +5,7 @@ import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
 import { HabitDialog } from "@/components/habits/habit-form";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
+import { AmountControl } from "@/components/habits/habit-goal";
 import { HabitMonth } from "@/components/habits/habit-month";
 import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-sleep";
 import { Overview } from "@/components/overview";
@@ -14,6 +15,7 @@ import { CAPS } from "@/components/chart";
 import { t } from "@/lib/i18n";
 import type { Together } from "@/lib/people/types";
 import { isDue } from "@/lib/rules/habit-days";
+import { amountOf, tapBody } from "@/lib/rules/habit-goal";
 import { habitStats } from "@/lib/rules/habit-stats";
 import { withoutHabit } from "@/lib/rules/optimistic";
 import type { HabitDetails } from "@/lib/today/habits";
@@ -57,8 +59,8 @@ export function HabitDetail({
   );
   const loading = !data;
 
-  async function check() {
-    await send("POST", `${path}/check`, { done: !habit.done });
+  async function check(body: ReturnType<typeof tapBody> = tapBody(habit)) {
+    await send("POST", `${path}/check`, body);
     await reload(path);
   }
 
@@ -95,7 +97,7 @@ export function HabitDetail({
     await send("PATCH", path, { reset: true }, (current) => ({
       ...current,
       habits: current.habits.map((item) =>
-        item.id === habit.id ? { ...item, done: false, streak: 0, best: 0 } : item,
+        item.id === habit.id ? { ...item, done: false, streak: 0, best: 0, amount: 0 } : item,
       ),
     }));
     await reload(path);
@@ -135,7 +137,10 @@ export function HabitDetail({
           onClick={() => void check()}
           className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-35"
         >
-          <HabitCheck done={habit.done} />
+          <HabitCheck
+            done={habit.done}
+            progress={habit.goal ? { amount: amountOf(habit), goal: habit.goal } : undefined}
+          />
         </button>
         {habit.emoji && (
           <button
@@ -158,6 +163,14 @@ export function HabitDetail({
           className="min-w-0 flex-1 rounded-control bg-transparent px-2 py-1 text-2xl font-bold outline-none focus:bg-foreground/6"
         />
       </div>
+
+      {habit.goal && (
+        <AmountControl
+          habit={habit}
+          disabled={checkLocked(habit)}
+          onSet={(amount) => void check({ amount })}
+        />
+      )}
 
       <div className="-mt-3 flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">

@@ -60,6 +60,12 @@ export interface TodayHabit {
   name: string;
   /** Смайлик перед названием. */
   emoji?: string | null;
+  /** Цель числом, единица и шаг нажатия. goal null — обычная отметка. */
+  goal?: number | null;
+  unit?: string | null;
+  step?: number;
+  /** Набрано сегодня. */
+  amount?: number;
   done: boolean;
   /** Стрик вместе с сегодняшней отметкой. */
   streak: number;

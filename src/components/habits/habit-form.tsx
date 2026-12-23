@@ -22,12 +22,13 @@ import { addDays } from "@/lib/rules/time";
 import type { TodayHabit } from "@/lib/today/types";
 import { EmojiButton, EmojiPanel } from "./emoji-picker";
 import { HabitDates } from "./habit-dates";
+import { draftOf, GoalFields, readDraft } from "./habit-goal";
 import { LINKS } from "./habit-sleep";
 
 const REMIND_AT = "20:00";
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Новая привычка или правка: смайлик, название, расписание, начало и срок, напоминание и как отмечать. */
+/** Новая привычка или правка: смайлик, название, цель, расписание, начало и срок, напоминание и как отмечать. */
 export function HabitDialog({ habit, onClose }: { habit?: TodayHabit; onClose: () => void }) {
   return (
     <Modal title={habit ? t("Привычка") : t("Новая привычка")} onClose={onClose}>
@@ -61,6 +62,9 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
   const going = Boolean(habit) && start <= today;
   const [remind, setRemind] = useState(habit?.remind ?? null);
   const [link, setLink] = useState<(typeof LINKS)[number]["key"]>(habit?.link ?? "none");
+  const [draft, setDraft] = useState(() => draftOf(habit));
+  // Со сном привычка отмечается сама, числа у неё нет.
+  const goal = readDraft(link === "none" ? draft : { ...draft, on: false });
   // Привычка «Режим сна» бывает одна: если она есть, второй такой не предлагаем.
   const links = LINKS.filter(
     ({ key }) =>
@@ -82,13 +86,14 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!title || schedule === undefined) return;
+    if (!title || schedule === undefined || !goal) return;
     const linked = link === "none" ? null : link;
     // Дату не трогали и срока нет — начала не пишем: тогда можно отметить и дни до него.
     const starts = habit?.starts || end || start !== firstDay ? start : null;
     const next = {
       name: title,
       emoji,
+      ...goal,
       weekdays: schedule,
       link: linked,
       remind: linked ? null : remind,
@@ -99,6 +104,9 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
       const old = {
         name: habit.name,
         emoji: habit.emoji ?? null,
+        goal: habit.goal ?? null,
+        unit: habit.unit ?? null,
+        step: habit.step ?? 1,
         weekdays: was,
         link: habit.link,
         remind: habit.remind ?? null,
@@ -146,6 +154,8 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
           />
         </Unfold>
       </div>
+
+      {link === "none" && <GoalFields value={draft} onChange={setDraft} />}
 
       <section aria-label={t("Расписание")} className="flex flex-col gap-3">
         <Segments
@@ -306,7 +316,7 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
         </button>
         <button
           type="submit"
-          disabled={!title || schedule === undefined}
+          disabled={!title || schedule === undefined || !goal}
           className="btn btn-primary flex-1 py-3 disabled:opacity-40"
         >
           {habit ? t("Сохранить") : t("Добавить")}

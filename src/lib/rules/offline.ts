@@ -1,10 +1,11 @@
 import type { TodayState } from "@/lib/today/types";
+import { marked } from "./habit-goal";
 
 /** Отметка задачи или привычки, которую можно сделать без сети и отправить позже. */
 export interface Mark {
   method: string;
   path: string;
-  body: { done?: boolean; note?: string; dayDate: string; clientAt: string };
+  body: { done?: boolean; amount?: number; note?: string; dayDate: string; clientAt: string };
 }
 
 const TASK = /^\/api\/tasks\/([^/]+)$/;
@@ -22,18 +23,34 @@ export function toMark(
   const isHabit = method === "POST" && HABIT.test(path);
   if (!isTask && !isHabit) return null;
 
-  const { done, note, ...rest } = (body ?? {}) as Record<string, unknown>;
+  const { done, amount, note, ...rest } = (body ?? {}) as Record<string, unknown>;
   if (Object.keys(rest).length > 0) return null;
   return {
     method,
     path,
     body: {
       ...(typeof done === "boolean" && { done }),
+      ...(isHabit && typeof amount === "number" && { amount }),
       ...(typeof note === "string" && { note }),
       dayDate,
       clientAt: clientAt.toISOString(),
     },
   };
+}
+
+/**
+ * Очередь с новой отметкой. Набирают число быстро, поэтому следующее заменяет прежнее, ещё не отправленное.
+ * Первую в очереди не трогаем: она уже может быть в пути.
+ */
+export function withMark(marks: Mark[], mark: Mark): Mark[] {
+  const last = marks.at(-1);
+  const same =
+    marks.length > 1 &&
+    last?.path === mark.path &&
+    last.body.dayDate === mark.body.dayDate &&
+    last.body.amount !== undefined &&
+    mark.body.amount !== undefined;
+  return [...(same ? marks.slice(0, -1) : marks), mark];
 }
 
 /**
@@ -73,11 +90,7 @@ export function applyMarks(state: TodayState, marks: Mark[]): TodayState {
           doneAt: null,
         };
       }),
-      habits: current.habits.map((habit) =>
-        habit.id === habitId && body.done !== undefined && body.done !== habit.done
-          ? { ...habit, done: body.done, streak: habit.streak + (body.done ? 1 : -1) }
-          : habit,
-      ),
+      habits: current.habits.map((habit) => (habit.id === habitId ? marked(habit, body) : habit)),
     };
   }, state);
 }

@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: Context) {
 }
 
 /**
- * { name, emoji, weekdays, link, remind, starts, ends } меняет то, что пришло, { reset: true } начинает заново,
+ * { name, emoji, goal, unit, step, weekdays, link, remind, starts, ends } меняет то, что пришло, { reset: true } начинает заново,
  * { active: false } убирает в архив, { active: true } возвращает из него.
  */
 export async function PATCH(request: Request, { params }: Context) {

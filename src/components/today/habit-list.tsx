@@ -22,6 +22,8 @@ import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-
 import { WeekCells, type HabitWeek } from "@/components/habits/habit-week";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
 import { isRunning, periodLabel, scheduleLabel } from "./weekdays";
+import { amountOf, tapBody } from "@/lib/rules/habit-goal";
+import { progressLabel } from "@/components/habits/habit-goal";
 import { hasPoints } from "@/lib/rules/prefs";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
@@ -85,7 +87,12 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
               const mark = () =>
                 week
                   ? week.mark(habit, week.day)
-                  : act("POST", `/api/habits/${habit.id}/check`, { done: !habit.done });
+                  : act("POST", `/api/habits/${habit.id}/check`, tapBody(habit));
+              // Прошлый день отмечают сразу целиком, сегодняшнюю цель — по шагам.
+              const isToday = !week || week.day === week.today;
+              const progress =
+                habit.goal && isToday ? { amount: amountOf(habit), goal: habit.goal } : undefined;
+              const label = isToday ? progressLabel(habit) : null;
               const byRow = phone && !locked;
               const markLabel = marked
                 ? t("Снять отметку: {0}", habit.name)
@@ -110,7 +117,11 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                         ? []
                         : [
                             {
-                              label: marked ? t("Снять") : t("Сделано"),
+                              label: marked
+                                ? t("Снять")
+                                : progress
+                                  ? `+${habit.step ?? 1}`
+                                  : t("Сделано"),
                               icon: marked ? ICONS.cross : ICONS.check,
                               tone: marked ? "quiet" : "done",
                               run: mark,
@@ -135,7 +146,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                       onClick={mark}
                       className="group/check grid size-11 shrink-0 place-items-center rounded-control pl-0.5 disabled:opacity-35"
                     >
-                      <HabitCheck done={marked} />
+                      <HabitCheck done={marked} progress={progress} />
                     </button>
                     <button
                       type="button"
@@ -161,6 +172,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                             {habit.name}
                           </span>
                           <span className="flex min-w-0 items-center gap-3 text-xs whitespace-nowrap text-muted">
+                            {label && <span className="shrink-0 tabular-nums">{label}</span>}
                             {habit.link ? (
                               <SleepParts link={habit.link} />
                             ) : (
@@ -190,6 +202,11 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                           >
                             {habit.name}
                           </span>
+                          {label && (
+                            <span className="shrink-0 text-xs text-muted tabular-nums">
+                              {label}
+                            </span>
+                          )}
                           {habit.link ? (
                             <SleepParts link={habit.link} className="shrink-0 max-sm:hidden" />
                           ) : (

@@ -138,6 +138,10 @@ export interface HabitPatch {
   name?: string;
   /** Один смайлик или null. */
   emoji?: string | null;
+  /** Цель числом (rules/habit-goal.ts). null — обычная отметка. */
+  goal?: number | null;
+  unit?: string | null;
+  step?: number;
   weekdays?: Schedule;
   link?: "wake" | "sleep" | null;
   remind?: string | null;
@@ -152,6 +156,9 @@ export const withHabit =
     {
       name = "",
       emoji = null,
+      goal = null,
+      unit = null,
+      step = 1,
       weekdays = null,
       link = null,
       remind = null,
@@ -167,6 +174,10 @@ export const withHabit =
         id,
         name,
         emoji,
+        goal,
+        unit,
+        step,
+        amount: 0,
         done: false,
         streak: 0,
         best: 0,
