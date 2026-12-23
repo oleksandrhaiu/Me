@@ -21,7 +21,14 @@ import { useToday } from "./today-provider";
 const OPEN_FOLDER_MS = 450;
 
 /** Списки дел. На компьютере колонка слева, на телефоне строки над списком. */
-export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
+export function ListNav({
+  horizontal = false,
+  onPick,
+}: {
+  horizontal?: boolean;
+  /** Выбрали вкладку, пусть даже ту же самую: лист на телефоне закрывается. */
+  onPick?: () => void;
+}) {
   const { state, list, setList } = useToday();
   const router = useRouter();
   const path = usePathname();
@@ -128,13 +135,20 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
       ),
     };
     return key === "done" || key === "archive" ? (
-      <Link key={key} href={`/${key}`} aria-current={current ? "page" : undefined} {...shared} />
+      <Link
+        key={key}
+        href={`/${key}`}
+        onClick={onPick}
+        aria-current={current ? "page" : undefined}
+        {...shared}
+      />
     ) : (
       <button
         key={key}
         type="button"
         aria-current={current ? "true" : undefined}
         onClick={() => {
+          onPick?.();
           setList(key as ListKey);
           if (path !== "/") router.push("/");
         }}
@@ -234,6 +248,7 @@ export function ListNav({ horizontal = false }: { horizontal?: boolean }) {
         {...props}
         aria-current={key === active ? "true" : undefined}
         onClick={() => {
+          onPick?.();
           setList(key);
           if (path !== "/") router.push("/");
         }}

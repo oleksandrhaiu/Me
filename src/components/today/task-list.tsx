@@ -13,6 +13,9 @@ import { useGrab } from "./drag";
 import { formatShortDay } from "./format";
 import { listInfo, nest, overdueSince, tasksOf } from "./lists";
 import { MenuLink, MoreMenu } from "./more-menu";
+import { addDays } from "@/lib/rules/time";
+import { useTaskActions } from "./use-task-actions";
+import { useTrash } from "./use-trash";
 import { useSidebar } from "./use-sidebar";
 import { SectionHead, useSection } from "./section-head";
 import { useStartFocus } from "./start-focus";
@@ -103,6 +106,31 @@ export function TaskList({
     },
     [act, showToast, hideToast],
   );
+
+  // Свайпы влево. Обработчики строк не меняются, иначе от каждого действия перерисуются все.
+  const { change } = useTaskActions();
+  const { remove } = useTrash();
+  const tomorrow = addDays(dayDate, 1);
+  function postpone(task: TodayTask) {
+    const day = task.day === tomorrow ? dayDate : tomorrow;
+    const before = overdueSince(task, dayDate) ?? task.day;
+    change(task.id, { day });
+    showToast({
+      id: "later",
+      title: day === dayDate ? t("Перенесена на сегодня") : t("Перенесена на завтра"),
+      body: task.title,
+      undo: () => {
+        change(task.id, { day: before });
+        hideToast("later");
+      },
+    });
+  }
+  const swipes = useRef({ postpone, remove });
+  useEffect(() => {
+    swipes.current = { postpone, remove };
+  });
+  const onLater = useCallback((task: TodayTask) => swipes.current.postpone(task), []);
+  const onRemove = useCallback((task: TodayTask) => void swipes.current.remove([task]), []);
 
   // Порядок на экране: по нему Shift выбирает все дела между двумя.
   const shown = [...open.map(({ task }) => task.id), ...done.map(({ id }) => id)];
@@ -226,6 +254,9 @@ export function TaskList({
         onMenu={onMenu}
         onFocus={task.done || isHeld ? null : startFocus}
         onGrab={grab}
+        later={task.day === tomorrow ? "today" : "tomorrow"}
+        onLater={onLater}
+        onRemove={onRemove}
       />
     );
   };

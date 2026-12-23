@@ -82,7 +82,8 @@ Available in **English**, **Ukrainian** and **Russian**.
 
 Open [gloria-day.vercel.app](https://gloria-day.vercel.app) in any modern browser.
 
-- **iPhone and iPad:** in Safari, tap **Share → Add to Home Screen**.
+- **iPhone and iPad:** in Safari, tap **Share → Add to Home Screen**, then open Gloria from
+  its icon. It runs full screen and can send notifications.
 - **Android:** choose **Install app** from the browser menu.
 
 ### macOS

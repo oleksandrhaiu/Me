@@ -53,7 +53,18 @@ export function Popover({
     const before = document.activeElement as HTMLElement | null;
     if (!passive) ref.current?.focus({ preventScroll: true });
     const onPointer = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) onClose();
+      const target = event.target as Element;
+      if (ref.current?.contains(target)) return;
+      onClose();
+      // Пальцем мимо меню — только закрыть его, а не нажать то, что оказалось под пальцем.
+      if (passive || event.pointerType !== "touch") return;
+      if (target.closest("[role=dialog], [role=menu], dialog")) return;
+      const swallow = (click: MouseEvent) => {
+        click.preventDefault();
+        click.stopPropagation();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, true), 400);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;

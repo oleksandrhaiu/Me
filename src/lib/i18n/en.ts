@@ -312,8 +312,8 @@ export const EN: Words = {
   Уведомления: "Notifications",
   "Приходят, пока Gloria запущена, даже если окно закрыто.":
     "They arrive while Gloria is running, even with the window closed.",
-  "Этот браузер их не поддерживает. На iPhone нажми «Поделиться» → «На экран „Домой“» и открой приложение с иконки.":
-    "This browser doesn’t support them. On iPhone tap Share → Add to Home Screen and open the app from its icon.",
+  "Этот браузер их не поддерживает. На iPhone они работают, если открыть Gloria с иконки на экране «Домой».":
+    "This browser doesn’t support them. On iPhone they work when you open Gloria from its Home Screen icon.",
   "Уведомления запрещены. Разреши их в настройках браузера или телефона.":
     "Notifications are blocked. Allow them in your browser or phone settings.",
   "Включить на этом устройстве": "Turn on for this device",
@@ -1235,4 +1235,18 @@ export const EN: Words = {
   "Во сколько лёг": "When you went to bed",
   "Сначала отметь отбой": "Log your bedtime first",
   "Время — позже отметки, но не в будущем": "The time must be after the mark but not in the future",
+  "Установить на iPhone":
+    "Install on iPhone",
+  "Открой в Safari и нажми «Поделиться». Кнопки нет — она под «⋯»":
+    "Open in Safari and tap Share. No button? It’s under “⋯”",
+  "Выбери «На экран „Домой“»":
+    "Choose “Add to Home Screen”",
+  "Нажми «Добавить» и открой Gloria с иконки":
+    "Tap “Add” and open Gloria from its icon",
+  Снять: "Undo",
+  "В корзину": "Trash",
+  "Перенесена на завтра": "Moved to tomorrow",
+  "Перенесена на сегодня": "Moved to today",
+  "Не вышло скопировать": "Couldn’t copy",
+  "Заметка — Shift+Enter": "Note — Shift+Enter",
 };

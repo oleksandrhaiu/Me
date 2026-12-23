@@ -9,6 +9,7 @@ import {
   type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
@@ -30,6 +31,7 @@ import {
 import { Check } from "./check";
 import { findCommands, slashAt, type Command, type Slash } from "./note-commands";
 import { FormatBar } from "./format-bar";
+import { pickedRange, toggleStyle, type Picked } from "./note-pick";
 import {
   leaveInline,
   placeCaret,
@@ -88,7 +90,19 @@ const lengthOf = (text: string) => plainText(text).length;
 const toRow = (block: Block): Row => ({ ...block, id: crypto.randomUUID() });
 
 /** Холст из блоков: «/h1» в любом месте строки, плюс слева от неё или разметка вроде «# » и «- ». */
-export function NoteEditor({ value, onSave }: { value: string; onSave: (note: string) => void }) {
+export function NoteEditor({
+  value,
+  onSave,
+  compose,
+}: {
+  value: string;
+  onSave: (note: string) => void;
+  /**
+   * Заметка новой задачи, прямо в поле добавления: высота по тексту, каждая буква сразу уходит в
+   * onSave. onSubmit — Cmd или Ctrl с Enter, onLeave — вернуться к названию (empty — заметка пуста).
+   */
+  compose?: { onSubmit: () => void; onLeave: (empty: boolean) => void };
+}) {
   const { showToast } = useToday();
   const [rows, setRows] = useState<Row[]>(() => readNote(value).map(toRow));
   const [menu, setMenu] = useState<{ id: string; at: Point } | null>(null);
@@ -102,6 +116,7 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
   const target = useRef<string | null>(null);
   const caret = useRef<{ id: string; at: number } | null>(null);
 
+  const live = compose !== undefined;
   const saved = useRef(value);
   const save = useRef(() => {});
   useEffect(() => {
@@ -113,9 +128,10 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     };
   });
   useEffect(() => {
+    if (live) return save.current();
     const timer = setTimeout(() => save.current(), AUTOSAVE_MS);
     return () => clearTimeout(timer);
-  }, [rows]);
+  }, [rows, live]);
   useEffect(() => () => save.current(), []);
 
   useLayoutEffect(() => {
@@ -180,6 +196,179 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     box?.addEventListener("beforeinput", onBefore);
     return () => box?.removeEventListener("beforeinput", onBefore);
   }, []);
+
+  // Выделение целых строк, как в Notion. Каждая строка — своё поле, и браузер между ними не
+  // выделяет, поэтому строки красим сами, а клавиши ловит вся заметка.
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const range = pickedRange(rows, picked);
+  const picking = range !== null;
+  useEffect(() => {
+    if (!picking) return;
+    getSelection()?.removeAllRanges();
+    root.current?.focus({ preventScroll: true });
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (!root.current?.contains(target) && !target.closest("[role=dialog]")) setPicked(null);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [picking]);
+  const head = picked?.head;
+  useEffect(() => {
+    if (!head) return;
+    root.current?.querySelector(`[data-row="${head}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [head]);
+
+  function pick(anchor: string, to: string) {
+    setSlash(null);
+    setPicked({ anchor, head: to });
+  }
+  const pickAll = () => pick(rows[0].id, rows.at(-1)!.id);
+
+  /** Ставит added вместо выделенного, курсор — в конец последней строки с текстом. */
+  function replacePicked(added: Row[]) {
+    if (!range) return;
+    const next = rows.toSpliced(range.from, range.to - range.from + 1, ...added);
+    if (!next.some(hasText)) next.push(toRow({ type: "text", text: "" }));
+    const last =
+      added.findLast(hasText) ?? next.slice(0, range.from).findLast(hasText) ?? next.find(hasText)!;
+    caret.current = { id: last.id, at: lengthOf(last.text) };
+    setPicked(null);
+    setRows(next);
+  }
+
+  function onPickedKey(event: KeyboardEvent<HTMLElement>) {
+    if (!range || !picked || event.target !== event.currentTarget) return;
+    const command = event.metaKey || event.ctrlKey;
+    const chosen = rows.slice(range.from, range.to + 1);
+    // Одни Shift, Cmd и Ctrl ничего не значат, а сочетания браузера вроде Cmd+R ему и оставляем.
+    const handled = () => {
+      event.preventDefault();
+      // Next слушает события на document: там же экран задач ждёт Esc, N и Cmd+A.
+      event.stopPropagation();
+      event.nativeEvent.stopImmediatePropagation();
+    };
+    if (command) {
+      if (event.key === "Enter" && compose) {
+        handled();
+        return compose.onSubmit();
+      }
+      const style = ({ KeyB: "bold", KeyI: "italic", KeyE: "code" } as const)[event.code];
+      if (event.code === "KeyA") {
+        handled();
+        pickAll();
+      } else if (event.code === "KeyC" || event.code === "KeyX") {
+        handled();
+        const cut = event.code === "KeyX";
+        navigator.clipboard.writeText(writeNote(chosen)).then(
+          // Не скопировалось — не удаляем: текст пропал бы совсем.
+          () => cut && replacePicked([]),
+          () => showToast({ id: "note", title: t("Не вышло скопировать"), tone: "error" }),
+        );
+      } else if (event.code === "KeyZ" || event.code === "KeyY") {
+        handled();
+        setPicked(null);
+        travel(event.code === "KeyY" || event.shiftKey ? 1 : -1);
+      } else if (style) {
+        handled();
+        const texts = toggleStyle(
+          chosen.filter(hasText).map(({ text }) => text),
+          style,
+        );
+        setRows(
+          rows.map((row, index) =>
+            index >= range.from && index <= range.to && hasText(row)
+              ? { ...row, text: texts.shift()! }
+              : row,
+          ),
+        );
+      }
+      return;
+    }
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      handled();
+      const up = event.key === "ArrowUp";
+      if (event.shiftKey) {
+        const at = rows.findIndex(({ id }) => id === picked.head) + (up ? -1 : 1);
+        if (rows[at]) setPicked({ ...picked, head: rows[at].id });
+        return;
+      }
+      const next = up
+        ? (rows.slice(0, range.from).findLast(hasText) ?? chosen.find(hasText))
+        : (rows.slice(range.to + 1).find(hasText) ?? chosen.findLast(hasText));
+      if (!next) return;
+      caret.current = { id: next.id, at: lengthOf(next.text) };
+      setPicked(null);
+    } else if (event.key === "Backspace" || event.key === "Delete") {
+      handled();
+      replacePicked([]);
+    } else if (event.key === "Escape" || event.key === "Enter") {
+      handled();
+      const last = chosen.findLast(hasText);
+      if (last) caret.current = { id: last.id, at: lengthOf(last.text) };
+      setPicked(null);
+    } else if (event.key.length === 1 && !event.altKey) {
+      // Начали писать — новый текст встаёт вместо выделенного.
+      handled();
+      replacePicked([toRow({ type: "text", text: event.key === " " ? "" : event.key })]);
+    }
+  }
+
+  // Мышью: повели из одной строки в другую — выделяются строки целиком. Shift и нажатие — до неё.
+  const swept = useRef(false);
+  function onSweep(event: ReactPointerEvent) {
+    swept.current = false;
+    if (event.button !== 0 || event.pointerType !== "mouse") return;
+    const target = event.target as Element;
+    if (target.closest("button")) return;
+    const rowAt = (y: number) => {
+      const lines = [...(root.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [])];
+      return (lines.find((line) => y < line.getBoundingClientRect().bottom) ?? lines.at(-1))
+        ?.dataset.row;
+    };
+    const start = rowAt(event.clientY);
+    if (!start) return;
+    const active = document.activeElement?.closest<HTMLElement>("[data-row]")?.dataset.row;
+    const from = picked?.anchor ?? active;
+    if (event.shiftKey && from && (picked || from !== start)) {
+      event.preventDefault();
+      swept.current = true;
+      return pick(from, start);
+    }
+    setPicked(null);
+    let over = start;
+    const move = (next: PointerEvent) => {
+      const row = rowAt(next.clientY);
+      if (!row || (row === over && !swept.current)) return;
+      // Браузер продолжает выделять буквы в первой строке.
+      getSelection()?.removeAllRanges();
+      swept.current = true;
+      if (row !== over) pick(start, row);
+      over = row;
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+  }
+
+  /** Блок для всех выделенных строк сразу, если меню открыли у одной из них. */
+  function placeMany(id: string, type: BlockType) {
+    const index = rows.findIndex((row) => row.id === id);
+    if (!range || index < range.from || index > range.to || type === "line") return place(id, type);
+    setMenu(null);
+    setRows(
+      rows.map((row, at) =>
+        at >= range.from && at <= range.to && hasText(row)
+          ? { ...row, type, done: type === "check" ? false : undefined }
+          : row,
+      ),
+    );
+  }
 
   const patch = (id: string, change: Partial<Row>) =>
     setRows((current) => current.map((row) => (row.id === id ? { ...row, ...change } : row)));
@@ -301,6 +490,16 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
     const field = event.currentTarget;
     const { start, end } = selectionIn(field);
     if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && compose) {
+      event.preventDefault();
+      return compose.onSubmit();
+    }
+    // Первое Cmd+A выделяет строку, второе — все, как в Notion. В пустой строке — сразу все.
+    if (event.code === "KeyA" && (event.metaKey || event.ctrlKey) && !event.altKey) {
+      if (start > 0 || end < lengthOf(row.text)) return;
+      event.preventDefault();
+      return pickAll();
+    }
     if (event.key === " " && leaveInline(field)) return event.preventDefault();
     const key = event.key.toLowerCase();
     if ((event.metaKey || event.ctrlKey) && (key === "z" || key === "y")) {
@@ -345,6 +544,10 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
         return patch(row.id, { type: "text", done: undefined });
       }
       const before = rows[index - 1];
+      if (!before && compose && rows.length === 1 && !row.text) {
+        event.preventDefault();
+        return compose.onLeave(true);
+      }
       if (!before) return;
       event.preventDefault();
       if (!hasText(before)) return setRows(rows.filter(({ id }) => id !== before.id));
@@ -363,9 +566,17 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
       const line = parseFloat(getComputedStyle(field).lineHeight);
       const single = field.scrollHeight < line * 2;
       if (!single && (up ? start > 0 : end < lengthOf(row.text))) return;
+      if (event.shiftKey) {
+        event.preventDefault();
+        return pick(row.id, (rows[index + (up ? -1 : 1)] ?? row).id);
+      }
       const next = up
         ? rows.slice(0, index).findLast(hasText)
         : rows.slice(index + 1).find(hasText);
+      if (!next && up && compose) {
+        event.preventDefault();
+        return compose.onLeave(false);
+      }
       if (!next) return;
       event.preventDefault();
       caret.current = { id: next.id, at: Math.min(start, lengthOf(next.text)) };
@@ -409,7 +620,22 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
       ref={root}
       aria-label={t("Заметка")}
       role="group"
+      tabIndex={-1}
+      onKeyDown={onPickedKey}
+      onPointerDown={onSweep}
+      onFocus={(event) => {
+        if (picked && event.target !== event.currentTarget) setPicked(null);
+      }}
+      onPaste={(event) => {
+        if (!range || event.target !== event.currentTarget) return;
+        const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
+        if (!text) return;
+        event.preventDefault();
+        replacePicked(readNote(text).map(toRow));
+      }}
       onClick={(event) => {
+        // Повели мышью по строкам — нажатие в конце не ставит курсор.
+        if (swept.current) return void (swept.current = false);
         // Нажатие под текстом ставит курсор в последнюю строку.
         if (event.target !== event.currentTarget) return;
         const last = rows.at(-1)!;
@@ -422,10 +648,17 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
           setRows([...rows, added]);
         }
       }}
-      className="-ml-5 flex min-h-72 flex-1 cursor-text flex-col pb-10 md:-ml-8"
+      className={`-ml-5 flex cursor-text flex-col outline-none md:-ml-8 ${compose ? "" : "min-h-72 flex-1 pb-10"} ${picking ? "select-none" : ""}`}
     >
       {rows.map((row, index) => (
-        <div key={row.id} className="group/block relative flex items-start pl-5 md:pl-8">
+        <div
+          key={row.id}
+          data-row={row.id}
+          aria-selected={range ? index >= range.from && index <= range.to : undefined}
+          className={`group/block relative flex items-start pl-5 md:pl-8 ${
+            range && index >= range.from && index <= range.to ? "bg-primary/20" : ""
+          }`}
+        >
           <button
             type="button"
             aria-label={t("Добавить блок")}
@@ -545,14 +778,18 @@ export function NoteEditor({ value, onSave }: { value: string; onSave: (note: st
           <CommandList
             commands={findCommands("")}
             selected={menuRow.type}
-            onPick={({ type }) => (type === "image" ? pickImage(menu.id) : place(menu.id, type))}
+            onPick={({ type }) =>
+              type === "image" ? pickImage(menu.id) : placeMany(menu.id, type)
+            }
           />
           {rows.length > 1 && (
             <MenuItem
               selected={false}
               onSelect={() => {
                 setMenu(null);
-                remove(menu.id);
+                const index = rows.findIndex(({ id }) => id === menu.id);
+                if (range && index >= range.from && index <= range.to) replacePicked([]);
+                else remove(menu.id);
               }}
             >
               <Icon path={ICONS.trash} className="size-5 text-danger" />

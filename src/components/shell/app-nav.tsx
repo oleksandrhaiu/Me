@@ -10,8 +10,9 @@ import { Avatar } from "@/components/account/avatar";
 import { Logo } from "@/components/brand/logo";
 import type { Person } from "@/lib/people/types";
 import type { MobileTab, Prefs } from "@/lib/rules/prefs";
-import { setBrowse, useBrowse } from "./browse";
+import { setSheet, useSheet, useSheetOnScreen } from "./browse";
 import { saveNavOrder, useNavOrder } from "./nav-order";
+import { useInstalled } from "@/components/use-installed";
 import { useMedia } from "@/components/use-media";
 import { inOrder } from "@/lib/rules/sidebar";
 import { FriendsRace } from "./friends-race";
@@ -126,7 +127,11 @@ export function AppNav({
   const prefs = useLivePrefs(serverPrefs);
   const pathname = usePathname();
   const onMe = isActive("/progress", pathname);
-  const browse = useBrowse();
+  const browse = useSheet() === "browse";
+  // Уезжающий лист меню ещё держит под собой: иначе он на миг накрыл бы кнопки.
+  const above = useSheetOnScreen();
+  // С иконки на iPhone разделы сменяют друг друга, а не копятся в истории (edge-guard.tsx).
+  const installed = useInstalled();
   const saved = useNavOrder(order);
   // Пока тащат, порядок живёт здесь, в аккаунт он уходит, когда раздел отпустили.
   const [dragged, setDragged] = useState<MobileTab[] | null>(null);
@@ -148,7 +153,7 @@ export function AppNav({
   return (
     <nav
       aria-label={t("Основная навигация")}
-      className={`fixed inset-x-0 bottom-0 border-t border-foreground/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${browse ? "z-50" : "z-20"}`}
+      className={`fixed inset-x-0 bottom-0 border-t border-foreground/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${above ? "z-50" : "z-20"}`}
     >
       <div className="hidden md:block">
         {/* Логотип ведёт в первый раздел: порядок у каждого свой. */}
@@ -204,8 +209,13 @@ export function AppNav({
               <Link
                 href={tab.href}
                 prefetch
+                replace={installed}
                 draggable={false}
-                onClick={(event) => moved.current && event.preventDefault()}
+                onClick={(event) => {
+                  if (moved.current) return event.preventDefault();
+                  // Раздел уже открыт — адрес не сменится, лист закрываем сами.
+                  setSheet(null);
+                }}
                 aria-current={active ? "page" : undefined}
                 className={`${ITEM} ${active ? "text-foreground" : "text-muted hover:text-foreground"}`}
               >
@@ -219,7 +229,7 @@ export function AppNav({
           <button
             type="button"
             aria-expanded={browse}
-            onClick={() => setBrowse(!browse)}
+            onClick={() => setSheet(browse ? null : "browse")}
             className={`${ITEM} w-full ${browse || restActive ? "text-foreground" : "text-muted"}`}
           >
             <span className="grid size-6 place-items-center">

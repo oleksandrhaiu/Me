@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { AutosaveField } from "@/components/autosave-field";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
+import { useSheetDrag } from "@/components/use-sheet-drag";
 import { withTask, withTaskPatch } from "@/lib/rules/optimistic";
 import { FELT, REWARD, type Difficulty } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
@@ -39,6 +40,8 @@ export function TaskPeek({
 }) {
   const still = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
+  // Выезд ведёт translate (--peek), палец — transform.
+  useSheetDrag(ref, onClose, "transform");
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

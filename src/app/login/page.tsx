@@ -2,6 +2,7 @@ import { loadLanguage } from "@/lib/i18n/server";
 import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { InstallGuide } from "@/components/install-guide";
 import { LanguagePicker } from "@/components/settings/language-picker";
 import { LoginForm } from "./login-form";
 
@@ -33,6 +34,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         forget={mail === "deleted"}
         password={password !== undefined}
       />
+      <InstallGuide folded />
       <Link
         href="/privacy"
         className="mx-auto text-sm text-muted underline-offset-4 hover:text-foreground hover:underline"

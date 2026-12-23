@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Profile } from "@/components/account/profile";
+import { InstallGuide } from "@/components/install-guide";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import { ExportSettings } from "@/components/settings/export-settings";
 import { SettingGroup, SettingRow } from "@/components/settings/group";
@@ -121,6 +122,7 @@ async function Body({
       // Хэш токена на клиент не уходит, только факт, что токен есть.
       return (
         <>
+          <InstallGuide />
           <PushSettings />
           <ShortcutSettings
             url={`${protocol}://${host}/api/sleep/checkin`}

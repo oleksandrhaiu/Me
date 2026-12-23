@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
 import { Icon, ICONS } from "@/components/icon";
+import { useSheetDrag } from "@/components/use-sheet-drag";
 import { t } from "@/lib/i18n";
 import { TaskAdd } from "./task-add";
 
@@ -90,6 +91,13 @@ export function MobileAdd({
   }
   // Нажатие мимо убирает клавиатуру. Пустое поле само свернётся, а начатое останется открытым.
   const close = () => (document.activeElement as HTMLElement | null)?.blur();
+  // Смахнули вниз — лист уходит и с начатым текстом: черновик ждёт в поле.
+  useSheetDrag(sheet, () => {
+    close();
+    setOpen(false);
+    // Лист остаётся в дереве: когда погаснет, возвращаем его на место.
+    setTimeout(() => sheet.current && (sheet.current.style.translate = ""), 220);
+  });
 
   return (
     <>

@@ -2,17 +2,31 @@
 
 import { useSyncExternalStore } from "react";
 
-/**
- * Открыт ли «Обзор» на телефоне. Кнопка стоит в меню, а сам лист — рядом с делами
- * (ему нужны списки), поэтому состояние общее, вне React-дерева.
- */
-let open = false;
-const listeners = new Set<() => void>();
+/** Листы над нижним меню телефона: «Обзор» с разделами и списки задач. */
+export type Sheet = "browse" | "lists";
 
-export function setBrowse(next: boolean) {
+/**
+ * Какой лист открыт на телефоне. «Обзор» открывает кнопка в меню, списки — заголовок задач, а сами
+ * листы стоят рядом с делами, поэтому состояние общее, вне React-дерева.
+ */
+let open: Sheet | null = null;
+/** Лист ещё на экране: открыт или уезжает. Всё это время меню остаётся над ним. */
+let onScreen = false;
+const listeners = new Set<() => void>();
+const tell = () => listeners.forEach((listener) => listener());
+
+export function setSheet(next: Sheet | null) {
   if (open === next) return;
   open = next;
-  for (const listener of listeners) listener();
+  if (next) onScreen = true;
+  tell();
+}
+
+/** Лист уехал до конца. */
+export function sheetGone() {
+  if (open || !onScreen) return;
+  onScreen = false;
+  tell();
 }
 
 function subscribe(listener: () => void) {
@@ -20,10 +34,16 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function useBrowse() {
-  return useSyncExternalStore(
+export const useSheet = () =>
+  useSyncExternalStore(
     subscribe,
     () => open,
+    () => null,
+  );
+
+export const useSheetOnScreen = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => onScreen,
     () => false,
   );
-}

@@ -7,8 +7,10 @@ import { OfflineBanner } from "@/components/offline/offline-banner";
 import { Alerts } from "@/components/today/alerts";
 import { ListNav } from "@/components/today/list-nav";
 import { TaskDrag } from "@/components/today/task-drag";
-import { BrowseSheet } from "./browse-sheet";
+import { PhoneSheets } from "./browse-sheet";
 import { Dock } from "./dock";
+import { EdgeGuard } from "./edge-guard";
+import { HoldMenu } from "./hold-menu";
 import { NavOrderSync } from "./nav-order";
 import { NowCards } from "./now-cards";
 import { DesktopMenu } from "./desktop-menu";
@@ -19,7 +21,7 @@ import { SideFoot } from "./side-foot";
 
 /**
  * Сам экран, а рядом с делами ещё и колонка со списками. На компьютере они прокручиваются отдельно.
- * На телефоне колонки нет: списки и карточки «сейчас» — в «Обзоре» (browse-sheet.tsx).
+ * На телефоне колонки нет: списки и «Обзор» — листы снизу (browse-sheet.tsx).
  */
 export function AppBody({ children }: { children: ReactNode }) {
   const onTasks = isTaskPath(usePathname());
@@ -40,7 +42,9 @@ export function AppBody({ children }: { children: ReactNode }) {
         )}
         <main className="min-w-0 flex-1">{children}</main>
       </TaskDrag>
-      <BrowseSheet />
+      <PhoneSheets />
+      <EdgeGuard />
+      <HoldMenu />
       <Dock />
       <OfflineBanner />
       <UpdateBanner />

@@ -3,6 +3,7 @@
 import { t } from "@/lib/i18n";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Icon, ICONS } from "@/components/icon";
 import { LightBorder } from "@/components/light-border";
 import { MenuAbove } from "@/components/menu";
@@ -10,12 +11,14 @@ import { withTask } from "@/lib/rules/optimistic";
 import { DIFFICULTIES, type Difficulty } from "@/lib/rules/points";
 import { DIFFICULTY, DifficultyMark } from "./difficulty";
 import type { Priority } from "@/lib/rules/tasks";
+import { NoteEditor } from "./note-editor";
 import { DayMenu, DifficultyMenu, PriorityMenu } from "./task-menus";
 import type { Schedule } from "./task-options";
 import { useToday } from "./today-provider";
 
 /** Недописанное дело переживает переход на другой экран и обратно. */
 const DRAFT = "me:task-draft";
+const NOTE_DRAFT = "me:task-draft-note";
 
 /** Поле растёт по тексту: длинное дело видно целиком, в несколько строк. */
 function fit(field: HTMLTextAreaElement) {
@@ -43,7 +46,8 @@ function Reveal({ children }: { children: ReactNode }) {
 
 /**
  * Строка добавления. Дата, приоритет и сложность выезжают, когда начинаешь писать.
- * Enter сохраняет, и сразу можно писать следующее.
+ * Enter сохраняет, и сразу можно писать следующее. Shift+Enter открывает под названием заметку —
+ * тот же редактор, что в карточке: списки, пункты, заголовки. Оттуда сохраняет Cmd или Ctrl с Enter.
  */
 export function TaskAdd({
   defaultDay,
@@ -71,14 +75,57 @@ export function TaskAdd({
   const [rated, setRated] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
+  // Заметка новой задачи: с чем открыть редактор. Набранное лежит в note, перерисовок не нужно.
+  const [noting, setNoting] = useState<string | null>(null);
+  const note = useRef("");
+  function keepNote(value: string) {
+    note.current = value;
+    if (value) sessionStorage.setItem(NOTE_DRAFT, value);
+    else sessionStorage.removeItem(NOTE_DRAFT);
+  }
+
+  /** Курсор — в том же нажатии: иначе iPhone уберёт клавиатуру. */
+  function openNote() {
+    const input = field.current;
+    if (!input) return;
+    if (noting === null) {
+      // Всё, что стоит после курсора, уходит в заметку.
+      const rest = input.selectionStart > 0 ? input.value.slice(input.selectionStart).trim() : "";
+      if (rest) {
+        input.value = input.value.slice(0, input.selectionStart).trimEnd();
+        sessionStorage.setItem(DRAFT, input.value);
+        fit(input);
+      }
+      keepNote(rest);
+      flushSync(() => {
+        setOpen(true);
+        setNoting(rest);
+      });
+    }
+    ref.current?.querySelector<HTMLElement>("[data-block]")?.focus({ preventScroll: true });
+  }
+  function leaveNote(empty: boolean) {
+    const input = field.current;
+    input?.focus();
+    input?.setSelectionRange(input.value.length, input.value.length);
+    if (!empty) return;
+    keepNote("");
+    setNoting(null);
+  }
 
   // Черновик возвращается после загрузки: на сервере его нет, иначе разметка разошлась бы.
   useEffect(() => {
     const draft = sessionStorage.getItem(DRAFT);
     const input = field.current;
-    if (!draft || !input) return;
-    input.value = draft;
-    fit(input);
+    if (draft && input) {
+      input.value = draft;
+      fit(input);
+    }
+    const saved = sessionStorage.getItem(NOTE_DRAFT);
+    if (!saved) return;
+    note.current = saved;
+    const frame = requestAnimationFrame(() => setNoting(saved));
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
@@ -87,7 +134,7 @@ export function TaskAdd({
     const onLeave = (event: Event) => {
       const form = ref.current;
       if (!form || form.contains(event.target as Node)) return;
-      if (!field.current?.value.trim()) setOpen(false);
+      if (!field.current?.value.trim() && !note.current) setOpen(false);
     };
     document.addEventListener("pointerdown", onLeave);
     document.addEventListener("focusin", onLeave);
@@ -99,7 +146,8 @@ export function TaskAdd({
 
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!field.current?.value.trim()) return;
+    // Заметка без названия: сначала название.
+    if (!field.current?.value.trim()) return field.current?.focus();
     // По настройке сначала спрашиваем, сколько очков стоит дело.
     if (state.prefs.askPoints && state.prefs.pointsMode === "points" && !rated) {
       return setAsking(true);
@@ -122,10 +170,13 @@ export function TaskAdd({
       day,
       listId,
       tags,
+      ...(note.current && { note: note.current }),
     };
     act("POST", "/api/tasks", task, withTask(task));
     form.reset();
     sessionStorage.removeItem(DRAFT);
+    keepNote("");
+    setNoting(null);
     if (input) fit(input);
     input?.focus();
     setPriority(0);
@@ -154,6 +205,16 @@ export function TaskAdd({
         day={day}
         compact={docked}
       />
+      <button
+        type="button"
+        aria-label={t("Заметка")}
+        aria-expanded={noting !== null}
+        title={t("Заметка — Shift+Enter")}
+        onClick={openNote}
+        className={`icon-btn ${noting === null ? "" : "text-primary"}`}
+      >
+        <Icon path={ICONS.note} className="size-4.5" />
+      </button>
       {docked ? (
         <button
           type="submit"
@@ -182,7 +243,10 @@ export function TaskAdd({
       }}
       // На телефоне кнопки не забирают курсор у поля: клавиатура стоит на месте.
       onMouseDown={(event) => {
-        if (docked && !(event.target as Element).closest("input, select, textarea"))
+        if (
+          docked &&
+          !(event.target as Element).closest("input, select, textarea, [contenteditable]")
+        )
           event.preventDefault();
       }}
       data-snow-burst={docked ? undefined : ""}
@@ -226,11 +290,21 @@ export function TaskAdd({
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
             event.preventDefault();
+            if (event.shiftKey) return openNote();
             event.currentTarget.form?.requestSubmit();
           }}
           className="w-full resize-none overflow-hidden bg-transparent py-1.5 caret-primary outline-none"
         />
       </label>
+      {noting !== null && (
+        <div className="max-h-[40dvh] overflow-y-auto overscroll-contain pr-2.5 pl-[2.125rem] [scrollbar-width:thin]">
+          <NoteEditor
+            value={noting}
+            onSave={keepNote}
+            compose={{ onSubmit: () => ref.current?.requestSubmit(), onLeave: leaveNote }}
+          />
+        </div>
+      )}
       {asking && (
         <PointsAsk
           value={difficulty}

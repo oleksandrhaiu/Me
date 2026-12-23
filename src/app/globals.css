@@ -101,6 +101,13 @@ html[data-palette="theme"] {
   --color-pts-medium: color-mix(in oklab, var(--color-primary) 75%, var(--color-muted));
 }
 
+/* Удержание открывает наше меню (shell/hold-menu.tsx), а не карточку ссылки iPhone. */
+nav a,
+.row-line a,
+button {
+  -webkit-touch-callout: none;
+}
+
 /* Короткий экран на телефоне не пружинит: иначе под меню видна полоса фона. */
 html {
   background: var(--color-background);
