@@ -1510,4 +1510,9 @@ export const EN: Words = {
   привычки: "habits",
   "Включить напоминания и здесь?": "Turn on reminders here too?",
   "Каждое устройство спрашивает разрешение отдельно": "Each device asks for permission separately",
+  "Иконка в цвет темы": "Icon in theme colors",
+  "iPhone берёт её, только когда добавляешь Gloria. Чтобы сменить: удали иконку, открой Gloria в Safari и добавь снова. Войти нужно будет заново":
+    "iPhone only picks it up when you add Gloria. To change it, remove the icon, open Gloria in Safari and add it again. You’ll need to sign in again",
+  "Такой она станет, когда добавишь Gloria на экран «Домой»":
+    "This is how it will look once you add Gloria to the Home Screen",
 };

@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 import { useActionState, useEffect, useState } from "react";
 import { clearDevice } from "@/components/offline/queue";
 import { forgetRemote } from "@/components/people/remote";
+import { useInstalled } from "@/components/use-installed";
 import { EMAIL_SIGNUP, MIN_PASSWORD } from "@/lib/rules/settings";
 import { login, requestReset, signup } from "./actions";
 import { GoogleButton } from "./google-button";
@@ -31,6 +32,8 @@ interface LoginFormProps {
 export function LoginForm({ note, forget = false, password = false }: LoginFormProps) {
   const [mode, setMode] = useState<keyof typeof MODES>("login");
   const [open, setOpen] = useState(EMAIL_SIGNUP || password);
+  // С иконки на iPhone адрес не набрать: /login?password там не открыть, поэтому вход по паролю виден сразу.
+  const installed = useInstalled();
 
   // После удаления аккаунта на устройстве не должно остаться его данных.
   useEffect(() => {
@@ -46,7 +49,7 @@ export function LoginForm({ note, forget = false, password = false }: LoginFormP
       <p className="text-center text-sm text-muted">
         {t("Другим видно только то, чем ты поделишься, и твоё имя с аватаром")}
       </p>
-      {(EMAIL_SIGNUP || password) && (
+      {(EMAIL_SIGNUP || password || installed) && (
         <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
           <summary className="group-title fold justify-center">{t("По почте и паролю")}</summary>
           <div className="mt-5 flex flex-col gap-5">

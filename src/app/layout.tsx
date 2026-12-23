@@ -7,6 +7,7 @@ import {
   type Theme,
   THEME_COOKIE,
 } from "@/lib/rules/appearance";
+import { iconHref } from "@/lib/rules/app-icon";
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Noto_Color_Emoji, Nunito, Outfit } from "next/font/google";
 import { APP_NAME } from "@/components/brand/logo";
@@ -54,7 +55,7 @@ export async function generateMetadata(): Promise<Metadata> {
         { url: "/icons/mark.svg", type: "image/svg+xml" },
         { url: "/icons/mark-48.png", type: "image/png", sizes: "48x48" },
       ],
-      apple: "/icons/apple-touch-icon.png",
+      apple: iconHref(await savedTheme()),
     },
   };
 }

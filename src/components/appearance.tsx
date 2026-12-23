@@ -1,5 +1,6 @@
 "use client";
 
+import { iconHref } from "@/lib/rules/app-icon";
 import { InlineScript } from "@/components/inline-script";
 import { useEffect } from "react";
 import { useToday } from "@/components/today/today-provider";
@@ -107,6 +108,12 @@ export function AppearanceSync() {
     document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=31536000; samesite=lax`;
     void setDesktopColor(background, modeOf(theme) === "light");
   }, [theme]);
+  // Safari берёт иконку со страницы в тот миг, когда сайт добавляют на экран «Домой».
+  useEffect(() => {
+    document
+      .querySelector('link[rel="apple-touch-icon"]')
+      ?.setAttribute("href", iconHref(theme, accent));
+  }, [theme, accent]);
   return null;
 }
 

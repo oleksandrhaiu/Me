@@ -159,7 +159,8 @@ npm run dev                       # http://localhost:3000
 
 **Sign-in.** Enable Google under Supabase → Authentication → Sign In / Providers, then add
 `http://localhost:3000/auth/confirm` under URL Configuration. Without Google, create a user with a
-password under Authentication → Users once the schema is in place and sign in at `/login?password`.
+password under Authentication → Users once the schema is in place and sign in at `/login?password`
+(or under “Email and password” when opened from the iPhone Home Screen).
 
 **Demo data.** `npm run seed:demo` creates `demo@example.com` with six weeks of history, lists,
 habits and four friends, and prints the passwords. Set `DEMO_PASSWORD` and `FRIENDS_PASSWORD` to use
