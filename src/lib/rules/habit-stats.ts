@@ -19,6 +19,33 @@ export interface HabitStats {
   weeks: { day: string; done: boolean | null }[][];
 }
 
+export interface HabitDays {
+  days: string[];
+  since: string;
+  schedule: Schedule;
+}
+
+/** Сколько дней из последних 30 привычка была нужна и сколько из них отмечена. */
+function recent({ days, since, schedule }: HabitDays, today: string) {
+  const done = new Set(days);
+  const start = [since, addDays(today, 1 - STRENGTH_DAYS)].toSorted().at(-1)!;
+  let span = 0;
+  let hits = 0;
+  for (let day = start; day <= today; day = addDays(day, 1)) {
+    if (!isHabitDay(schedule, day) && !done.has(day)) continue;
+    span += 1;
+    if (done.has(day)) hits += 1;
+  }
+  return { span, hits };
+}
+
+/** Выполнение всех привычек за 30 дней, в процентах. null — считать пока нечего. */
+export function habitsRate(habits: HabitDays[], today: string): number | null {
+  const all = habits.map((habit) => recent(habit, today));
+  const span = all.reduce((sum, item) => sum + item.span, 0);
+  return span ? Math.round((all.reduce((sum, { hits }) => sum + hits, 0) / span) * 100) : null;
+}
+
 /**
  * Статистика привычки по дням отметок. today — текущий день, since — день, когда её завели,
  * weekdays — её расписание: в остальные дни она не нужна.
@@ -47,14 +74,7 @@ export function habitStats(
     bestRun = Math.max(bestRun, run);
   });
 
-  const start = [since, addDays(today, 1 - STRENGTH_DAYS)].toSorted().at(-1)!;
-  let span = 0;
-  let hits = 0;
-  for (let day = start; day <= today; day = addDays(day, 1)) {
-    if (!needed(day) && !done.has(day)) continue;
-    span += 1;
-    if (done.has(day)) hits += 1;
-  }
+  const { span, hits } = recent({ days, since, schedule: weekdays }, today);
 
   const byWeekday = [0, 0, 0, 0, 0, 0, 0];
   for (const day of done) byWeekday[(new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7] += 1;

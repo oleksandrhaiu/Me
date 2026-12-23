@@ -12,6 +12,7 @@ import {
 } from "./appearance";
 import { RuleError } from "./error";
 import { DEFAULT_NOTIFY, notifyOf, type NotifyPrefs, readNotify } from "./notify-prefs";
+import { DEFAULT_PRIVACY, type Privacy, privacyOf, readPrivacy } from "./privacy";
 import { type Colors, DEFAULT_PALETTE, isPalette, type Palette, readColors } from "./palette";
 
 /**
@@ -51,6 +52,8 @@ export interface Prefs extends Appearance {
   goalView: GoalView;
   dayPlan: number;
   notify: NotifyPrefs;
+  /** Что видят друзья и остальные. */
+  privacy: Privacy;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -63,6 +66,7 @@ export const DEFAULT_PREFS: Prefs = {
   goalView: "plan",
   dayPlan: 30,
   notify: DEFAULT_NOTIFY,
+  privacy: DEFAULT_PRIVACY,
   look: DEFAULT_LOOK,
   theme: DEFAULT_THEME,
   accent: null,
@@ -91,6 +95,7 @@ export function prefsOf(row: {
   palette?: string;
   colors?: unknown;
   notify?: unknown;
+  privacy?: unknown;
 }): Prefs {
   const tabs = row.mobile_tabs.filter(isTab);
   return {
@@ -108,6 +113,7 @@ export function prefsOf(row: {
     palette: isPalette(row.palette) ? row.palette : DEFAULT_PREFS.palette,
     colors: readColors(row.colors),
     notify: notifyOf(row.notify),
+    privacy: privacyOf(row.privacy),
   };
 }
 
@@ -129,6 +135,7 @@ export function readPrefs(body: Record<string, unknown>) {
     palette?: Palette;
     colors?: Colors;
     notify?: Partial<NotifyPrefs>;
+    privacy?: Partial<Privacy>;
   } = {};
   if (body.look !== undefined) {
     if (!isLook(body.look)) throw invalid();
@@ -157,6 +164,11 @@ export function readPrefs(body: Record<string, unknown>) {
     const notify = readNotify(body.notify);
     if (Object.keys(notify).length !== Object.keys(Object(body.notify)).length) throw invalid();
     row.notify = notify;
+  }
+  if (body.privacy !== undefined) {
+    const privacy = readPrivacy(body.privacy);
+    if (Object.keys(privacy).length !== Object.keys(Object(body.privacy)).length) throw invalid();
+    row.privacy = privacy;
   }
   if (body.goalView !== undefined) {
     if (!isView(body.goalView)) throw invalid();

@@ -24,13 +24,15 @@ export type Period = "today" | "week" | "total";
 /** Строка таблицы друзей. */
 export interface Standing extends Person {
   me: boolean;
-  /** Сделанные задачи: они есть у всех, по ним и места. */
-  tasks: Record<Period, number>;
-  /** null — человек пользуется приложением без очков. */
+  /** Сделанные задачи, по ним и места. null — человек их скрыл. */
+  tasks: Record<Period, number> | null;
+  /** Отметки привычек. null — скрыл. */
+  habits: Record<Period, number> | null;
+  /** null — скрыл или пользуется приложением без очков. */
   points: Record<Period, number> | null;
   /** Сегодня что-то сделал: аватарка горит. */
   active: boolean;
-  /** Хороших дней подряд, без очков — дней, когда сделана хоть одна задача. */
+  /** Хороших дней подряд, без очков — дней, когда сделана хоть одна задача, а без задач — привычка. */
   streak: number;
 }
 

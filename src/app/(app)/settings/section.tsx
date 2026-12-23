@@ -16,6 +16,7 @@ import {
   TaskPrefs,
 } from "@/components/settings/prefs-settings";
 import { NotifySettings } from "@/components/settings/notify-settings";
+import { PrivacySettings } from "@/components/settings/privacy-settings";
 import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
 import { sectionTitle, type SettingsSection } from "@/components/settings/sections";
@@ -83,8 +84,10 @@ async function Body({
         .eq("user_id", userId)
         .single();
       if (error) throw error;
-      return <Profile {...data} email={email} hasPassword={hasPassword} />;
+      return <Profile {...data} id={userId} email={email} hasPassword={hasPassword} />;
     }
+    case "privacy":
+      return <PrivacySettings />;
     case "appearance":
       return <AppearanceSettings />;
     case "general": {

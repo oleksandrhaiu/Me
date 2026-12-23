@@ -48,7 +48,7 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
                   person.activity &&
                   fireOf({
                     active: person.activity.active,
-                    streak: Math.max(person.activity.tasks, person.activity.habits),
+                    streak: Math.max(person.activity.tasks ?? 0, person.activity.habits ?? 0),
                   })
                 }
               >
@@ -61,9 +61,14 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
             {person.activity && <ActivityCard activity={person.activity} />}
             <div className="flex flex-wrap gap-2">
               {id === me && (
-                <Link href="/settings/profile" className="btn">
-                  {t("Изменить")}
-                </Link>
+                <>
+                  <Link href="/settings/profile" className="btn">
+                    {t("Изменить")}
+                  </Link>
+                  <Link href="/settings/privacy" className="btn">
+                    {t("Приватность")}
+                  </Link>
+                </>
               )}
               {id !== me && person.blocked && (
                 <button type="button" onClick={() => void setBlocked(false)} className="btn">

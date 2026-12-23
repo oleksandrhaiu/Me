@@ -870,6 +870,7 @@ export type Database = {
           notify: Json;
           day_plan: number;
           points_mode: string;
+          privacy: Json;
           sidebar: Json;
           sleep_plan: Json;
           sleep_tuned: boolean;
@@ -916,6 +917,7 @@ export type Database = {
           notify?: Json;
           day_plan?: number;
           points_mode?: string;
+          privacy?: Json;
           sidebar?: Json;
           sleep_plan?: Json;
           sleep_tuned?: boolean;
@@ -961,6 +963,7 @@ export type Database = {
           notify?: Json;
           day_plan?: number;
           points_mode?: string;
+          privacy?: Json;
           sidebar?: Json;
           sleep_plan?: Json;
           sleep_tuned?: boolean;

@@ -1,10 +1,12 @@
 "use client";
 
 import { t } from "@/lib/i18n";
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { changePassword, saveProfile, type FormState } from "@/app/(app)/settings/actions";
 import { LogoutButton } from "@/components/settings/logout-button";
 import { DeleteAccount } from "./delete-account";
+import { MyActivity } from "@/components/people/activity";
 import { Photo } from "./photo";
 
 function Result({ state, saved }: { state: FormState; saved: string }) {
@@ -17,12 +19,14 @@ function Result({ state, saved }: { state: FormState; saved: string }) {
 }
 
 export function Profile({
+  id,
   name,
   photo: savedPhoto,
   bio,
   email,
   hasPassword,
 }: {
+  id: string;
   name: string;
   photo: string | null;
   bio: string | null;
@@ -62,15 +66,17 @@ export function Profile({
           />
         </label>
         <p className="text-sm text-muted">
-          {t(
-            "Имя, аватар и «О себе» видят все, очки, стрики и активность — только друзья, почту — никто",
-          )}
+          {t("Имя видят все.")}{" "}
+          <Link href="/settings/privacy" className="font-semibold text-primary hover:underline">
+            {t("Что ещё видят другие")}
+          </Link>
         </p>
         <Result state={profileState} saved={t("Сохранено")} />
         <button type="submit" disabled={saving} className="btn btn-primary self-start px-6">
           {t("Сохранить")}
         </button>
       </form>
+      <MyActivity id={id} />
       {hasPassword && (
         <details>
           <summary className="group-title fold w-fit">{t("Сменить пароль")}</summary>

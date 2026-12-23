@@ -714,7 +714,9 @@ test("seed demo", { timeout: 600_000 }, async () => {
   const out = (line: string) => process.stdout.write(`${line}\n`);
   out(`\nСегодня ${TODAY}: ${points.total} очков, игры ${gate.status}`);
   for (const row of await getStandings(demo)) {
-    out(`${row.name}: задач за неделю ${row.tasks.week}, очков ${row.points?.week ?? "—"}, стрик ${row.streak}`);
+    out(
+      `${row.name}: задач за неделю ${row.tasks?.week ?? "—"}, очков ${row.points?.week ?? "—"}, стрик ${row.streak}`,
+    );
   }
   out(`\nВход: demo@example.com / ${password}`);
   out(`Друзья: demo-marko@, demo-nika@, demo-timur@, demo-olya@example.com / ${friendsPassword}\n`);

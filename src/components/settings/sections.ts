@@ -7,6 +7,11 @@ import { t } from "@/lib/i18n";
  */
 const SECTIONS = {
   profile: { icon: ICONS.user, title: () => t("Профиль"), note: () => t("Имя, фото, вход") },
+  privacy: {
+    icon: ICONS.lock,
+    title: () => t("Приватность"),
+    note: () => t("Что видят друзья и остальные"),
+  },
   appearance: {
     icon: ICONS.drop,
     title: () => t("Оформление"),
@@ -46,7 +51,7 @@ const SECTIONS = {
 export type SettingsSection = keyof typeof SECTIONS;
 
 export const SETTINGS_GROUPS: { title: (() => string) | null; ids: SettingsSection[] }[] = [
-  { title: null, ids: ["profile"] },
+  { title: null, ids: ["profile", "privacy"] },
   {
     title: () => t("Приложение"),
     ids: ["appearance", "general", "notifications", "apps"],

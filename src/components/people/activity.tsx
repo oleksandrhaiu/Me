@@ -6,22 +6,54 @@ import { formatDay } from "@/components/today/format";
 import { plural, t } from "@/lib/i18n";
 import type { Activity } from "@/lib/rules/activity";
 import { addDays } from "@/lib/rules/time";
+import { useRemote } from "./remote";
 
 /** На телефоне помещается столько последних недель, на экране шире — все. */
 const PHONE_WEEKS = 17;
 const TONES = ["bg-foreground/8", "bg-primary/30", "bg-primary/55", "bg-primary/80", "bg-primary"];
 const SQUARE = "aspect-square rounded-[28%]";
 
-/** Две серии и квадратики, как на GitHub: чем больше сделал за день, тем ярче. Без чисел. */
+/** Серии, выполнение привычек и квадратики, как на GitHub: чем больше сделал за день, тем ярче. */
 export function ActivityCard({ activity }: { activity: Activity }) {
+  const { tasks, habits, rate, start, levels } = activity;
+  if (tasks === null && habits === null) {
+    return <p className="text-sm text-muted">{t("Статистика скрыта")}</p>;
+  }
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
-        <Streak title={t("Задачи")} icon={ICONS.done} days={activity.tasks} />
-        <Streak title={t("Привычки")} icon={ICONS.repeat} days={activity.habits} />
+      <div className="grid auto-cols-fr grid-flow-col gap-3">
+        {tasks !== null && <Streak title={t("Задачи")} icon={ICONS.done} days={tasks} />}
+        {habits !== null && <Streak title={t("Привычки")} icon={ICONS.repeat} days={habits} />}
       </div>
-      <Squares activity={activity} />
+      {rate !== null && <Rate percent={rate} />}
+      {levels && <Squares start={start} levels={levels} />}
     </>
+  );
+}
+
+/** То же о себе в профиле. Без имени страницы человека ещё нет — тогда и показывать нечего. */
+export function MyActivity({ id }: { id: string }) {
+  const { data } = useRemote<{ activity: Activity | null }>(`/api/people/${id}`);
+  if (!data?.activity) return null;
+  return (
+    <section aria-label={t("Статистика")} className="flex flex-col gap-3">
+      <ActivityCard activity={data.activity} />
+    </section>
+  );
+}
+
+function Rate({ percent }: { percent: number }) {
+  return (
+    <section aria-label={t("Выполнение привычек")} className="card flex flex-col gap-3 p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-semibold">{t("Выполнение привычек")}</h2>
+        <span className="text-2xl leading-none font-extrabold tabular-nums">{percent}%</span>
+      </div>
+      <span aria-hidden className="h-2 overflow-hidden rounded-full bg-foreground/8">
+        <span className="goal-bar block h-full rounded-full" style={{ width: `${percent}%` }} />
+      </span>
+      <p className="text-sm text-muted">{t("Все привычки за 30 дней")}</p>
+    </section>
   );
 }
 
@@ -51,7 +83,7 @@ function Streak({ title, icon, days }: { title: string; icon: string; days: numb
   );
 }
 
-function Squares({ activity: { start, levels } }: { activity: Activity }) {
+function Squares({ start, levels }: { start: string; levels: number[] }) {
   const busy = levels.filter((level) => level > 0).length;
   const weeks = Array.from({ length: Math.ceil(levels.length / 7) }, (_, week) => ({
     monday: addDays(start, week * 7),

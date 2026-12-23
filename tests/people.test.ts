@@ -72,6 +72,43 @@ describe("вход через Google", () => {
   });
 });
 
+describe("приватность", () => {
+  it("скрытый профиль и поиск: чужим — только имя, друзьям — как было", async () => {
+    await db.query("update profiles set bio = 'О Кларе', photo = 'x' where user_id = $1", [CLARA]);
+    await db.query(
+      `insert into settings (user_id, privacy) values ($1, '{"profile": false, "search": false}')
+       on conflict (user_id) do update set privacy = excluded.privacy`,
+      [CLARA],
+    );
+    const find = (viewer: string) =>
+      rows("select name, bio, photo from people($1, 'клар')", [viewer]);
+    const open = (viewer: string) =>
+      rows("select name, bio, photo from people($1, '', $2)", [viewer, CLARA]);
+    const full = [{ name: "Клара", bio: "О Кларе", photo: "x" }];
+    const bare = [{ name: "Клара", bio: null, photo: null }];
+    expect(await find(ANNA)).toEqual([]);
+    expect(await open(ANNA)).toEqual(bare);
+    expect(await open(CLARA)).toEqual(full);
+
+    // Заявка ещё не дружба: фото скрыто и в ней.
+    expect(await one("select add_friend($1, $2)", [ANNA, CLARA])).toBe("ok");
+    expect(await rows("select photo from friends_of($1)", [ANNA])).toEqual([{ photo: null }]);
+    expect(await one("select add_friend($1, $2)", [CLARA, ANNA])).toBe("ok");
+    expect(await find(ANNA)).toEqual(full);
+    expect(await rows("select photo from friends_of($1)", [ANNA])).toEqual([{ photo: "x" }]);
+    await db.query("delete from friendships");
+
+    // Заблокированного находит тот, кто заблокировал: иначе блок не снять.
+    await db.query("insert into blocks values ($1, $2)", [ANNA, CLARA]);
+    expect(await find(ANNA)).toEqual(bare);
+    await db.query("delete from blocks");
+
+    await db.query("update settings set privacy = '{}' where user_id = $1", [CLARA]);
+    expect(await find(ANNA)).toEqual(full);
+    await db.query("update profiles set bio = null, photo = null where user_id = $1", [CLARA]);
+  });
+});
+
 describe("доступ", () => {
   it("вошедший человек не читает чужое и не вызывает функции напрямую", async () => {
     const { id } = await post(ANNA, "Моё");

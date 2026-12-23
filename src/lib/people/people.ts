@@ -4,9 +4,10 @@ import { RuleError } from "@/lib/rules/error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { daysInRow, weekStart } from "@/lib/rules/progress";
 import { hasPoints } from "@/lib/rules/prefs";
+import { visibleTo } from "@/lib/rules/privacy";
 import { loadContext, unwrap } from "@/lib/today/context";
 import { loadDay } from "@/lib/today/day";
-import type { Friend, FriendStatus, Person, Profile, Standing } from "./types";
+import type { Friend, FriendStatus, Period, Person, Profile, Standing } from "./types";
 
 const refusals = (): Record<string, [message: string, status: number]> => ({
   name: [t("Сначала укажи имя в аккаунте"), 409],
@@ -54,19 +55,41 @@ export async function listFriends(viewer: string): Promise<Friend[]> {
   return (rows ?? []).map((row) => ({ ...row, friend: row.friend as FriendStatus }));
 }
 
-/** Задачи и очки одного человека: закрытые дни и сегодня. Горит за любое дело: задачу, фокус или привычку. */
-async function standing(userId: string): Promise<Omit<Standing, "me" | keyof Person>> {
+/** Сколько раз за сегодня, неделю и всё время. База отдаёт до тысячи последних дней: на неделю и стрик хватает. */
+function countDays(dates: string[], total: number | null, today: string): Record<Period, number> {
+  const monday = weekStart(today);
+  return {
+    today: dates.filter((date) => date === today).length,
+    week: dates.filter((date) => date >= monday).length,
+    total: total ?? dates.length,
+  };
+}
+
+/**
+ * Задачи, привычки и очки одного человека: закрытые дни и сегодня. Что он скрыл, остаётся на сервере и ни на
+ * что не влияет: ни на стрик, ни на огонь.
+ */
+async function standing(
+  viewer: string,
+  userId: string,
+): Promise<Omit<Standing, "me" | keyof Person>> {
   const context = await loadContext(userId);
-  const { db, dayDate, now } = context;
-  const scored = hasPoints(context.settings.points_mode);
-  const [day, done, days, streak] = await Promise.all([
+  const { db, dayDate, now, settings } = context;
+  const shown = visibleTo(viewer, userId, settings.privacy);
+  const scored = hasPoints(settings.points_mode) && shown.points;
+  const [day, done, marks, days, streak] = await Promise.all([
     loadDay(context, now),
-    // Число — от всех, а строки база отдаёт до тысячи последних: на неделю и стрик хватает.
     db
       .from("focus_tasks")
       .select("day_date", { count: "exact" })
       .match({ user_id: userId, status: "done" })
       .is("archived_at", null)
+      .lte("day_date", dayDate)
+      .order("day_date", { ascending: false }),
+    db
+      .from("habit_logs")
+      .select("day_date", { count: "exact" })
+      .eq("user_id", userId)
       .lte("day_date", dayDate)
       .order("day_date", { ascending: false }),
     db
@@ -78,17 +101,16 @@ async function standing(userId: string): Promise<Omit<Standing, "me" | keyof Per
     db.from("streaks").select("current").match({ user_id: userId, kind: "slots" }).maybeSingle(),
   ]);
   const monday = weekStart(dayDate);
-  const dates = (unwrap(done) ?? []).map(({ day_date }) => day_date!);
-  const today = dates.filter((date) => date === dayDate).length;
+  const taskDays = (unwrap(done) ?? []).map(({ day_date }) => day_date!);
+  const habitDays = (unwrap(marks) ?? []).map(({ day_date }) => day_date);
+  const tasks = shown.tasks ? countDays(taskDays, done.count, dayDate) : null;
+  const habits = shown.habits ? countDays(habitDays, marks.count, dayDate) : null;
   const closed = unwrap(days) ?? [];
   const sum = (items: typeof closed) =>
     items.reduce((all, { points }) => all + points, day.points.total);
   return {
-    tasks: {
-      today,
-      week: dates.filter((date) => date >= monday).length,
-      total: done.count ?? dates.length,
-    },
+    tasks,
+    habits,
     points: scored
       ? {
           today: day.points.total,
@@ -96,13 +118,19 @@ async function standing(userId: string): Promise<Omit<Standing, "me" | keyof Per
           total: sum(closed),
         }
       : null,
-    active: today > 0 || day.points.total > 0,
-    streak: scored ? (unwrap(streak)?.current ?? 0) : daysInRow(dates, dayDate),
+    active: Boolean(tasks?.today || habits?.today || (scored && day.points.total > 0)),
+    streak: scored
+      ? (unwrap(streak)?.current ?? 0)
+      : tasks
+        ? daysInRow(taskDays, dayDate)
+        : habits
+          ? daysInRow(habitDays, dayDate)
+          : 0,
   };
 }
 
 /**
- * Таблица «я и друзья»: сделанные задачи и очки, если они включены. Видны только после того, как дружбу
+ * Таблица «я и друзья»: сделанные задачи, привычки и очки, если они включены. Видны только после того, как дружбу
  * приняли оба. Кого показывать, решает friends_of: блокировку она тоже учитывает.
  */
 export async function getStandings(viewer: string): Promise<Standing[]> {
@@ -121,7 +149,7 @@ export async function getStandings(viewer: string): Promise<Standing[]> {
       emoji,
       photo,
       me: id === viewer,
-      ...(await standing(id)),
+      ...(await standing(viewer, id)),
     })),
   );
 }

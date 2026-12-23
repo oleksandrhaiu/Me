@@ -35,7 +35,7 @@ const PERIODS = [
   },
 ] as const;
 
-/** Друзья: таблица по задачам и очкам, заявки и поиск по имени. */
+/** Друзья: таблица по задачам, привычкам и очкам, заявки и поиск по имени. */
 export function Friends() {
   const [query, setQuery] = useState("");
   const [period, setPeriod] = useState<Period>("today");
@@ -46,7 +46,8 @@ export function Friends() {
   const requests = people.filter(({ friend }) => friend !== "friends");
   const table = (friends.data?.table ?? []).toSorted(
     (a, b) =>
-      b.tasks[period] - a.tasks[period] ||
+      (b.tasks?.[period] ?? -1) - (a.tasks?.[period] ?? -1) ||
+      (b.habits?.[period] ?? 0) - (a.habits?.[period] ?? 0) ||
       (b.points?.[period] ?? 0) - (a.points?.[period] ?? 0) ||
       a.name.localeCompare(b.name),
   );
@@ -71,9 +72,10 @@ export function Friends() {
               className="field"
             />
             <p className="px-4 text-sm text-muted">
-              {t(
-                "Друзья видят, сколько задач ты сделал, стрики, активность по дням и очки, если они включены",
-              )}
+              {t("Друзья видят твои задачи, привычки и очки.")}{" "}
+              <Link href="/settings/privacy" className="font-semibold text-primary hover:underline">
+                {t("Настроить")}
+              </Link>
             </p>
           </div>
           {text ? (
@@ -128,15 +130,15 @@ export function Friends() {
   );
 }
 
-/** Места по сделанным задачам: они есть у всех. Очки рядом, если человек их включил. */
+/** Места по сделанным задачам. Привычки и очки рядом, если человек их не скрыл и не выключил. */
 function Table({ rows, period }: { rows: Standing[]; period: Period }) {
-  const best = Math.max(1, ...rows.map(({ tasks }) => tasks[period]));
+  const best = Math.max(1, ...rows.map(({ tasks }) => tasks?.[period] ?? 0));
   return (
     <ol className="group-card">
       {rows.map((person) => {
-        const count = person.tasks[period];
+        const count = person.tasks?.[period] ?? 0;
         // У равных одно место.
-        const place = rows.findIndex(({ tasks }) => tasks[period] === count) + 1;
+        const place = rows.findIndex(({ tasks }) => (tasks?.[period] ?? 0) === count) + 1;
         return (
           <li
             key={person.id}
@@ -155,28 +157,32 @@ function Table({ rows, period }: { rows: Standing[]; period: Period }) {
               <FireRing fire={fireOf(person)}>
                 <Avatar person={person} className="size-12 text-xl" />
               </FireRing>
-              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <span className="truncate text-lg leading-6 font-bold">
-                  {person.name || t("Без имени")}
-                </span>
-                {/* Доля от лидера: видно, насколько близко. */}
-                <span className="h-1.5 overflow-hidden rounded-full bg-foreground/8">
-                  <span
-                    className="goal-bar block h-full rounded-full transition-[width] duration-500 ease-out"
-                    style={{ width: `${(count / best) * 100}%` }}
-                  />
-                </span>
-                {person.streak > 0 && (
-                  <span className="truncate text-sm text-muted">
-                    {t("{0} подряд", formatDays(person.streak))}
+              {/* На телефоне числа под именем: рядом с ним трём колонкам тесно. */}
+              <span className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row md:items-center md:gap-4">
+                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <span className="flex items-baseline justify-between gap-3 md:flex-col md:gap-0">
+                    <span className="max-w-full truncate text-lg leading-6 font-bold">
+                      {person.name || t("Без имени")}
+                    </span>
+                    {person.streak > 0 && (
+                      <span className="shrink-0 text-sm text-muted">
+                        {t("{0} подряд", formatDays(person.streak))}
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-              {/* Очков нет — их место пустое: числа задач у всех стоят друг под другом. */}
-              <span className="flex shrink-0 text-center">
-                <Count value={count} label={t("задачи")} />
-                <span className="w-13 md:w-16">
-                  {person.points && <Count value={person.points[period]} label={t("очки")} quiet />}
+                  {/* Доля от лидера: видно, насколько близко. */}
+                  <span className="h-1.5 overflow-hidden rounded-full bg-foreground/8">
+                    <span
+                      className="goal-bar block h-full rounded-full transition-[width] duration-500 ease-out"
+                      style={{ width: `${(count / best) * 100}%` }}
+                    />
+                  </span>
+                </span>
+                {/* Скрытое и выключенное — пустое место: числа у всех стоят друг под другом. */}
+                <span className="grid shrink-0 grid-cols-3 text-center md:w-60">
+                  <Count value={person.tasks?.[period]} label={t("задачи")} />
+                  <Count value={person.habits?.[period]} label={t("привычки")} />
+                  <Count value={person.points?.[period]} label={t("очки")} quiet />
                 </span>
               </span>
             </Link>
@@ -187,16 +193,19 @@ function Table({ rows, period }: { rows: Standing[]; period: Period }) {
   );
 }
 
-const Count = ({ value, label, quiet }: { value: number; label: string; quiet?: boolean }) => (
-  <span className="flex w-13 flex-col items-center gap-1 md:w-16">
-    <span
-      className={`text-xl leading-none font-extrabold tabular-nums ${quiet ? "text-muted" : ""}`}
-    >
-      {value}
+function Count({ value, label, quiet }: { value?: number; label: string; quiet?: boolean }) {
+  if (value === undefined) return <span />;
+  return (
+    <span className="flex flex-col items-center gap-1">
+      <span
+        className={`text-xl leading-none font-extrabold tabular-nums ${quiet ? "text-muted" : ""}`}
+      >
+        {value}
+      </span>
+      <span className="text-xs text-muted">{label}</span>
     </span>
-    <span className="text-xs text-muted">{label}</span>
-  </span>
-);
+  );
+}
 
 function Row({
   person,

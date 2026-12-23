@@ -101,8 +101,6 @@ export const EN: Words = {
   "Убрать фото": "Remove photo",
   "Без имени": "No name",
   "О себе": "About me",
-  "Имя, аватар и «О себе» видят все, очки, стрики и активность — только друзья, почту — никто":
-    "Everyone sees your name, avatar and bio, only friends see points, streaks and activity, nobody sees your email",
   Сохранено: "Saved",
   Сохранить: "Save",
   "Сменить пароль": "Change password",
@@ -1481,6 +1479,34 @@ export const EN: Words = {
   "За полгода: {0} с делами": "Past six months: {0} with something done",
   "день подряд|дня подряд|дней подряд": "day in a row|days in a row",
   "Появится после первой задачи или привычки": "Appears after the first task or habit",
-  "Друзья видят, сколько задач ты сделал, стрики, активность по дням и очки, если они включены":
-    "Friends see how many tasks you finished, your streaks, activity by day, and points if they’re on",
+  "Фото профиля": "Profile photo",
+  "Кадр: двигай фото пальцем, мышью или стрелками":
+    "Frame: move the photo with a finger, mouse or arrow keys",
+  Приблизить: "Zoom in",
+  "Не получилось открыть картинку. Подойдёт JPEG, PNG или WebP":
+    "Couldn’t open the picture. Use JPEG, PNG or WebP",
+  "Видят друзья": "Friends see",
+  "Названий задач и привычек не видит никто. Только в совместной привычке её участники видят отметки друг друга":
+    "Nobody sees the names of your tasks and habits. Only in a shared habit do its members see each other’s checks",
+  "Сколько сделано и сколько дней подряд": "How many are done and days in a row",
+  "Сколько отмечено, дни подряд и процент выполнения":
+    "How many are checked, days in a row and completion rate",
+  "Сколько набрано": "How many you earned",
+  "Квадратики по дням. Скрытое выше в них не входит":
+    "Squares by day. Anything hidden above is left out",
+  "Видят все остальные": "Everyone else sees",
+  "Почту не видит никто": "Nobody sees your email",
+  "Фото и «О себе»": "Photo and bio",
+  "Если выключить, видно только имя": "When off, only your name is visible",
+  "Меня в поиске": "Me in search",
+  "Если выключить, по имени найдут только друзья": "When off, only friends find you by name",
+  "Имя видят все.": "Everyone sees your name.",
+  "Что ещё видят другие": "What else others see",
+  Приватность: "Privacy",
+  "Что видят друзья и остальные": "What friends and others see",
+  "Статистика скрыта": "Stats are hidden",
+  "Выполнение привычек": "Habit completion",
+  "Все привычки за 30 дней": "All habits over 30 days",
+  "Друзья видят твои задачи, привычки и очки.": "Friends see your tasks, habits and points.",
+  привычки: "habits",
 };

@@ -1,19 +1,24 @@
+/** Какую часть картинки взять, в её пикселях. */
+export interface Area {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /**
  * Уменьшает картинку прямо на устройстве. Заодно из неё пропадают скрытые данные
  * камеры, в том числе место съёмки.
  */
 export async function resizeImage(
   file: Blob,
-  { maxSide, square = false }: { maxSide: number; square?: boolean },
+  { maxSide, area }: { maxSide: number; area?: Area },
 ): Promise<Blob> {
   const image = await createImageBitmap(file).catch(() => {
     throw new Error("Не получилось открыть картинку. Подойдёт JPEG, PNG или WebP");
   });
   const { width, height } = image;
-  const side = Math.min(width, height);
-  const source = square
-    ? { x: (width - side) / 2, y: (height - side) / 2, width: side, height: side }
-    : { x: 0, y: 0, width, height };
+  const source = area ?? { x: 0, y: 0, width, height };
   const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(source.width * scale));
@@ -24,8 +29,14 @@ export async function resizeImage(
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(
     image,
-    source.x, source.y, source.width, source.height,
-    0, 0, canvas.width, canvas.height,
+    source.x,
+    source.y,
+    source.width,
+    source.height,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
   );
   image.close();
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.86));

@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import type { Person } from "@/lib/people/types";
-import { resizeImage, uploadImage } from "@/lib/resize-image";
+import { type Area, resizeImage, uploadImage } from "@/lib/resize-image";
 import { Avatar } from "./avatar";
+import { PhotoCrop } from "./photo-crop";
 
 const SIDE = 384;
 
-/** Аватар, который можно заменить фотографией. Обрезается до квадрата по центру. */
+/** Аватар, который можно заменить фотографией. Нужную часть выбирают в окне. */
 export function Photo({
   person,
   email,
@@ -24,6 +25,12 @@ export function Photo({
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ file: File; url: string } | null>(null);
+
+  function close() {
+    if (picked) URL.revokeObjectURL(picked.url);
+    setPicked(null);
+  }
 
   async function change(job: () => Promise<{ photo: string | null }>) {
     setPending(true);
@@ -36,9 +43,9 @@ export function Photo({
     }
     setPending(false);
   }
-  const upload = (file: File) =>
+  const upload = (file: File, area: Area) =>
     change(async () =>
-      uploadImage("/api/avatar", await resizeImage(file, { maxSide: SIDE, square: true })),
+      uploadImage("/api/avatar", await resizeImage(file, { maxSide: SIDE, area })),
     );
   const remove = () =>
     change(async () => {
@@ -91,9 +98,25 @@ export function Photo({
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void upload(file);
+          if (!file) return;
+          setError(null);
+          setPicked({ file, url: URL.createObjectURL(file) });
         }}
       />
+      {picked && (
+        <PhotoCrop
+          url={picked.url}
+          onClose={close}
+          onError={() => {
+            close();
+            setError(t("Не получилось открыть картинку. Подойдёт JPEG, PNG или WebP"));
+          }}
+          onSave={(area) => {
+            close();
+            void upload(picked.file, area);
+          }}
+        />
+      )}
     </div>
   );
 }

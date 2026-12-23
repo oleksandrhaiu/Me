@@ -14,13 +14,21 @@ describe("квадратики активности", () => {
       "2026-01-07",
     );
     expect(activity).toMatchObject({ tasks: 2, habits: 3, start: "2025-07-14", active: true });
-    expect(activity.levels).toHaveLength((ACTIVITY_WEEKS - 1) * 7 + 3);
-    expect(activity.levels.slice(-4)).toEqual([1, 1, 2, 1]);
+    expect(activity.levels!).toHaveLength((ACTIVITY_WEEKS - 1) * 7 + 3);
+    expect(activity.levels!.slice(-4)).toEqual([1, 1, 2, 1]);
   });
 
   it("пусто — нули, и ничего не горит", () => {
     const activity = activityOf([], [], "2026-01-07");
     expect(activity).toMatchObject({ tasks: 0, habits: 0, active: false });
-    expect(Math.max(...activity.levels)).toBe(0);
+    expect(Math.max(...activity.levels!)).toBe(0);
+  });
+
+  it("скрытое не считается нигде", () => {
+    const noHabits = activityOf(["2026-01-07"], null, "2026-01-07", { rate: 80 });
+    expect(noHabits).toMatchObject({ tasks: 1, habits: null, rate: null, active: true });
+    expect(noHabits.levels!.at(-1)).toBe(1);
+    expect(activityOf(["2026-01-07"], [], "2026-01-07", { squares: false }).levels).toBeNull();
+    expect(activityOf(null, null, "2026-01-07")).toMatchObject({ levels: null, active: false });
   });
 });
