@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, type ReactNode } from "react";
 import { AddButton, sheetPose, useKeyboard } from "@/components/today/mobile-add";
 import { useToday } from "@/components/today/today-provider";
+import { useQuietFocus } from "@/components/use-quiet-focus";
 import { useSheetDrag } from "@/components/use-sheet-drag";
 import { HabitForm } from "./habit-form";
 
@@ -61,6 +62,7 @@ function Sheet({
 }) {
   const ref = useRef<HTMLElement>(null);
   useSheetDrag(ref, onClose);
+  useQuietFocus(ref);
   return (
     <motion.section
       ref={ref}

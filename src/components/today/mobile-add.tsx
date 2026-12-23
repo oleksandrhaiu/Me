@@ -13,6 +13,7 @@ import {
 import { flushSync } from "react-dom";
 import { Icon, ICONS } from "@/components/icon";
 import { setSheet } from "@/components/shell/browse";
+import { useQuietFocus } from "@/components/use-quiet-focus";
 import { useSheetDrag } from "@/components/use-sheet-drag";
 import { t } from "@/lib/i18n";
 import { TaskAdd } from "./task-add";
@@ -28,8 +29,13 @@ export function useKeyboard(active: boolean) {
     const view = window.visualViewport;
     if (!active || !view) return;
     const root = document.documentElement;
+    // Низ экрана меряем меткой, прижатой к нему так же, как лист: innerHeight в Safari может
+    // уменьшиться вместе с видимой частью, и лист остался бы под клавиатурой.
+    const floor = document.createElement("div");
+    floor.style.cssText = "position:fixed;bottom:0;left:0;visibility:hidden;pointer-events:none";
+    document.body.append(floor);
     const update = () => {
-      setHeight(Math.max(0, Math.round(window.innerHeight - view.height)));
+      setHeight(Math.max(0, Math.round(floor.getBoundingClientRect().bottom - view.height)));
       root.style.setProperty("--pan", `${Math.round(view.offsetTop)}px`);
     };
     update();
@@ -39,6 +45,7 @@ export function useKeyboard(active: boolean) {
       view.removeEventListener("resize", update);
       view.removeEventListener("scroll", update);
       root.style.removeProperty("--pan");
+      floor.remove();
     };
   }, [active]);
   useLayoutEffect(() => {
@@ -155,6 +162,7 @@ export function MobileAdd({
   }
   // Нажатие мимо убирает клавиатуру. Пустое поле само свернётся, а начатое останется открытым.
   const close = () => (document.activeElement as HTMLElement | null)?.blur();
+  useQuietFocus(sheet);
   // Смахнули вниз — лист уходит и с начатым текстом: черновик ждёт в поле.
   useSheetDrag(sheet, () => {
     close();
