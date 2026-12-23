@@ -51,6 +51,8 @@ export async function addHabit(
   {
     name = "",
     emoji = null,
+    color = null,
+    part = null,
     goal = null,
     unit = null,
     step = 1,
@@ -69,6 +71,8 @@ export async function addHabit(
       user_id: userId,
       name,
       emoji,
+      color,
+      part,
       goal,
       unit,
       step,
@@ -85,7 +89,7 @@ export async function addHabit(
 export async function updateHabit(
   context: TodayContext,
   id: string,
-  { name, emoji, goal, unit, step, weekdays, link, remind, starts, ends }: HabitPatch,
+  { name, emoji, color, part, goal, unit, step, weekdays, link, remind, starts, ends }: HabitPatch,
 ) {
   const habit = await ownHabit(context, id);
   if (starts !== undefined || ends !== undefined) {
@@ -101,6 +105,8 @@ export async function updateHabit(
       .update({
         ...(name !== undefined && { name }),
         ...(emoji !== undefined && { emoji }),
+        ...(color !== undefined && { color }),
+        ...(part !== undefined && { part }),
         ...(goal !== undefined && { goal }),
         ...(unit !== undefined && { unit }),
         ...(step !== undefined && { step }),
@@ -391,6 +397,19 @@ async function recountStreak(
   );
 }
 
+/** Заметка к дню, отмечен он или нет. Пустая — убрать. Стрик и очки не меняет. */
+export async function noteHabitDay(context: TodayContext, id: string, day: string, note: string) {
+  const { db, userId, dayDate } = context;
+  if (day < addDays(dayDate, -MARK_DAYS)) throw new RuleError(t("Слишком давний день"), 422);
+  await ownHabit(context, id);
+  const key = { user_id: userId, habit_id: id, day_date: day };
+  unwrap(
+    note
+      ? await db.from("habit_notes").upsert({ ...key, note }, { onConflict: "habit_id,day_date" })
+      : await db.from("habit_notes").delete().match(key),
+  );
+}
+
 /** Отметки всех привычек с from до to включительно. */
 export async function loadMarks(
   { db, userId }: TodayContext,
@@ -422,6 +441,8 @@ export interface HabitDetails {
   since: string;
   /** Дни с отметкой. */
   days: string[];
+  /** Заметки по дням. */
+  notes: Record<string, string>;
   /** Рекорд из закрытых дней: после сброса начинается заново. */
   best: number;
 }
@@ -438,8 +459,9 @@ async function ownHabit({ db, userId }: TodayContext, id: string) {
 export async function loadHabit(context: TodayContext, id: string): Promise<HabitDetails> {
   const { db, userId, timeZone, closesAt } = context;
   const habit = await ownHabit(context, id);
-  const [logs, streak] = await Promise.all([
+  const [logs, notes, streak] = await Promise.all([
     db.from("habit_logs").select("day_date").match({ habit_id: id, user_id: userId }),
+    db.from("habit_notes").select("day_date, note").match({ habit_id: id, user_id: userId }),
     db.from("streaks").select("best").match({ user_id: userId, kind: "habit", habit_id: id }),
   ]);
   const days = (unwrap(logs) ?? []).map(({ day_date }) => day_date).toSorted();
@@ -454,6 +476,7 @@ export async function loadHabit(context: TodayContext, id: string): Promise<Habi
     active: habit.active,
     since: sinceOf(habit.starts_on, created, days[0]),
     days,
+    notes: Object.fromEntries((unwrap(notes) ?? []).map((row) => [row.day_date, row.note])),
     best: unwrap(streak)?.[0]?.best ?? 0,
   };
 }
@@ -469,6 +492,7 @@ export async function resetHabit(context: TodayContext, id: string) {
   unwrap(await db.from("habit_logs").delete().match({ habit_id: id, user_id: userId }));
   unwrap(await db.from("habit_amounts").delete().match({ habit_id: id, user_id: userId }));
   unwrap(await db.from("habit_skips").delete().match({ habit_id: id, user_id: userId }));
+  unwrap(await db.from("habit_notes").delete().match({ habit_id: id, user_id: userId }));
   unwrap(await db.from("streaks").delete().match({ user_id: userId, kind: "habit", habit_id: id }));
   unwrap(
     await db

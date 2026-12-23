@@ -3,9 +3,10 @@
 import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { ColorPicker } from "@/components/color-picker";
 import { Modal } from "@/components/modal";
 import { Segments } from "@/components/segments";
-import { LIST_COLOR_KEYS, LIST_COLORS, type ListColor } from "@/lib/rules/list-color";
+import type { ListColor } from "@/lib/rules/list-color";
 import { withFolder, withList } from "@/lib/rules/optimistic";
 import { MAX_TAB_NOTE } from "@/lib/rules/sidebar";
 import type { ListFolder, TaskList } from "@/lib/today/types";
@@ -132,39 +133,5 @@ export function ListDialog({ target, onClose }: { target: Target; onClose: () =>
         </button>
       </form>
     </Modal>
-  );
-}
-
-/** Цвет значка: восемь кружков и «без цвета». Выбранный — с кольцом. */
-function ColorPicker({
-  value,
-  onChange,
-}: {
-  value: ListColor | null;
-  onChange: (color: ListColor | null) => void;
-}) {
-  const options: (ListColor | null)[] = [null, ...LIST_COLOR_KEYS];
-  return (
-    <div role="radiogroup" aria-label={t("Цвет")} className="grid grid-cols-9 justify-items-center">
-      {options.map((key) => (
-        <button
-          key={key ?? "none"}
-          type="button"
-          role="radio"
-          aria-checked={value === key}
-          aria-label={key ?? t("Без цвета")}
-          title={key ? undefined : t("Без цвета")}
-          onClick={() => onChange(key)}
-          className="grid aspect-square w-full max-w-10 place-items-center rounded-full transition-colors hover:bg-foreground/8"
-        >
-          <span
-            style={key ? { background: LIST_COLORS[key] } : undefined}
-            className={`size-5 rounded-full ${key ? "" : "border-2 border-foreground/25"} ${
-              value === key ? "ring-2 ring-foreground ring-offset-2 ring-offset-raised" : ""
-            }`}
-          />
-        </button>
-      ))}
-    </div>
   );
 }

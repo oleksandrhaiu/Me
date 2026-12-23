@@ -12,6 +12,7 @@ export function HabitMonth({
   isNeeded,
   isAwaited,
   isSkipped,
+  notes = {},
   since,
   today,
   locked,
@@ -23,6 +24,8 @@ export function HabitMonth({
   /** Ждали ли её именно в этот день: «раз в неделю» и пропуск — нет. */
   isAwaited: (day: string) => boolean;
   isSkipped: (day: string) => boolean;
+  /** Заметки по дням: у такого дня точка. */
+  notes?: Record<string, string>;
   since: string;
   today: string;
   /** Привычку сна руками не отмечают. */
@@ -46,11 +49,11 @@ export function HabitMonth({
               key={day}
               type="button"
               aria-pressed={marked}
-              aria-label={formatDay(day)}
+              aria-label={notes[day] ? `${formatDay(day)} · ${notes[day]}` : formatDay(day)}
               disabled={locked || day > today || day < oldest || (!needed && !marked)}
               onClick={() => onToggle(day)}
-              title={!marked && isSkipped(day) ? t("Пропуск") : undefined}
-              className={`grid size-9 place-items-center text-sm rounded-full transition-colors pointer-coarse:size-11 ${
+              title={notes[day] ?? (!marked && isSkipped(day) ? t("Пропуск") : undefined)}
+              className={`relative grid size-9 place-items-center text-sm rounded-full transition-colors pointer-coarse:size-11 ${
                 marked
                   ? "bg-done/20 font-semibold text-done enabled:hover:bg-done/30"
                   : isSkipped(day)
@@ -63,6 +66,12 @@ export function HabitMonth({
               } ${day === today ? "ring-1 ring-foreground/30 ring-inset" : ""}`}
             >
               {Number(day.slice(8))}
+              {notes[day] && (
+                <span
+                  aria-hidden
+                  className="absolute bottom-1 size-1 rounded-full bg-current pointer-coarse:bottom-1.5"
+                />
+              )}
             </button>
           );
         }}

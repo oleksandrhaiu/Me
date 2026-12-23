@@ -1,3 +1,4 @@
+import type { Part } from "@/lib/rules/habit-part";
 import type { Schedule } from "@/lib/rules/habit-days";
 import type { DayMode, Gate, GraceTarget } from "@/lib/rules/gate";
 import type { FocusTimer } from "@/lib/rules/focus";
@@ -60,6 +61,10 @@ export interface TodayHabit {
   name: string;
   /** Смайлик перед названием. */
   emoji?: string | null;
+  /** Цвет кольца и отметок (rules/list-color.ts). null — цвет «сделано». */
+  color?: ListColor | null;
+  /** Время дня: на него делится список (rules/habit-part.ts). */
+  part?: Part | null;
   /** Цель числом, единица и шаг нажатия. goal null — обычная отметка. */
   goal?: number | null;
   unit?: string | null;

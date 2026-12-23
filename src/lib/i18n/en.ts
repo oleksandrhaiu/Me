@@ -1583,4 +1583,11 @@ export const EN: Words = {
   "раз|раза|раз": "time|times",
   "неделя|недели|недель": "week|weeks",
   "По дням": "By day",
+  Утро: "Morning",
+  Вечер: "Evening",
+  "Любое время": "Any time",
+  "Время дня": "Time of day",
+  "Днём раньше": "Day before",
+  "Днём позже": "Day after",
+  "Например, 5 км, легко": "For example, 5 km, easy",
 };

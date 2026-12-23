@@ -2,6 +2,8 @@ import "server-only";
 import type { DayMode, GateInput, GraceTarget } from "@/lib/rules/gate";
 import { dueOf, isDue, scheduleOf, sinceOf, timesOf } from "@/lib/rules/habit-days";
 import { isAwaited } from "@/lib/rules/habit-week";
+import { isPart } from "@/lib/rules/habit-part";
+import { readListColor } from "@/lib/rules/list-color";
 import { focusSeconds } from "@/lib/rules/focus";
 import { countPoints, type Difficulty } from "@/lib/rules/points";
 import { sleepStatus } from "@/lib/rules/sleep";
@@ -93,6 +95,8 @@ export async function loadDay(context: TodayContext, at: Date) {
       id: habit.id,
       name: habit.name,
       emoji: habit.emoji,
+      color: readListColor(habit.color),
+      part: isPart(habit.part) ? habit.part : null,
       goal: habit.goal,
       unit: habit.unit,
       step: habit.step,

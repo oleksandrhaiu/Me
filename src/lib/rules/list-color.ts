@@ -18,6 +18,10 @@ export const LIST_COLOR_KEYS = Object.keys(LIST_COLORS) as ListColor[];
 export const isListColor = (value: unknown): value is ListColor =>
   typeof value === "string" && value in LIST_COLORS;
 
+/** Тот же цвет на экране: на белом темнее (--list-ink), в спокойных наборах глуше (--list-mute). */
+export const listColorCss = (color: ListColor): string =>
+  `color-mix(in oklab, color-mix(in oklab, ${LIST_COLORS[color]}, var(--color-foreground) var(--list-ink, 0%)), var(--color-muted) var(--list-mute, 0%))`;
+
 /** Цвет из запроса или базы: неизвестное — без цвета. */
 export const readListColor = (value: unknown): ListColor | null =>
   isListColor(value) ? value : null;

@@ -20,8 +20,10 @@ import { HabitDialog } from "@/components/habits/habit-form";
 import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-sleep";
 import { WeekCells, type HabitWeek } from "@/components/habits/habit-week";
 import { useHabitSkip } from "@/components/habits/use-habit-skip";
+import { habitTint, partLabel } from "@/components/habits/habit-look";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
 import { formatRun, isRunning, periodLabel, planLabel } from "./weekdays";
+import { byPart } from "@/lib/rules/habit-part";
 import { amountOf, tapBody } from "@/lib/rules/habit-goal";
 import { progressLabel } from "@/components/habits/habit-goal";
 import { isAwaited, isIdle, isSkipped } from "@/lib/rules/habit-week";
@@ -43,6 +45,12 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
   // Ещё не начавшиеся и законченные видны только на своём экране.
   const shown = state.habits.filter((habit) => standalone || isRunning(habit, state.dayDate));
   const habits = shown.toSorted((a, b) => Number(isRest(a)) - Number(isRest(b)));
+  // Утро, день и вечер — с заголовками, но только если время дня кому-то выбрали.
+  const groups = byPart(habits);
+  const rows = groups.flatMap((group) => [
+    ...(groups.some(({ part }) => part) ? [{ title: partLabel(group.part) }] : []),
+    ...group.habits.map((habit) => ({ habit })),
+  ]);
   const due = habits.filter((habit) => habit.done || isAwaited(habit, state.dayDate));
   const [menu, setMenu] = useState<{ habit: TodayHabit; at: Point } | null>(null);
   const { archive } = useHabitArchive();
@@ -86,7 +94,22 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
         <ul>
           {together && <HabitInvites together={together} />}
           <AnimatePresence initial={false}>
-            {habits.map((habit) => {
+            {rows.map((row) => {
+              if ("title" in row) {
+                return (
+                  <motion.li
+                    key={row.title}
+                    layout="position"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                    className="px-3.5 pt-4 pb-1 first:pt-2.5"
+                  >
+                    <h3 className="group-title">{row.title}</h3>
+                  </motion.li>
+                );
+              }
+              const { habit } = row;
               const marked = isDone(habit);
               const rest = isRest(habit);
               const locked = week ? week.isLocked(habit, week.day) : checkLocked(habit);
@@ -115,6 +138,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                     setMenu({ habit, at: { x: event.clientX, y: event.clientY } });
                   }}
                   data-selected={habitId === habit.id || undefined}
+                  style={habitTint(habit.color)}
                   className={`row-line group rounded-control transition-colors duration-500 ${habitId === habit.id ? "bg-primary/15" : "hover:bg-foreground/5"} ${rest ? "text-muted" : ""}`}
                 >
                   <SwipeRow

@@ -511,6 +511,13 @@ export type Database = {
         Update: { amount?: number; day_date?: string; habit_id?: string; user_id?: string };
         Relationships: [];
       };
+      habit_notes: {
+        Row: { day_date: string; habit_id: string; note: string; user_id: string };
+        ComputedFields: never;
+        Insert: { day_date: string; habit_id: string; note: string; user_id: string };
+        Update: { day_date?: string; habit_id?: string; note?: string; user_id?: string };
+        Relationships: [];
+      };
       habit_skips: {
         Row: { day_date: string; habit_id: string; user_id: string };
         ComputedFields: never;
@@ -524,7 +531,9 @@ export type Database = {
           bonus_eligible: boolean;
           circle_id: string | null;
           created_at: string;
+          color: string | null;
           emoji: string | null;
+          part: string | null;
           ends_on: string | null;
           id: string;
           link: string | null;
@@ -546,7 +555,9 @@ export type Database = {
           bonus_eligible?: boolean;
           circle_id?: string | null;
           created_at?: string;
+          color?: string | null;
           emoji?: string | null;
+          part?: string | null;
           ends_on?: string | null;
           id?: string;
           link?: string | null;
@@ -567,7 +578,9 @@ export type Database = {
           bonus_eligible?: boolean;
           circle_id?: string | null;
           created_at?: string;
+          color?: string | null;
           emoji?: string | null;
+          part?: string | null;
           ends_on?: string | null;
           id?: string;
           link?: string | null;

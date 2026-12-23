@@ -1,6 +1,8 @@
 import type { ListFolder, TaskList, TodayState, TodayTask } from "@/lib/today/types";
 import { focusSeconds } from "./focus";
 import { isDue, type Schedule } from "./habit-days";
+import type { Part } from "./habit-part";
+import type { ListColor } from "./list-color";
 import type { Sidebar } from "./sidebar";
 
 /**
@@ -138,6 +140,10 @@ export interface HabitPatch {
   name?: string;
   /** Один смайлик или null. */
   emoji?: string | null;
+  /** Цвет кольца и отметок. null — цвет «сделано». */
+  color?: ListColor | null;
+  /** Время дня. null — любое. */
+  part?: Part | null;
   /** Цель числом (rules/habit-goal.ts). null — обычная отметка. */
   goal?: number | null;
   unit?: string | null;
@@ -156,6 +162,8 @@ export const withHabit =
     {
       name = "",
       emoji = null,
+      color = null,
+      part = null,
       goal = null,
       unit = null,
       step = 1,
@@ -174,6 +182,8 @@ export const withHabit =
         id,
         name,
         emoji,
+        color,
+        part,
         goal,
         unit,
         step,

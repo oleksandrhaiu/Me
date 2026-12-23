@@ -55,7 +55,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <AccountAppearanceScript {...prefs} />
       {/* Не ниже экрана: если страница короче, iPhone кончает окно над полоской «Домой»,
           и под меню остаётся пустая полоса. */}
-      <div className="flex min-h-lvh flex-col pt-(--top) pb-[calc(6rem+var(--strip,0px))] md:h-dvh md:min-h-0 md:overflow-hidden md:p-0">
+      {/* Отступ --top нужен и планшету: меню стоит сверху, и iPad размыл бы его под часами. */}
+      <div className="flex min-h-lvh flex-col pt-(--top) pb-[calc(6rem+var(--strip,0px))] md:h-dvh md:min-h-0 md:overflow-hidden md:pb-0">
         <AppNav
           person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }}
           prefs={prefs}

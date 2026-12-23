@@ -5,6 +5,8 @@ import { isEmoji } from "@/lib/rules/emoji";
 import { RuleError } from "@/lib/rules/error";
 import { isDay, readSchedule } from "@/lib/rules/habit-days";
 import { isGoal, MAX_GOAL, MAX_UNIT } from "@/lib/rules/habit-goal";
+import { isPart } from "@/lib/rules/habit-part";
+import { isListColor } from "@/lib/rules/list-color";
 import type { HabitPatch } from "@/lib/rules/optimistic";
 import { readHabitLink } from "@/lib/today/habits";
 
@@ -21,6 +23,16 @@ export function readHabit(body: Record<string, unknown>): HabitPatch {
       throw new RuleError(t("Нужен один смайлик"), 400);
     }
     patch.emoji = body.emoji;
+  }
+  if (body.color !== undefined) {
+    if (body.color !== null && !isListColor(body.color)) {
+      throw new RuleError(t("Неверный запрос"), 400);
+    }
+    patch.color = body.color;
+  }
+  if (body.part !== undefined) {
+    if (body.part !== null && !isPart(body.part)) throw new RuleError(t("Неверный запрос"), 400);
+    patch.part = body.part;
   }
   if (body.goal !== undefined) {
     if (body.goal !== null && !isGoal(body.goal)) {

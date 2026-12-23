@@ -40,7 +40,8 @@ export function Popover({
       box.style.left = `${fit(at.x, box.offsetWidth, window.innerWidth)}px`;
       const flip = above !== undefined && at.y + box.offsetHeight + MARGIN > window.innerHeight;
       const top = flip ? above - box.offsetHeight : at.y;
-      box.style.top = `${fit(top, box.offsetHeight, window.innerHeight)}px`;
+      // Не выше часов: на iPhone и iPad полоску под ними система размывает.
+      box.style.top = `max(var(--top) + ${MARGIN}px, ${fit(top, box.offsetHeight, window.innerHeight)}px)`;
     };
     place();
     // Внутри меняются разделы, а с ними и высота.
@@ -100,7 +101,7 @@ export function Popover({
         (items[(next + items.length) % items.length] as HTMLElement).focus();
       }}
       data-overlay="always"
-      className="fixed z-40 flex max-h-[calc(100dvh-1rem)] w-66 flex-col overflow-y-auto overscroll-contain rounded-2xl border border-foreground/10 bg-raised p-1.5 shadow-2xl shadow-shade/60 outline-none"
+      className="fixed z-40 flex max-h-[calc(100dvh-var(--top)-1rem)] w-66 flex-col overflow-y-auto overscroll-contain rounded-2xl border border-foreground/10 bg-raised p-1.5 shadow-2xl shadow-shade/60 outline-none"
     >
       {children}
     </motion.div>,

@@ -31,16 +31,15 @@ export function Dock() {
   const onTasks = isTaskPath(path);
   const onHabits = path === "/habits";
   const { selectedId, habitId } = useToday();
-  // Открытое дело на широком экране стоит колонкой справа: стопка встаёт левее.
-  const beside = onTasks && Boolean(selectedId || habitId);
+  // Открытая карточка задачи или привычки стоит справа, на планшете — поверх списка: стопка встаёт левее,
+  // иначе закрыла бы её нижние кнопки.
+  const beside = (onTasks && Boolean(selectedId)) || ((onTasks || onHabits) && Boolean(habitId));
   const corner = usePhoneCorner();
-  // У привычек карточка справа шире раньше: с 64rem.
-  const besideHabit = onHabits && Boolean(habitId);
   return (
     <div
       id={DOCK_ID}
       ref={placeDock}
-      className={`pointer-events-none fixed inset-x-3 z-50 flex flex-col items-end gap-2.5 transition-[right,bottom] duration-240 ease-out md:inset-x-auto md:right-6 md:bottom-6 md:w-80 ${
+      className={`pointer-events-none fixed inset-x-3 z-50 flex flex-col items-end gap-2.5 transition-[right,bottom] duration-240 ease-out md:inset-x-auto md:right-6 md:bottom-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.5rem))] md:w-80 ${
         // У дел и привычек на телефоне «+» справа снизу: стопка встаёт над ней, а под открытой
         // карточкой, где «+» нет, — сразу над панелью карточки.
         {
@@ -49,7 +48,7 @@ export function Dock() {
           card: "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]",
           none: "bottom-[calc(5.25rem+var(--strip,0px)+env(safe-area-inset-bottom))]",
         }[corner]
-      } ${beside ? "xl:right-[calc(28rem+1.5rem)]" : ""} ${besideHabit ? "lg:right-[calc(28rem+1.5rem)]" : ""}`}
+      } ${beside ? "md:right-[calc(28rem+1rem)] md:max-w-[calc(100vw-30rem)]" : ""}`}
     />
   );
 }

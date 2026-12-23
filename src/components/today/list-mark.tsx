@@ -1,4 +1,4 @@
-import { LIST_COLORS, type ListColor } from "@/lib/rules/list-color";
+import { listColorCss, type ListColor } from "@/lib/rules/list-color";
 
 /** Список — три строки разной длины, папка — контур папки. Без эмодзи: одинаково везде. */
 const SHAPES = {
@@ -24,14 +24,7 @@ export function ListMark({
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      style={
-        // На белом те же цвета темнее: сколько подмешать, решает тема. Спокойные наборы ещё и приглушают.
-        color
-          ? {
-              color: `color-mix(in oklab, color-mix(in oklab, ${LIST_COLORS[color]}, var(--color-foreground) var(--list-ink, 0%)), var(--color-muted) var(--list-mute, 0%))`,
-            }
-          : undefined
-      }
+      style={color ? { color: listColorCss(color) } : undefined}
       className={`shrink-0 ${color ? "" : "text-muted"} ${className}`}
     >
       <path d={SHAPES[kind]} />

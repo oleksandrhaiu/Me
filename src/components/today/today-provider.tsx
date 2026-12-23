@@ -21,7 +21,7 @@ import {
   saveState,
   useQueue,
 } from "@/components/offline/queue";
-import { applyMarks, toMark } from "@/lib/rules/offline";
+import { applyMarks, isCompleting, toMark } from "@/lib/rules/offline";
 import type { Optimistic } from "@/lib/rules/optimistic";
 import { share } from "@/lib/rules/share";
 import type { TodayState } from "@/lib/today/types";
@@ -33,14 +33,6 @@ import { hasPoints } from "@/lib/rules/prefs";
 
 const REFRESH_MS = 60_000;
 
-const DONE_PATH = /^\/api\/(tasks\/[^/]+|habits\/[^/]+\/(check|days))$/;
-function isDone(method: string, path: string, body: unknown) {
-  return (
-    (method === "PATCH" || method === "POST") &&
-    DONE_PATH.test(path) &&
-    (body as { done?: unknown } | undefined)?.done === true
-  );
-}
 const TOAST_MS = 4500;
 /** Меньшее расхождение часов — это задержка сети, таймеры из-за него не двигаем. */
 const CLOCK_STEP_MS = 1500;
@@ -141,6 +133,12 @@ export function TodayProvider({
     [serverState, guesses, queue],
   );
 
+  // Что сейчас на экране: send не пересоздаётся с каждым изменением дня.
+  const shown = useRef(state);
+  useEffect(() => {
+    shown.current = state;
+  }, [state]);
+
   const lastRequest = useRef<Promise<unknown>>(Promise.resolve());
   const inOrder = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
     const result = lastRequest.current.then(job);
@@ -230,6 +228,9 @@ export function TodayProvider({
 
   const send: Send = useCallback(
     async (method, path, body, optimistic) => {
+      // Сделал дело или привычку — отклик звуком сразу, не дожидаясь сервера. Отметки уходят
+      // своей очередью, поэтому звук раньше неё.
+      if (isCompleting(shown.current, method, path, body)) playSound("done");
       const mark = toMark(method, path, body, serverState.dayDate, new Date());
       if (mark) {
         enqueue(mark);
@@ -237,8 +238,6 @@ export function TodayProvider({
         return null;
       }
 
-      // Сделал дело или привычку — отклик звуком сразу, не дожидаясь сервера.
-      if (isDone(method, path, body)) playSound("done");
       if (optimistic) setGuesses((current) => [...current, optimistic]);
       const forget = () => setGuesses((current) => current.filter((item) => item !== optimistic));
       return inOrder(async () => {
@@ -305,14 +304,18 @@ export function TodayProvider({
     const timer = setInterval(refresh, REFRESH_MS);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", refresh);
-    document.addEventListener("pointerdown", unlockAudio);
+    // Касание разрешает звук, только когда палец отпустили: pointerdown хватает лишь мыши. Раньше
+    // остальных (capture): отметка звучит в этом же нажатии.
+    document.addEventListener("pointerdown", unlockAudio, true);
+    document.addEventListener("pointerup", unlockAudio, true);
     document.addEventListener("keydown", unlockAudio);
     return () => {
       clearTimeout(firstRefresh);
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", refresh);
-      document.removeEventListener("pointerdown", unlockAudio);
+      document.removeEventListener("pointerdown", unlockAudio, true);
+      document.removeEventListener("pointerup", unlockAudio, true);
       document.removeEventListener("keydown", unlockAudio);
     };
   }, [refresh]);

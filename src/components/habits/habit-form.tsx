@@ -3,6 +3,7 @@
 import { plural, t } from "@/lib/i18n";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { ColorPicker } from "@/components/color-picker";
 import { Modal } from "@/components/modal";
 import { Segments } from "@/components/segments";
 import { Unfold } from "@/components/unfold";
@@ -18,6 +19,7 @@ import {
   timesOf,
   type Schedule,
 } from "@/lib/rules/habit-days";
+import { PARTS, type Part } from "@/lib/rules/habit-part";
 import { withHabit, withHabitPatch } from "@/lib/rules/optimistic";
 import { weekStart } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
@@ -25,12 +27,13 @@ import type { TodayHabit } from "@/lib/today/types";
 import { EmojiButton, EmojiPanel } from "./emoji-picker";
 import { HabitDates } from "./habit-dates";
 import { draftOf, GoalFields, readDraft } from "./habit-goal";
+import { partLabel } from "./habit-look";
 import { LINKS } from "./habit-sleep";
 
 const REMIND_AT = "20:00";
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Новая привычка или правка: смайлик, название, цель, расписание, начало и срок, напоминание и как отмечать. */
+/** Новая привычка или правка: смайлик, название, цвет, цель, время дня, расписание, начало и срок, напоминание и как отмечать. */
 export function HabitDialog({ habit, onClose }: { habit?: TodayHabit; onClose: () => void }) {
   return (
     <Modal title={habit ? t("Привычка") : t("Новая привычка")} onClose={onClose}>
@@ -48,6 +51,8 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
 
   const [name, setName] = useState(habit?.name ?? "");
   const [emoji, setEmoji] = useState(habit?.emoji ?? null);
+  const [color, setColor] = useState(habit?.color ?? null);
+  const [part, setPart] = useState<Part | "any">(habit?.part ?? "any");
   const [picking, setPicking] = useState(false);
   const [kind, setKind] = useState<"weeks" | "every" | "times">(
     every ? "every" : timesOf(was) ? "times" : "weeks",
@@ -102,6 +107,8 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
     const next = {
       name: title,
       emoji,
+      color,
+      part: part === "any" ? null : part,
       ...goal,
       weekdays: schedule,
       link: linked,
@@ -113,6 +120,8 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
       const old = {
         name: habit.name,
         emoji: habit.emoji ?? null,
+        color: habit.color ?? null,
+        part: habit.part ?? null,
         goal: habit.goal ?? null,
         unit: habit.unit ?? null,
         step: habit.step ?? 1,
@@ -162,6 +171,9 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
             }}
           />
         </Unfold>
+        <div className="mt-3">
+          <ColorPicker value={color} onChange={setColor} />
+        </div>
       </div>
 
       {link === "none" && <GoalFields value={draft} onChange={setDraft} />}
@@ -253,6 +265,17 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
           <p className="text-sm text-danger">{t("Выбери хотя бы один день")}</p>
         )}
       </section>
+
+      <Segments
+        label={t("Время дня")}
+        options={(["any", ...PARTS] as const).map((key) => ({
+          key,
+          label: partLabel(key === "any" ? null : key),
+        }))}
+        value={part}
+        onChange={setPart}
+        className="[&_button]:px-2"
+      />
 
       <HabitDates
         start={start}

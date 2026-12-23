@@ -128,7 +128,13 @@ export function HabitsScreen() {
       {/* Карточка справа — только у выбранной привычки: пустая колонка место не занимает. */}
       {habit && wide && (
         <SidePanel label={t("Привычка")} className="lg:w-md">
-          <HabitDetail key={habit.id} habit={habit} together={together} onClose={close} />
+          <HabitDetail
+            key={habit.id}
+            habit={habit}
+            day={week.day}
+            together={together}
+            onClose={close}
+          />
         </SidePanel>
       )}
       {calendar && !phone && (
@@ -148,7 +154,13 @@ export function HabitsScreen() {
         <AnimatePresence>
           {habit && !wide && (
             <TaskPeek key="habit" label={t("Привычка")} onClose={close}>
-              <HabitDetail key={habit.id} habit={habit} together={together} onClose={close} />
+              <HabitDetail
+                key={habit.id}
+                habit={habit}
+                day={week.day}
+                together={together}
+                onClose={close}
+              />
             </TaskPeek>
           )}
         </AnimatePresence>

@@ -38,6 +38,25 @@ export function toMark(
   };
 }
 
+const HABIT_DAY = /^\/api\/habits\/[^/]+\/days$/;
+
+/** Действие что-то завершило: сделана задача, отмечена привычка или её цель набрана целиком. */
+export function isCompleting(
+  { habits }: Pick<TodayState, "habits">,
+  method: string,
+  path: string,
+  body: unknown,
+): boolean {
+  const { done, amount } = (body ?? {}) as { done?: unknown; amount?: unknown };
+  if (method === "PATCH") return TASK.test(path) && done === true;
+  if (method !== "POST") return false;
+  const id = path.match(HABIT)?.[1];
+  if (typeof amount !== "number") return done === true && (Boolean(id) || HABIT_DAY.test(path));
+  // Число прибавляют по шагу: звучит только тот, что закрыл цель.
+  const habit = habits.find((item) => item.id === id);
+  return Boolean(habit?.goal && !habit.done && amount >= habit.goal);
+}
+
 /**
  * Очередь с новой отметкой. Набирают число быстро, поэтому следующее заменяет прежнее, ещё не отправленное.
  * Первую в очереди не трогаем: она уже может быть в пути.

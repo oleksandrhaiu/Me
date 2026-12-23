@@ -7,6 +7,8 @@ import { HabitDialog } from "@/components/habits/habit-form";
 import { useHabitSkip } from "@/components/habits/use-habit-skip";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
 import { AmountControl } from "@/components/habits/habit-goal";
+import { habitTint, partLabel } from "@/components/habits/habit-look";
+import { HabitNotes } from "@/components/habits/habit-notes";
 import { HabitMonth } from "@/components/habits/habit-month";
 import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-sleep";
 import { Overview } from "@/components/overview";
@@ -31,9 +33,12 @@ import { formatRun, periodLabel, planLabel, scheduleLabel, weekdayNames } from "
 export function HabitDetail({
   habit,
   together,
+  day,
   onClose,
 }: {
   habit: TodayHabit;
+  /** День, выбранный на экране привычек: заметка сначала к нему. */
+  day?: string;
   together?: Together;
   onClose: () => void;
 }) {
@@ -43,6 +48,7 @@ export function HabitDetail({
   const { archive } = useHabitArchive();
   const skip = useHabitSkip();
   const [asking, setAsking] = useState<"edit" | "reset" | "together" | "delete" | null>(null);
+  const [noteDay, setNoteDay] = useState<string | null>(null);
   const [name, setName] = useState(habit.name);
 
   // Сегодняшняя отметка уже в состоянии дня, раньше ответа сервера.
@@ -89,6 +95,14 @@ export function HabitDetail({
     await Promise.all([reload(path), reloadAll("/api/habits/marks")]);
   }
 
+  /** Возвращает, сохранилась ли заметка. */
+  async function saveNote(at: string, note: string): Promise<boolean> {
+    const error = await send("POST", `${path}/note`, { day: at, note });
+    if (error) showToast({ id: "habit", title: error, tone: "error" });
+    else await reload(path);
+    return !error;
+  }
+
   function remove() {
     setAsking(null);
     act("DELETE", path, undefined, withoutHabit(habit.id));
@@ -113,7 +127,10 @@ export function HabitDetail({
   const partners = together?.partners[habit.id];
 
   return (
-    <div className="screen-in flex min-h-full flex-col gap-7 p-5 md:px-8">
+    <div
+      style={habitTint(habit.color)}
+      className="screen-in flex min-h-full flex-col gap-7 p-5 md:px-8"
+    >
       <div className="-mx-2 flex items-center gap-1">
         <button
           type="button"
@@ -180,6 +197,7 @@ export function HabitDetail({
       <div className="-mt-3 flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           <span>{scheduleLabel(habit.weekdays)}</span>
+          {habit.part && <span>{partLabel(habit.part)}</span>}
           {(timesOf(habit.weekdays) !== null || skip.skipped(habit)) && (
             <span className="tabular-nums">{planLabel(habit, state.dayDate)}</span>
           )}
@@ -218,11 +236,22 @@ export function HabitDetail({
             isNeeded={(day) => isDue(habit, day)}
             isAwaited={(day) => isAwaited(habit, day)}
             isSkipped={(day) => isSkipped(habit, day)}
+            notes={data?.notes}
             since={data?.since ?? state.dayDate}
             today={state.dayDate}
             locked={loading}
             onToggle={(day) => void mark(day)}
           />
+
+          {data && (
+            <HabitNotes
+              notes={data.notes}
+              day={noteDay ?? day ?? state.dayDate}
+              today={state.dayDate}
+              onDay={setNoteDay}
+              onSave={saveNote}
+            />
+          )}
 
           <section aria-label={t("По дням недели")} className="flex flex-col gap-3">
             <h2 className="section-title">{t("По дням недели")}</h2>

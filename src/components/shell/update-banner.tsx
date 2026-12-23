@@ -40,7 +40,7 @@ export function UpdateBanner() {
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
-          className="fixed inset-x-4 top-[calc(var(--top)+0.5rem)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-control border border-foreground/10 bg-raised py-2 pr-2 pl-4 shadow-xl shadow-shade/50 md:top-17"
+          className="fixed inset-x-4 top-[calc(var(--top)+0.5rem)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-control border border-foreground/10 bg-raised py-2 pr-2 pl-4 shadow-xl shadow-shade/50 md:top-[calc(var(--top)+4.25rem)]"
         >
           <span className="min-w-0 flex-1 text-sm">
             <span className="block font-bold">{t("Вышла версия {0}", latest)}</span>
