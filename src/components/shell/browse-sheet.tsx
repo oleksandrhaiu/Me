@@ -164,18 +164,20 @@ function Browse({ path }: { path: string }) {
 function Lists({ path }: { path: string }) {
   const { state } = useToday();
   return (
-    <div className="flex flex-col gap-4">
-      <ListNav onPick={close} />
-      {state.sidebar.show.archive !== "never" && (
-        <ul className="group-card">
-          <Row
-            href="/archive"
-            label={t("Корзина")}
-            icon={ICONS.trash}
-            active={path === "/archive"}
-          />
-        </ul>
-      )}
-    </div>
+    <ListNav
+      onPick={close}
+      foot={
+        state.sidebar.show.archive === "never" ? null : (
+          <ul className="group-card mt-3">
+            <Row
+              href="/archive"
+              label={t("Корзина")}
+              icon={ICONS.trash}
+              active={path === "/archive"}
+            />
+          </ul>
+        )
+      }
+    />
   );
 }

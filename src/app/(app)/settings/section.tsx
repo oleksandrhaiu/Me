@@ -14,6 +14,7 @@ import {
   SoundSwitch,
   TaskPrefs,
 } from "@/components/settings/prefs-settings";
+import { NotifySettings } from "@/components/settings/notify-settings";
 import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
 import { sectionTitle, type SettingsSection } from "@/components/settings/sections";
@@ -74,7 +75,6 @@ async function Body({
           <div className="md:hidden">
             <MobileTabsPicker />
           </div>
-          <SoundSwitch />
         </>
       );
     case "tasks":
@@ -111,6 +111,14 @@ async function Body({
         </>
       );
     }
+    case "notifications":
+      return (
+        <>
+          <PushSettings />
+          <SoundSwitch />
+          <NotifySettings />
+        </>
+      );
     case "apps": {
       const [{ data, error }, requestHeaders] = await Promise.all([
         db.from("profiles").select("api_token_hash").eq("user_id", userId).single(),
@@ -123,7 +131,6 @@ async function Body({
       return (
         <>
           <InstallGuide />
-          <PushSettings />
           <ShortcutSettings
             url={`${protocol}://${host}/api/sleep/checkin`}
             hasToken={data.api_token_hash !== null}

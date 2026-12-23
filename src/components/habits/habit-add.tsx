@@ -70,7 +70,7 @@ function Sheet({
       exit={sheetPose(false, 0)}
       onKeyDown={(event) => event.key === "Escape" && onClose()}
       style={{ maxHeight: `calc(100dvh - ${keyboard}px - 4rem)` }}
-      className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 origin-bottom-right overflow-y-auto overscroll-contain rounded-card bg-raised p-4 pt-0 shadow-2xl shadow-shade/60"
+      className="fixed inset-x-2 mb-[calc(-1*var(--pan,0px))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 origin-bottom-right overflow-y-auto overscroll-contain rounded-card bg-raised p-4 pt-0 shadow-2xl shadow-shade/60"
     >
       {children}
     </motion.section>

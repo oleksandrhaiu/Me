@@ -162,7 +162,7 @@ export const EN: Words = {
   "Стрик задач сбросится: {0}": "Task streak resets: {0}",
   Причина: "Reason",
   "Зачем?": "What for?",
-  Открыть: "Unlock",
+  Открыть: "Open",
   "Сон не отмечен, сегодня без игр": "Sleep isn’t logged, no games today",
   "Так выбрано в настройках аккаунта": "That’s your choice in settings",
   "Сегодня отдых": "Rest today",
@@ -826,8 +826,8 @@ export const EN: Words = {
     "Tasks, focus, habits and sleep. No games section",
   Режим: "Mode",
   "Спрашивать очки при создании": "Ask for points on create",
-  "После Enter всплывает выбор: стрелки меняют, Enter сохраняет":
-    "After Enter a picker pops up: arrows change, Enter saves",
+  "На компьютере после Enter всплывает выбор: стрелки меняют, Enter сохраняет":
+    "On a computer, Enter opens the choice: arrows change it, Enter saves",
   "Привычки в «Сегодня»": "Habits in “Today”",
   "Иначе они только в своём разделе": "Otherwise only in their own section",
   "Разделы в нижнем меню": "Bottom menu sections",
@@ -850,7 +850,6 @@ export const EN: Words = {
   "В меню от одного до трёх разделов": "One to three sections in the menu",
   "Игры выключены в настройках": "Games are off in Settings",
   "Язык и меню": "Language and menu",
-  "Уведомления и приложения": "Notifications and apps",
   Данные: "Data",
   "Разделы настроек": "Settings sections",
   "Нижнее меню": "Bottom menu",
@@ -937,9 +936,11 @@ export const EN: Words = {
   Спокойно: "Calm",
   Живо: "Lively",
   "Ровный фон и плоские кнопки": "Even background and flat buttons",
-  "Сферы плывут на фоне, по полям бежит свет, кнопки с бликом": "Orbs drift in the background, light runs along fields, buttons have a gloss",
+  "Сферы плывут на фоне, по полям бежит свет, кнопки с бликом":
+    "Orbs drift in the background, light runs along fields, buttons have a gloss",
   "Как всё будет выглядеть?": "How should it look?",
-  "Поменять можно в настройках, там есть и другие темы.": "You can change it in settings, there are more themes there.",
+  "Поменять можно в настройках, там есть и другие темы.":
+    "You can change it in settings, there are more themes there.",
   Океан: "Ocean",
   Мята: "Mint",
   Коралл: "Coral",
@@ -1020,15 +1021,16 @@ export const EN: Words = {
   "В корзине": "Moved to trash",
   "Тот день уже закрыт, время таймера не меняется": "That day is closed, timer time can’t change",
   "Записать ночь": "Log this night",
-  "Войдёт в историю и среднее, но ночь не засчитается": "Goes into your history and average, but the night won’t count",
-  "Ночи": "Nights",
+  "Войдёт в историю и среднее, но ночь не засчитается":
+    "Goes into your history and average, but the night won’t count",
+  Ночи: "Nights",
   "В среднем": "Average",
   "ночей за неделю": "nights this week",
   "Обычный отбой": "Usual bedtime",
   "подъём {0}": "up at {0}",
   "{0}: {1}. Записать": "{0}: {1}. Log it",
   "не засчитано": "didn’t count",
-  "график": "schedule",
+  график: "schedule",
   "Подъём отмечен в {0}": "Wake-up logged at {0}",
   "Время запишем, но ночь не засчитается": "We’ll save the time, but the night won’t count",
   "Проверь время: ночь длиннее 16 часов": "Check the times: that night is over 16 hours",
@@ -1037,145 +1039,206 @@ export const EN: Words = {
   "Не могу уснуть": "Can’t fall asleep",
   "Что делать, если лежишь и не спится": "What to do when you’re lying awake",
   "Не лежи без сна дольше 20 минут": "Don’t lie awake for more than 20 minutes",
-  "Встань и займись чем-то скучным при слабом свете: бумажная книга, тихая музыка. Вернись, когда потянет в сон. Не помогло — повтори. Так мозг снова привыкает, что кровать — это сон, а не попытки уснуть.": "Get up and do something dull in dim light: a paper book, quiet music. Go back when you feel sleepy. If it doesn’t work, repeat. This teaches your brain again that bed means sleep, not trying to sleep.",
+  "Встань и займись чем-то скучным при слабом свете: бумажная книга, тихая музыка. Вернись, когда потянет в сон. Не помогло — повтори. Так мозг снова привыкает, что кровать — это сон, а не попытки уснуть.":
+    "Get up and do something dull in dim light: a paper book, quiet music. Go back when you feel sleepy. If it doesn’t work, repeat. This teaches your brain again that bed means sleep, not trying to sleep.",
   "Не смотри на часы": "Don’t watch the clock",
-  "20 минут — на глаз. Подсчёт, сколько осталось до будильника, только будит. Поверни часы и телефон экраном вниз.": "Guess the 20 minutes. Counting the time left until the alarm only wakes you up. Turn clocks and your phone face down.",
+  "20 минут — на глаз. Подсчёт, сколько осталось до будильника, только будит. Поверни часы и телефон экраном вниз.":
+    "Guess the 20 minutes. Counting the time left until the alarm only wakes you up. Turn clocks and your phone face down.",
   "Ложись, когда хочется спать": "Go to bed when you’re sleepy",
-  "Усталость и сонливость — разное. Глаза слипаются — пора. Если ложиться раньше, ты просто дольше лежишь без сна.": "Tired and sleepy are different things. When your eyes start closing, it’s time. Go earlier and you’ll just lie awake longer.",
+  "Усталость и сонливость — разное. Глаза слипаются — пора. Если ложиться раньше, ты просто дольше лежишь без сна.":
+    "Tired and sleepy are different things. When your eyes start closing, it’s time. Go earlier and you’ll just lie awake longer.",
   "Кровать только для сна": "Bed is only for sleep",
-  "Сериалы, работа и лента — в другом месте. Даже если это соседний стул.": "Shows, work and scrolling happen somewhere else, even if that’s the chair next to it.",
+  "Сериалы, работа и лента — в другом месте. Даже если это соседний стул.":
+    "Shows, work and scrolling happen somewhere else, even if that’s the chair next to it.",
   "Тёплый душ за 1–2 часа": "Warm shower 1–2 hours before",
-  "Хватит 10 минут. После него тело остывает, и заснуть получается быстрее.": "10 minutes is enough. Your body cools down afterwards, and you fall asleep faster.",
+  "Хватит 10 минут. После него тело остывает, и заснуть получается быстрее.":
+    "10 minutes is enough. Your body cools down afterwards, and you fall asleep faster.",
   "Вставай в обычное время": "Get up at your usual time",
-  "Даже после плохой ночи. Поспишь до обеда — вечером снова не уснёшь.": "Even after a bad night. Sleep until noon and you won’t fall asleep in the evening again.",
+  "Даже после плохой ночи. Поспишь до обеда — вечером снова не уснёшь.":
+    "Even after a bad night. Sleep until noon and you won’t fall asleep in the evening again.",
   "Лёг слишком поздно": "Went to bed too late",
   "Как пережить день и не сбить режим": "How to get through the day and keep your rhythm",
   "Встань почти как обычно": "Get up almost as usual",
-  "Доспать можно, но не больше часа. Время подъёма держит внутренние часы: одна поздняя ночь их не собьёт, а подъём в обед — собьёт.": "You can sleep in, but by an hour at most. Your wake-up time holds your body clock: one late night won’t shift it, but getting up at noon will.",
+  "Доспать можно, но не больше часа. Время подъёма держит внутренние часы: одна поздняя ночь их не собьёт, а подъём в обед — собьёт.":
+    "You can sleep in, but by an hour at most. Your wake-up time holds your body clock: one late night won’t shift it, but getting up at noon will.",
   "Сразу выйди на свет": "Get into daylight right away",
-  "Дневной свет утром будит и помогает вечером уснуть раньше. В пасмурный день тоже.": "Morning daylight wakes you up and helps you fall asleep earlier in the evening. On cloudy days too.",
+  "Дневной свет утром будит и помогает вечером уснуть раньше. В пасмурный день тоже.":
+    "Morning daylight wakes you up and helps you fall asleep earlier in the evening. On cloudy days too.",
   "Вздремни 10–20 минут": "Nap for 10–20 minutes",
-  "До 15:00 и с будильником. После 30 минут сна проснёшься разбитым.": "Before 15:00 and with an alarm. After 30 minutes you’ll wake up groggy.",
+  "До 15:00 и с будильником. После 30 минут сна проснёшься разбитым.":
+    "Before 15:00 and with an alarm. After 30 minutes you’ll wake up groggy.",
   "Не спасайся кофе вечером": "Don’t lean on evening coffee",
-  "Он отнимет сон и у следующей ночи. Последняя чашка — за 9 часов до отбоя.": "It takes sleep from the next night too. Have the last cup 9 hours before bed.",
+  "Он отнимет сон и у следующей ночи. Последняя чашка — за 9 часов до отбоя.":
+    "It takes sleep from the next night too. Have the last cup 9 hours before bed.",
   "Вечером ляг чуть раньше": "Go to bed a little earlier",
-  "На 30–60 минут, не больше: намного раньше просто не уснёшь. Остальное доберёшь за следующие ночи. Точное время — на странице сна.": "By 30–60 minutes, no more: much earlier and you just won’t fall asleep. You’ll catch up on the rest over the next nights. The exact time is on the Sleep page.",
+  "На 30–60 минут, не больше: намного раньше просто не уснёшь. Остальное доберёшь за следующие ночи. Точное время — на странице сна.":
+    "By 30–60 minutes, no more: much earlier and you just won’t fall asleep. You’ll catch up on the rest over the next nights. The exact time is on the Sleep page.",
   "За руль — осторожно": "Careful with driving",
-  "Если клюёшь носом, не садись за руль. Недосып замедляет реакцию.": "If you’re nodding off, don’t drive. Lack of sleep slows your reactions.",
+  "Если клюёшь носом, не садись за руль. Недосып замедляет реакцию.":
+    "If you’re nodding off, don’t drive. Lack of sleep slows your reactions.",
   "Режим съехал": "My schedule has slipped",
-  "Как вернуться к раннему отбою без мучений": "How to get back to an earlier bedtime without suffering",
+  "Как вернуться к раннему отбою без мучений":
+    "How to get back to an earlier bedtime without suffering",
   "Начни с подъёма": "Start with the wake-up",
-  "Одно и то же время каждый день, в выходные — не позже чем на час. Отбой подтянется за ним.": "The same time every day, at most an hour later on weekends. Bedtime will follow.",
+  "Одно и то же время каждый день, в выходные — не позже чем на час. Отбой подтянется за ним.":
+    "The same time every day, at most an hour later on weekends. Bedtime will follow.",
   "Двигайся шагами": "Move in steps",
-  "Внутренние часы сдвигаются раньше примерно на полчаса в день, и то при ярком свете по утрам. По 15 минут за ночь — с запасом, так считает и наш план.": "Your body clock moves earlier by about half an hour a day, and only with bright light in the mornings. 15 minutes a night leaves a margin, and that’s how our plan counts.",
+  "Внутренние часы сдвигаются раньше примерно на полчаса в день, и то при ярком свете по утрам. По 15 минут за ночь — с запасом, так считает и наш план.":
+    "Your body clock moves earlier by about half an hour a day, and only with bright light in the mornings. 15 minutes a night leaves a margin, and that’s how our plan counts.",
   "Утром — яркий свет": "Bright light in the morning",
-  "Выйди на улицу сразу после подъёма. Утренний свет сдвигает сон раньше.": "Go outside right after you get up. Morning light moves sleep earlier.",
+  "Выйди на улицу сразу после подъёма. Утренний свет сдвигает сон раньше.":
+    "Go outside right after you get up. Morning light moves sleep earlier.",
   "Вечером — тусклый": "Dim light in the evening",
-  "Вечерний свет отодвигает сон и съедает пользу утреннего. За час до отбоя выключи верхний свет и убавь экраны.": "Evening light pushes sleep later and undoes the morning light. An hour before bed, turn off the ceiling light and dim your screens.",
+  "Вечерний свет отодвигает сон и съедает пользу утреннего. За час до отбоя выключи верхний свет и убавь экраны.":
+    "Evening light pushes sleep later and undoes the morning light. An hour before bed, turn off the ceiling light and dim your screens.",
   "Сорвался — продолжай": "Slipped? Keep going",
-  "Одна поздняя ночь ничего не ломает. Встань вовремя и иди дальше с того же места.": "One late night breaks nothing. Get up on time and carry on from the same place.",
+  "Одна поздняя ночь ничего не ломает. Встань вовремя и иди дальше с того же места.":
+    "One late night breaks nothing. Get up on time and carry on from the same place.",
   "Просыпаюсь ночью": "I wake up at night",
   "Как уснуть снова и что будит": "How to fall back asleep and what wakes you",
   "Просыпаться — нормально": "Waking up is normal",
-  "Короткие пробуждения бывают у всех. Плохо, когда потом долго не уснуть.": "Everyone has short awakenings. It’s a problem when you can’t get back to sleep for long.",
+  "Короткие пробуждения бывают у всех. Плохо, когда потом долго не уснуть.":
+    "Everyone has short awakenings. It’s a problem when you can’t get back to sleep for long.",
   "Не уснул за 20 минут — встань": "Still awake after 20 minutes? Get up",
-  "Тихое занятие при слабом свете, потом обратно. То же правило, что и вечером.": "Something quiet in dim light, then back to bed. The same rule as in the evening.",
+  "Тихое занятие при слабом свете, потом обратно. То же правило, что и вечером.":
+    "Something quiet in dim light, then back to bed. The same rule as in the evening.",
   "Телефон не трогай": "Leave the phone alone",
-  "Яркий свет и новости будят. И не проверяй время.": "Bright light and news wake you up. And don’t check the time.",
+  "Яркий свет и новости будят. И не проверяй время.":
+    "Bright light and news wake you up. And don’t check the time.",
   "Проверь алкоголь и кофе": "Check alcohol and coffee",
-  "Кофеин добавляет в среднем 12 минут ночного бодрствования. Алкоголь лучше закончить за 4 часа до сна.": "Caffeine adds 12 minutes awake at night on average. Finish alcohol 4 hours before sleep.",
+  "Кофеин добавляет в среднем 12 минут ночного бодрствования. Алкоголь лучше закончить за 4 часа до сна.":
+    "Caffeine adds 12 minutes awake at night on average. Finish alcohol 4 hours before sleep.",
   "Храпишь или задыхаешься — к врачу": "Snoring or choking? See a doctor",
-  "Паузы в дыхании во сне советами не лечатся.": "Tips don’t treat pauses in breathing during sleep.",
+  "Паузы в дыхании во сне советами не лечатся.":
+    "Tips don’t treat pauses in breathing during sleep.",
   "Тяжело вставать": "Hard to get up",
   "Почему утром туман и как его убрать": "Why mornings are foggy and how to clear it",
   "Дай себе 30 минут": "Give yourself 30 minutes",
-  "Туман после пробуждения обычно проходит за полчаса. После недосыпа — дольше. Это не значит, что ты плохо спал.": "The fog after waking usually clears within half an hour, longer if you’re short on sleep. It doesn’t mean you slept badly.",
+  "Туман после пробуждения обычно проходит за полчаса. После недосыпа — дольше. Это не значит, что ты плохо спал.":
+    "The fog after waking usually clears within half an hour, longer if you’re short on sleep. It doesn’t mean you slept badly.",
   "Включи свет и умойся": "Turn on the light and wash your face",
-  "Яркий свет и умывание возвращают бодрость быстрее.": "Bright light and washing your face bring you back faster.",
+  "Яркий свет и умывание возвращают бодрость быстрее.":
+    "Bright light and washing your face bring you back faster.",
   "Кофе — сразу, если пьёшь": "Coffee right away, if you drink it",
-  "Он сокращает утренний туман, но действует примерно через 30 минут.": "It shortens the morning fog but takes about 30 minutes to work.",
+  "Он сокращает утренний туман, но действует примерно через 30 минут.":
+    "It shortens the morning fog but takes about 30 minutes to work.",
   "Вставай в одно время": "Get up at the same time",
-  "Когда подъём каждый день разный, тело не знает, к какому часу готовиться.": "When the wake-up is different every day, your body doesn’t know which hour to prepare for.",
+  "Когда подъём каждый день разный, тело не знает, к какому часу готовиться.":
+    "When the wake-up is different every day, your body doesn’t know which hour to prepare for.",
   "Посчитай сон": "Count your sleep",
-  "Взрослому нужно 7 часов и больше. Если выходит меньше, дело не в силе воли.": "An adult needs 7 hours or more. If you get less, willpower isn’t the problem.",
+  "Взрослому нужно 7 часов и больше. Если выходит меньше, дело не в силе воли.":
+    "An adult needs 7 hours or more. If you get less, willpower isn’t the problem.",
   "Кофе и алкоголь": "Coffee and alcohol",
   "Когда последняя чашка и почему так рано": "When to have the last cup and why so early",
   "Последний кофе — за 9 часов до сна": "Last coffee 9 hours before sleep",
-  "Столько нужно, чтобы обычная чашка не укоротила ночь. Ложишься в 23:30 — последняя в 14:30.": "That’s how long it takes for a regular cup not to shorten the night. In bed at 23:30 means the last one at 14:30.",
-  "Уснул после кофе — ещё не значит выспался": "Falling asleep after coffee doesn’t mean you rested",
-  "В среднем кофеин отнимает 45 минут сна и часть глубокого.": "On average caffeine takes 45 minutes of sleep and part of the deep sleep.",
+  "Столько нужно, чтобы обычная чашка не укоротила ночь. Ложишься в 23:30 — последняя в 14:30.":
+    "That’s how long it takes for a regular cup not to shorten the night. In bed at 23:30 means the last one at 14:30.",
+  "Уснул после кофе — ещё не значит выспался":
+    "Falling asleep after coffee doesn’t mean you rested",
+  "В среднем кофеин отнимает 45 минут сна и часть глубокого.":
+    "On average caffeine takes 45 minutes of sleep and part of the deep sleep.",
   "Энергетики и предтреники — раньше": "Energy drinks and pre-workouts: earlier",
-  "В них кофеина больше: порции около 217 мг нужно больше 13 часов.": "They have more caffeine: a serving of about 217 mg needs more than 13 hours.",
+  "В них кофеина больше: порции около 217 мг нужно больше 13 часов.":
+    "They have more caffeine: a serving of about 217 mg needs more than 13 hours.",
   "Алкоголь — за 4 часа": "Alcohol: 4 hours before",
-  "Уснуть с ним бывает легко, но сон ночью хуже.": "It can make falling asleep easy, but the night’s sleep gets worse.",
+  "Уснуть с ним бывает легко, но сон ночью хуже.":
+    "It can make falling asleep easy, but the night’s sleep gets worse.",
   "Проверь на себе": "Test it on yourself",
-  "Кофеин на всех действует по-разному. Попробуй неделю без вечернего и сравни ночи.": "Caffeine affects everyone differently. Try a week without it in the evening and compare the nights.",
+  "Кофеин на всех действует по-разному. Попробуй неделю без вечернего и сравни ночи.":
+    "Caffeine affects everyone differently. Try a week without it in the evening and compare the nights.",
   "Дневной сон": "Naps",
   "Когда помогает, а когда вредит": "When they help and when they hurt",
   "10–20 минут": "10–20 minutes",
-  "Лучше всего бодрят 10 минут. После 30 просыпаешься вялым.": "10 minutes refresh you best. After 30 you wake up sluggish.",
+  "Лучше всего бодрят 10 минут. После 30 просыпаешься вялым.":
+    "10 minutes refresh you best. After 30 you wake up sluggish.",
   "До 15:00": "Before 15:00",
-  "Или за 8 часов до отбоя. Позже — вечером не захочется спать.": "Or 8 hours before bedtime. Later than that, you won’t feel sleepy in the evening.",
+  "Или за 8 часов до отбоя. Позже — вечером не захочется спать.":
+    "Or 8 hours before bedtime. Later than that, you won’t feel sleepy in the evening.",
   "Поставь будильник": "Set an alarm",
-  "Без него легко проспать больше получаса и встать разбитым.": "Without one it’s easy to sleep past half an hour and wake up groggy.",
+  "Без него легко проспать больше получаса и встать разбитым.":
+    "Without one it’s easy to sleep past half an hour and wake up groggy.",
   "Не спится по ночам — не спи днём": "Can’t sleep at night? Don’t nap",
-  "Дневной сон забирает сонливость, которая нужна вечером.": "A nap uses up the sleepiness you need in the evening.",
+  "Дневной сон забирает сонливость, которая нужна вечером.":
+    "A nap uses up the sleepiness you need in the evening.",
   "Вечер и спальня": "Evening and bedroom",
   "Как подготовить себя и комнату": "How to get yourself and the room ready",
   "За час убавь свет": "Dim the lights an hour before",
-  "Днём света нужно много, вечером мало. Хватит одной тёплой лампы.": "You need a lot of light in the day and little in the evening. One warm lamp is enough.",
+  "Днём света нужно много, вечером мало. Хватит одной тёплой лампы.":
+    "You need a lot of light in the day and little in the evening. One warm lamp is enough.",
   "Телефон — подальше от кровати": "Keep the phone away from the bed",
-  "Дело не только в экране: ещё одно видео всегда найдётся. Будильник можно поставить на полку.": "It’s not only the screen: there’s always one more video. The alarm can sit on a shelf.",
+  "Дело не только в экране: ещё одно видео всегда найдётся. Будильник можно поставить на полку.":
+    "It’s not only the screen: there’s always one more video. The alarm can sit on a shelf.",
   "Темно и тихо": "Dark and quiet",
-  "Плотные шторы или маска, беруши. Температуру подбери под себя.": "Thick curtains or a mask, earplugs. Set the temperature that suits you.",
+  "Плотные шторы или маска, беруши. Температуру подбери под себя.":
+    "Thick curtains or a mask, earplugs. Set the temperature that suits you.",
   "Выпиши дела на завтра": "Write down tomorrow’s tasks",
-  "Записанное не нужно держать в голове. Можно прямо сюда, в задачи.": "What’s written down doesn’t have to stay in your head. You can put it right here, in Tasks.",
+  "Записанное не нужно держать в голове. Можно прямо сюда, в задачи.":
+    "What’s written down doesn’t have to stay in your head. You can put it right here, in Tasks.",
   "Спорт поздно — проверь на себе": "Late workouts: test it on yourself",
-  "Кому-то вечерняя тренировка мешает уснуть, кому-то нет. Мешает — перенеси её на день.": "Evening workouts keep some people awake and not others. If they do, move them to the daytime.",
+  "Кому-то вечерняя тренировка мешает уснуть, кому-то нет. Мешает — перенеси её на день.":
+    "Evening workouts keep some people awake and not others. If they do, move them to the daytime.",
   "Когда идти к врачу": "When to see a doctor",
   "Признаки, что одного режима мало": "Signs that a schedule isn’t enough",
   "Не спишь 3 ночи в неделю": "You can’t sleep 3 nights a week",
-  "Если так уже 3 месяца, это хроническая бессонница. Её лечат: первым предлагают не таблетки, а курс КПТ-Б — работу с привычками и мыслями о сне.": "If it’s been 3 months, that’s chronic insomnia. It’s treatable: the first choice isn’t pills but CBT-I, a course that works with sleep habits and thoughts.",
+  "Если так уже 3 месяца, это хроническая бессонница. Её лечат: первым предлагают не таблетки, а курс КПТ-Б — работу с привычками и мыслями о сне.":
+    "If it’s been 3 months, that’s chronic insomnia. It’s treatable: the first choice isn’t pills but CBT-I, a course that works with sleep habits and thoughts.",
   "Громко храпишь или задыхаешься": "You snore loudly or choke",
-  "Паузы в дыхании, хрипы, сонливость днём — признаки апноэ. Спроси того, кто слышит тебя ночью.": "Pauses in breathing, gasping and daytime sleepiness are signs of apnea. Ask someone who hears you at night.",
+  "Паузы в дыхании, хрипы, сонливость днём — признаки апноэ. Спроси того, кто слышит тебя ночью.":
+    "Pauses in breathing, gasping and daytime sleepiness are signs of apnea. Ask someone who hears you at night.",
   "Спишь достаточно, а сил нет": "You sleep enough but have no energy",
-  "Если 7–9 часов сна не помогают несколько недель, причину стоит поискать с врачом.": "If 7–9 hours haven’t helped for several weeks, look for the cause with a doctor.",
+  "Если 7–9 часов сна не помогают несколько недель, причину стоит поискать с врачом.":
+    "If 7–9 hours haven’t helped for several weeks, look for the cause with a doctor.",
   "Мешает жить": "It gets in the way of life",
-  "Засыпаешь за рулём, на работе или из-за сна плохо на душе — не жди трёх месяцев.": "If you fall asleep driving or at work, or bad sleep makes you feel low, don’t wait three months.",
+  "Засыпаешь за рулём, на работе или из-за сна плохо на душе — не жди трёх месяцев.":
+    "If you fall asleep driving or at work, or bad sleep makes you feel low, don’t wait three months.",
   "нужно {0}": "you need {0}",
-  "Недосып": "Sleep debt",
+  Недосып: "Sleep debt",
   "за эти 7 дней": "over these 7 days",
-  "Советы": "Guides",
-  "Поставь будильник и спи. Отметить подъём можно за час до него": "Set an alarm and sleep. You can log the wake-up from an hour before it",
-  "Столько поспишь, если ляжешь сейчас и встанешь в {0}": "That’s your sleep if you go to bed now and get up at {0}",
+  Советы: "Guides",
+  "Поставь будильник и спи. Отметить подъём можно за час до него":
+    "Set an alarm and sleep. You can log the wake-up from an hour before it",
+  "Столько поспишь, если ляжешь сейчас и встанешь в {0}":
+    "That’s your sleep if you go to bed now and get up at {0}",
   "Ложись сегодня в": "Tonight, go to bed at",
-  "Утром можно доспать, но не позже {0}: так вечером снова захочется спать вовремя.": "You can sleep in, but no later than {0}: that way you’ll be sleepy on time in the evening.",
-  "Утром вставай как обычно, и режим не собьётся.": "Get up as usual in the morning, and your rhythm will hold.",
-  "Настолько позже графика ты ложишься последние ночи. Сразу вернуться не выйдет: просто не уснёшь. Поставим график на твоё время и за каждую ночь вовремя будем сдвигать его на 15 минут.": "That’s how much later than your schedule you’ve been going to bed. You can’t jump back at once: you just won’t fall asleep. We’ll set the schedule to your real time and move it by 15 minutes for every night on time.",
+  "Утром можно доспать, но не позже {0}: так вечером снова захочется спать вовремя.":
+    "You can sleep in, but no later than {0}: that way you’ll be sleepy on time in the evening.",
+  "Утром вставай как обычно, и режим не собьётся.":
+    "Get up as usual in the morning, and your rhythm will hold.",
+  "Настолько позже графика ты ложишься последние ночи. Сразу вернуться не выйдет: просто не уснёшь. Поставим график на твоё время и за каждую ночь вовремя будем сдвигать его на 15 минут.":
+    "That’s how much later than your schedule you’ve been going to bed. You can’t jump back at once: you just won’t fall asleep. We’ll set the schedule to your real time and move it by 15 minutes for every night on time.",
   "Прошлой ночью отбой был в {0}, вышло {1}.": "Last night you went to bed at {0} and got {1}.",
-  "Сегодня ложись на {0} раньше графика, а вставай как обычно, в {1}.": "Tonight go to bed {0} earlier than your schedule and get up as usual, at {1}.",
-  "Ложись по графику и встань в {0}: раньше обычного скорее всего не уснёшь.": "Go to bed on schedule and get up at {0}: earlier than usual, you probably won’t fall asleep.",
-  "За неделю не хватило {0} сна. Добирай понемногу: сегодня на {1} раньше графика, подъём прежний.": "You’re {0} short of sleep this week. Catch up bit by bit: {1} earlier than your schedule tonight, same wake-up.",
-  "За неделю не хватило {0} сна. Ложись по графику несколько ночей подряд.": "You’re {0} short of sleep this week. Go to bed on schedule several nights in a row.",
-  "Это шаг к твоей цели. Ляжешь вовремя и встанешь в {0} — завтра на 15 минут раньше.": "This is a step to your goal. Go to bed on time and get up at {0}, and tomorrow is 15 minutes earlier.",
-  "Отметь отбой вечером и подъём утром. После первой ночи совет будет про твой сон.": "Log your bedtime in the evening and your wake-up in the morning. After the first night the advice will be about your sleep.",
-  "Ты в режиме. Встань в {0}, и так же завтра.": "You’re on schedule. Get up at {0}, and do the same tomorrow.",
+  "Сегодня ложись на {0} раньше графика, а вставай как обычно, в {1}.":
+    "Tonight go to bed {0} earlier than your schedule and get up as usual, at {1}.",
+  "Ложись по графику и встань в {0}: раньше обычного скорее всего не уснёшь.":
+    "Go to bed on schedule and get up at {0}: earlier than usual, you probably won’t fall asleep.",
+  "За неделю не хватило {0} сна. Добирай понемногу: сегодня на {1} раньше графика, подъём прежний.":
+    "You’re {0} short of sleep this week. Catch up bit by bit: {1} earlier than your schedule tonight, same wake-up.",
+  "За неделю не хватило {0} сна. Ложись по графику несколько ночей подряд.":
+    "You’re {0} short of sleep this week. Go to bed on schedule several nights in a row.",
+  "Это шаг к твоей цели. Ляжешь вовремя и встанешь в {0} — завтра на 15 минут раньше.":
+    "This is a step to your goal. Go to bed on time and get up at {0}, and tomorrow is 15 minutes earlier.",
+  "Отметь отбой вечером и подъём утром. После первой ночи совет будет про твой сон.":
+    "Log your bedtime in the evening and your wake-up in the morning. After the first night the advice will be about your sleep.",
+  "Ты в режиме. Встань в {0}, и так же завтра.":
+    "You’re on schedule. Get up at {0}, and do the same tomorrow.",
   "Вернуть режим шагами": "Get back step by step",
   "Изменить график": "Edit schedule",
   "Сна нужно": "Sleep you need",
   "Идём к {0} – {1}": "Heading for {0} – {1}",
-  "Каждая ночь вовремя сдвигает график на 15 минут, осталось таких ночей: {0}": "Every night on time moves the schedule by 15 minutes, nights left: {0}",
+  "Каждая ночь вовремя сдвигает график на 15 минут, осталось таких ночей: {0}":
+    "Every night on time moves the schedule by 15 minutes, nights left: {0}",
   "Пройти тест заново": "Retake the test",
   "Уточнить тестом": "Fine-tune with a test",
   "Подобрать под себя: тест на 2 минуты": "Fit it to you: a 2-minute test",
-  "Если сохранить своё время, шаги к цели остановятся.": "If you save your own time, the steps to your goal will stop.",
+  "Если сохранить своё время, шаги к цели остановятся.":
+    "If you save your own time, the steps to your goal will stop.",
   "Долго не могу уснуть": "I take long to fall asleep",
   "Тяжело встаю": "I struggle to get up",
   "Залипаю в телефон": "I get stuck on my phone",
   "Пью кофе вечером": "I drink coffee in the evening",
-  "Быстро": "Quickly",
+  Быстро: "Quickly",
   "За полчаса": "Half an hour",
-  "Дольше": "Longer",
+  Дольше: "Longer",
   "От возраста зависит, сколько сна нужно": "How much sleep you need depends on your age",
   "Во сколько нужно быть на работе или учёбе?": "When do you have to be at work or school?",
   "Твёрдого времени нет": "No fixed time",
@@ -1185,34 +1248,44 @@ export const EN: Words = {
   "Чтобы успеть, не позже {0}": "To make it, no later than {0}",
   "Как спишь в будни сейчас?": "How do you sleep on weekdays now?",
   "Как есть, а не как хочется": "As it is, not as you’d like it",
-  "Ложусь": "To bed",
+  Ложусь: "To bed",
   "А в выходной без будильника?": "And on a day off without an alarm?",
   "Так видно, к какому времени тянет тело": "This shows which time your body leans to",
   "Быстро засыпаешь?": "Do you fall asleep quickly?",
   "Как чувствуешь себя днём?": "How do you feel during the day?",
   "Что мешает спать?": "What gets in the way of sleep?",
-  "Можно несколько. По ответам подберём советы": "Pick as many as you like. We’ll choose guides from your answers",
+  "Можно несколько. По ответам подберём советы":
+    "Pick as many as you like. We’ll choose guides from your answers",
   "График готов": "Your schedule is ready",
-  "Понятно": "Got it",
+  Понятно: "Got it",
   "Считаем…": "Calculating…",
   "Ничего не мешает": "Nothing gets in the way",
-  "Сна нужно {0}, и ещё {1}, чтобы уснуть. Это твоё среднее за неделю{2}. Норма возраста — от {3} до {4}.": "You need {0} of sleep and {1} more to fall asleep. That’s your weekly average{2}. The norm for your age is {3} to {4}.",
+  "Сна нужно {0}, и ещё {1}, чтобы уснуть. Это твоё среднее за неделю{2}. Норма возраста — от {3} до {4}.":
+    "You need {0} of sleep and {1} more to fall asleep. That’s your weekly average{2}. The norm for your age is {3} to {4}.",
   " и запас, раз днём нет сил": " plus extra, since you’re tired during the day",
-  "Ты скорее сова: без будильника середина твоего сна около {0}.": "You’re more of an owl: without an alarm, the middle of your sleep is around {0}.",
-  "Ты скорее жаворонок: без будильника середина твоего сна около {0}.": "You’re more of a lark: without an alarm, the middle of your sleep is around {0}.",
-  "Ты не сова и не жаворонок: без будильника середина твоего сна около {0}.": "You’re neither an owl nor a lark: without an alarm, the middle of your sleep is around {0}.",
-  "В выходные сон уезжает на {0}. Каждый понедельник это как смена часового пояса.": "On days off your sleep shifts by {0}. Every Monday that’s like changing time zones.",
-  "Начинаем с {0}. За каждую ночь вовремя график сам сдвинется на 15 минут, до цели таких ночей: {1}.": "We start at {0}. Every night on time moves the schedule by 15 minutes by itself, nights to your goal: {1}.",
-  "Это расчёт по нормам и твоим ответам, а не медицинский совет.": "This is calculated from norms and your answers, it’s not medical advice.",
+  "Ты скорее сова: без будильника середина твоего сна около {0}.":
+    "You’re more of an owl: without an alarm, the middle of your sleep is around {0}.",
+  "Ты скорее жаворонок: без будильника середина твоего сна около {0}.":
+    "You’re more of a lark: without an alarm, the middle of your sleep is around {0}.",
+  "Ты не сова и не жаворонок: без будильника середина твоего сна около {0}.":
+    "You’re neither an owl nor a lark: without an alarm, the middle of your sleep is around {0}.",
+  "В выходные сон уезжает на {0}. Каждый понедельник это как смена часового пояса.":
+    "On days off your sleep shifts by {0}. Every Monday that’s like changing time zones.",
+  "Начинаем с {0}. За каждую ночь вовремя график сам сдвинется на 15 минут, до цели таких ночей: {1}.":
+    "We start at {0}. Every night on time moves the schedule by 15 minutes by itself, nights to your goal: {1}.",
+  "Это расчёт по нормам и твоим ответам, а не медицинский совет.":
+    "This is calculated from norms and your answers, it’s not medical advice.",
   "Вздремни до этого времени": "Nap before this time",
-  "10–20 минут, с будильником. Позже — помешает уснуть вечером": "10–20 minutes, with an alarm. Later will keep you up in the evening",
+  "10–20 минут, с будильником. Позже — помешает уснуть вечером":
+    "10–20 minutes, with an alarm. Later will keep you up in the evening",
   "Выпитый позже, он укорачивает ночь": "Drunk later, it shortens the night",
   "Убавь свет, отложи телефон": "Dim the lights, put the phone away",
   "Яркий свет вечером отодвигает сон": "Bright light in the evening pushes sleep later",
-  "Ложись": "Go to bed",
+  Ложись: "Go to bed",
   "Успеешь поспать {0}": "You’ll get {0} of sleep",
   "Вставай и сразу на свет": "Get up and into the light",
-  "Дневной свет утром помогает вечером уснуть раньше": "Morning daylight helps you fall asleep earlier in the evening",
+  "Дневной свет утром помогает вечером уснуть раньше":
+    "Morning daylight helps you fall asleep earlier in the evening",
   "План до утра": "Plan until morning",
   "Проверь, во сколько ложишься и встаёшь": "Check when you go to bed and get up",
   "Источники:": "Sources:",
@@ -1223,30 +1296,119 @@ export const EN: Words = {
   "Примерно, за последние пару недель": "Roughly, over the last couple of weeks",
   "Самое раннее": "Earliest",
   "Самое позднее": "Latest",
-  "Вставай каждый день в {0}, и в выходные тоже. Отбой подтянется за подъёмом.": "Get up at {0} every day, weekends too. Your bedtime will follow the wake-up.",
-  "Сна нужно {0}, и ещё {1}, чтобы уснуть. Норма возраста — от {2} до {3}: сон у тебя скачет, поэтому считали по ней.": "You need {0} of sleep and {1} more to fall asleep. Your sleep is uneven, so we used the norm for your age, {2} to {3}.",
+  "Вставай каждый день в {0}, и в выходные тоже. Отбой подтянется за подъёмом.":
+    "Get up at {0} every day, weekends too. Your bedtime will follow the wake-up.",
+  "Сна нужно {0}, и ещё {1}, чтобы уснуть. Норма возраста — от {2} до {3}: сон у тебя скачет, поэтому считали по ней.":
+    "You need {0} of sleep and {1} more to fall asleep. Your sleep is uneven, so we used the norm for your age, {2} to {3}.",
   "Начинаем сразу: шаги не нужны.": "We start right away, no steps needed.",
   "Поставь будильник и спи. Выйдет {0}": "Set an alarm and sleep. You’ll get {0}",
-  "Подъём по графику оставил бы {0} сна. Лучше поспи, но встань не позже {1}: иначе вечером не уснёшь.": "The scheduled wake-up would leave you {0} of sleep. Sleep instead, but get up no later than {1}, or you won’t fall asleep in the evening.",
-  "Это мало, но позже не успеешь к началу. Можно прийти позже — поспи до {0}. Нельзя — вздремни днём 20 минут и не садись за руль.": "It’s not enough, but any later and you’ll miss the start. If you can come in later, sleep until {0}. If not, take a 20-minute nap during the day and don’t drive.",
+  "Подъём по графику оставил бы {0} сна. Лучше поспи, но встань не позже {1}: иначе вечером не уснёшь.":
+    "The scheduled wake-up would leave you {0} of sleep. Sleep instead, but get up no later than {1}, or you won’t fall asleep in the evening.",
+  "Это мало, но позже не успеешь к началу. Можно прийти позже — поспи до {0}. Нельзя — вздремни днём 20 минут и не садись за руль.":
+    "It’s not enough, but any later and you’ll miss the start. If you can come in later, sleep until {0}. If not, take a 20-minute nap during the day and don’t drive.",
   "Отбой в {0}, сон считаем с {1}": "To bed at {0}, sleep counted from {1}",
   "Лёг позже, чем отметил?": "Went to bed later than you logged?",
   "Отбой в {0}. Во сколько лёг на самом деле?": "Logged at {0}. When did you really go to bed?",
   "Во сколько лёг": "When you went to bed",
   "Сначала отметь отбой": "Log your bedtime first",
   "Время — позже отметки, но не в будущем": "The time must be after the mark but not in the future",
-  "Установить на iPhone":
-    "Install on iPhone",
+  "Установить на iPhone": "Install on iPhone",
   "Открой в Safari и нажми «Поделиться». Кнопки нет — она под «⋯»":
     "Open in Safari and tap Share. No button? It’s under “⋯”",
-  "Выбери «На экран „Домой“»":
-    "Choose “Add to Home Screen”",
-  "Нажми «Добавить» и открой Gloria с иконки":
-    "Tap “Add” and open Gloria from its icon",
+  "Выбери «На экран „Домой“»": "Choose “Add to Home Screen”",
+  "Нажми «Добавить» и открой Gloria с иконки": "Tap “Add” and open Gloria from its icon",
   Снять: "Undo",
   "В корзину": "Trash",
   "Перенесена на завтра": "Moved to tomorrow",
   "Перенесена на сегодня": "Moved to today",
   "Не вышло скопировать": "Couldn’t copy",
   "Заметка — Shift+Enter": "Note — Shift+Enter",
+  "Напоминания о задачах": "Task reminders",
+  "В то время, которое выбрано у задачи": "At the time set on the task",
+  "Напоминать самому": "Remind automatically",
+  "Когда у новой задачи есть время, а напоминание не выбрано":
+    "When a new task has a time but no reminder",
+  "Когда присылать план": "When to send the plan",
+  "Напоминания о привычках": "Habit reminders",
+  "В то время, которое выбрано у привычки": "At the time set on the habit",
+  "Что осталось отметить": "Habits left to check",
+  "Раз за вечер, если отмечены не все": "Once in the evening if some are not checked",
+  "Когда напомнить о привычках": "When to remind about habits",
+  "Время таймера вышло, пора на перерыв": "The timer is up, time for a break",
+  "Когда уже можно отметить отбой": "When you can already mark bedtime",
+  "За полчаса до конца окна отбоя": "Half an hour before the bedtime window closes",
+  "Когда пора отметить подъём": "When it is time to mark waking up",
+  "Окно «Время вышло» в самом приложении останется в любом случае.":
+    "The “Time is up” window in the app itself always stays.",
+  "С 17 до 20, если очков пока не хватает": "From 17:00 to 20:00 if you are still short of points",
+  "Когда очков хватило и игры открылись": "When you have enough points and games are open",
+  "Игра скоро закончится": "Game ends soon",
+  "За 10 и за 2 минуты до конца": "10 and 2 minutes before the end",
+  "Когда время игры закончилось": "When game time has run out",
+  "На этом устройстве": "On this device",
+  Приложения: "Apps",
+  Подсказки: "Suggestions",
+  "Задача добавлена": "Task added",
+  "Что можно писать в задаче": "What you can type in a task",
+  "Быстрый ввод": "Quick add",
+  "«Завтра в 18:30 #универ» в новой задаче — и другие примеры":
+    "“Tomorrow at 18:30 #uni” in a new task, and more examples",
+  Срок: "Date",
+  "Число без года — ближайшее. День недели — тоже ближайший, не считая сегодня.":
+    "A date without a year is the nearest one. A weekday is the nearest too, not counting today.",
+  "Купить хлеб завтра": "Buy bread tomorrow",
+  "Позвонить бабушке в пятницу": "Call grandma on Friday",
+  "Продлить абонемент через 2 недели": "Renew the gym pass in 2 weeks",
+  "Сдать отчёт до 25 января": "Submit the report by 25 January",
+  "Оплатить интернет 1.02": "Pay for internet 1.02",
+  "Убраться на выходных": "Clean up this weekend",
+  "Начать курс на следующей неделе": "Start the course next week",
+  "Если день не написан — сегодня, а если это время уже прошло — завтра.":
+    "With no day it is today, or tomorrow if that time has already passed.",
+  "Созвон в 18:30": "Call at 18:30",
+  "Врач завтра в 9 утра": "Doctor tomorrow at 9 am",
+  "Спортзал завтра вечером": "Gym tomorrow in the evening",
+  "Достать пирог через 40 минут": "Take out the pie in 40 minutes",
+  Напоминание: "Reminder",
+  "За 5, 15 или 30 минут, за час или за день. Нужно время.":
+    "5, 15 or 30 minutes, an hour or a day before. Needs a time.",
+  "Поезд завтра в 14:20 напомнить за час": "Train tomorrow at 14:20 remind me an hour before",
+  "Созвон в 18:30 напомнить за 15 минут": "Call at 18:30 remind me 15 minutes before",
+  "Сделал задачу — следующая встанет на свой день.":
+    "Finish the task and the next one lands on its day.",
+  "Выпить витамины каждый день": "Take vitamins every day",
+  "Разобрать почту по будням": "Sort the mail every weekday",
+  "Полить цветы каждый понедельник": "Water the plants every Monday",
+  "Заплатить за квартиру каждое 5 число": "Pay the rent every 5th",
+  "Начни писать после # — появятся подсказки. С названием папки задача попадёт в её первый список. Если такого списка нет, это станет меткой.":
+    "Start typing after # to see suggestions. With a folder name the task goes to its first list. If there is no such list, it becomes a tag.",
+  "Сделать домашку #универ": "Do homework #uni",
+  Метка: "Tag",
+  "Меток может быть несколько. Новая появится сама.":
+    "You can add several. A new one is created by itself.",
+  "Забрать посылку @город": "Pick up the parcel @town",
+  "Ответить Саше @срочно @работа": "Reply to Alex @urgent @work",
+  "!1 — высокий, !2 — средний, !3 — низкий.": "!1 is high, !2 is medium, !3 is low.",
+  "Подать документы !1": "Submit the documents !1",
+  "Протереть пыль !3": "Dust the shelves !3",
+  "Звёздочка и число: 0, 2, 5, 10 или 20.": "An asterisk and a number: 0, 2, 5, 10 or 20.",
+  "Написать курсовую *20": "Write the term paper *20",
+  универ: "uni",
+  "Сделать домашку #универ завтра в 18:30 !1": "Do homework #uni tomorrow at 18:30 !1",
+  "Пиши в новой задаче обычными словами: срок, время и список поставятся сами, а из названия эти слова уйдут. Не то узнал — Backspace сразу после слова вернёт его в название.":
+    "Type a new task in plain words: the date, time and list are set for you and those words leave the title. Wrong guess? Backspace right after the word puts it back into the title.",
+  Ссылки: "Links",
+  "Адреса вроде google.com в названии и в заметке сами становятся ссылками. В заметке ссылку открывает Cmd или Ctrl с нажатием.":
+    "Addresses like google.com turn into links in titles and notes. In a note, Cmd or Ctrl with a click opens the link.",
+  "Просрочено: {0}": "Overdue: {0}",
+  "На сегодня {0}": "{0} for today",
+  "На сегодня задач нет": "Nothing due today",
+  "Включить напоминания?": "Turn on reminders?",
+  Напоминания: "Reminders",
+  "О задачах и привычках, а утром — что на сегодня и что просрочено":
+    "For tasks and habits, plus a morning note with what is due and overdue",
+  "Не сейчас": "Not now",
+  Включить: "Turn on",
+  "Что на сегодня и что просрочено, каждое утро":
+    "What is due today and what is overdue, every morning",
 };

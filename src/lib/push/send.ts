@@ -9,6 +9,8 @@ export interface PushMessage {
   body: string;
   /** Экран, который откроется по нажатию. */
   url?: string;
+  /** Сколько минут ждать телефон, который не в сети. Потом уведомление уже не нужно. */
+  minutes?: number;
 }
 
 function vapidDetails() {
@@ -22,14 +24,22 @@ function vapidDetails() {
 }
 
 /** Шлёт push на все устройства пользователя и возвращает, сколько отправок удалось. */
-export async function sendPush(userId: string, message: PushMessage): Promise<number> {
+export async function sendPush(
+  userId: string,
+  { minutes = 10, ...message }: PushMessage,
+): Promise<number> {
   const db = createAdminClient();
   const devices =
     unwrap(
       await db.from("push_subscriptions").select("id, endpoint, keys").eq("user_id", userId),
     ) ?? [];
   if (devices.length === 0) return 0;
-  const options = { vapidDetails: vapidDetails(), TTL: 600, urgency: "high" as const, timeout: 10_000 };
+  const options = {
+    vapidDetails: vapidDetails(),
+    TTL: minutes * 60,
+    urgency: "high" as const,
+    timeout: 10_000,
+  };
 
   const results = await Promise.all(
     devices.map(async ({ id, endpoint, keys }) => {

@@ -45,20 +45,18 @@ export function HabitsScreen() {
       <div className="min-w-0 p-4 pb-24 [scrollbar-width:thin] md:p-8 lg:h-full lg:flex-1 lg:overflow-y-auto">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <header className="flex flex-col gap-4">
+            {/* Раздел уже назван в меню: заголовок только для чтения с экрана. */}
+            <h1 className="sr-only">{t("Привычки")}</h1>
             <div className="flex items-center justify-between gap-2 md:items-end">
-              <div className="flex min-w-0 items-center gap-2">
-                <h1 className="screen-title">{t("Привычки")}</h1>
-                {/* На телефоне новая привычка — круглой «+» справа внизу. */}
-                <button
-                  type="button"
-                  aria-label={t("Новая привычка")}
-                  title={t("Новая привычка")}
-                  onClick={() => setAdding(true)}
-                  className="icon-btn max-md:hidden"
-                >
-                  <Icon path={ICONS.plus} className="size-4.5" />
-                </button>
-              </div>
+              {/* На телефоне новая привычка — круглой «+» справа внизу. */}
+              <button
+                type="button"
+                onClick={() => setAdding(true)}
+                className="btn btn-sm max-md:hidden"
+              >
+                <Icon path={ICONS.plus} className="size-4" />
+                {t("Новая привычка")}
+              </button>
               {state.habits.length > 0 && (
                 <div className="flex items-end gap-1">
                   <button
@@ -69,7 +67,7 @@ export function HabitsScreen() {
                       const box = event.currentTarget.getBoundingClientRect();
                       setCalendar(calendar ? null : { x: box.left, y: box.bottom + 6 });
                     }}
-                    className="flex h-7 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground pointer-coarse:h-11"
+                    className="flex h-7 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground max-md:-ml-2 pointer-coarse:h-11"
                   >
                     <span className="first-letter:uppercase">
                       {monthName(week.day.slice(0, 7))}

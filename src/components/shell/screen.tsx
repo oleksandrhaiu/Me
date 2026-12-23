@@ -70,9 +70,8 @@ export function SplitScreen({
   return (
     <div className="pane flex flex-col md:h-full lg:flex-row lg:overflow-hidden">
       <div className="relative flex min-w-0 flex-col p-4 [scrollbar-width:thin] md:p-8 lg:h-full lg:flex-1 lg:overflow-y-auto">
-        <div className="relative">
-          <h1 className="screen-title">{title}</h1>
-        </div>
+        {/* Раздел уже назван в меню: заголовок только для чтения с экрана. */}
+        <h1 className="sr-only">{title}</h1>
         <div className="screen-in flex flex-1 flex-col items-center justify-center gap-7 py-8">
           {children}
         </div>

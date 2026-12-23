@@ -13,6 +13,7 @@ import { DifficultyMark } from "./difficulty";
 import type { useGrab } from "./drag";
 import { formatDuration } from "./format";
 import { ListMark } from "./list-mark";
+import { TitleText } from "./title-text";
 import type { ListColor } from "@/lib/rules/list-color";
 
 /** Cmd или Ctrl добавляет дело к выбранным, Shift — все дела до него. */
@@ -165,7 +166,7 @@ export const TaskRow = memo(function TaskRow({
           {/* Название в одну строку, целиком оно в карточке дела. */}
           <span title={task.title} className="fade-end leading-6">
             <span data-done={task.done} className="strike">
-              {task.title}
+              <TitleText title={task.title} />
             </span>
           </span>
           {meta && (

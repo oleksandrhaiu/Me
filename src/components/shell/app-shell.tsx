@@ -14,6 +14,7 @@ import { HoldMenu } from "./hold-menu";
 import { NavOrderSync } from "./nav-order";
 import { NowCards } from "./now-cards";
 import { DesktopMenu } from "./desktop-menu";
+import { NotifyPrompt } from "./notify-prompt";
 import { SleepNudge } from "./sleep-nudge";
 import { UpdateBanner } from "./update-banner";
 import { isTaskPath } from "./task-paths";
@@ -49,6 +50,7 @@ export function AppBody({ children }: { children: ReactNode }) {
       <OfflineBanner />
       <UpdateBanner />
       <SleepNudge />
+      <NotifyPrompt />
       <DesktopMenu />
       <Alerts />
     </>

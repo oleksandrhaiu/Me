@@ -92,6 +92,24 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// Браузер сменил адрес доставки: сообщаем серверу новый, иначе уведомления тихо прекратятся.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  const options = event.oldSubscription?.options;
+  event.waitUntil(
+    (async () => {
+      const fresh =
+        event.newSubscription ??
+        (options && (await self.registration.pushManager.subscribe(options)));
+      if (!fresh) return;
+      await fetch("/api/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fresh),
+      });
+    })(),
+  );
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = event.notification.data?.url ?? "/";

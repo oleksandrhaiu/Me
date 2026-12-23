@@ -1,26 +1,54 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+} from "react";
 import { flushSync } from "react-dom";
 import { Icon, ICONS } from "@/components/icon";
+import { setSheet } from "@/components/shell/browse";
 import { useSheetDrag } from "@/components/use-sheet-drag";
 import { t } from "@/lib/i18n";
 import { TaskAdd } from "./task-add";
 
-/** Насколько клавиатура телефона закрыла низ экрана. */
+/**
+ * Насколько клавиатура телефона закрыла низ экрана. Пока лист открыт, страница под ним стоит на месте:
+ * иначе Safari прокручивает её вслед за курсором. Если он всё же сдвинул видимую часть экрана, сдвиг
+ * лежит в --pan, и лист учитывает его сразу, без пружины (margin в разметке листа).
+ */
 export function useKeyboard(active: boolean) {
   const [height, setHeight] = useState(0);
   useEffect(() => {
     const view = window.visualViewport;
     if (!active || !view) return;
-    const update = () => setHeight(Math.max(0, window.innerHeight - view.height - view.offsetTop));
+    const root = document.documentElement;
+    const update = () => {
+      setHeight(Math.max(0, Math.round(window.innerHeight - view.height)));
+      root.style.setProperty("--pan", `${Math.round(view.offsetTop)}px`);
+    };
     update();
     view.addEventListener("resize", update);
     view.addEventListener("scroll", update);
     return () => {
       view.removeEventListener("resize", update);
       view.removeEventListener("scroll", update);
+      root.style.removeProperty("--pan");
+    };
+  }, [active]);
+  useLayoutEffect(() => {
+    if (!active) return;
+    const { style } = document.body;
+    const top = window.scrollY;
+    Object.assign(style, { position: "fixed", top: `${-top}px`, left: "0", right: "0" });
+    return () => {
+      Object.assign(style, { position: "", top: "", left: "", right: "" });
+      window.scrollTo(0, top);
     };
   }, [active]);
   return active ? height : 0;
@@ -47,10 +75,13 @@ export const sheetPose = (open: boolean, keyboard: number) =>
 export function AddButton({
   label,
   shown,
+  raised = false,
   onClick,
 }: {
   label: string;
   shown: boolean;
+  /** Под «+» стоит ещё кнопка меню (ListsButton). */
+  raised?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -63,9 +94,33 @@ export function AddButton({
       animate={shown ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0.5, rotate: 90 }}
       whileTap={{ scale: 0.92 }}
       transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
-      className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-shade/40 md:hidden"
+      className={`fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-background shadow-lg shadow-shade/40 md:hidden ${
+        raised
+          ? "bottom-[calc(9rem+env(safe-area-inset-bottom))]"
+          : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
+      }`}
     >
       <Icon path={ICONS.plus} className="size-6 [stroke-width:2.2]" />
+    </motion.button>
+  );
+}
+
+/** Списки задач под большим пальцем: тихая круглая кнопка под «+», тянуться к заголовку не нужно. */
+function ListsButton({ shown }: { shown: boolean }) {
+  return (
+    <motion.button
+      type="button"
+      aria-label={t("Списки задач")}
+      aria-haspopup="dialog"
+      inert={!shown}
+      onClick={() => setSheet("lists")}
+      initial={false}
+      animate={shown ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.5 }}
+      whileTap={{ scale: 0.92 }}
+      transition={{ ...SHEET_SPRING, opacity: { duration: 0.12 } }}
+      className="fixed right-5 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 grid size-12 place-items-center rounded-full border border-foreground/10 bg-raised text-foreground shadow-lg shadow-shade/40 md:hidden"
+    >
+      <Icon path={ICONS.menu} className="size-5 [stroke-width:1.8]" />
     </motion.button>
   );
 }
@@ -115,14 +170,16 @@ export function MobileAdd({
           />
         )}
       </AnimatePresence>
-      <AddButton label={t("Новая задача")} shown={!open && !hidden} onClick={show} />
+      <AddButton label={t("Новая задача")} shown={!open && !hidden} raised onClick={show} />
+      <ListsButton shown={!open && !hidden} />
       {/* Закрытая остаётся в дереве: черновик в поле не теряется. */}
       <motion.div
         ref={sheet}
         inert={!open}
         initial={false}
         animate={sheetPose(open, keyboard)}
-        className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 origin-bottom-right md:hidden"
+        style={{ "--keyboard": `${keyboard}px` } as CSSProperties}
+        className="fixed inset-x-2 mb-[calc(-1*var(--pan,0px))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 origin-bottom-right md:hidden"
       >
         <TaskAdd {...props} docked onOpenChange={onOpenChange} />
       </motion.div>

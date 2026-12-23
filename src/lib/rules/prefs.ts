@@ -11,6 +11,7 @@ import {
   type Theme,
 } from "./appearance";
 import { RuleError } from "./error";
+import { DEFAULT_NOTIFY, notifyOf, type NotifyPrefs, readNotify } from "./notify-prefs";
 import { type Colors, DEFAULT_PALETTE, isPalette, type Palette, readColors } from "./palette";
 
 /**
@@ -44,6 +45,7 @@ export interface Prefs extends Appearance {
   mobileTabs: MobileTab[];
   goalView: GoalView;
   dayPlan: number;
+  notify: NotifyPrefs;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -55,6 +57,7 @@ export const DEFAULT_PREFS: Prefs = {
   mobileTabs: ["tasks", "focus", "habits"],
   goalView: "plan",
   dayPlan: 30,
+  notify: DEFAULT_NOTIFY,
   look: DEFAULT_LOOK,
   theme: DEFAULT_THEME,
   accent: null,
@@ -82,6 +85,7 @@ export function prefsOf(row: {
   accent?: string | null;
   palette?: string;
   colors?: unknown;
+  notify?: unknown;
 }): Prefs {
   const tabs = row.mobile_tabs.filter(isTab);
   return {
@@ -98,6 +102,7 @@ export function prefsOf(row: {
     accent: isAccent(row.accent) ? row.accent : null,
     palette: isPalette(row.palette) ? row.palette : DEFAULT_PREFS.palette,
     colors: readColors(row.colors),
+    notify: notifyOf(row.notify),
   };
 }
 
@@ -118,6 +123,7 @@ export function readPrefs(body: Record<string, unknown>) {
     accent?: string | null;
     palette?: Palette;
     colors?: Colors;
+    notify?: Partial<NotifyPrefs>;
   } = {};
   if (body.look !== undefined) {
     if (!isLook(body.look)) throw invalid();
@@ -141,6 +147,11 @@ export function readPrefs(body: Record<string, unknown>) {
     // Лишний ключ или не цвет — ошибка, а не молча пропавшая настройка.
     if (Object.keys(colors).length !== Object.keys(Object(body.colors)).length) throw invalid();
     row.colors = colors;
+  }
+  if (body.notify !== undefined) {
+    const notify = readNotify(body.notify);
+    if (Object.keys(notify).length !== Object.keys(Object(body.notify)).length) throw invalid();
+    row.notify = notify;
   }
   if (body.goalView !== undefined) {
     if (!isView(body.goalView)) throw invalid();

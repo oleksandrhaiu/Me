@@ -5,6 +5,7 @@ import { DAY_GOAL_POINTS } from "./points";
 import { isResting } from "./sleep";
 
 export type NotificationKind =
+  | "daily"
   | "bed_open"
   | "bed_closing"
   | "wake_open"
@@ -57,7 +58,8 @@ export function dueNotifications(
 
   if (nextSleep.isOpen && nextSleep.kind === "wake") {
     // На больничном окна сна не действуют, а кто лёг под утро, пусть спит: будить незачем.
-    if (mode !== "sick" && !isResting(state, now.getTime())) add("wake_open", t("Доброе утро"), t("Отметь подъём"));
+    if (mode !== "sick" && !isResting(state, now.getTime()))
+      add("wake_open", t("Доброе утро"), t("Отметь подъём"));
   } else if (nextSleep.isOpen) {
     const left = Math.ceil((Date.parse(nextSleep.closesAt) - now.getTime()) / MINUTE);
     if (left > 30) add("bed_open", t("Скоро спать"), t("Отметь отбой, когда ляжешь"));
@@ -72,9 +74,13 @@ export function dueNotifications(
     }
   }
 
-  const habitsLeft = habits.filter((habit) => !habit.done && !habit.rest).length;
-  if (habitsLeft > 0 && isNow(reminders.habits)) {
-    add("habits_left", t("Привычки"), t("Осталось отметить: {0}", habitsLeft));
+  const habitsLeft = habits.filter((habit) => !habit.done && !habit.rest);
+  if (habitsLeft.length > 0 && isNow(reminders.habits)) {
+    add(
+      "habits_left",
+      t("Привычки"),
+      t("Осталось отметить: {0}", habitsLeft.map(({ name }) => name).join(", ")),
+    );
   }
 
   if (gate.status === "UNLOCKED" && gate.remainingMinutes === gate.limitMinutes) {

@@ -10,7 +10,7 @@ import { formatDuration, parseDuration } from "@/lib/rules/duration";
 const CYRILLIC = /[а-яё]/i;
 /** Здесь русский — не текст экрана: сами переводы, готовые карты, слова для поиска и разбора. */
 const SKIP =
-  /lib\/i18n\/|rules\/duration\.ts|lib\/games\.ts|note-commands\.ts/;
+  /lib\/i18n\/|rules\/duration\.ts|lib\/games\.ts|note-commands\.ts|rules\/quick-add\.ts|rules\/links\.ts/;
 
 /** Ключи из t(), plural() и pageTitle(), а ещё тексты, которые мимо них. */
 function collect() {

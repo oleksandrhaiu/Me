@@ -1,3 +1,4 @@
+import { linkify } from "@/lib/rules/links";
 import {
   plainText,
   readInline,
@@ -105,6 +106,21 @@ export function settleMarks(field: HTMLElement, text: string) {
   for (const command of ["bold", "italic", "strikeThrough"]) {
     if (document.queryCommandState(command)) document.execCommand(command);
   }
+}
+
+/**
+ * Адрес перед курсором становится ссылкой: дописали и поставили пробел, перешли на новую строку,
+ * ушли с поля. all — вставили текст: берём все адреса. Возвращает новую строку или null.
+ */
+export function settleLinks(field: HTMLElement, { back = 0, all = false } = {}): string | null {
+  const text = readRich(field);
+  const { start } = selectionIn(field);
+  const next = linkify(text, all ? undefined : start - back);
+  if (next === text) return null;
+  const focused = field.contains(document.activeElement);
+  renderRich(field, next);
+  if (focused) placeCaret(field, start);
+  return next;
 }
 
 /** Ссылка под курсором или под началом выделения: где она в строке и куда ведёт. */

@@ -55,6 +55,7 @@ export function Alerts() {
 
   // Предупреждения за 10 и 2 минуты: срабатывают, когда таймер пересекает отметку.
   const { session, expiredSession } = state;
+  const { notify } = state.prefs;
   const remaining = session ? Date.parse(session.endsAt) - now : null;
   const previous = useRef<{ id: string; remaining: number } | null>(null);
   useEffect(() => {
@@ -67,7 +68,7 @@ export function Alerts() {
     if (before?.id !== session.id) return;
     for (const minutes of [10, 2]) {
       const mark = minutes * 60_000;
-      if (before.remaining > mark && remaining <= mark && remaining > 0) {
+      if (notify.session && before.remaining > mark && remaining <= mark && remaining > 0) {
         show(
           {
             id: `${session.id}-${minutes}`,
@@ -79,7 +80,7 @@ export function Alerts() {
       }
     }
     if (before.remaining > 0 && remaining <= 0) refresh();
-  }, [session, remaining, refresh, show]);
+  }, [session, remaining, refresh, show, notify.session]);
 
   const { active } = state.focus;
   const focusLeft =
@@ -93,10 +94,12 @@ export function Alerts() {
       active && focusLeft !== null ? { id: active.id, left: focusLeft } : null;
     if (!active || focusLeft === null || before?.id !== active.id) return;
     if (before.left > 0 && focusLeft <= 0) {
-      show({ id: active.id, title: t("Фокус завершён"), body: t("Сделай перерыв") }, "victory");
+      if (notify.focus) {
+        show({ id: active.id, title: t("Фокус завершён"), body: t("Сделай перерыв") }, "victory");
+      }
       refresh();
     }
-  }, [active, focusLeft, refresh, show]);
+  }, [active, focusLeft, refresh, show, notify.focus]);
 
   // Таймер в приложении: строка меню на Mac, панель задач на Windows. Дальше он идёт сам, новое время шлём, только когда что-то поменялось.
   const endsAt = session?.endsAt;
@@ -130,9 +133,11 @@ export function Alerts() {
 
   useEffect(() => {
     if (!ringing) return;
-    notifyDesktop(t("Время вышло"), t("Если идёт матч, доиграй и закрывай"));
+    if (notify.sessionEnd) {
+      notifyDesktop(t("Время вышло"), t("Если идёт матч, доиграй и закрывай"));
+    }
     return playSound("alarm", true);
-  }, [ringing]);
+  }, [ringing, notify.sessionEnd]);
 
   function acknowledge(id: string) {
     localStorage.setItem(ACKNOWLEDGED, id);

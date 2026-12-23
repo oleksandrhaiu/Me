@@ -2,7 +2,10 @@ import "server-only";
 import { isLocale, t } from "@/lib/i18n";
 import { languageOf, withLanguage } from "@/lib/i18n/server";
 import { sendPush } from "@/lib/push/send";
+import { dailyPlan } from "@/lib/rules/daily-plan";
+import { isFocusOver } from "@/lib/rules/focus";
 import { dueNotifications } from "@/lib/rules/notifications";
+import { isWanted } from "@/lib/rules/notify-prefs";
 import { addDays, zonedInstant } from "@/lib/rules/time";
 import { loadContext, unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
@@ -25,27 +28,79 @@ function taskReminders(state: TodayState) {
   });
 }
 
+/** Когда сегодня будет столько времени. До закрытия дня — это уже ночь следующей даты. */
+function clockToday(state: TodayState, time: string): number {
+  const dayStart = Date.parse(state.closesAt) - 24 * 60 * 60_000;
+  const at = zonedInstant(state.dayDate, time, state.timeZone).getTime();
+  return at < dayStart
+    ? zonedInstant(addDays(state.dayDate, 1), time, state.timeZone).getTime()
+    : at;
+}
+
 /** Привычки со своим временем: ещё не отмечены, а время пришло. */
 function habitReminders(state: TodayState) {
   const now = Date.parse(state.serverTime);
-  const dayStart = Date.parse(state.closesAt) - 24 * 60 * 60_000;
   return state.habits.flatMap((habit) => {
     if (habit.done || habit.rest || !habit.remind) return [];
-    let sendAt = zonedInstant(state.dayDate, habit.remind, state.timeZone).getTime();
-    // Время до закрытия дня — уже ночь следующей даты.
-    if (sendAt < dayStart) {
-      sendAt = zonedInstant(addDays(state.dayDate, 1), habit.remind, state.timeZone).getTime();
-    }
+    const sendAt = clockToday(state, habit.remind);
     if (now < sendAt || now - sendAt > LATE_MS) return [];
     const body = t("Пора отметить привычку");
     return [{ kind: `habit:${habit.id}`, title: habit.name, body, sessionId: null }];
   });
 }
 
-const REMINDERS = {
-  tasks: ["17:00:00", "20:00:00"],
-  habits: ["20:30:00", "22:30:00"],
-} as const;
+const TASKS_LEFT = ["17:00:00", "20:00:00"] as const;
+/** О неотмеченных привычках напоминаем в выбранное время, а если не вышло — ещё два часа. */
+const HABITS_LEFT_MS = 2 * 60 * 60_000;
+
+/** Утром в выбранное время: что на сегодня и что просрочено (rules/daily-plan.ts). */
+function morningPlan(state: TodayState) {
+  const now = Date.parse(state.serverTime);
+  const sendAt = clockToday(state, state.prefs.notify.dailyAt);
+  if (now < sendAt || now - sendAt > LATE_MS) return [];
+  const plan = dailyPlan(state.tasks, state.dayDate);
+  return plan ? [{ kind: "daily", ...plan, sessionId: null }] : [];
+}
+
+/** Куда ведёт нажатие и сколько минут уведомление ещё нужно, если телефон был не в сети. */
+function delivery(kind: string): { url?: string; minutes?: number } {
+  const [name, id] = kind.split(":");
+  if (name === "task") return { url: `/?task=${id}`, minutes: 120 };
+  if (name === "daily") return { minutes: 360 };
+  if (name === "habit" || name === "habits_left") return { url: "/habits", minutes: 120 };
+  if (name === "focus") return { url: "/focus" };
+  if (name.startsWith("bed_") || name === "wake_open") return { url: "/sleep" };
+  return {};
+}
+
+/**
+ * Идёт ли фокус, чьё время вышло. Если приложение открыто, оно завершает фокус само и само об этом
+ * говорит, поэтому сюда попадает только фокус, за которым никто не смотрит.
+ */
+async function finishedFocus({ db, userId, now }: TodayContext) {
+  const session = unwrap(
+    await db
+      .from("focus_sessions")
+      .select("id, title, planned_minutes, resumed_at, active_seconds")
+      .eq("user_id", userId)
+      .is("ended_at", null)
+      .not("planned_minutes", "is", null)
+      .maybeSingle(),
+  );
+  const over =
+    session &&
+    isFocusOver(
+      {
+        plannedMinutes: session.planned_minutes,
+        resumedAt: session.resumed_at,
+        activeSeconds: session.active_seconds,
+      },
+      now.getTime(),
+    );
+  if (!over) return [];
+  const body = session.title ?? t("Сделай перерыв");
+  return [{ kind: `focus:${session.id}`, title: t("Фокус завершён"), body, sessionId: null }];
+}
 
 /** Отправляет всё, что пора отправить. Запись в журнале не даёт сделать это дважды. */
 export async function sendDueNotifications(userId: string) {
@@ -61,21 +116,26 @@ export async function sendDueNotifications(userId: string) {
 
 async function send(context: TodayContext) {
   const { db, userId } = context;
+  // До getTodayState: он сам закрывает фокус, у которого вышло время.
+  const focus = await finishedFocus(context);
   const state = await getTodayState(context);
-  const period = ([from, to]: readonly [string, string]) => ({
-    from: zonedInstant(state.dayDate, from, state.timeZone),
-    to: zonedInstant(state.dayDate, to, state.timeZone),
-  });
+  const { notify } = state.prefs;
+  const habitsAt = clockToday(state, notify.habitsAt);
   const due = dueNotifications(state, new Date(state.serverTime), {
-    tasks: period(REMINDERS.tasks),
-    habits: period(REMINDERS.habits),
+    tasks: {
+      from: zonedInstant(state.dayDate, TASKS_LEFT[0], state.timeZone),
+      to: zonedInstant(state.dayDate, TASKS_LEFT[1], state.timeZone),
+    },
+    habits: { from: new Date(habitsAt), to: new Date(habitsAt + HABITS_LEFT_MS) },
   });
 
   for (const { kind, title, body, sessionId } of [
     ...due,
     ...taskReminders(state),
     ...habitReminders(state),
-  ]) {
+    ...morningPlan(state),
+    ...focus,
+  ].filter(({ kind }) => isWanted(kind, notify))) {
     const inserted = unwrap(
       await db
         .from("notification_log")
@@ -85,6 +145,6 @@ async function send(context: TodayContext) {
         )
         .select("id"),
     );
-    if (inserted?.length) await sendPush(userId, { kind, title, body });
+    if (inserted?.length) await sendPush(userId, { kind, title, body, ...delivery(kind) });
   }
 }

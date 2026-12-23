@@ -19,6 +19,7 @@ import { useStartFocus } from "./start-focus";
 import { NoteEditor } from "./note-editor";
 import { DayMenu, DifficultyMenu, ListMenu, PriorityMenu, TagMenu } from "./task-menus";
 import { scheduleOf } from "./task-options";
+import { TitleLinks, TitleText } from "./title-text";
 import { useToday } from "./today-provider";
 import { useTaskActions } from "./use-task-actions";
 
@@ -217,6 +218,7 @@ export function TaskDetail({
               className="field-sizing-content min-w-0 flex-1 resize-none bg-transparent py-2.5 text-2xl leading-tight font-bold outline-none"
             />
           </div>
+          <TitleLinks title={task.title} />
         </div>
 
         {task.needsDecision && (
@@ -372,7 +374,7 @@ function Subtasks({ task }: { task: TodayTask }) {
                 className="min-w-0 flex-1 py-1.5 pr-3 text-left text-base"
               >
                 <span data-done={item.done} className="strike break-words">
-                  {item.title}
+                  <TitleText title={item.title} />
                 </span>
               </button>
               {/* Очки меняются прямо здесь, без захода в каждую подзадачу. */}

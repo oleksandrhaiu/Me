@@ -24,10 +24,16 @@ const OPEN_FOLDER_MS = 450;
 export function ListNav({
   horizontal = false,
   onPick,
+  foot,
 }: {
   horizontal?: boolean;
   /** Выбрали вкладку, пусть даже ту же самую: лист на телефоне закрывается. */
   onPick?: () => void;
+  /**
+   * Лист на телефоне: главные вкладки — плитками внизу, под большим пальцем, и на месте при прокрутке.
+   * Сам foot (корзина) стоит перед ними.
+   */
+  foot?: ReactNode;
 }) {
   const { state, list, setList } = useToday();
   const router = useRouter();
@@ -306,9 +312,11 @@ export function ListNav({
           </div>
         </>
       ) : (
-        <div className="relative flex flex-1 flex-col gap-px">
+        <div
+          className={`relative flex flex-1 flex-col gap-px ${foot === undefined ? "" : "-mt-4"}`}
+        >
           <Highlight />
-          {main}
+          {foot === undefined && main}
           {listsShown && (
             <GroupHead
               group="group:lists"
@@ -333,6 +341,48 @@ export function ListNav({
             </>
           )}
         </div>
+      )}
+      {foot !== undefined && (
+        <>
+          {foot}
+          <div className="sticky bottom-0 z-10 -mx-3 grid auto-cols-fr grid-flow-col gap-1.5 bg-pane px-3 pt-2 pb-3">
+            {builtIn.map(({ key, label, icon }) => {
+              const count = isPast(key) ? 0 : openCount(key as ListKey, state);
+              if (isPast(key) || !isShown(key, count)) return null;
+              const current = key === active;
+              const { place, ...props } = tabProps(key, label);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  {...props}
+                  aria-current={current ? "true" : undefined}
+                  onClick={() => {
+                    onPick?.();
+                    setList(key as ListKey);
+                    if (path !== "/") router.push("/");
+                  }}
+                  className={`relative flex h-17 min-w-0 flex-col items-center justify-center gap-1.5 rounded-card px-1 text-xs font-semibold transition select-none active:scale-97 ${place} ${
+                    current
+                      ? "bg-primary/20 text-foreground"
+                      : "bg-(--color-tile) text-foreground/75"
+                  }`}
+                >
+                  <Icon
+                    path={icon}
+                    className={`size-5.5 ${current ? "text-primary" : "text-muted"}`}
+                  />
+                  <span className="max-w-full truncate">{label}</span>
+                  {count > 0 && (
+                    <span className="absolute top-1.5 right-2 text-[0.6875rem] text-muted tabular-nums">
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
       <TabMenu
         tab={dialogs.tab}

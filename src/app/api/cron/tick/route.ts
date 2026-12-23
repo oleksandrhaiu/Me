@@ -19,7 +19,12 @@ export async function POST(request: Request) {
     }
 
     const profiles = unwrap(await createAdminClient().from("profiles").select("user_id")) ?? [];
-    for (const profile of profiles) await sendDueNotifications(profile.user_id);
+    for (const profile of profiles) {
+      // Сбой у одного человека не должен оставить без уведомлений остальных.
+      await sendDueNotifications(profile.user_id).catch((error) =>
+        console.error("Уведомления не отправлены", error),
+      );
+    }
     return { ok: true };
   });
 }

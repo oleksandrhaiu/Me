@@ -8,6 +8,7 @@ export const SETTINGS_SECTIONS = [
   "tasks",
   "points",
   "day",
+  "notifications",
   "apps",
   "data",
 ] as const;
@@ -24,7 +25,8 @@ export function sectionTitle(id: SettingsSection): string {
     tasks: () => t("Задачи"),
     points: () => t("Очки и игры"),
     day: () => t("День"),
-    apps: () => t("Уведомления и приложения"),
+    notifications: () => t("Уведомления"),
+    apps: () => t("Приложения"),
     data: () => t("Данные"),
   }[id]();
 }

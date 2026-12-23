@@ -35,7 +35,7 @@ export const scheduleOf = (task: TodayTask): Schedule => ({
   repeat: task.repeat ?? null,
 });
 
-const remindLabel = (minutes: Remind) =>
+export const remindLabel = (minutes: Remind) =>
   minutes === 0
     ? t("В момент начала")
     : minutes === 1440
@@ -61,7 +61,7 @@ export function DatePicker({
   value: Schedule;
   onPick: (schedule: Schedule) => void;
 }) {
-  const { dayDate: today, timeZone } = useToday().state;
+  const { dayDate: today, timeZone, prefs } = useToday().state;
   const serverNow = useServerNow();
   // После полуночи день ещё не сменился: «Сегодня» — вчерашнее число по календарю. Подсказываем,
   // иначе дело на календарное «сегодня» уходит в «Предстоящие» и будто пропадает.
@@ -173,7 +173,12 @@ export function DatePicker({
               setDraft((current) => ({
                 ...current,
                 time: event.target.value || null,
-                remind: event.target.value ? current.remind : null,
+                // Время появилось — напоминание по умолчанию, если так выбрано в настройках.
+                remind: !event.target.value
+                  ? null
+                  : current.time
+                    ? current.remind
+                    : (current.remind ?? prefs.notify.autoRemind),
               }))
             }
             className={`${control} tabular-nums`}

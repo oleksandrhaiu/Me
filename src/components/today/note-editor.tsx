@@ -15,6 +15,7 @@ import { Icon, ICONS } from "@/components/icon";
 import { MenuItem } from "@/components/menu";
 import { Popover, type Point } from "@/components/popover";
 import { resizeImage, uploadImage } from "@/lib/resize-image";
+import { linkify } from "@/lib/rules/links";
 import {
   MAX_NOTE,
   numberAt,
@@ -39,6 +40,7 @@ import {
   renderRich,
   selectionIn,
   setLink,
+  settleLinks,
   settleMarks,
 } from "./rich-text";
 import { useToday } from "./today-provider";
@@ -140,8 +142,14 @@ export function NoteEditor({
     caret.current = null;
     const field = root.current?.querySelector<HTMLElement>(`[data-block="${id}"]`);
     if (!field) return;
-    field.focus();
+    // В поле новой задачи крутим только саму заметку: Safari иначе сдвигает всю страницу.
+    field.focus({ preventScroll: live });
     placeCaret(field, at);
+    const box = live ? root.current?.parentElement : null;
+    if (!box) return;
+    const [line, view] = [field.getBoundingClientRect(), box.getBoundingClientRect()];
+    if (line.bottom > view.bottom) box.scrollTop += line.bottom - view.bottom;
+    else if (line.top < view.top) box.scrollTop -= view.top - line.top;
   });
 
   // Своя отмена: браузерная не знает о строках, которые добавила или склеила программа.
@@ -529,11 +537,12 @@ export function NoteEditor({
     if (event.key === "Enter") {
       event.preventDefault();
       if (!row.text && row.type !== "text") return patch(row.id, { type: "text", done: undefined });
+      const text = linkify(row.text, start);
       const next = toRow({
         type: CONTINUES.includes(row.type) ? row.type : "text",
-        text: sliceInline(row.text, end),
+        text: sliceInline(text, end),
       });
-      patch(row.id, { text: sliceInline(row.text, 0, start) });
+      patch(row.id, { text: sliceInline(text, 0, start) });
       insertAfter(row.id, [next]);
       caret.current = { id: next.id, at: 0 };
       return;
@@ -598,7 +607,7 @@ export function NoteEditor({
     const href = /^(https?:\/\/|mailto:)\S+$/i.test(text.trim()) ? readLink(text) : null;
     if (href && end > start) return setLink(event.currentTarget, start, end, href);
     if (!text.includes("\n")) return void document.execCommand("insertText", false, text);
-    const lines = text.split("\n");
+    const lines = text.split("\n").map((line) => linkify(line));
     const [first, ...others] = lines;
     const tail = sliceInline(row.text, end);
     const blank = !row.text && row.type === "text";
@@ -723,8 +732,10 @@ export function NoteEditor({
               onText={(text, field) => onChange(row, text, field)}
               onKeyDown={(event) => onKeyDown(event, row, index)}
               onPaste={(event) => onPaste(event, row)}
-              onBlur={() => {
+              onBlur={(field) => {
                 setSlash(null);
+                const linked = settleLinks(field);
+                if (linked !== null) patch(row.id, { text: linked });
                 save.current();
               }}
               className={`${rows.length === 1 || row.type !== "text" ? "empty:before:text-muted/60" : "empty:before:text-transparent focus:empty:before:text-muted/60"} ${STYLE[row.type] ?? "leading-6"} ${
@@ -813,6 +824,7 @@ function RichLine({
   placeholder,
   className,
   onText,
+  onBlur,
   ...events
 }: {
   id: string;
@@ -823,7 +835,7 @@ function RichLine({
   onText: (text: string, field: HTMLElement) => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   onPaste: (event: ClipboardEvent<HTMLElement>) => void;
-  onBlur: () => void;
+  onBlur: (field: HTMLElement) => void;
 }) {
   const field = useRef<HTMLDivElement>(null);
   const typed = useRef<string | null>(null);
@@ -837,8 +849,16 @@ function RichLine({
     const box = event.currentTarget;
     // После удаления последней буквы браузер оставляет пустой перенос, и подсказки не видно.
     if (!box.textContent) box.replaceChildren();
-    const next = readRich(box);
-    if (!(event.nativeEvent as InputEvent).isComposing) settleMarks(box, next);
+    let next = readRich(box);
+    const { isComposing, data, inputType } = event.nativeEvent as InputEvent;
+    if (!isComposing) {
+      settleMarks(box, next);
+      // Дописали адрес и поставили пробел или вставили текст — адреса становятся ссылками.
+      const pasted = inputType === "insertText" && (data?.length ?? 0) > 1;
+      if (data === " " || pasted) {
+        next = settleLinks(box, pasted ? { all: true } : { back: 1 }) ?? next;
+      }
+    }
     typed.current = next;
     onText(next, box);
   }
@@ -855,6 +875,7 @@ function RichLine({
       suppressContentEditableWarning
       spellCheck
       onInput={onInput}
+      onBlur={(event) => onBlur(event.currentTarget)}
       onDrop={(event) => event.preventDefault()}
       onClick={(event) => {
         // В тексте, который правят, браузер по ссылке не ходит: простое нажатие ставит курсор,

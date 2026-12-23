@@ -42,7 +42,7 @@ export function assertCanRate(done: boolean, focusSeconds: number) {
   }
 }
 
-const MAX_TAGS = 10;
+export const MAX_TAGS = 10;
 const MAX_TAG_LENGTH = 30;
 
 /** Метки без решётки и повторов: «Дом» и «дом» — одна метка. */
