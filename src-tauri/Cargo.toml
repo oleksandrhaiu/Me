@@ -1,6 +1,6 @@
 [package]
 name = "gloria"
-version = "0.5.2"
+version = "0.6.0"
 edition = "2021"
 license = "MIT"
 
@@ -20,6 +20,12 @@ tauri-plugin-window-state = "2.5"
 # Windows открывает ссылку входа вторым экземпляром: он передаёт её первому и закрывается.
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+
+# Иконка в Dock: своей команды для неё у Tauri нет. Версии те же, что внутри него.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
 
 # Приложение маленькое и почти всё время ждёт: размер важнее скорости.
 [profile.release]

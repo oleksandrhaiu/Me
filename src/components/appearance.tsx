@@ -1,5 +1,6 @@
 "use client";
 
+import { followTheme } from "@/components/desktop-icon";
 import { iconHref } from "@/lib/rules/app-icon";
 import { InlineScript } from "@/components/inline-script";
 import { useEffect } from "react";
@@ -113,6 +114,7 @@ export function AppearanceSync() {
     document
       .querySelector('link[rel="apple-touch-icon"]')
       ?.setAttribute("href", iconHref(theme, accent));
+    followTheme(theme, accent);
   }, [theme, accent]);
   return null;
 }

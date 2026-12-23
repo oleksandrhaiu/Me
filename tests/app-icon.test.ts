@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { iconHref, iconSvg, toHex, toLch } from "@/lib/rules/app-icon";
+import { desktopIconSvg, iconHref, iconSvg, toHex, toLch } from "@/lib/rules/app-icon";
 import { findTheme, THEMES } from "@/lib/rules/appearance";
 
 describe("иконка в цвет темы", () => {
@@ -14,6 +14,13 @@ describe("иконка в цвет темы", () => {
     }
     expect(new Set(THEMES.map(({ key }) => iconSvg(key, null))).size).toBe(THEMES.length);
     expect(new Set(THEMES.map(({ key }) => iconHref(key))).size).toBe(THEMES.length);
+  });
+
+  it("на Mac у иконки плитка с фоном темы, в Windows — только сам знак", () => {
+    for (const { key, background } of THEMES) {
+      expect(desktopIconSvg(key, null, false)).toContain(`fill="${background}"`);
+      expect(desktopIconSvg(key, null, true)).not.toContain("<rect");
+    }
   });
 
   it("свой цвет важнее цвета темы", () => {

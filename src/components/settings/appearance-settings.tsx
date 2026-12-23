@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n";
 import { findTheme, type Look, LOOKS, readableAccent, type Theme } from "@/lib/rules/appearance";
 import { SettingGroup, SettingRow } from "./group";
 import { BackdropPicker, usePrefs } from "./prefs-settings";
+import { DesktopIconSettings } from "./desktop-icon-settings";
 import { IconGuide } from "./icon-guide";
 import { SnowSwitch } from "./snow-switch";
 import { PaletteSettings } from "./palette-settings";
@@ -117,6 +118,7 @@ export function AppearanceSettings() {
       </SettingGroup>
 
       <IconGuide theme={theme} accent={prefs.accent} />
+      <DesktopIconSettings theme={theme} accent={prefs.accent} />
 
       <PaletteSettings />
     </div>

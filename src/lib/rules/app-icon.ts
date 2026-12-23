@@ -64,9 +64,9 @@ function ringsOf(accent: string) {
   return [...RINGS.map(({ r, from, to }) => ({ r, from: tint(from), to: tint(to) })), LIGHT];
 }
 
-export function iconSvg(theme: Theme, accent: string | null): string {
-  const { background, accent: own } = findTheme(theme);
-  const rings = ringsOf(accent ?? own);
+/** Сам знак: квадрат 100 на 100. */
+function markOf(theme: Theme, accent: string | null): string {
+  const rings = ringsOf(accent ?? findTheme(theme).accent);
   const defs = rings.map(
     ({ r, from, to }, at) =>
       `<linearGradient id="g${at}" gradientUnits="userSpaceOnUse" x1="50" y1="${100 - 2 * r}" x2="50" y2="100"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`,
@@ -74,10 +74,32 @@ export function iconSvg(theme: Theme, accent: string | null): string {
   const circles = rings.map(
     ({ r }, at) => `<circle cx="50" cy="${100 - r}" r="${r}" fill="url(#g${at})"/>`,
   );
-  // Знак занимает две трети подложки: углы iPhone скругляет сам.
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="-25 -25 150 150"><defs>${defs.join("")}</defs><rect x="-25" y="-25" width="150" height="150" fill="${background}"/>${circles.join("")}</svg>`;
+  return `<defs>${defs.join("")}</defs>${circles.join("")}`;
 }
 
+export function iconSvg(theme: Theme, accent: string | null): string {
+  const { background } = findTheme(theme);
+  // Знак занимает две трети подложки: углы iPhone скругляет сам.
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="-25 -25 150 150"><rect x="-25" y="-25" width="150" height="150" fill="${background}"/>${markOf(theme, accent)}</svg>`;
+}
+
+export const DESKTOP_ICON_SIDE = 512;
+
+/**
+ * Иконка приложения для Mac и Windows. В Windows это сам круглый знак, как в icon.ico, а в Dock — плитка
+ * со скруглёнными углами и полями вокруг, как у остальных программ: сам Dock углы не обрезает.
+ */
+export function desktopIconSvg(theme: Theme, accent: string | null, windows: boolean): string {
+  const { background } = findTheme(theme);
+  const box = windows ? "0 0 100 100" : "-38 -38 176 176";
+  const plate = windows
+    ? ""
+    : `<rect x="-21" y="-21" width="142" height="142" rx="32" fill="${background}" stroke="#808080" stroke-opacity=".25"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${DESKTOP_ICON_SIDE}" height="${DESKTOP_ICON_SIDE}" viewBox="${box}">${plate}${markOf(theme, accent)}</svg>`;
+}
+
+/** Выбор иконки приложения: одна из тем или «как тема сейчас». */
+export type DesktopIcon = Theme | "theme";
 /** Адрес иконки. У каждой темы и цвета он свой, иначе телефон взял бы прежнюю из памяти. */
 export function iconHref(theme: Theme, accent: string | null = null): string {
   if (theme === DEFAULT_THEME && !accent) return "/icons/apple-touch-icon.png";

@@ -62,6 +62,11 @@ export async function setDesktopColor(color: string, light: boolean) {
     .catch(() => undefined);
 }
 
+/** Иконка в Dock или на панели задач, картинка PNG. null — обычная. Приложение помнит её само. */
+export function setDesktopIcon(png: Uint8Array | null) {
+  call("set_icon", { png: png && [...png] });
+}
+
 /** Нажатие на пункт меню значка. Возвращает отписку. Имя события прежнее: его шлют уже установленные приложения. */
 export function onDesktopMenu(listener: (id: string) => void): () => void {
   const handle = (event: Event) => listener(String((event as CustomEvent).detail));

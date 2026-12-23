@@ -1515,4 +1515,10 @@ export const EN: Words = {
     "iPhone only picks it up when you add Gloria. To change it, remove the icon, open Gloria in Safari and add it again. You’ll need to sign in again",
   "Такой она станет, когда добавишь Gloria на экран «Домой»":
     "This is how it will look once you add Gloria to the Home Screen",
+  "Иконка приложения": "App icon",
+  "Как тема": "Match theme",
+  "Можно будет сменить, когда обновишь приложение до {0}":
+    "You can change it once you update the app to {0}",
+  "Только на этом компьютере и пока Gloria запущена. После выхода вернётся обычная":
+    "Only on this computer and while Gloria is running. The usual one returns after you quit",
 };

@@ -124,6 +124,63 @@ fn paint(window: &WebviewWindow, color: Color) {
     }
 }
 
+/// Больше картинка для иконки не бывает: сайт рисует её 512 на 512.
+const MAX_ICON: usize = 1024 * 1024;
+
+/// Выбранная иконка лежит рядом с настройками окна: при запуске она встаёт сразу, до ответа сайта.
+fn icon_file(app: &AppHandle) -> tauri::Result<std::path::PathBuf> {
+    Ok(app.path().app_config_dir()?.join("icon.png"))
+}
+
+/// Иконка в Dock или на панели задач, картинка PNG. Без неё возвращается обычная.
+#[tauri::command]
+fn set_icon(app: AppHandle, png: Option<Vec<u8>>) -> Result<(), String> {
+    let file = icon_file(&app).map_err(|error| error.to_string())?;
+    if let Some(png) = &png {
+        if png.len() > MAX_ICON {
+            return Err("картинка слишком большая".into());
+        }
+        // Не картинку не сохраняем: иначе приложение спотыкалось бы о неё при каждом запуске.
+        tauri::image::Image::from_bytes(png).map_err(|error| error.to_string())?;
+        if let Some(folder) = file.parent() {
+            std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
+        }
+        std::fs::write(&file, png).map_err(|error| error.to_string())?;
+    } else if file.exists() {
+        std::fs::remove_file(&file).map_err(|error| error.to_string())?;
+    }
+    show_icon(&app, png).map_err(|error| error.to_string())
+}
+
+/// На Mac меняется иконка в Dock, на Windows — у окна и на панели задач. Только пока приложение
+/// запущено: файлы самого приложения не трогаем, на них стоит подпись.
+#[cfg(target_os = "macos")]
+fn show_icon(app: &AppHandle, png: Option<Vec<u8>>) -> tauri::Result<()> {
+    app.run_on_main_thread(move || {
+        use objc2::{AnyThread, MainThreadMarker};
+        use objc2_app_kit::{NSApplication, NSImage};
+        use objc2_foundation::NSData;
+        let Some(main) = MainThreadMarker::new() else {
+            return;
+        };
+        let image = png.and_then(|png| NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(&png)));
+        // Без картинки macOS возвращает иконку из самого приложения.
+        unsafe { NSApplication::sharedApplication(main).setApplicationIconImage(image.as_deref()) };
+    })
+}
+
+#[cfg(not(target_os = "macos"))]
+fn show_icon(app: &AppHandle, png: Option<Vec<u8>>) -> tauri::Result<()> {
+    let icon = match &png {
+        Some(png) => Some(tauri::image::Image::from_bytes(png)?),
+        None => app.default_window_icon().cloned(),
+    };
+    if let (Some(window), Some(icon)) = (app.get_webview_window(WINDOW), icon) {
+        window.set_icon(icon)?;
+    }
+    Ok(())
+}
+
 /// Номер версии: по нему сайт понимает, что пора обновиться.
 #[tauri::command]
 fn version(app: AppHandle) -> String {
@@ -325,9 +382,9 @@ fn main() {
                 .build(),
         )
         .manage(Timer::default())
-        .invoke_handler(tauri::generate_handler![notify, set_color, set_menu, set_timer, version])
+        .invoke_handler(tauri::generate_handler![notify, set_color, set_icon, set_menu, set_timer, version])
         .setup(|app| {
-            // Сайту доступны только эти пять команд, другим адресам — ничего.
+            // Сайту доступны только эти шесть команд, другим адресам — ничего.
             app.add_capability(
                 CapabilityBuilder::new("site")
                     .local(false)
@@ -335,6 +392,7 @@ fn main() {
                     .window(WINDOW)
                     .permission("allow-notify")
                     .permission("allow-set-color")
+                    .permission("allow-set-icon")
                     .permission("allow-set-menu")
                     .permission("allow-set-timer")
                     .permission("allow-version"),
@@ -347,6 +405,9 @@ fn main() {
             });
             create_tray(app.handle())?;
             create_window(app.handle())?;
+            if let Ok(png) = std::fs::read(icon_file(app.handle())?) {
+                let _ = show_icon(app.handle(), Some(png));
+            }
             // Приложение закрыли, пока человек входил в браузере: ссылка его и запустила.
             #[cfg(windows)]
             for url in app.deep_link().get_current()?.unwrap_or_default() {

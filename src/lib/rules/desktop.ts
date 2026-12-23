@@ -3,6 +3,8 @@
  * более старые молчат: значит, они старше и им тоже пора обновиться.
  */
 export const NAMED_SINCE = "0.3.2";
+/** С этой версии приложение умеет менять свою иконку. */
+export const ICON_SINCE = "0.6.0";
 
 const parts = (version: string) => version.replace(/^v/, "").split(".").map(Number);
 
