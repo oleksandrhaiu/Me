@@ -1,3 +1,6 @@
+import type { Schedule } from "./habit-days";
+import { closesRun } from "./habit-week";
+
 /** Цель числом. goal null — обычная отметка «сделано». */
 export interface Goal {
   goal?: number | null;
@@ -29,18 +32,25 @@ export const tapBody = (habit: Progress): { amount: number } | { done: boolean }
   habit.goal ? { amount: tapAmount(habit) } : { done: !habit.done };
 
 /** Новое состояние привычки после отметки: числом или целиком. Засчитана — когда набрана вся цель. */
-export function marked<T extends Progress & { streak: number }>(
-  habit: T,
-  { done, amount }: { done?: boolean; amount?: number },
-): T {
+export function marked<
+  T extends Progress & {
+    streak: number;
+    weekdays: Schedule;
+    past: boolean[];
+    skips?: string[];
+  },
+>(habit: T, { done, amount }: { done?: boolean; amount?: number }, today: string): T {
   const { goal } = habit;
   if (goal && amount === undefined && done !== undefined) amount = done ? goal : 0;
   const now = goal && amount !== undefined ? amount >= goal : (done ?? habit.done);
+  const some = amount !== undefined ? amount > 0 : done;
   return {
     ...habit,
+    // Начал делать — значит, не пропускаешь.
+    ...(some && habit.skips && { skips: habit.skips.filter((day) => day !== today) }),
     ...(goal && amount !== undefined && { amount }),
     done: now,
-    streak: habit.streak + Number(now) - Number(habit.done),
+    streak: habit.streak + (closesRun(habit, today) ? Number(now) - Number(habit.done) : 0),
   };
 }
 

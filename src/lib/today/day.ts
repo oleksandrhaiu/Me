@@ -1,6 +1,7 @@
 import "server-only";
 import type { DayMode, GateInput, GraceTarget } from "@/lib/rules/gate";
-import { dueOf, isDue, scheduleOf, sinceOf } from "@/lib/rules/habit-days";
+import { dueOf, isDue, scheduleOf, sinceOf, timesOf } from "@/lib/rules/habit-days";
+import { isAwaited } from "@/lib/rules/habit-week";
 import { focusSeconds } from "@/lib/rules/focus";
 import { countPoints, type Difficulty } from "@/lib/rules/points";
 import { sleepStatus } from "@/lib/rules/sleep";
@@ -26,6 +27,7 @@ export async function loadDay(context: TodayContext, at: Date) {
     weekendBankResult,
     focusResult,
     amountsResult,
+    skipsResult,
   ] = await Promise.all([
     db
       .from("sleep_logs")
@@ -59,6 +61,13 @@ export async function loadDay(context: TodayContext, at: Date) {
       .match(ofDay)
       .order("started_at"),
     db.from("habit_amounts").select("habit_id, amount").match(ofDay),
+    db
+      .from("habit_skips")
+      .select("habit_id, day_date")
+      .match(ofUser)
+      .gte("day_date", addDays(dayDate, -365))
+      .lte("day_date", dayDate)
+      .order("day_date"),
   ]);
   if (weekendBankResult.error) throw weekendBankResult.error;
 
@@ -70,40 +79,49 @@ export async function loadDay(context: TodayContext, at: Date) {
     habitLogs.filter((log) => log.day_date === dayDate).map((log) => log.habit_id),
   );
   const amounts = new Map((unwrap(amountsResult) ?? []).map((row) => [row.habit_id, row.amount]));
+  const skips = unwrap(skipsResult) ?? [];
   const week = [6, 5, 4, 3, 2, 1].map((back) => addDays(dayDate, -back));
   const log = logs.find((item) => item.day_date === dayDate);
   const mode: DayMode =
     unwrap(dayResult)?.mode === "sick" ? "sick" : isWeekend(dayDate) ? "weekend" : "normal";
 
-  const habits = (unwrap(habitsResult) ?? []).map((habit) => ({
-    id: habit.id,
-    name: habit.name,
-    emoji: habit.emoji,
-    goal: habit.goal,
-    unit: habit.unit,
-    step: habit.step,
-    amount: habit.goal
-      ? (amounts.get(habit.id) ?? (doneHabits.has(habit.id) ? habit.goal : 0))
-      : undefined,
-    bonusEligible: habit.bonus_eligible,
-    done: doneHabits.has(habit.id),
-    weekdays: scheduleOf(habit),
-    remind: habit.remind_at?.slice(0, 5) ?? null,
-    link: habit.link,
-    starts: habit.starts_on,
-    ends: habit.ends_on,
-    since: sinceOf(
-      habit.starts_on,
-      dayDateAt(
-        new Date(habit.restarted_at ?? habit.created_at),
-        timeZone,
-        zonedClock(context.closesAt, timeZone),
+  const habits = (unwrap(habitsResult) ?? []).map((habit) => {
+    const done = doneHabits.has(habit.id);
+    const skipped = skips.filter((row) => row.habit_id === habit.id).map((row) => row.day_date);
+    const plan = { ...dueOf(habit), done, past: [], skips: skipped };
+    return {
+      id: habit.id,
+      name: habit.name,
+      emoji: habit.emoji,
+      goal: habit.goal,
+      unit: habit.unit,
+      step: habit.step,
+      amount: habit.goal
+        ? (amounts.get(habit.id) ?? (doneHabits.has(habit.id) ? habit.goal : 0))
+        : undefined,
+      bonusEligible: habit.bonus_eligible,
+      done,
+      weekdays: scheduleOf(habit),
+      remind: habit.remind_at?.slice(0, 5) ?? null,
+      link: habit.link,
+      starts: habit.starts_on,
+      ends: habit.ends_on,
+      since: sinceOf(
+        habit.starts_on,
+        dayDateAt(
+          new Date(habit.restarted_at ?? habit.created_at),
+          timeZone,
+          zonedClock(context.closesAt, timeZone),
+        ),
       ),
-    ),
-    past: week.map((day) => marked.has(`${habit.id}/${day}`)),
-    // В свой выходной, до начала и после срока привычку не отмечают: стрик ждёт, бонус банка её не требует.
-    scheduled: isDue(dueOf(habit), dayDate),
-  }));
+      past: week.map((day) => marked.has(`${habit.id}/${day}`)),
+      skips: skipped,
+      // В свой выходной, до начала и после срока привычку не отмечают.
+      rest: !isDue(plan, dayDate),
+      // Этих дней стрик ждёт, и бонус банка их не требует. «Раз в неделю» считается, только когда сделана.
+      scheduled: isAwaited(plan, dayDate) || (done && timesOf(plan.weekdays) !== null),
+    };
+  });
   const sessions = (unwrap(focusResult) ?? []).map((session) => {
     const timer = {
       plannedMinutes: session.planned_minutes,

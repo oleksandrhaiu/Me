@@ -1,7 +1,16 @@
 "use client";
 
 import { plural, t } from "@/lib/i18n";
-import { daysBetween, type Period, type Schedule, type Weekdays } from "@/lib/rules/habit-days";
+import { formatDays } from "@/components/people/streak";
+import {
+  daysBetween,
+  timesOf,
+  type Period,
+  type Schedule,
+  type Weekdays,
+} from "@/lib/rules/habit-days";
+import { isSkipped, weekCount } from "@/lib/rules/habit-week";
+import type { TodayHabit } from "@/lib/today/types";
 import { formatDate } from "./format";
 
 export const weekdayNames = () => [t("Пн"), t("Вт"), t("Ср"), t("Чт"), t("Пт"), t("Сб"), t("Вс")];
@@ -21,9 +30,22 @@ function daysLabel(weekdays: Weekdays): string {
 export function scheduleLabel(schedule: Schedule): string {
   if (schedule === null || Array.isArray(schedule)) return daysLabel(schedule);
   if ("weeks" in schedule) return schedule.weeks.map(daysLabel).join(" · ");
+  if ("times" in schedule) return t("{0} в неделю", plural(schedule.times, "раз|раза|раз"));
   if (schedule.every === 2) return t("Через день");
   return t("Раз в {0}", plural(schedule.every, "день|дня|дней"));
 }
+
+/** То же в строке списка: пропуск или сколько раз отмечена на этой неделе. */
+export function planLabel(habit: TodayHabit, today: string): string {
+  if (!habit.done && isSkipped(habit, today)) return t("Сегодня пропуск");
+  const times = timesOf(habit.weekdays);
+  if (times === null) return scheduleLabel(habit.weekdays);
+  return t("{0} из {1} на этой неделе", weekCount(habit, today), times);
+}
+
+/** Стрик словами: дни, а у «раз в неделю» — недели. */
+export const formatRun = (habit: TodayHabit, run: number): string =>
+  timesOf(habit.weekdays) === null ? formatDays(run) : plural(run, "неделя|недели|недель");
 
 /** Где привычка между началом и сроком: «Начнётся 5 янв.», «День 12 из 30». null — сказать нечего. */
 export function periodLabel({ starts, ends }: Period, today: string): string | null {

@@ -90,7 +90,9 @@ export function applyMarks(state: TodayState, marks: Mark[]): TodayState {
           doneAt: null,
         };
       }),
-      habits: current.habits.map((habit) => (habit.id === habitId ? marked(habit, body) : habit)),
+      habits: current.habits.map((habit) =>
+        habit.id === habitId ? marked(habit, body, state.dayDate) : habit,
+      ),
     };
   }, state);
 }

@@ -208,6 +208,18 @@ export const withHabitPatch =
     }),
   });
 
+/** Пропустить сегодня или передумать. */
+export const withHabitSkip =
+  (id: string, skipped: boolean): Optimistic =>
+  (state) => ({
+    ...state,
+    habits: state.habits.map((habit) => {
+      if (habit.id !== id) return habit;
+      const others = (habit.skips ?? []).filter((day) => day !== state.dayDate);
+      return { ...habit, skips: skipped ? [...others, state.dayDate] : others };
+    }),
+  });
+
 export const withoutHabit =
   (id: string): Optimistic =>
   (state) => ({ ...state, habits: state.habits.filter((habit) => habit.id !== id) });

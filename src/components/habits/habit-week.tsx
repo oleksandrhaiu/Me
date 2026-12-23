@@ -7,8 +7,9 @@ import { formatDay } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
 import { weekdayNames } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
-import { isDue, weekdayOf } from "@/lib/rules/habit-days";
+import { isDue, timesOf, weekdayOf } from "@/lib/rules/habit-days";
 import { amountOf, tapBody } from "@/lib/rules/habit-goal";
+import { isAwaited, isSkipped } from "@/lib/rules/habit-week";
 import { shiftMonth } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import type { HabitMarks } from "@/lib/today/habits";
@@ -76,7 +77,7 @@ export function useHabitWeek() {
   /** Какая часть нужных в этот день привычек отмечена. До появления привычки её не ждём. */
   function shareOf(at: string, known = marks): number {
     const due = habits.filter(
-      (habit) => (!isRest(habit, at) && at >= (habit.since ?? "")) || isDone(habit, at, known),
+      (habit) => (isAwaited(habit, at) && at >= (habit.since ?? "")) || isDone(habit, at, known),
     );
     return due.length ? due.filter((habit) => isDone(habit, at, known)).length / due.length : 0;
   }
@@ -304,7 +305,7 @@ export function HabitCalendar({ week, onPick }: { week: HabitWeek; onPick: () =>
   );
 }
 
-/** Неделя привычки: клетка отмечает свой день. Пропуск — пустая, выходной привычки — точка. */
+/** Неделя привычки: клетка отмечает свой день. Не сделал — пустая, пропустил — черта, выходной — точка. */
 export function WeekCells({ habit, week }: { habit: TodayHabit; week: HabitWeek }) {
   return (
     <div
@@ -315,25 +316,33 @@ export function WeekCells({ habit, week }: { habit: TodayHabit; week: HabitWeek 
       {week.days.map((day) => {
         const done = week.isDone(habit, day);
         const rest = week.isRest(habit, day);
+        // У «раз в неделю» дни любые: пустой — не прогул, но отметить его можно.
+        const free = rest || (timesOf(habit.weekdays) !== null && day < week.today);
+        const skipped = !done && isSkipped(habit, day);
+        const label = skipped ? `${formatDay(day)} · ${t("Пропуск")}` : formatDay(day);
         return (
           <button
             key={day}
             type="button"
             aria-pressed={done}
-            aria-label={formatDay(day)}
-            title={formatDay(day)}
+            aria-label={label}
+            title={label}
             disabled={week.isLocked(habit, day)}
             onClick={() => week.mark(habit, day)}
             className={`grid size-7 place-items-center rounded-lg transition-colors duration-200 ${
               done
                 ? "bg-done/20 text-done enabled:hover:bg-done/30"
-                : rest
-                  ? "text-foreground/20"
-                  : "bg-foreground/5 text-transparent enabled:hover:bg-foreground/12"
+                : free && !skipped
+                  ? "text-foreground/20 enabled:hover:bg-foreground/12"
+                  : skipped
+                    ? "bg-foreground/5 text-muted enabled:hover:bg-foreground/12"
+                    : "bg-foreground/5 text-transparent enabled:hover:bg-foreground/12"
             } ${day === week.day ? "ring-1 ring-foreground/20 ring-inset" : ""}`}
           >
-            {rest && !done ? (
+            {free && !done && !skipped ? (
               <span className="size-1 rounded-full bg-current" />
+            ) : skipped ? (
+              <Icon path="M4.5 8h7" className="size-3.5" />
             ) : !done && habit.goal && day === week.today && amountOf(habit) > 0 ? (
               // Сегодня цель набирается: на месте галочки — сколько уже есть.
               <span className="text-[0.625rem] font-bold text-foreground tabular-nums">

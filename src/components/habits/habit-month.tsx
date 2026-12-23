@@ -10,6 +10,8 @@ import { Month } from "./month";
 export function HabitMonth({
   days,
   isNeeded,
+  isAwaited,
+  isSkipped,
   since,
   today,
   locked,
@@ -18,6 +20,9 @@ export function HabitMonth({
   days: string[];
   /** Нужна ли привычка в этот день: расписание, начало и срок. */
   isNeeded: (day: string) => boolean;
+  /** Ждали ли её именно в этот день: «раз в неделю» и пропуск — нет. */
+  isAwaited: (day: string) => boolean;
+  isSkipped: (day: string) => boolean;
   since: string;
   today: string;
   /** Привычку сна руками не отмечают. */
@@ -35,7 +40,7 @@ export function HabitMonth({
         {(day) => {
           const marked = done.has(day);
           const needed = isNeeded(day);
-          const missed = needed && day >= since && day < today;
+          const missed = isAwaited(day) && day >= since && day < today;
           return (
             <button
               key={day}
@@ -44,14 +49,17 @@ export function HabitMonth({
               aria-label={formatDay(day)}
               disabled={locked || day > today || day < oldest || (!needed && !marked)}
               onClick={() => onToggle(day)}
+              title={!marked && isSkipped(day) ? t("Пропуск") : undefined}
               className={`grid size-9 place-items-center text-sm rounded-full transition-colors pointer-coarse:size-11 ${
                 marked
                   ? "bg-done/20 font-semibold text-done enabled:hover:bg-done/30"
-                  : missed
-                    ? "bg-foreground/5 enabled:hover:bg-foreground/12"
-                    : needed && day <= today
-                      ? "enabled:hover:bg-foreground/12"
-                      : "text-muted/50"
+                  : isSkipped(day)
+                    ? "border border-dashed border-foreground/30 text-muted enabled:hover:bg-foreground/12"
+                    : missed
+                      ? "bg-foreground/5 enabled:hover:bg-foreground/12"
+                      : needed && day <= today
+                        ? "enabled:hover:bg-foreground/12"
+                        : "text-muted/50"
               } ${day === today ? "ring-1 ring-foreground/30 ring-inset" : ""}`}
             >
               {Number(day.slice(8))}

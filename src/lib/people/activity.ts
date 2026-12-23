@@ -36,7 +36,7 @@ export async function getPersonPage(
   }
   const { db, dayDate, timeZone, closesAt, settings } = await loadContext(id);
   const shown = visibleTo(viewer, id, settings.privacy);
-  const [tasks, logs, habits] = await Promise.all([
+  const [tasks, logs, habits, skips] = await Promise.all([
     shown.tasks
       ? allRows((from, to) =>
           db
@@ -66,6 +66,7 @@ export async function getPersonPage(
       .from("habits")
       .select("id, created_at, restarted_at, weekdays, schedule, starts_on, ends_on")
       .match({ user_id: id, active: true }),
+    db.from("habit_skips").select("habit_id, day_date").eq("user_id", id),
   ]);
   const clock = zonedClock(closesAt, timeZone);
   const rate =
@@ -82,6 +83,9 @@ export async function getPersonPage(
           days,
           since: sinceOf(habit.starts_on, created, days.at(-1)),
           schedule: scheduleOf(habit),
+          skips: (unwrap(skips) ?? [])
+            .filter((row) => row.habit_id === habit.id)
+            .map((row) => row.day_date),
           starts: habit.starts_on,
           ends: habit.ends_on,
         };

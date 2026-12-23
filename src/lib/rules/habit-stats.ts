@@ -1,5 +1,6 @@
 import { addDays } from "./time";
-import { isDue, type Period, type Schedule } from "./habit-days";
+import { isDue, timesOf, type Period, type Schedule } from "./habit-days";
+import { weekOf, weekRuns } from "./habit-week";
 import { weekStart } from "./progress";
 
 /** Сколько дней берём для «силы» привычки. */
@@ -23,16 +24,33 @@ export interface HabitDays extends Period {
   days: string[];
   since: string;
   schedule: Schedule;
+  /** Пропущенные дни: силу они не снижают. */
+  skips?: Iterable<string>;
 }
 
 /** Сколько дней из последних 30 привычка была нужна и сколько из них отмечена. */
-function recent({ days, since, schedule, starts, ends }: HabitDays, today: string) {
+function recent(habit: HabitDays, today: string) {
+  const { days, since, schedule, starts, ends } = habit;
   const done = new Set(days);
+  const skips = new Set(habit.skips);
   const start = [since, addDays(today, 1 - STRENGTH_DAYS)].toSorted().at(-1)!;
   let span = 0;
   let hits = 0;
+  const times = timesOf(schedule);
+  if (times !== null) {
+    // Считаем неделями. Дни впереди прощены, как и пропуски: в понедельник никто ещё не отстал.
+    for (let monday = weekStart(start); monday <= today; monday = addDays(monday, 7)) {
+      const last = ends && ends < today ? ends : today;
+      const week = weekOf(monday, today, times, done, skips, { starts: since, ends: last });
+      const got = Math.min(week.count, times);
+      hits += got;
+      span += Math.max(got, times - week.free);
+    }
+    return { span, hits };
+  }
   for (let day = start; day <= today; day = addDays(day, 1)) {
-    if (!isDue({ weekdays: schedule, starts, ends }, day) && !done.has(day)) continue;
+    const needed = isDue({ weekdays: schedule, starts, ends }, day) && !skips.has(day);
+    if (!needed && !done.has(day)) continue;
     span += 1;
     if (done.has(day)) hits += 1;
   }
@@ -48,7 +66,8 @@ export function habitsRate(habits: HabitDays[], today: string): number | null {
 
 /**
  * Статистика привычки по дням отметок. today — текущий день, since — день, когда её завели,
- * weekdays — её расписание, period — начало и срок: в остальные дни она не нужна.
+ * weekdays — её расписание, period — начало и срок: в остальные дни она не нужна. forgiven — пропуски
+ * и больничный: серию они не рвут. У «раз в неделю» серия — в неделях.
  */
 export function habitStats(
   days: string[],
@@ -56,10 +75,14 @@ export function habitStats(
   since: string,
   weekdays: Schedule = null,
   period: Period = {},
+  forgiven: Iterable<string> = [],
 ): HabitStats {
   const done = new Set(days);
   const sorted = [...done].toSorted();
-  const needed = (day: string) => isDue({ ...period, weekdays }, day);
+  const times = timesOf(weekdays);
+  const free = new Set(forgiven);
+  const needed = (day: string) =>
+    times === null && isDue({ ...period, weekdays }, day) && !free.has(day);
 
   let bestRun = 0;
   let run = 0;
@@ -75,9 +98,13 @@ export function habitStats(
     bestRun = Math.max(bestRun, run);
   });
 
+  if (times !== null) {
+    bestRun = weekRuns(done, today, times, free, { starts: since, ends: period.ends }).best;
+  }
+
   // Срок вышел — сила остаётся такой, какой была в его последний день.
   const last = period.ends && period.ends < today ? period.ends : today;
-  const { span, hits } = recent({ days, since, schedule: weekdays, ...period }, last);
+  const { span, hits } = recent({ days, since, schedule: weekdays, skips: free, ...period }, last);
 
   const byWeekday = [0, 0, 0, 0, 0, 0, 0];
   for (const day of done) byWeekday[(new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7] += 1;

@@ -10,8 +10,10 @@ import {
   type Period,
   type Schedule,
   sinceOf,
+  timesOf,
 } from "@/lib/rules/habit-days";
 import { habitStats, runUntil } from "@/lib/rules/habit-stats";
+import { SKIPS_PER_MONTH, skipsLeft, weekRuns } from "@/lib/rules/habit-week";
 import type { HabitPatch } from "@/lib/rules/optimistic";
 import { addDays, dayDateAt, zonedClock } from "@/lib/rules/time";
 import { assertSameDay, unwrap, type OfflineStamp, type TodayContext } from "./context";
@@ -111,6 +113,10 @@ export async function updateHabit(
       .match({ id, user_id: context.userId }),
   );
   if (goal && goal !== habit.goal) await recheckGoal(context, id, goal);
+  // Недели сменились днями или наоборот: прежнее число значило другое, стрик считаем заново.
+  if (weekdays !== undefined && timesOf(weekdays) !== timesOf(dueOf(habit).weekdays)) {
+    await recountStreak(context, await ownHabit(context, id), "all");
+  }
 }
 
 /** Цель сменили посреди дня: набранное сегодня сверяем с новой. */
@@ -118,6 +124,72 @@ async function recheckGoal({ db, userId, dayDate, now }: TodayContext, id: strin
   const key = { user_id: userId, habit_id: id, day_date: dayDate };
   const saved = unwrap(await db.from("habit_amounts").select("amount").match(key).maybeSingle());
   if (saved) await saveLog(db, key, saved.amount >= goal, { done_at: now.toISOString() });
+}
+
+/** Больничный и поблажки для привычек: в эти дни стрик ждёт. */
+export async function forgivenDays(
+  { db, userId }: TodayContext,
+  from: string,
+  to: string,
+): Promise<string[]> {
+  const [sick, grace] = await Promise.all([
+    db
+      .from("days")
+      .select("day_date")
+      .match({ user_id: userId, mode: "sick" })
+      .gte("day_date", from)
+      .lte("day_date", to),
+    db
+      .from("grace_days")
+      .select("day_date")
+      .match({ user_id: userId, used_for: "habit" })
+      .gte("day_date", from)
+      .lte("day_date", to),
+  ]);
+  return [...(unwrap(sick) ?? []), ...(unwrap(grace) ?? [])].map((row) => row.day_date);
+}
+
+/** Пропустить сегодня или передумать: стрик не сгорает и не растёт. */
+export async function skipHabit(context: TodayContext, id: string, skipped: boolean) {
+  const { db, userId, dayDate } = context;
+  const key = { user_id: userId, habit_id: id, day_date: dayDate };
+  if (!skipped) return dropSkips(db, [key]);
+  const habit = await ownHabit(context, id);
+  const reason = notDue(habit, dayDate, dayDate);
+  if (reason) throw new RuleError(reason, 409);
+  const [log, skips] = await Promise.all([
+    db.from("habit_logs").select("id").match(key).maybeSingle(),
+    db
+      .from("habit_skips")
+      .select("day_date")
+      .match({ user_id: userId, habit_id: id })
+      .gte("day_date", `${dayDate.slice(0, 7)}-01`),
+  ]);
+  if (unwrap(log)) throw new RuleError(t("Сегодня уже отмечено"), 409);
+  const used = (unwrap(skips) ?? []).map((row) => row.day_date);
+  if (skipsLeft(used, dayDate) <= 0) {
+    throw new RuleError(t("Пропустить можно {0} раза в месяц", SKIPS_PER_MONTH), 409);
+  }
+  unwrap(
+    await db
+      .from("habit_skips")
+      .upsert(key, { onConflict: "habit_id,day_date", ignoreDuplicates: true }),
+  );
+}
+
+/** Отметил — значит, не пропустил: пропуск возвращается. */
+async function dropSkips(db: TodayContext["db"], keys: DayKey[]) {
+  const [{ user_id, day_date }] = keys;
+  unwrap(
+    await db
+      .from("habit_skips")
+      .delete()
+      .match({ user_id, day_date })
+      .in(
+        "habit_id",
+        keys.map((key) => key.habit_id),
+      ),
+  );
 }
 
 type DayKey = { user_id: string; habit_id: string; day_date: string };
@@ -197,17 +269,14 @@ export async function checkSleepHabits({ db, userId, dayDate, now }: TodayContex
     ) ?? [];
   const due = habits.filter((habit) => isDue(dueOf(habit), dayDate));
   if (!due.length) return;
+  const keys = due.map(({ id }) => ({ user_id: userId, habit_id: id, day_date: dayDate }));
   unwrap(
     await db.from("habit_logs").upsert(
-      due.map((habit) => ({
-        user_id: userId,
-        habit_id: habit.id,
-        day_date: dayDate,
-        done_at: now.toISOString(),
-      })),
+      keys.map((key) => ({ ...key, done_at: now.toISOString() })),
       { onConflict: "habit_id,day_date", ignoreDuplicates: true },
     ),
   );
+  await dropSkips(db, keys);
 }
 
 /** Отметка за сегодня: целиком (done) или числом (amount). Число засчитывает день, когда набрана вся цель. */
@@ -229,6 +298,7 @@ export async function checkHabit(
     if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
     const reason = notDue(habit, dayDate, dayDate);
     if (reason) throw new RuleError(reason, 409);
+    await dropSkips(db, [key]);
   }
   const goal = habit?.goal ?? null;
   // Цель убрали, а число ещё шло с другого устройства: любое больше нуля — отметка.
@@ -254,42 +324,63 @@ export async function markHabitDay(context: TodayContext, id: string, day: strin
   const key = { user_id: userId, habit_id: id, day_date: day };
   if (habit.goal || !done) await saveAmount(db, key, done ? (habit.goal ?? 1) : 0);
   await saveLog(db, key, done, { done_at: now.toISOString() });
-  await recountStreak(context, id, dueOf(habit), done);
+  if (done) await dropSkips(db, [key]);
+  await recountStreak(context, habit, done ? "added" : "removed");
 }
 
 /** Стрик закрытых дней заново по отметкам. Сегодняшняя прибавится сама, когда день закроется. */
 async function recountStreak(
-  { db, userId, dayDate }: TodayContext,
-  id: string,
-  { weekdays, ...period }: ReturnType<typeof dueOf>,
-  added: boolean,
+  context: TodayContext,
+  habit: Awaited<ReturnType<typeof ownHabit>>,
+  /** all — сменилось само расписание, прежние числа не в счёт. */
+  change: "added" | "removed" | "all",
 ) {
-  const [logs, sick, grace, streaks] = await Promise.all([
+  const { db, userId, dayDate, timeZone, closesAt } = context;
+  const { id } = habit;
+  const { weekdays, ...period } = dueOf(habit);
+  const [logs, skips, forgiven, streaks] = await Promise.all([
     db
       .from("habit_logs")
       .select("day_date")
       .match({ habit_id: id, user_id: userId })
       .lt("day_date", dayDate),
-    db.from("days").select("day_date").match({ user_id: userId, mode: "sick" }),
-    db.from("grace_days").select("day_date").match({ user_id: userId, used_for: "habit" }),
+    db.from("habit_skips").select("day_date").match({ habit_id: id, user_id: userId }),
+    forgivenDays(context, "2000-01-01", dayDate),
     db
       .from("streaks")
       .select("current, best")
       .match({ user_id: userId, kind: "habit", habit_id: id }),
   ]);
   const days = (unwrap(logs) ?? []).map((row) => row.day_date);
-  const frozen = new Set(
-    [...(unwrap(sick) ?? []), ...(unwrap(grace) ?? [])].map((row) => row.day_date),
-  );
+  const frozen = new Set([...(unwrap(skips) ?? []).map((row) => row.day_date), ...forgiven]);
   const last = days.toSorted().at(-1) ?? null;
   const yesterday = addDays(dayDate, -1);
-  const run = runUntil(days, yesterday, weekdays, frozen, period);
+  const times = timesOf(weekdays);
+  const since = sinceOf(
+    habit.starts_on,
+    dayDateAt(
+      new Date(habit.restarted_at ?? habit.created_at),
+      timeZone,
+      zonedClock(closesAt, timeZone),
+    ),
+  );
+  const run =
+    times === null
+      ? runUntil(days, yesterday, weekdays, frozen, period)
+      : weekRuns(days, yesterday, times, frozen, { starts: since, ends: habit.ends_on }).run;
   const old = unwrap(streaks)?.[0] ?? { current: 0, best: 0 };
   // Отметка стрик не уменьшает, а снятая не увеличивает: раньше у привычки могли быть другие дни.
-  const current = added ? Math.max(old.current, run) : Math.min(old.current, run);
-  const longest = last ? habitStats(days, yesterday, last, weekdays, period).bestRun : 0;
-  const best =
-    added || old.best > old.current ? Math.max(old.best, current) : Math.max(longest, current);
+  const current =
+    change === "all" || times !== null
+      ? run
+      : change === "added"
+        ? Math.max(old.current, run)
+        : Math.min(old.current, run);
+  const longest = last
+    ? habitStats(days, yesterday, times === null ? last : since, weekdays, period, frozen).bestRun
+    : 0;
+  const keep = change === "added" || (change === "removed" && old.best > old.current);
+  const best = Math.max(keep ? old.best : longest, current);
   unwrap(
     await db
       .from("streaks")
@@ -377,6 +468,7 @@ export async function resetHabit(context: TodayContext, id: string) {
   const again = starts && starts < dayDate;
   unwrap(await db.from("habit_logs").delete().match({ habit_id: id, user_id: userId }));
   unwrap(await db.from("habit_amounts").delete().match({ habit_id: id, user_id: userId }));
+  unwrap(await db.from("habit_skips").delete().match({ habit_id: id, user_id: userId }));
   unwrap(await db.from("streaks").delete().match({ user_id: userId, kind: "habit", habit_id: id }));
   unwrap(
     await db

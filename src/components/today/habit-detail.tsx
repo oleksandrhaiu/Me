@@ -4,17 +4,18 @@ import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
 import { HabitDialog } from "@/components/habits/habit-form";
+import { useHabitSkip } from "@/components/habits/use-habit-skip";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
 import { AmountControl } from "@/components/habits/habit-goal";
 import { HabitMonth } from "@/components/habits/habit-month";
 import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-sleep";
 import { Overview } from "@/components/overview";
-import { formatDays } from "@/components/people/streak";
 import { patchRemote, reload, reloadAll, useRemote } from "@/components/people/remote";
 import { CAPS } from "@/components/chart";
 import { t } from "@/lib/i18n";
 import type { Together } from "@/lib/people/types";
-import { isDue } from "@/lib/rules/habit-days";
+import { isDue, timesOf } from "@/lib/rules/habit-days";
+import { isAwaited, isSkipped } from "@/lib/rules/habit-week";
 import { amountOf, tapBody } from "@/lib/rules/habit-goal";
 import { habitStats } from "@/lib/rules/habit-stats";
 import { withoutHabit } from "@/lib/rules/optimistic";
@@ -24,7 +25,7 @@ import { HabitDeleteDialog } from "./habit-delete";
 import { HabitCheck } from "./habit-check";
 import { PartnerFaces, TogetherDialog } from "./habit-together";
 import { useToday } from "./today-provider";
-import { periodLabel, scheduleLabel, weekdayNames } from "./weekdays";
+import { formatRun, periodLabel, planLabel, scheduleLabel, weekdayNames } from "./weekdays";
 
 /** Карточка привычки: отметка, сила, серии, календарь, дни недели и редкие действия. */
 export function HabitDetail({
@@ -40,6 +41,7 @@ export function HabitDetail({
   const path = `/api/habits/${habit.id}`;
   const { data } = useRemote<HabitDetails>(path);
   const { archive } = useHabitArchive();
+  const skip = useHabitSkip();
   const [asking, setAsking] = useState<"edit" | "reset" | "together" | "delete" | null>(null);
   const [name, setName] = useState(habit.name);
 
@@ -56,6 +58,7 @@ export function HabitDetail({
     data?.since ?? state.dayDate,
     habit.weekdays,
     habit,
+    habit.skips,
   );
   const loading = !data;
 
@@ -97,7 +100,9 @@ export function HabitDetail({
     await send("PATCH", path, { reset: true }, (current) => ({
       ...current,
       habits: current.habits.map((item) =>
-        item.id === habit.id ? { ...item, done: false, streak: 0, best: 0, amount: 0 } : item,
+        item.id === habit.id
+          ? { ...item, done: false, streak: 0, best: 0, amount: 0, skips: [] }
+          : item,
       ),
     }));
     await reload(path);
@@ -175,6 +180,9 @@ export function HabitDetail({
       <div className="-mt-3 flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           <span>{scheduleLabel(habit.weekdays)}</span>
+          {(timesOf(habit.weekdays) !== null || skip.skipped(habit)) && (
+            <span className="tabular-nums">{planLabel(habit, state.dayDate)}</span>
+          )}
           {period && <span className="tabular-nums">{period}</span>}
           {habit.remind && (
             <span className="flex items-center gap-1 tabular-nums">
@@ -199,8 +207,8 @@ export function HabitDetail({
           <Overview
             items={[
               [t("Сила за 30 дней"), `${Math.round(stats.strength * 100)}%`],
-              [t("Подряд"), formatDays(habit.streak)],
-              [t("Рекорд"), formatDays(Math.max(habit.best, stats.bestRun))],
+              [t("Подряд"), formatRun(habit, habit.streak)],
+              [t("Рекорд"), formatRun(habit, Math.max(habit.best, stats.bestRun))],
               [t("Всего раз"), stats.total],
             ]}
           />
@@ -208,6 +216,8 @@ export function HabitDetail({
           <HabitMonth
             days={days}
             isNeeded={(day) => isDue(habit, day)}
+            isAwaited={(day) => isAwaited(habit, day)}
+            isSkipped={(day) => isSkipped(habit, day)}
             since={data?.since ?? state.dayDate}
             today={state.dayDate}
             locked={loading}
@@ -256,6 +266,17 @@ export function HabitDetail({
           <button type="button" onClick={() => setAsking("together")} className="btn btn-sm">
             <Icon path={ICONS.people} className="size-4.5" />
             {t("С друзьями")}
+          </button>
+        )}
+        {skip.offered(habit) && (
+          <button
+            type="button"
+            disabled={!skip.skipped(habit) && skip.left(habit) <= 0}
+            title={t("Стрик подождёт. В этом месяце осталось: {0}", Math.max(0, skip.left(habit)))}
+            onClick={() => skip.toggle(habit)}
+            className="btn btn-sm"
+          >
+            {skip.skipped(habit) ? t("Не пропускать") : t("Пропустить сегодня")}
           </button>
         )}
         <button type="button" onClick={() => setAsking("reset")} className="btn btn-sm">

@@ -6,6 +6,7 @@ import type { Difficulty } from "@/lib/rules/points";
 import type { Priority } from "@/lib/rules/tasks";
 import type { Remind, Repeat } from "@/lib/rules/repeat";
 import { readListColor } from "@/lib/rules/list-color";
+import { closesRun } from "@/lib/rules/habit-week";
 import { prefsOf } from "@/lib/rules/prefs";
 import { readSidebar } from "@/lib/rules/sidebar";
 import { isOpen, nextSleepWindow, sleepMark, type SleepKind } from "@/lib/rules/sleep";
@@ -203,7 +204,8 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         done,
         weekdays,
         remind,
-        scheduled,
+        rest,
+        skips,
         link,
         past,
         since,
@@ -211,7 +213,8 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         ends,
       }) => {
         const streak = streaks.find((item) => item.habit_id === id);
-        const current = (streak?.current ?? 0) + (done ? 1 : 0);
+        const current =
+          (streak?.current ?? 0) + (done && closesRun({ weekdays, past }, dayDate) ? 1 : 0);
         const best = Math.max(streak?.best ?? 0, current);
         return {
           id,
@@ -226,7 +229,8 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
           best,
           weekdays,
           remind,
-          rest: !scheduled,
+          rest,
+          skips,
           link: link === "wake" || link === "sleep" ? link : null,
           past,
           since,

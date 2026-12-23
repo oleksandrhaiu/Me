@@ -1,7 +1,6 @@
 "use client";
 
 import { t } from "@/lib/i18n";
-import { formatDays } from "@/components/people/streak";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
@@ -20,10 +19,12 @@ import { useToday } from "./today-provider";
 import { HabitDialog } from "@/components/habits/habit-form";
 import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-sleep";
 import { WeekCells, type HabitWeek } from "@/components/habits/habit-week";
+import { useHabitSkip } from "@/components/habits/use-habit-skip";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
-import { isRunning, periodLabel, scheduleLabel } from "./weekdays";
+import { formatRun, isRunning, periodLabel, planLabel } from "./weekdays";
 import { amountOf, tapBody } from "@/lib/rules/habit-goal";
 import { progressLabel } from "@/components/habits/habit-goal";
+import { isAwaited, isIdle, isSkipped } from "@/lib/rules/habit-week";
 import { hasPoints } from "@/lib/rules/prefs";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
@@ -33,14 +34,19 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
   const { state, act, habitId, openHabit } = useToday();
   const open = (id: string) => openHabit(habitId === id ? null : id);
   // Привычки на сегодня сверху, у кого сегодня выходной — ниже и бледнее.
-  const isRest = (habit: TodayHabit) => (week ? week.isRest(habit, week.day) : habit.rest);
+  // Так же и пропущенные, и те, у кого неделя уже набрана.
+  const isRest = (habit: TodayHabit) =>
+    week && week.day !== week.today
+      ? week.isRest(habit, week.day) || isSkipped(habit, week.day)
+      : isIdle(habit, state.dayDate);
   const isDone = (habit: TodayHabit) => (week ? week.isDone(habit, week.day) : habit.done);
   // Ещё не начавшиеся и законченные видны только на своём экране.
   const shown = state.habits.filter((habit) => standalone || isRunning(habit, state.dayDate));
   const habits = shown.toSorted((a, b) => Number(isRest(a)) - Number(isRest(b)));
-  const due = habits.filter((habit) => !habit.rest);
+  const due = habits.filter((habit) => habit.done || isAwaited(habit, state.dayDate));
   const [menu, setMenu] = useState<{ habit: TodayHabit; at: Point } | null>(null);
   const { archive } = useHabitArchive();
+  const skip = useHabitSkip();
   const [editing, setEditing] = useState<TodayHabit | null>(null);
   const [inviting, setInviting] = useState<TodayHabit | null>(null);
   const { data: together } = useTogether();
@@ -176,7 +182,9 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                             {habit.link ? (
                               <SleepParts link={habit.link} />
                             ) : (
-                              <span className="truncate">{scheduleLabel(habit.weekdays)}</span>
+                              <span className="truncate tabular-nums">
+                                {planLabel(habit, state.dayDate)}
+                              </span>
                             )}
                             {periodLabel(habit, state.dayDate) && (
                               <span className="shrink-0 tabular-nums">
@@ -210,9 +218,9 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                           {habit.link ? (
                             <SleepParts link={habit.link} className="shrink-0 max-sm:hidden" />
                           ) : (
-                            habit.weekdays && (
-                              <span className="shrink-0 text-xs text-muted">
-                                {scheduleLabel(habit.weekdays)}
+                            (habit.weekdays || skip.skipped(habit)) && (
+                              <span className="shrink-0 text-xs text-muted tabular-nums">
+                                {planLabel(habit, state.dayDate)}
                               </span>
                             )
                           )}
@@ -238,7 +246,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                       {habit.streak > 0 && (
                         <StreakBadge
                           streak={habit.streak}
-                          label={`${t("Дней подряд")}: ${formatDays(habit.streak)}`}
+                          label={`${t("Подряд")}: ${formatRun(habit, habit.streak)}`}
                         />
                       )}
                     </span>
@@ -318,6 +326,23 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
             <Icon path={ICONS.edit} className="size-4.5 text-muted" />
             {t("Изменить")}
           </MenuItem>
+          {skip.offered(menu.habit) && (skip.skipped(menu.habit) || skip.left(menu.habit) > 0) && (
+            <MenuItem
+              selected={false}
+              onSelect={() => {
+                skip.toggle(menu.habit);
+                setMenu(null);
+              }}
+            >
+              <Icon path={ICONS.pause} className="size-4.5 text-muted" />
+              {skip.skipped(menu.habit) ? t("Не пропускать") : t("Пропустить сегодня")}
+              {!skip.skipped(menu.habit) && (
+                <span className="ml-auto text-sm text-muted tabular-nums">
+                  {t("ещё {0}", skip.left(menu.habit))}
+                </span>
+              )}
+            </MenuItem>
+          )}
           {together && (
             <MenuItem
               selected={false}

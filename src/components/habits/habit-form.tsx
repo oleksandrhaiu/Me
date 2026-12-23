@@ -1,7 +1,7 @@
 "use client";
 
 import { plural, t } from "@/lib/i18n";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
 import { Segments } from "@/components/segments";
@@ -12,8 +12,10 @@ import {
   cycleWeek,
   isHabitDay,
   MAX_EVERY,
+  MAX_TIMES,
   MAX_WEEKS,
   readSchedule,
+  timesOf,
   type Schedule,
 } from "@/lib/rules/habit-days";
 import { withHabit, withHabitPatch } from "@/lib/rules/optimistic";
@@ -47,7 +49,10 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
   const [name, setName] = useState(habit?.name ?? "");
   const [emoji, setEmoji] = useState(habit?.emoji ?? null);
   const [picking, setPicking] = useState(false);
-  const [kind, setKind] = useState<"weeks" | "every">(every ? "every" : "weeks");
+  const [kind, setKind] = useState<"weeks" | "every" | "times">(
+    every ? "every" : timesOf(was) ? "times" : "weeks",
+  );
+  const [times, setTimes] = useState(timesOf(was) ?? 3);
   const [weeks, setWeeks] = useState<number[][]>(
     cycle ? cycle.weeks : [Array.isArray(was) ? was : ALL_DAYS],
   );
@@ -80,7 +85,11 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
       ? every.start
       : addDays(today, fromToday ? 0 : 1);
   const schedule: Schedule | undefined = readSchedule(
-    kind === "every" ? { every: step, start: everyStart } : { weeks, start: cycleStart },
+    kind === "times"
+      ? { times }
+      : kind === "every"
+        ? { every: step, start: everyStart }
+        : { weeks, start: cycleStart },
   );
   const title = name.trim();
 
@@ -161,13 +170,22 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
         <Segments
           label={t("Расписание")}
           options={[
-            { key: "weeks", label: t("По дням недели") },
-            { key: "every", label: t("Раз в несколько дней") },
+            { key: "weeks", label: t("По дням") },
+            { key: "every", label: t("Через дни") },
+            { key: "times", label: t("За неделю") },
           ]}
           value={kind}
           onChange={setKind}
+          className="[&_button]:px-2"
         />
-        {kind === "weeks" ? (
+        {kind === "times" ? (
+          <div className="flex flex-col gap-3">
+            <Stepper value={times} min={1} max={MAX_TIMES} onChange={setTimes}>
+              {t("{0} в неделю", plural(times, "раз|раза|раз"))}
+            </Stepper>
+            <p className="text-sm text-muted">{t("Дни любые, стрик считается неделями")}</p>
+          </div>
+        ) : kind === "weeks" ? (
           <div className="flex flex-col gap-3">
             {weeks.map((days, index) => (
               <div key={index} className="flex flex-col gap-1">
@@ -214,29 +232,9 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label={t("Меньше")}
-                disabled={step <= 2}
-                onClick={() => setStep(step - 1)}
-                className="icon-btn bg-foreground/6 disabled:opacity-40"
-              >
-                <Icon path="M3 8h10" />
-              </button>
-              <span aria-live="polite" className="min-w-28 text-center font-semibold tabular-nums">
-                {step === 2 ? t("Через день") : t("Раз в {0}", plural(step, "день|дня|дней"))}
-              </span>
-              <button
-                type="button"
-                aria-label={t("Больше")}
-                disabled={step >= MAX_EVERY}
-                onClick={() => setStep(step + 1)}
-                className="icon-btn bg-foreground/6 disabled:opacity-40"
-              >
-                <Icon path={ICONS.plus} />
-              </button>
-            </div>
+            <Stepper value={step} min={2} max={MAX_EVERY} onChange={setStep}>
+              {step === 2 ? t("Через день") : t("Раз в {0}", plural(step, "день|дня|дней"))}
+            </Stepper>
             {going && (
               <Segments
                 label={t("Начать")}
@@ -323,5 +321,40 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
         </button>
       </div>
     </form>
+  );
+}
+
+function Stepper({
+  value,
+  min,
+  max,
+  onChange,
+  children,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+  children: ReactNode;
+}) {
+  const button = (to: number, label: string, path: string) => (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={to < min || to > max}
+      onClick={() => onChange(to)}
+      className="icon-btn bg-foreground/6 disabled:opacity-40"
+    >
+      <Icon path={path} />
+    </button>
+  );
+  return (
+    <div className="flex items-center gap-2">
+      {button(value - 1, t("Меньше"), "M3 8h10")}
+      <span aria-live="polite" className="min-w-28 text-center font-semibold tabular-nums">
+        {children}
+      </span>
+      {button(value + 1, t("Больше"), ICONS.plus)}
+    </div>
   );
 }

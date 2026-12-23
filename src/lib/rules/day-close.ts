@@ -1,5 +1,6 @@
 import { earnedMinutes, evaluateGate, type GateInput } from "./gate";
 import { DAY_GOAL_POINTS } from "./points";
+import { weekResult, type Week } from "./habit-week";
 import { addDays } from "./time";
 
 export interface Streak {
@@ -20,8 +21,17 @@ export interface DayCloseInput {
   dayDate: string;
   gate: Omit<GateInput, "inSession" | "weekendBankMinutes">;
   slots: { total: number; done: number };
-  /** scheduled: false — у привычки сегодня выходной. Без поля — день её. */
-  habits: { id: string; bonusEligible: boolean; done: boolean; scheduled?: boolean }[];
+  /**
+   * scheduled: false — у привычки сегодня выходной или пропуск. Без поля — день её. week — у «раз в неделю»:
+   * стрик считает неделями.
+   */
+  habits: {
+    id: string;
+    bonusEligible: boolean;
+    done: boolean;
+    scheduled?: boolean;
+    week?: Week;
+  }[];
   streaks: Streak[];
   bank: WeekendBank;
   habitBonusMinutes: number;
@@ -127,7 +137,9 @@ export function closeDay(input: DayCloseInput) {
           streaks,
           "habit",
           habit.id,
-          judge(habit.done, grace === "habit" || habit.scheduled === false),
+          habit.week
+            ? weekResult(habit.week, habit.done, dayDate)
+            : judge(habit.done, grace === "habit" || habit.scheduled === false),
           dayDate,
         ),
       ),

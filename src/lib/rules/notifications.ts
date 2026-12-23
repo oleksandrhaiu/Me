@@ -1,3 +1,4 @@
+import { isPressing } from "./habit-week";
 import { withEmoji } from "@/lib/rules/emoji";
 import { plural, t } from "@/lib/i18n";
 import type { TodayState } from "@/lib/today/types";
@@ -33,7 +34,15 @@ const MINUTE = 60_000;
 
 type NotificationInput = Pick<
   TodayState,
-  "mode" | "gate" | "sleep" | "nextSleep" | "habits" | "points" | "session" | "expiredSession"
+  | "dayDate"
+  | "mode"
+  | "gate"
+  | "sleep"
+  | "nextSleep"
+  | "habits"
+  | "points"
+  | "session"
+  | "expiredSession"
 >;
 
 /**
@@ -75,7 +84,7 @@ export function dueNotifications(
     }
   }
 
-  const habitsLeft = habits.filter((habit) => !habit.done && !habit.rest);
+  const habitsLeft = habits.filter((habit) => isPressing(habit, state.dayDate));
   if (habitsLeft.length > 0 && isNow(reminders.habits)) {
     add(
       "habits_left",

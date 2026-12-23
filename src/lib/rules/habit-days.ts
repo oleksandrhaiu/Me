@@ -12,10 +12,19 @@ export interface EveryDays {
   every: number;
   start: string;
 }
-export type Schedule = Weekdays | WeeksCycle | EveryDays;
+/** Сколько раз в неделю, дни любые. Стрик такой привычки считается неделями (rules/habit-week.ts). */
+export interface TimesPerWeek {
+  times: number;
+}
+export type Schedule = Weekdays | WeeksCycle | EveryDays | TimesPerWeek;
 
 export const MAX_WEEKS = 4;
 export const MAX_EVERY = 30;
+export const MAX_TIMES = 6;
+
+/** Сколько раз в неделю нужна привычка. null — у неё свои дни. */
+export const timesOf = (schedule: Schedule): number | null =>
+  schedule && "times" in schedule ? schedule.times : null;
 
 const DAY_MS = 86_400_000;
 /** Сколько дней от from до to. */
@@ -30,10 +39,11 @@ export const weekdayOf = (day: string) => ((new Date(`${day}T00:00:00Z`).getUTCD
 export const cycleWeek = ({ weeks, start }: WeeksCycle, day: string) =>
   wrap(Math.floor(daysBetween(weekStart(start), day) / 7), weeks.length);
 
-/** Нужна ли привычка в этот день. */
+/** Нужна ли привычка в этот день. «Раз в неделю» можно отметить в любой. */
 export function isHabitDay(schedule: Schedule, day: string): boolean {
   if (schedule === null) return true;
   if (Array.isArray(schedule)) return schedule.includes(weekdayOf(day));
+  if ("times" in schedule) return true;
   if ("every" in schedule) return wrap(daysBetween(schedule.start, day), schedule.every) === 0;
   return schedule.weeks[cycleWeek(schedule, day)].includes(weekdayOf(day));
 }
@@ -89,7 +99,12 @@ export function readSchedule(value: unknown): Schedule | undefined {
     return days.length === 7 ? null : days;
   }
   if (typeof value !== "object") return undefined;
-  const { weeks, every, start } = value as Record<string, unknown>;
+  const { weeks, every, times, start } = value as Record<string, unknown>;
+  if (times !== undefined) {
+    if (!Number.isInteger(times) || (times as number) < 1 || (times as number) > 7)
+      return undefined;
+    return times === 7 ? null : { times: times as number };
+  }
   if (!isDay(start)) return undefined;
   if (every !== undefined) {
     if (!Number.isInteger(every) || (every as number) < 1 || (every as number) > MAX_EVERY) {

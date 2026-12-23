@@ -511,6 +511,13 @@ export type Database = {
         Update: { amount?: number; day_date?: string; habit_id?: string; user_id?: string };
         Relationships: [];
       };
+      habit_skips: {
+        Row: { day_date: string; habit_id: string; user_id: string };
+        ComputedFields: never;
+        Insert: { day_date: string; habit_id: string; user_id: string };
+        Update: { day_date?: string; habit_id?: string; user_id?: string };
+        Relationships: [];
+      };
       habits: {
         Row: {
           active: boolean;

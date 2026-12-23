@@ -41,12 +41,12 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("миграции", () => {
-  it("создают все 28 таблиц с включённым RLS", async () => {
+  it("создают все 29 таблиц с включённым RLS", async () => {
     const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
       `select relname, relrowsecurity from pg_class
        where relnamespace = 'public'::regnamespace and relkind = 'r'`,
     );
-    expect(rows).toHaveLength(28);
+    expect(rows).toHaveLength(29);
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
   });
 

@@ -29,6 +29,7 @@ const QUIET: Input = {
     isOpen: false,
   },
   points: { total: 50, focus: 50, tasks: 0, habits: 0, focusMinutes: 50, untimedCapped: false },
+  dayDate: "2026-03-04",
   habits: [],
   session: null,
   expiredSession: null,
@@ -86,6 +87,11 @@ describe("уведомления", () => {
     expect(kinds("18:30:00", { habits: [habit] })).toEqual(["habits_left"]);
     expect(kinds("18:30:00", { habits: [{ ...habit, done: true }] })).toEqual([]);
     expect(kinds("18:29:00", { habits: [habit] })).toEqual([]);
+    expect(kinds("18:30:00", { habits: [{ ...habit, skips: ["2026-03-04"] }] })).toEqual([]);
+    // Среда: два раза ещё успеть можно, пять — только если начать сегодня.
+    const weekly = (times: number) => ({ habits: [{ ...habit, weekdays: { times } }] });
+    expect(kinds("18:30:00", weekly(2))).toEqual([]);
+    expect(kinds("18:30:00", weekly(5))).toEqual(["habits_left"]);
   });
 
   it("открытый шлюз, пока не начали играть", () => {

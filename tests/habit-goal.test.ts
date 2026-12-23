@@ -4,7 +4,17 @@ import { amountOf, isAmount, isGoal, marked, tapAmount, tapBody } from "@/lib/ru
 import { applyMarks, toMark, withMark, type Mark } from "@/lib/rules/offline";
 import type { TodayState } from "@/lib/today/types";
 
-const water = { goal: 8, unit: "стаканов", step: 3, done: false, amount: 0, streak: 4 };
+const water = {
+  goal: 8,
+  unit: "стаканов",
+  step: 3,
+  done: false,
+  amount: 0,
+  streak: 4,
+  weekdays: null,
+  past: [],
+};
+const day = "2026-03-04";
 
 describe("цель числом", () => {
   it("нажатие прибавляет шаг до цели, а у набранной снимает последний", () => {
@@ -16,16 +26,17 @@ describe("цель числом", () => {
   });
 
   it("день засчитан, только когда набрана вся цель", () => {
-    expect(marked(water, { amount: 7 })).toMatchObject({ amount: 7, done: false, streak: 4 });
-    const full = marked(water, { amount: 9 });
+    expect(marked(water, { amount: 7 }, day)).toMatchObject({ amount: 7, done: false, streak: 4 });
+    const full = marked(water, { amount: 9 }, day);
     expect(full).toMatchObject({ amount: 9, done: true, streak: 5 });
-    expect(marked(full, { amount: 10 }).streak).toBe(5);
-    expect(marked(full, { amount: 2 })).toMatchObject({ done: false, streak: 4 });
+    expect(marked(full, { amount: 10 }, day).streak).toBe(5);
+    expect(marked(full, { amount: 2 }, day)).toMatchObject({ done: false, streak: 4 });
   });
 
   it("отметка целиком — это вся цель, а у обычной привычки чисел нет", () => {
-    expect(marked(water, { done: true })).toMatchObject({ amount: 8, done: true, streak: 5 });
-    expect(marked({ done: false, streak: 0 }, { done: true })).toEqual({ done: true, streak: 1 });
+    expect(marked(water, { done: true }, day)).toMatchObject({ amount: 8, done: true, streak: 5 });
+    const plain = { done: false, streak: 0, weekdays: null, past: [] };
+    expect(marked(plain, { done: true }, day)).toEqual({ ...plain, done: true, streak: 1 });
     expect(amountOf({ goal: 8, done: true })).toBe(8);
   });
 
@@ -45,7 +56,6 @@ describe("цель числом", () => {
 });
 
 describe("набор без сети", () => {
-  const day = "2026-03-04";
   const tap = (amount: number) =>
     toMark("POST", "/api/habits/h/check", { amount }, day, new Date("2026-03-04T10:00:00Z"))!;
 

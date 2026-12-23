@@ -5,6 +5,7 @@ import { languageOf, withLanguage } from "@/lib/i18n/server";
 import { sendPush } from "@/lib/push/send";
 import { dailyPlan } from "@/lib/rules/daily-plan";
 import { isFocusOver } from "@/lib/rules/focus";
+import { isIdle } from "@/lib/rules/habit-week";
 import { dueNotifications } from "@/lib/rules/notifications";
 import { dailyTime, isQuiet, isWanted } from "@/lib/rules/notify-prefs";
 import { addDays, zonedClock, zonedInstant } from "@/lib/rules/time";
@@ -42,7 +43,7 @@ function clockToday(state: TodayState, time: string): number {
 function habitReminders(state: TodayState) {
   const now = Date.parse(state.serverTime);
   return state.habits.flatMap((habit) => {
-    if (habit.done || habit.rest || !habit.remind) return [];
+    if (habit.done || isIdle(habit, state.dayDate) || !habit.remind) return [];
     const sendAt = clockToday(state, habit.remind);
     if (now < sendAt || now - sendAt > LATE_MS) return [];
     const body = t("Пора отметить привычку");

@@ -93,6 +93,26 @@ describe("стрики", () => {
     expect(currents(close({}, rest(true)))[2]).toBe(5);
   });
 
+  it("«раз в неделю» растёт на закрывшей неделю отметке, а сгорает только в воскресенье", () => {
+    const week = (dayDate: string, count: number, done: boolean, free = 0) =>
+      currents(
+        close(
+          {},
+          {
+            dayDate,
+            habits: [{ id: "h", bonusEligible: true, done, week: { count, times: 3, free } }],
+          },
+        ),
+      )[2];
+    expect(week("2026-03-04", 2, true)).toBe(4);
+    expect(week("2026-03-04", 3, true)).toBe(5);
+    expect(week("2026-03-05", 4, true)).toBe(4);
+    expect(week("2026-03-07", 1, false)).toBe(4);
+    expect(week("2026-03-08", 2, false)).toBe(0);
+    expect(week("2026-03-08", 2, false, 1)).toBe(4);
+    expect(week("2026-03-08", 3, true)).toBe(5);
+  });
+
   it("выходной без дел стрик не рвёт, с делами продлевает", () => {
     const weekend = { mode: "weekend" as const };
     expect(currents(close({ ...weekend, ...lazy }))[1]).toBe(4);

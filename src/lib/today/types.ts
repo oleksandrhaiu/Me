@@ -67,7 +67,7 @@ export interface TodayHabit {
   /** Набрано сегодня. */
   amount?: number;
   done: boolean;
-  /** Стрик вместе с сегодняшней отметкой. */
+  /** Стрик вместе с сегодняшней отметкой. У «раз в неделю» — в неделях. */
   streak: number;
   best: number;
   /** По каким дням нужна. null — каждый день. */
@@ -80,6 +80,8 @@ export interface TodayHabit {
   link: "wake" | "sleep" | null;
   /** Отмечена ли в шесть прошлых дней, от давнего к вчера. */
   past: boolean[];
+  /** Пропущенные дни за год: стрик их ждёт (rules/habit-week.ts). */
+  skips?: string[];
   /** С какого дня считать: раньше него кольцо дня её не ждёт (sinceOf). */
   since?: string;
   /** Выбранный первый день. null — с дня, когда завели. */
