@@ -259,8 +259,15 @@ describe("совместные привычки", () => {
     expect(await rows("select habit, name from habit_invites_of($1)", [DENYS])).toEqual([
       { habit: "Вода", name: "Клара" },
     ]);
+    await db.query("update habits set emoji = '💧' where id = $1", [water]);
+    expect(await rows("select habit from habit_invites_of($1)", [DENYS])).toEqual([
+      { habit: "💧 Вода" },
+    ]);
     expect(await partners(CLARA)).toEqual([]);
     expect(await answer(DENYS, water, true)).toBe("ok");
+    expect(
+      await one("select emoji from habits where user_id = $1 and name = 'Вода'", [DENYS]),
+    ).toBe("💧");
     expect(await answer(DENYS, water, true)).toBe("missing");
     const own = await one<string>("select id from habits where user_id = $1 and name = 'Вода'", [
       DENYS,

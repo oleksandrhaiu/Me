@@ -136,6 +136,8 @@ export const withFavorites =
 /** Что в привычке можно поменять: название, расписание, даты, напоминание и связь со сном. */
 export interface HabitPatch {
   name?: string;
+  /** Один смайлик или null. */
+  emoji?: string | null;
   weekdays?: Schedule;
   link?: "wake" | "sleep" | null;
   remind?: string | null;
@@ -149,6 +151,7 @@ export const withHabit =
     id: string,
     {
       name = "",
+      emoji = null,
       weekdays = null,
       link = null,
       remind = null,
@@ -163,6 +166,7 @@ export const withHabit =
       {
         id,
         name,
+        emoji,
         done: false,
         streak: 0,
         best: 0,

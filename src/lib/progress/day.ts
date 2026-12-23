@@ -43,7 +43,7 @@ export async function getDay(context: TodayContext, day: string): Promise<DayDet
         .select("id, title, difficulty")
         .match({ ...key, status: "done" })
         .order("created_at"),
-      db.from("habit_logs").select("habits(id, name)").match(key),
+      db.from("habit_logs").select("habits(id, name, emoji)").match(key),
       db
         .from("game_sessions")
         .select("started_at, ended_at, game, game_bank!inner(day_date)")

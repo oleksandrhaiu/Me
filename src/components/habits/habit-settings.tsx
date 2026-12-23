@@ -11,6 +11,7 @@ import { Switch } from "@/components/switch";
 import { useToday } from "@/components/today/today-provider";
 import { periodLabel, scheduleLabel } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
+import { withEmoji } from "@/lib/rules/emoji";
 import type { NotifyPrefs } from "@/lib/rules/notify-prefs";
 import { withHabitOrder } from "@/lib/rules/optimistic";
 import type { TodayHabit } from "@/lib/today/types";
@@ -148,7 +149,7 @@ function Row({
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control pr-3 text-left"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{habit.name}</span>
+          <span className="block truncate font-semibold">{withEmoji(habit)}</span>
           <span className="block truncate text-sm text-muted">
             {[
               scheduleLabel(habit.weekdays),

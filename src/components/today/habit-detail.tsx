@@ -137,6 +137,17 @@ export function HabitDetail({
         >
           <HabitCheck done={habit.done} />
         </button>
+        {habit.emoji && (
+          <button
+            type="button"
+            aria-label={t("Смайлик: {0}", habit.emoji)}
+            title={t("Изменить")}
+            onClick={() => setAsking("edit")}
+            className="grid size-11 shrink-0 place-items-center rounded-control text-3xl leading-none transition-colors hover:bg-foreground/8"
+          >
+            {habit.emoji}
+          </button>
+        )}
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}

@@ -144,6 +144,14 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                       onClick={byRow ? mark : () => open(habit.id)}
                       className={`flex min-w-0 flex-1 items-center gap-3 rounded-control pr-3 text-left ${standalone ? "py-2.5" : "py-3"}`}
                     >
+                      {habit.emoji && (
+                        <span
+                          aria-hidden
+                          className={`shrink-0 leading-none transition-opacity duration-200 ${standalone ? "text-2xl" : "text-lg"} ${marked || rest ? "opacity-50" : ""}`}
+                        >
+                          {habit.emoji}
+                        </span>
+                      )}
                       {standalone ? (
                         // На своём экране под названием дни или сон, а на телефоне ещё и неделя точками.
                         <span className="flex min-w-0 flex-1 flex-col gap-1">

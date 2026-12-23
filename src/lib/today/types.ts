@@ -58,6 +58,8 @@ export interface TaskList extends ListFolder {
 export interface TodayHabit {
   id: string;
   name: string;
+  /** Смайлик перед названием. */
+  emoji?: string | null;
   done: boolean;
   /** Стрик вместе с сегодняшней отметкой. */
   streak: number;

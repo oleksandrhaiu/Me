@@ -48,6 +48,7 @@ export async function addHabit(
   id: string | undefined,
   {
     name = "",
+    emoji = null,
     weekdays = null,
     link = null,
     remind = null,
@@ -62,6 +63,7 @@ export async function addHabit(
       id,
       user_id: userId,
       name,
+      emoji,
       link,
       ...scheduleColumns(weekdays),
       ...(remind && { remind_at: remind }),
@@ -75,7 +77,7 @@ export async function addHabit(
 export async function updateHabit(
   context: TodayContext,
   id: string,
-  { name, weekdays, link, remind, starts, ends }: HabitPatch,
+  { name, emoji, weekdays, link, remind, starts, ends }: HabitPatch,
 ) {
   const habit = await ownHabit(context, id);
   if (starts !== undefined || ends !== undefined) {
@@ -90,6 +92,7 @@ export async function updateHabit(
       .from("habits")
       .update({
         ...(name !== undefined && { name }),
+        ...(emoji !== undefined && { emoji }),
         ...(link !== undefined && { link }),
         ...(remind !== undefined && { remind_at: remind }),
         ...(starts !== undefined && { starts_on: starts }),
@@ -363,7 +366,7 @@ export async function listArchivedHabits({ db, userId }: TodayContext) {
     unwrap(
       await db
         .from("habits")
-        .select("id, name")
+        .select("id, name, emoji")
         .match({ user_id: userId, active: false })
         .order("created_at", { ascending: false }),
     ) ?? []

@@ -13,6 +13,6 @@ export interface DayDetails {
   sleep: Night | null;
   records: FocusRecord[];
   tasks: { id: string; title: string; difficulty: Difficulty }[];
-  habits: { id: string; name: string }[];
+  habits: { id: string; name: string; emoji: string | null }[];
   games: { name: string; minutes: number }[];
 }

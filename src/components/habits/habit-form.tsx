@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
 import { Segments } from "@/components/segments";
+import { Unfold } from "@/components/unfold";
 import { useToday } from "@/components/today/today-provider";
 import { ALL_DAYS, WeekdayPicker } from "@/components/today/weekdays";
 import {
@@ -19,13 +20,14 @@ import { withHabit, withHabitPatch } from "@/lib/rules/optimistic";
 import { weekStart } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import type { TodayHabit } from "@/lib/today/types";
+import { EmojiButton, EmojiPanel } from "./emoji-picker";
 import { HabitDates } from "./habit-dates";
 import { LINKS } from "./habit-sleep";
 
 const REMIND_AT = "20:00";
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Новая привычка или правка: название, расписание, начало и срок, напоминание и как отмечать. */
+/** Новая привычка или правка: смайлик, название, расписание, начало и срок, напоминание и как отмечать. */
 export function HabitDialog({ habit, onClose }: { habit?: TodayHabit; onClose: () => void }) {
   return (
     <Modal title={habit ? t("Привычка") : t("Новая привычка")} onClose={onClose}>
@@ -42,6 +44,8 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
   const every = was && !Array.isArray(was) && "every" in was ? was : null;
 
   const [name, setName] = useState(habit?.name ?? "");
+  const [emoji, setEmoji] = useState(habit?.emoji ?? null);
+  const [picking, setPicking] = useState(false);
   const [kind, setKind] = useState<"weeks" | "every">(every ? "every" : "weeks");
   const [weeks, setWeeks] = useState<number[][]>(
     cycle ? cycle.weeks : [Array.isArray(was) ? was : ALL_DAYS],
@@ -84,6 +88,7 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
     const starts = habit?.starts || end || start !== firstDay ? start : null;
     const next = {
       name: title,
+      emoji,
       weekdays: schedule,
       link: linked,
       remind: linked ? null : remind,
@@ -93,6 +98,7 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
     if (habit) {
       const old = {
         name: habit.name,
+        emoji: habit.emoji ?? null,
         weekdays: was,
         link: habit.link,
         remind: habit.remind ?? null,
@@ -115,17 +121,31 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
 
   return (
     <form onSubmit={save} className="mt-4 flex flex-col gap-6">
-      <input
-        aria-label={t("Название")}
-        placeholder={t("Например, зарядка")}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={60}
-        autoFocus={!habit}
-        autoComplete="off"
-        enterKeyHint="done"
-        className="field"
-      />
+      <div>
+        <div className="flex items-center gap-2">
+          <EmojiButton value={emoji} open={picking} onToggle={() => setPicking(!picking)} />
+          <input
+            aria-label={t("Название")}
+            placeholder={t("Например, зарядка")}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={60}
+            autoFocus={!habit}
+            autoComplete="off"
+            enterKeyHint="done"
+            className="field min-w-0 flex-1"
+          />
+        </div>
+        <Unfold show={picking}>
+          <EmojiPanel
+            value={emoji}
+            onPick={(next) => {
+              setEmoji(next);
+              setPicking(false);
+            }}
+          />
+        </Unfold>
+      </div>
 
       <section aria-label={t("Расписание")} className="flex flex-col gap-3">
         <Segments

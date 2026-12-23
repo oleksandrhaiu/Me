@@ -510,6 +510,7 @@ export type Database = {
           bonus_eligible: boolean;
           circle_id: string | null;
           created_at: string;
+          emoji: string | null;
           ends_on: string | null;
           id: string;
           link: string | null;
@@ -528,6 +529,7 @@ export type Database = {
           bonus_eligible?: boolean;
           circle_id?: string | null;
           created_at?: string;
+          emoji?: string | null;
           ends_on?: string | null;
           id?: string;
           link?: string | null;
@@ -545,6 +547,7 @@ export type Database = {
           bonus_eligible?: boolean;
           circle_id?: string | null;
           created_at?: string;
+          emoji?: string | null;
           ends_on?: string | null;
           id?: string;
           link?: string | null;

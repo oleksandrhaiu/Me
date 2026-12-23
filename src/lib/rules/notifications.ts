@@ -1,3 +1,4 @@
+import { withEmoji } from "@/lib/rules/emoji";
 import { plural, t } from "@/lib/i18n";
 import type { TodayState } from "@/lib/today/types";
 import { formatDuration } from "./duration";
@@ -79,7 +80,7 @@ export function dueNotifications(
     add(
       "habits_left",
       t("Привычки"),
-      t("Осталось отметить: {0}", habitsLeft.map(({ name }) => name).join(", ")),
+      t("Осталось отметить: {0}", habitsLeft.map(withEmoji).join(", ")),
     );
   }
 

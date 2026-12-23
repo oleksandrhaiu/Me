@@ -1,4 +1,5 @@
 import "server-only";
+import { withEmoji } from "@/lib/rules/emoji";
 import { isLocale, t } from "@/lib/i18n";
 import { languageOf, withLanguage } from "@/lib/i18n/server";
 import { sendPush } from "@/lib/push/send";
@@ -45,7 +46,7 @@ function habitReminders(state: TodayState) {
     const sendAt = clockToday(state, habit.remind);
     if (now < sendAt || now - sendAt > LATE_MS) return [];
     const body = t("Пора отметить привычку");
-    return [{ kind: `habit:${habit.id}`, title: habit.name, body, sessionId: null }];
+    return [{ kind: `habit:${habit.id}`, title: withEmoji(habit), body, sessionId: null }];
   });
 }
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { readText } from "@/lib/api";
 import { t } from "@/lib/i18n";
+import { isEmoji } from "@/lib/rules/emoji";
 import { RuleError } from "@/lib/rules/error";
 import { isDay, readSchedule } from "@/lib/rules/habit-days";
 import type { HabitPatch } from "@/lib/rules/optimistic";
@@ -13,6 +14,12 @@ export function readHabit(body: Record<string, unknown>): HabitPatch {
     const name = readText(body.name, 60);
     if (!name) throw new RuleError(t("Напиши название привычки"), 400);
     patch.name = name;
+  }
+  if (body.emoji !== undefined) {
+    if (body.emoji !== null && !isEmoji(body.emoji)) {
+      throw new RuleError(t("Нужен один смайлик"), 400);
+    }
+    patch.emoji = body.emoji;
   }
   if (body.weekdays !== undefined) {
     const schedule = readSchedule(body.weekdays);

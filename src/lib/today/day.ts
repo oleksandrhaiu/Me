@@ -75,6 +75,7 @@ export async function loadDay(context: TodayContext, at: Date) {
   const habits = (unwrap(habitsResult) ?? []).map((habit) => ({
     id: habit.id,
     name: habit.name,
+    emoji: habit.emoji,
     bonusEligible: habit.bonus_eligible,
     done: doneHabits.has(habit.id),
     weekdays: scheduleOf(habit),

@@ -1,5 +1,6 @@
 "use client";
 
+import { withEmoji } from "@/lib/rules/emoji";
 import { dateLocale, t } from "@/lib/i18n";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -325,7 +326,10 @@ function DayPanel({ day, closed }: { day: string; closed: Day | undefined }) {
           </dl>
           {(data.tasks.length > 0 || data.habits.length > 0) && (
             <ul className="flex flex-col">
-              {[...data.tasks.map((task) => ({ ...task, name: task.title })), ...data.habits]
+              {[
+                ...data.tasks.map((task) => ({ ...task, name: task.title })),
+                ...data.habits.map((habit) => ({ ...habit, name: withEmoji(habit) })),
+              ]
                 .slice(0, MAX_TASKS)
                 .map(({ id, name }) => (
                   <li key={id} className="row-line relative flex items-center gap-3 py-2">
