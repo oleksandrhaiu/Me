@@ -203,7 +203,7 @@ html[data-snow] .snow-cap {
     transition:
       transform 5s linear,
       opacity 5s linear,
-      clip-path var(--snow-clip-time, 80ms) linear;
+      clip-path var(--snow-clip-time, 0s) linear;
     pointer-events: none;
   }
   &.btn {

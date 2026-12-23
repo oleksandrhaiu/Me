@@ -40,6 +40,8 @@ export function startCaps(puff: Puff, burst: Burst): () => void {
   const swept = new Map<HTMLElement, Cap>();
   let before: { target: HTMLElement; x: number } | null = null;
 
+  // Счищенное исчезает сразу: переход, даже короткий, каждое движение курсора начинало бы заново,
+  // и снег пропадал бы с опозданием. Плавно он только нарастает.
   function show(target: HTMLElement, cap: Cap, time: string) {
     target.style.setProperty("--snow-clip", clipOf(cap.cells));
     target.style.setProperty("--snow-clip-time", time);
@@ -72,7 +74,7 @@ export function startCaps(puff: Puff, burst: Burst): () => void {
     const taken = sweep(cap.cells, from - box.left - cap.left, x - box.left - cap.left);
     if (taken === 0) return;
     swept.set(target, cap);
-    show(target, cap, "80ms");
+    show(target, cap, "0s");
     const grown = Number(root.style.getPropertyValue("--snow-cap"));
     puff(x, box.top, taken * grown, x - from);
   }
@@ -84,7 +86,7 @@ export function startCaps(puff: Puff, burst: Burst): () => void {
     const left = cap.cells.reduce((sum, rest) => sum + rest, 0) / cap.cells.length;
     cap.cells.fill(0);
     swept.set(target, cap);
-    show(target, cap, "80ms");
+    show(target, cap, "0s");
     const grown = Number(root.style.getPropertyValue("--snow-cap"));
     burst(box.left + cap.left, box.top, box.width - cap.left * 2, left * grown);
   }

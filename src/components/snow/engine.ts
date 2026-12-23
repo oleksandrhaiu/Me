@@ -12,7 +12,7 @@ const MAX_AREA = 2.6;
 const MAX_STEP_S = 0.05;
 const SPRITE_PX = 64;
 /** Снег, который смахнули: подлетает, падает и тает. */
-const MAX_POWDER = 90;
+const MAX_POWDER = 220;
 /** Шапка, которая разлетелась целиком: сколько крупинок на точку ширины и не больше скольких. */
 const BURST_PER_PX = 0.28;
 const MAX_BURST = 200;
@@ -201,7 +201,8 @@ export function startSnow(
       const push = Math.max(-160, Math.min(160, speed * 5));
       for (let index = 0; index < count; index += 1) {
         powder.push({
-          x: x + (Math.random() - 0.5) * (12 + Math.abs(speed)),
+          // По всему пройденному пути, а не вокруг курсора: иначе часть летела бы впереди него.
+          x: x - Math.random() * speed + (Math.random() - 0.5) * 12,
           y: y - Math.random() * 4,
           vx: push * (0.3 + Math.random() * 0.7) + (Math.random() - 0.5) * 50,
           vy: -30 - Math.random() * 70,
