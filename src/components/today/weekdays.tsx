@@ -1,7 +1,8 @@
 "use client";
 
 import { plural, t } from "@/lib/i18n";
-import type { Schedule, Weekdays } from "@/lib/rules/habit-days";
+import { daysBetween, type Period, type Schedule, type Weekdays } from "@/lib/rules/habit-days";
+import { formatDate } from "./format";
 
 export const weekdayNames = () => [t("Пн"), t("Вт"), t("Ср"), t("Чт"), t("Пт"), t("Сб"), t("Вс")];
 
@@ -23,6 +24,18 @@ export function scheduleLabel(schedule: Schedule): string {
   if (schedule.every === 2) return t("Через день");
   return t("Раз в {0}", plural(schedule.every, "день|дня|дней"));
 }
+
+/** Где привычка между началом и сроком: «Начнётся 5 янв.», «День 12 из 30». null — сказать нечего. */
+export function periodLabel({ starts, ends }: Period, today: string): string | null {
+  if (starts && today < starts) return t("Начнётся {0}", formatDate(starts));
+  if (!starts || !ends) return null;
+  if (today > ends) return t("Закончилась {0}", formatDate(ends));
+  return t("День {0} из {1}", daysBetween(starts, today) + 1, daysBetween(starts, ends) + 1);
+}
+
+/** Привычка идёт: уже началась, и срок не вышел. */
+export const isRunning = ({ starts, ends }: Period, today: string) =>
+  !(starts && today < starts) && !(ends && today > ends);
 
 /** Семь кружков с понедельника: какие дни нужна привычка. */
 export function WeekdayPicker({

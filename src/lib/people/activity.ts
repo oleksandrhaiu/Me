@@ -1,6 +1,6 @@
 import "server-only";
 import { type Activity, activityOf } from "@/lib/rules/activity";
-import { scheduleOf } from "@/lib/rules/habit-days";
+import { scheduleOf, sinceOf } from "@/lib/rules/habit-days";
 import { habitsRate } from "@/lib/rules/habit-stats";
 import { visibleTo } from "@/lib/rules/privacy";
 import { dayDateAt, zonedClock } from "@/lib/rules/time";
@@ -64,7 +64,7 @@ export async function getPersonPage(
       : null,
     db
       .from("habits")
-      .select("id, created_at, restarted_at, weekdays, schedule")
+      .select("id, created_at, restarted_at, weekdays, schedule, starts_on, ends_on")
       .match({ user_id: id, active: true }),
   ]);
   const clock = zonedClock(closesAt, timeZone);
@@ -78,12 +78,12 @@ export async function getPersonPage(
           timeZone,
           clock,
         );
-        // Отметили день раньше, чем завели, — отсчёт идёт с него.
-        const first = days.at(-1);
         return {
           days,
-          since: first && first < created ? first : created,
+          since: sinceOf(habit.starts_on, created, days.at(-1)),
           schedule: scheduleOf(habit),
+          starts: habit.starts_on,
+          ends: habit.ends_on,
         };
       }),
       dayDate,

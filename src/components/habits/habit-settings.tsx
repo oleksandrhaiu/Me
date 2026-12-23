@@ -9,7 +9,7 @@ import { SettingGroup, SettingRow } from "@/components/settings/group";
 import { usePrefs } from "@/components/settings/prefs-settings";
 import { Switch } from "@/components/switch";
 import { useToday } from "@/components/today/today-provider";
-import { scheduleLabel } from "@/components/today/weekdays";
+import { periodLabel, scheduleLabel } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
 import type { NotifyPrefs } from "@/lib/rules/notify-prefs";
 import { withHabitOrder } from "@/lib/rules/optimistic";
@@ -115,6 +115,7 @@ function Row({
   onDrop: () => void;
   onOpen: () => void;
 }) {
+  const { dayDate } = useToday().state;
   const controls = useDragControls();
   const link = LINKS.find(({ key }) => key === habit.link);
   return (
@@ -149,7 +150,12 @@ function Row({
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{habit.name}</span>
           <span className="block truncate text-sm text-muted">
-            {[scheduleLabel(habit.weekdays), link?.label(), habit.remind]
+            {[
+              scheduleLabel(habit.weekdays),
+              periodLabel(habit, dayDate),
+              link?.label(),
+              habit.remind,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </span>

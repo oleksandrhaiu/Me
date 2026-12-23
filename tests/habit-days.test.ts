@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isHabitDay, readSchedule, scheduleOf, weekdayOf } from "@/lib/rules/habit-days";
+import {
+  isDue,
+  isHabitDay,
+  isPeriod,
+  readSchedule,
+  scheduleOf,
+  sinceOf,
+  weekdayOf,
+} from "@/lib/rules/habit-days";
 import { runUntil } from "@/lib/rules/habit-stats";
 
 describe("дни недели привычки", () => {
@@ -73,5 +81,31 @@ describe("стрик после правки прошлого дня", () => {
     expect(runUntil(days, "2026-12-20", null, new Set(["2026-12-19"]))).toBe(2);
     expect(runUntil(days, "2026-12-21", null, new Set())).toBe(0);
     expect(runUntil([], "2026-12-21", null, new Set())).toBe(0);
+  });
+});
+
+describe("начало и срок", () => {
+  const habit = { weekdays: null, starts: "2026-12-10", ends: "2026-12-12" };
+
+  it("привычка нужна только между ними, включая оба дня", () => {
+    const days = ["2026-12-09", "2026-12-10", "2026-12-12", "2026-12-13"];
+    expect(days.map((day) => isDue(habit, day))).toEqual([false, true, true, false]);
+    expect(isDue({ weekdays: [1] }, "2026-12-14")).toBe(true);
+    expect(isDue({ ...habit, weekdays: [1] }, "2026-12-11")).toBe(false);
+  });
+
+  it("срок бывает только вместе с началом и не раньше него", () => {
+    expect(isPeriod({})).toBe(true);
+    expect(isPeriod({ starts: "2026-12-10" })).toBe(true);
+    expect(isPeriod({ starts: "2026-12-10", ends: "2026-12-10" })).toBe(true);
+    expect(isPeriod({ starts: "2026-12-10", ends: "2026-12-09" })).toBe(false);
+    expect(isPeriod({ ends: "2026-12-10" })).toBe(false);
+    expect(isPeriod({ starts: "2026-01-01", ends: "2029-01-01" })).toBe(false);
+  });
+
+  it("выбранное начало важнее дня, когда завели, и ранних отметок", () => {
+    expect(sinceOf("2026-12-05", "2026-12-10", "2026-12-01")).toBe("2026-12-05");
+    expect(sinceOf(null, "2026-12-10", "2026-12-01")).toBe("2026-12-01");
+    expect(sinceOf(null, "2026-12-10")).toBe("2026-12-10");
   });
 });

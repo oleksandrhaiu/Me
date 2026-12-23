@@ -275,6 +275,34 @@ describe("совместные привычки", () => {
     expect(await rows("select * from habit_invites_of($1)", [DENYS])).toEqual([]);
   });
 
+  it("срок достаётся другу с его сегодня, а вышедший — нет", async () => {
+    const [read, old] = [await habit(CLARA, "Чтение"), await habit(CLARA, "Старое")];
+    await db.query(
+      `update habits set starts_on = current_date - 10, ends_on = current_date + 20 where id = $1`,
+      [read],
+    );
+    await db.query(
+      `update habits set starts_on = current_date - 40, ends_on = current_date - 10 where id = $1`,
+      [old],
+    );
+    for (const id of [read, old]) {
+      await invite(CLARA, id, DENYS);
+      expect(await answer(DENYS, id, true)).toBe("ok");
+    }
+    expect(
+      await rows(
+        `select habits.name, starts_on = (now() at time zone p.timezone - p.day_close_time::interval)::date as today,
+           ends_on = current_date + 20 as same_end
+         from habits join profiles p using (user_id)
+         where user_id = $1 and habits.name in ('Чтение', 'Старое') order by habits.name`,
+        [DENYS],
+      ),
+    ).toEqual([
+      { name: "Старое", today: null, same_end: null },
+      { name: "Чтение", today: true, same_end: true },
+    ]);
+  });
+
   it("отказ ничего не создаёт, а без дружбы друг друга не видно", async () => {
     const run = await habit(CLARA, "Бег");
     await invite(CLARA, run, DENYS);

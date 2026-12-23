@@ -1521,4 +1521,16 @@ export const EN: Words = {
     "You can change it once you update the app to {0}",
   "Только на этом компьютере и пока Gloria запущена. После выхода вернётся обычная":
     "Only on this computer and while Gloria is running. The usual one returns after you quit",
+  "Начало и срок": "Start and duration",
+  "Прошлые дни можно отметить в календаре привычки":
+    "You can mark past days in the habit’s calendar",
+  "Без срока": "No end",
+  "Начнётся {0}": "Starts {0}",
+  "Закончилась {0}": "Ended {0}",
+  "День {0} из {1}": "Day {0} of {1}",
+  "Начало — не дальше года от сегодня": "The start must be within a year of today",
+  "Срок не сходится с датой начала": "The duration doesn’t match the start date",
+  "В этот день привычка ещё не началась": "The habit hadn’t started on that day",
+  "Срок привычки уже закончился": "The habit has already ended",
+  Длительность: "Duration",
 };

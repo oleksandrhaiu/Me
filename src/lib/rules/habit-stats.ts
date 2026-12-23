@@ -1,5 +1,5 @@
 import { addDays } from "./time";
-import { isHabitDay, type Schedule } from "./habit-days";
+import { isDue, type Period, type Schedule } from "./habit-days";
 import { weekStart } from "./progress";
 
 /** Сколько дней берём для «силы» привычки. */
@@ -19,20 +19,20 @@ export interface HabitStats {
   weeks: { day: string; done: boolean | null }[][];
 }
 
-export interface HabitDays {
+export interface HabitDays extends Period {
   days: string[];
   since: string;
   schedule: Schedule;
 }
 
 /** Сколько дней из последних 30 привычка была нужна и сколько из них отмечена. */
-function recent({ days, since, schedule }: HabitDays, today: string) {
+function recent({ days, since, schedule, starts, ends }: HabitDays, today: string) {
   const done = new Set(days);
   const start = [since, addDays(today, 1 - STRENGTH_DAYS)].toSorted().at(-1)!;
   let span = 0;
   let hits = 0;
   for (let day = start; day <= today; day = addDays(day, 1)) {
-    if (!isHabitDay(schedule, day) && !done.has(day)) continue;
+    if (!isDue({ weekdays: schedule, starts, ends }, day) && !done.has(day)) continue;
     span += 1;
     if (done.has(day)) hits += 1;
   }
@@ -48,17 +48,18 @@ export function habitsRate(habits: HabitDays[], today: string): number | null {
 
 /**
  * Статистика привычки по дням отметок. today — текущий день, since — день, когда её завели,
- * weekdays — её расписание: в остальные дни она не нужна.
+ * weekdays — её расписание, period — начало и срок: в остальные дни она не нужна.
  */
 export function habitStats(
   days: string[],
   today: string,
   since: string,
   weekdays: Schedule = null,
+  period: Period = {},
 ): HabitStats {
   const done = new Set(days);
   const sorted = [...done].toSorted();
-  const needed = (day: string) => isHabitDay(weekdays, day);
+  const needed = (day: string) => isDue({ ...period, weekdays }, day);
 
   let bestRun = 0;
   let run = 0;
@@ -74,7 +75,9 @@ export function habitStats(
     bestRun = Math.max(bestRun, run);
   });
 
-  const { span, hits } = recent({ days, since, schedule: weekdays }, today);
+  // Срок вышел — сила остаётся такой, какой была в его последний день.
+  const last = period.ends && period.ends < today ? period.ends : today;
+  const { span, hits } = recent({ days, since, schedule: weekdays, ...period }, last);
 
   const byWeekday = [0, 0, 0, 0, 0, 0, 0];
   for (const day of done) byWeekday[(new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7] += 1;
@@ -106,13 +109,14 @@ export function runUntil(
   until: string,
   schedule: Schedule,
   frozen: ReadonlySet<string>,
+  period: Period = {},
 ): number {
   const done = new Set(days);
   const first = days.toSorted()[0];
   let run = 0;
   for (let day = until; first && day >= first; day = addDays(day, -1)) {
     if (done.has(day)) run += 1;
-    else if (isHabitDay(schedule, day) && !frozen.has(day)) break;
+    else if (isDue({ ...period, weekdays: schedule }, day) && !frozen.has(day)) break;
   }
   return run;
 }

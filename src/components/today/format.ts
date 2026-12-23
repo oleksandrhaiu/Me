@@ -28,13 +28,17 @@ export function formatShortDay(day: string | null, today: string, brief = false)
   if (day === today) return t("Сегодня");
   if (day === addDays(today, 1)) return t("Завтра");
   if (day === addDays(today, -1)) return t("Вчера");
-  return new Intl.DateTimeFormat(dateLocale(), {
+  return formatDate(day, brief ? undefined : "short");
+}
+
+/** Всегда числом: «18 дек.». */
+export const formatDate = (day: string, weekday?: "short") =>
+  new Intl.DateTimeFormat(dateLocale(), {
     timeZone: "UTC",
-    weekday: brief ? undefined : "short",
+    weekday,
     day: "numeric",
     month: "short",
   }).format(new Date(`${day}T00:00:00Z`));
-}
 
 export function formatCountdown(milliseconds: number): string {
   const seconds = Math.max(0, Math.ceil(milliseconds / 1000));

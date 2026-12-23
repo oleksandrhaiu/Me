@@ -3,21 +3,21 @@
 import { useState } from "react";
 import { formatDay } from "@/components/today/format";
 import { t } from "@/lib/i18n";
-import { isHabitDay, type Schedule } from "@/lib/rules/habit-days";
 import { addDays } from "@/lib/rules/time";
 import { Month } from "./month";
 
 /** Месяц отметок. Нажал на прошедший день — отметил или снял отметку. */
 export function HabitMonth({
   days,
-  schedule,
+  isNeeded,
   since,
   today,
   locked,
   onToggle,
 }: {
   days: string[];
-  schedule: Schedule;
+  /** Нужна ли привычка в этот день: расписание, начало и срок. */
+  isNeeded: (day: string) => boolean;
   since: string;
   today: string;
   /** Привычку сна руками не отмечают. */
@@ -34,7 +34,7 @@ export function HabitMonth({
       <Month month={month} first={oldest.slice(0, 7)} last={last} onMonth={setMonth}>
         {(day) => {
           const marked = done.has(day);
-          const needed = isHabitDay(schedule, day);
+          const needed = isNeeded(day);
           const missed = needed && day >= since && day < today;
           return (
             <button

@@ -3,6 +3,7 @@
 import { Icon, ICONS } from "@/components/icon";
 import { formatTime } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
+import { isRunning, periodLabel } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
 import type { TodayHabit } from "@/lib/today/types";
 
@@ -82,9 +83,11 @@ export function SleepParts({ link, className = "" }: { link: Link; className?: s
 }
 
 /** Привычку со связью ставит отметка сна, но её можно отметить и руками. */
-export const linkedTitle = (habit: TodayHabit) =>
+export const linkedTitle = (habit: TodayHabit, today: string) =>
   habit.rest
-    ? t("Сегодня у привычки выходной")
+    ? isRunning(habit, today)
+      ? t("Сегодня у привычки выходной")
+      : (periodLabel(habit, today) ?? undefined)
     : habit.link && !habit.done
       ? habit.link === "sleep"
         ? t("Отметится сама, когда ляжешь и встанешь вовремя")

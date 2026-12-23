@@ -18,7 +18,8 @@ export const MAX_WEEKS = 4;
 export const MAX_EVERY = 30;
 
 const DAY_MS = 86_400_000;
-const between = (from: string, to: string) =>
+/** Сколько дней от from до to. */
+export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 const wrap = (value: number, size: number) => ((value % size) + size) % size;
 
@@ -27,17 +28,44 @@ export const weekdayOf = (day: string) => ((new Date(`${day}T00:00:00Z`).getUTCD
 
 /** Какая по счёту неделя круга идёт в этот день, с нуля. */
 export const cycleWeek = ({ weeks, start }: WeeksCycle, day: string) =>
-  wrap(Math.floor(between(weekStart(start), day) / 7), weeks.length);
+  wrap(Math.floor(daysBetween(weekStart(start), day) / 7), weeks.length);
 
 /** Нужна ли привычка в этот день. */
 export function isHabitDay(schedule: Schedule, day: string): boolean {
   if (schedule === null) return true;
   if (Array.isArray(schedule)) return schedule.includes(weekdayOf(day));
-  if ("every" in schedule) return wrap(between(schedule.start, day), schedule.every) === 0;
+  if ("every" in schedule) return wrap(daysBetween(schedule.start, day), schedule.every) === 0;
   return schedule.weeks[cycleWeek(schedule, day)].includes(weekdayOf(day));
 }
 
-const isDay = (value: unknown): value is string =>
+/** С какого дня привычка действует и по какой включительно. Пусто — без границы. */
+export interface Period {
+  starts?: string | null;
+  ends?: string | null;
+}
+
+/** Начало — не дальше года назад или вперёд, срок — не длиннее тысячи дней. */
+export const MAX_START_DAYS = 365;
+export const MAX_TERM = 1000;
+
+/** До начала и после срока привычки нет: её не ждут ни стрик, ни бонус, ни напоминания. */
+export const isDue = (habit: Period & { weekdays: Schedule }, day: string): boolean =>
+  !(habit.starts && day < habit.starts) &&
+  !(habit.ends && day > habit.ends) &&
+  isHabitDay(habit.weekdays, day);
+
+/**
+ * С какого дня считать привычку: выбранное начало, а без него день, когда её завели. Отметили день
+ * раньше, чем завели (first), — отсчёт идёт с него.
+ */
+export const sinceOf = (starts: string | null, created: string, first?: string): string =>
+  starts ?? (first && first < created ? first : created);
+
+/** Верны ли даты вместе: срок бывает только у привычки с началом и не раньше него. */
+export const isPeriod = ({ starts, ends }: Period): boolean =>
+  !ends || Boolean(starts && ends >= starts && daysBetween(starts, ends) < MAX_TERM);
+
+export const isDay = (value: unknown): value is string =>
   typeof value === "string" &&
   /^20\d\d-\d\d-\d\d$/.test(value) &&
   !Number.isNaN(Date.parse(value)) &&
@@ -81,3 +109,11 @@ export function readSchedule(value: unknown): Schedule | undefined {
 /** Из строки базы: сложное расписание лежит отдельно, дни недели — в weekdays. */
 export const scheduleOf = (row: { weekdays: number[] | null; schedule?: unknown }): Schedule =>
   (row.schedule ? readSchedule(row.schedule) : undefined) ?? row.weekdays;
+
+/** Когда привычка нужна, из строки базы: расписание, начало и срок. */
+export const dueOf = (row: {
+  weekdays: number[] | null;
+  schedule?: unknown;
+  starts_on: string | null;
+  ends_on: string | null;
+}) => ({ weekdays: scheduleOf(row), starts: row.starts_on, ends: row.ends_on });

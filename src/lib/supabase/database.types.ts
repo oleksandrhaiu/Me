@@ -510,6 +510,7 @@ export type Database = {
           bonus_eligible: boolean;
           circle_id: string | null;
           created_at: string;
+          ends_on: string | null;
           id: string;
           link: string | null;
           name: string;
@@ -517,6 +518,7 @@ export type Database = {
           restarted_at: string | null;
           schedule: Json | null;
           sort_order: number;
+          starts_on: string | null;
           user_id: string;
           weekdays: number[] | null;
         };
@@ -526,6 +528,7 @@ export type Database = {
           bonus_eligible?: boolean;
           circle_id?: string | null;
           created_at?: string;
+          ends_on?: string | null;
           id?: string;
           link?: string | null;
           name: string;
@@ -533,6 +536,7 @@ export type Database = {
           restarted_at?: string | null;
           schedule?: Json | null;
           sort_order?: number;
+          starts_on?: string | null;
           user_id: string;
           weekdays?: number[] | null;
         };
@@ -541,6 +545,7 @@ export type Database = {
           bonus_eligible?: boolean;
           circle_id?: string | null;
           created_at?: string;
+          ends_on?: string | null;
           id?: string;
           link?: string | null;
           name?: string;
@@ -548,6 +553,7 @@ export type Database = {
           restarted_at?: string | null;
           schedule?: Json | null;
           sort_order?: number;
+          starts_on?: string | null;
           user_id?: string;
           weekdays?: number[] | null;
         };

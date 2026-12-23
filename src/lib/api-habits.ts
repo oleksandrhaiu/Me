@@ -2,7 +2,7 @@ import "server-only";
 import { readText } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { RuleError } from "@/lib/rules/error";
-import { readSchedule } from "@/lib/rules/habit-days";
+import { isDay, readSchedule } from "@/lib/rules/habit-days";
 import type { HabitPatch } from "@/lib/rules/optimistic";
 import { readHabitLink } from "@/lib/today/habits";
 
@@ -29,6 +29,12 @@ export function readHabit(body: Record<string, unknown>): HabitPatch {
     const valid = typeof remind === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(remind);
     if (remind !== null && !valid) throw new RuleError(t("Неверный запрос"), 400);
     patch.remind = remind as string | null;
+  }
+  for (const key of ["starts", "ends"] as const) {
+    const day = body[key];
+    if (day === undefined) continue;
+    if (day !== null && !isDay(day)) throw new RuleError(t("Неверный запрос"), 400);
+    patch[key] = day;
   }
   return patch;
 }

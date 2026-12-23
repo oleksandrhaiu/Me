@@ -19,12 +19,13 @@ import { withHabit, withHabitPatch } from "@/lib/rules/optimistic";
 import { weekStart } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import type { TodayHabit } from "@/lib/today/types";
+import { HabitDates } from "./habit-dates";
 import { LINKS } from "./habit-sleep";
 
 const REMIND_AT = "20:00";
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Новая привычка или правка: название, расписание, напоминание и как отмечать. */
+/** Новая привычка или правка: название, расписание, начало и срок, напоминание и как отмечать. */
 export function HabitDialog({ habit, onClose }: { habit?: TodayHabit; onClose: () => void }) {
   return (
     <Modal title={habit ? t("Привычка") : t("Новая привычка")} onClose={onClose}>
@@ -48,6 +49,12 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
   const [step, setStep] = useState(every?.every ?? 2);
   // Следующий нужный день: сегодня или завтра. Для «через день» этого хватает.
   const [fromToday, setFromToday] = useState(every ? isHabitDay(every, today) : true);
+  // Первый и последний день. Без выбора начало — день, когда привычку завели.
+  const firstDay = habit?.starts ?? habit?.since ?? today;
+  const [start, setStart] = useState(firstDay);
+  const [end, setEnd] = useState(habit?.ends ?? null);
+  // Уже идущей «раз в N дней» ближайший день выбирают кнопками, остальным хватает даты начала.
+  const going = Boolean(habit) && start <= today;
   const [remind, setRemind] = useState(habit?.remind ?? null);
   const [link, setLink] = useState<(typeof LINKS)[number]["key"]>(habit?.link ?? "none");
   // Привычка «Режим сна» бывает одна: если она есть, второй такой не предлагаем.
@@ -57,14 +64,15 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
   );
 
   // Круг недель считается от понедельника той недели, с которой его завели.
-  const start = cycle?.start ?? weekStart(today);
-  const now = weeks.length > 1 ? cycleWeek({ weeks, start }, today) : 0;
-  const everyStart =
-    every && every.every === step && fromToday === isHabitDay(every, today)
+  const cycleStart = cycle?.start ?? weekStart(today);
+  const now = weeks.length > 1 ? cycleWeek({ weeks, start: cycleStart }, today) : 0;
+  const everyStart = !going
+    ? start
+    : every && every.every === step && fromToday === isHabitDay(every, today)
       ? every.start
       : addDays(today, fromToday ? 0 : 1);
   const schedule: Schedule | undefined = readSchedule(
-    kind === "every" ? { every: step, start: everyStart } : { weeks, start },
+    kind === "every" ? { every: step, start: everyStart } : { weeks, start: cycleStart },
   );
   const title = name.trim();
 
@@ -72,13 +80,24 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
     event.preventDefault();
     if (!title || schedule === undefined) return;
     const linked = link === "none" ? null : link;
-    const next = { name: title, weekdays: schedule, link: linked, remind: linked ? null : remind };
+    // Дату не трогали и срока нет — начала не пишем: тогда можно отметить и дни до него.
+    const starts = habit?.starts || end || start !== firstDay ? start : null;
+    const next = {
+      name: title,
+      weekdays: schedule,
+      link: linked,
+      remind: linked ? null : remind,
+      starts,
+      ends: end,
+    };
     if (habit) {
       const old = {
         name: habit.name,
         weekdays: was,
         link: habit.link,
         remind: habit.remind ?? null,
+        starts: habit.starts ?? null,
+        ends: habit.ends ?? null,
       };
       const patch = Object.fromEntries(
         Object.entries(next).filter(([key, value]) => !same(value, old[key as keyof typeof old])),
@@ -188,22 +207,34 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
                 <Icon path={ICONS.plus} />
               </button>
             </div>
-            <Segments
-              label={t("Начать")}
-              options={[
-                { key: "today", label: t("С сегодня") },
-                { key: "tomorrow", label: t("С завтра") },
-              ]}
-              value={fromToday ? "today" : "tomorrow"}
-              onChange={(key) => setFromToday(key === "today")}
-              className="self-start"
-            />
+            {going && (
+              <Segments
+                label={t("Начать")}
+                options={[
+                  { key: "today", label: t("С сегодня") },
+                  { key: "tomorrow", label: t("С завтра") },
+                ]}
+                value={fromToday ? "today" : "tomorrow"}
+                onChange={(key) => setFromToday(key === "today")}
+                className="self-start"
+              />
+            )}
           </div>
         )}
         {schedule === undefined && (
           <p className="text-sm text-danger">{t("Выбери хотя бы один день")}</p>
         )}
       </section>
+
+      <HabitDates
+        start={start}
+        end={end}
+        today={today}
+        onChange={(nextStart, nextEnd) => {
+          setStart(nextStart);
+          setEnd(nextEnd);
+        }}
+      />
 
       {links.length > 1 && (
         <section aria-label={t("Как отмечать")} className="flex flex-col gap-2">

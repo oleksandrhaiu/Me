@@ -7,7 +7,7 @@ import { formatDay } from "@/components/today/format";
 import { useToday } from "@/components/today/today-provider";
 import { weekdayNames } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
-import { isHabitDay, weekdayOf } from "@/lib/rules/habit-days";
+import { isDue, weekdayOf } from "@/lib/rules/habit-days";
 import { shiftMonth } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import type { HabitMarks } from "@/lib/today/habits";
@@ -54,8 +54,8 @@ export function useHabitWeek() {
     if (at === dayDate) return habit.done;
     return known?.[habit.id]?.includes(at) ?? false;
   }
-  const isRest = (habit: TodayHabit, at: string) => !isHabitDay(habit.weekdays, at);
-  /** В выходной привычки отмечать нечего. Снять отметку можно всегда. */
+  const isRest = (habit: TodayHabit, at: string) => !isDue(habit, at);
+  /** В выходной привычки, до начала и после срока отмечать нечего. Снять отметку можно всегда. */
   const isLocked = (habit: TodayHabit, at: string) => isRest(habit, at) && !isDone(habit, at);
 
   async function mark(habit: TodayHabit, at: string) {

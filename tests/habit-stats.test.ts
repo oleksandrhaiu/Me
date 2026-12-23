@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { habitStats } from "@/lib/rules/habit-stats";
+import { habitStats, runUntil } from "@/lib/rules/habit-stats";
 
 describe("статистика привычки", () => {
   // 2026-12-17 — четверг.
@@ -42,5 +42,26 @@ describe("привычка по дням недели", () => {
     expect(stats.bestRun).toBe(3);
     expect(stats.strength).toBe(1);
     expect(stats.weeks.at(-1)![1].done).toBeNull();
+  });
+});
+
+describe("привычка со сроком", () => {
+  const period = { starts: "2026-12-01", ends: "2026-12-04" };
+  const days = ["2026-12-01", "2026-12-02", "2026-12-04"];
+
+  it("после срока сила не падает, а дни вне его не пропуски", () => {
+    const stats = habitStats(days, "2027-03-01", "2026-12-01", null, period);
+    expect(stats.strength).toBeCloseTo(3 / 4);
+    expect(habitStats(days, "2026-12-06", "2026-12-01", null, period).weeks.at(-1)!.at(-1)).toEqual(
+      {
+        day: "2026-12-06",
+        done: null,
+      },
+    );
+  });
+
+  it("дни после срока серию не рвут", () => {
+    expect(runUntil(["2026-12-03", "2026-12-04"], "2026-12-09", null, new Set(), period)).toBe(2);
+    expect(runUntil(["2026-12-03", "2026-12-04"], "2026-12-09", null, new Set())).toBe(0);
   });
 });

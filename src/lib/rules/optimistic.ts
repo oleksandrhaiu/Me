@@ -1,6 +1,6 @@
 import type { ListFolder, TaskList, TodayState, TodayTask } from "@/lib/today/types";
 import { focusSeconds } from "./focus";
-import { isHabitDay, type Schedule } from "./habit-days";
+import { isDue, type Schedule } from "./habit-days";
 import type { Sidebar } from "./sidebar";
 
 /**
@@ -133,18 +133,28 @@ export const withFavorites =
   (favoriteGames: string[]): Optimistic =>
   (state) => ({ ...state, favoriteGames });
 
-/** Что в привычке можно поменять: название, расписание, напоминание и связь со сном. */
+/** Что в привычке можно поменять: название, расписание, даты, напоминание и связь со сном. */
 export interface HabitPatch {
   name?: string;
   weekdays?: Schedule;
   link?: "wake" | "sleep" | null;
   remind?: string | null;
+  /** Первый и последний день. null — с дня, когда завели, и без срока. */
+  starts?: string | null;
+  ends?: string | null;
 }
 
 export const withHabit =
   (
     id: string,
-    { name = "", weekdays = null, link = null, remind = null }: HabitPatch,
+    {
+      name = "",
+      weekdays = null,
+      link = null,
+      remind = null,
+      starts = null,
+      ends = null,
+    }: HabitPatch,
   ): Optimistic =>
   (state) => ({
     ...state,
@@ -158,10 +168,12 @@ export const withHabit =
         best: 0,
         weekdays,
         remind,
-        rest: !isHabitDay(weekdays, state.dayDate),
+        rest: !isDue({ weekdays, starts, ends }, state.dayDate),
+        starts,
+        ends,
         link,
         past: [false, false, false, false, false, false],
-        since: state.dayDate,
+        since: starts ?? state.dayDate,
       },
     ],
   });
@@ -173,7 +185,11 @@ export const withHabitPatch =
     habits: state.habits.map((habit) => {
       if (habit.id !== id) return habit;
       const next = { ...habit, ...patch };
-      return { ...next, rest: !isHabitDay(next.weekdays, state.dayDate) };
+      return {
+        ...next,
+        since: next.starts ?? next.since,
+        rest: !isDue(next, state.dayDate),
+      };
     }),
   });
 

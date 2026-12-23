@@ -1,7 +1,16 @@
 import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
-import { isHabitDay, scheduleOf, type Schedule } from "@/lib/rules/habit-days";
+import {
+  daysBetween,
+  dueOf,
+  isDue,
+  isPeriod,
+  MAX_START_DAYS,
+  type Period,
+  type Schedule,
+  sinceOf,
+} from "@/lib/rules/habit-days";
 import { habitStats, runUntil } from "@/lib/rules/habit-stats";
 import type { HabitPatch } from "@/lib/rules/optimistic";
 import { addDays, dayDateAt, zonedClock } from "@/lib/rules/time";
@@ -16,11 +25,38 @@ const scheduleColumns = (schedule: Schedule, clear = false) =>
     ? { weekdays: schedule, ...(clear && { schedule: null }) }
     : { weekdays: null, schedule: { ...schedule } };
 
+/** Даты из запроса: начало рядом с сегодняшним днём, срок не раньше него. */
+function assertDates({ dayDate }: TodayContext, period: Period, moved: boolean) {
+  const { starts } = period;
+  if (moved && starts && Math.abs(daysBetween(dayDate, starts)) > MAX_START_DAYS) {
+    throw new RuleError(t("Начало — не дальше года от сегодня"), 422);
+  }
+  if (!isPeriod(period)) throw new RuleError(t("Срок не сходится с датой начала"), 422);
+}
+
+/** Почему привычку нельзя отметить в этот день. null — можно. */
+function notDue(habit: Parameters<typeof dueOf>[0], day: string, today: string): string | null {
+  const due = dueOf(habit);
+  if (isDue(due, day)) return null;
+  if (due.starts && day < due.starts) return t("В этот день привычка ещё не началась");
+  if (due.ends && day > due.ends) return t("Срок привычки уже закончился");
+  return day === today ? t("Сегодня у привычки выходной") : t("В этот день у привычки выходной");
+}
+
 export async function addHabit(
-  { db, userId }: TodayContext,
+  context: TodayContext,
   id: string | undefined,
-  { name = "", weekdays = null, link = null, remind = null }: HabitPatch,
+  {
+    name = "",
+    weekdays = null,
+    link = null,
+    remind = null,
+    starts = null,
+    ends = null,
+  }: HabitPatch,
 ) {
+  const { db, userId } = context;
+  assertDates(context, { starts, ends }, true);
   unwrap(
     await db.from("habits").insert({
       id,
@@ -29,17 +65,26 @@ export async function addHabit(
       link,
       ...scheduleColumns(weekdays),
       ...(remind && { remind_at: remind }),
+      starts_on: starts,
+      ends_on: ends,
     }),
   );
 }
 
-/** Меняет то, что пришло: название, расписание, напоминание, связь со сном. */
+/** Меняет то, что пришло: название, расписание, даты, напоминание, связь со сном. */
 export async function updateHabit(
   context: TodayContext,
   id: string,
-  { name, weekdays, link, remind }: HabitPatch,
+  { name, weekdays, link, remind, starts, ends }: HabitPatch,
 ) {
   const habit = await ownHabit(context, id);
+  if (starts !== undefined || ends !== undefined) {
+    const next = {
+      starts: starts === undefined ? habit.starts_on : starts,
+      ends: ends === undefined ? habit.ends_on : ends,
+    };
+    assertDates(context, next, starts !== undefined);
+  }
   unwrap(
     await context.db
       .from("habits")
@@ -47,6 +92,8 @@ export async function updateHabit(
         ...(name !== undefined && { name }),
         ...(link !== undefined && { link }),
         ...(remind !== undefined && { remind_at: remind }),
+        ...(starts !== undefined && { starts_on: starts }),
+        ...(ends !== undefined && { ends_on: ends }),
         ...(weekdays !== undefined && scheduleColumns(weekdays, Boolean(habit.schedule))),
       })
       .match({ id, user_id: context.userId }),
@@ -99,7 +146,7 @@ export async function checkSleepHabits({ db, userId, dayDate, now }: TodayContex
         .match({ user_id: userId, active: true })
         .in("link", night ? ["wake", "sleep"] : ["wake"]),
     ) ?? [];
-  const due = habits.filter((habit) => isHabitDay(scheduleOf(habit), dayDate));
+  const due = habits.filter((habit) => isDue(dueOf(habit), dayDate));
   if (!due.length) return;
   unwrap(
     await db.from("habit_logs").upsert(
@@ -132,9 +179,8 @@ export async function checkHabit(
     await db.from("habits").select().match({ id, user_id: userId, active: true }).maybeSingle(),
   );
   if (!habit) throw new RuleError(t("Привычка не найдена"), 404);
-  if (!isHabitDay(scheduleOf(habit), dayDate)) {
-    throw new RuleError(t("Сегодня у привычки выходной"), 409);
-  }
+  const reason = notDue(habit, dayDate, dayDate);
+  if (reason) throw new RuleError(reason, 409);
   unwrap(
     await db
       .from("habit_logs")
@@ -154,10 +200,8 @@ export async function markHabitDay(context: TodayContext, id: string, day: strin
   if (day > dayDate) throw new RuleError(t("Этот день ещё не наступил"), 422);
   if (day < addDays(dayDate, -MARK_DAYS)) throw new RuleError(t("Слишком давний день"), 422);
   const habit = await ownHabit(context, id);
-  const schedule = scheduleOf(habit);
-  if (done && !isHabitDay(schedule, day)) {
-    throw new RuleError(t("В этот день у привычки выходной"), 409);
-  }
+  const reason = done && notDue(habit, day, dayDate);
+  if (reason) throw new RuleError(reason, 409);
   const key = { user_id: userId, habit_id: id, day_date: day };
   unwrap(
     done
@@ -169,14 +213,14 @@ export async function markHabitDay(context: TodayContext, id: string, day: strin
           )
       : await db.from("habit_logs").delete().match(key),
   );
-  await recountStreak(context, id, schedule, done);
+  await recountStreak(context, id, dueOf(habit), done);
 }
 
 /** Стрик закрытых дней заново по отметкам. Сегодняшняя прибавится сама, когда день закроется. */
 async function recountStreak(
   { db, userId, dayDate }: TodayContext,
   id: string,
-  schedule: Schedule,
+  { weekdays, ...period }: ReturnType<typeof dueOf>,
   added: boolean,
 ) {
   const [logs, sick, grace, streaks] = await Promise.all([
@@ -198,11 +242,11 @@ async function recountStreak(
   );
   const last = days.toSorted().at(-1) ?? null;
   const yesterday = addDays(dayDate, -1);
-  const run = runUntil(days, yesterday, schedule, frozen);
+  const run = runUntil(days, yesterday, weekdays, frozen, period);
   const old = unwrap(streaks)?.[0] ?? { current: 0, best: 0 };
   // Отметка стрик не уменьшает, а снятая не увеличивает: раньше у привычки могли быть другие дни.
   const current = added ? Math.max(old.current, run) : Math.min(old.current, run);
-  const longest = last ? habitStats(days, yesterday, last, schedule).bestRun : 0;
+  const longest = last ? habitStats(days, yesterday, last, weekdays, period).bestRun : 0;
   const best =
     added || old.best > old.current ? Math.max(old.best, current) : Math.max(longest, current);
   unwrap(
@@ -242,7 +286,7 @@ export interface HabitDetails {
   id: string;
   name: string;
   active: boolean;
-  /** День, когда привычку завели. */
+  /** С какого дня считать привычку. */
   since: string;
   /** Дни с отметкой. */
   days: string[];
@@ -276,23 +320,32 @@ export async function loadHabit(context: TodayContext, id: string): Promise<Habi
     id,
     name: habit.name,
     active: habit.active,
-    // Отметили день раньше, чем завели, — отсчёт идёт с него.
-    since: days[0] < created ? days[0] : created,
+    since: sinceOf(habit.starts_on, created, days[0]),
     days,
     best: unwrap(streak)?.[0]?.best ?? 0,
   };
 }
 
-/** Начать заново: история отметок, стрик и рекорд стираются. Привычка остаётся в списке. */
+/**
+ * Начать заново: история отметок, стрик и рекорд стираются. Привычка остаётся в списке, а начало и срок той же
+ * длины отсчитываются от сегодня.
+ */
 export async function resetHabit(context: TodayContext, id: string) {
-  const { db, userId } = context;
-  await ownHabit(context, id);
+  const { db, userId, dayDate } = context;
+  const { starts_on: starts, ends_on: ends } = await ownHabit(context, id);
+  const again = starts && starts < dayDate;
   unwrap(await db.from("habit_logs").delete().match({ habit_id: id, user_id: userId }));
   unwrap(await db.from("streaks").delete().match({ user_id: userId, kind: "habit", habit_id: id }));
   unwrap(
     await db
       .from("habits")
-      .update({ restarted_at: context.now.toISOString() })
+      .update({
+        restarted_at: context.now.toISOString(),
+        ...(again && {
+          starts_on: dayDate,
+          ends_on: ends && addDays(dayDate, daysBetween(starts, ends)),
+        }),
+      })
       .match({ id, user_id: userId }),
   );
 }

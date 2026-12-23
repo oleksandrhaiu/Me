@@ -21,7 +21,7 @@ import { HabitDialog } from "@/components/habits/habit-form";
 import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-sleep";
 import { WeekCells, type HabitWeek } from "@/components/habits/habit-week";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
-import { scheduleLabel } from "./weekdays";
+import { isRunning, periodLabel, scheduleLabel } from "./weekdays";
 import { hasPoints } from "@/lib/rules/prefs";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
@@ -33,7 +33,9 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
   // Привычки на сегодня сверху, у кого сегодня выходной — ниже и бледнее.
   const isRest = (habit: TodayHabit) => (week ? week.isRest(habit, week.day) : habit.rest);
   const isDone = (habit: TodayHabit) => (week ? week.isDone(habit, week.day) : habit.done);
-  const habits = state.habits.toSorted((a, b) => Number(isRest(a)) - Number(isRest(b)));
+  // Ещё не начавшиеся и законченные видны только на своём экране.
+  const shown = state.habits.filter((habit) => standalone || isRunning(habit, state.dayDate));
+  const habits = shown.toSorted((a, b) => Number(isRest(a)) - Number(isRest(b)));
   const due = habits.filter((habit) => !habit.rest);
   const [menu, setMenu] = useState<{ habit: TodayHabit; at: Point } | null>(null);
   const { archive } = useHabitArchive();
@@ -128,7 +130,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                       type="button"
                       aria-pressed={marked}
                       aria-label={markLabel}
-                      title={linkedTitle(habit)}
+                      title={linkedTitle(habit, state.dayDate)}
                       disabled={locked}
                       onClick={mark}
                       className="group/check grid size-11 shrink-0 place-items-center rounded-control pl-0.5 disabled:opacity-35"
@@ -155,6 +157,11 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
                               <SleepParts link={habit.link} />
                             ) : (
                               <span className="truncate">{scheduleLabel(habit.weekdays)}</span>
+                            )}
+                            {periodLabel(habit, state.dayDate) && (
+                              <span className="shrink-0 tabular-nums">
+                                {periodLabel(habit, state.dayDate)}
+                              </span>
                             )}
                             {habit.remind && (
                               <span className="flex shrink-0 items-center gap-1 tabular-nums">

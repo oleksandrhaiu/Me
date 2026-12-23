@@ -1,6 +1,6 @@
 import "server-only";
 import type { DayMode, GateInput, GraceTarget } from "@/lib/rules/gate";
-import { isHabitDay, scheduleOf } from "@/lib/rules/habit-days";
+import { dueOf, isDue, scheduleOf, sinceOf } from "@/lib/rules/habit-days";
 import { focusSeconds } from "@/lib/rules/focus";
 import { countPoints, type Difficulty } from "@/lib/rules/points";
 import { sleepStatus } from "@/lib/rules/sleep";
@@ -80,14 +80,19 @@ export async function loadDay(context: TodayContext, at: Date) {
     weekdays: scheduleOf(habit),
     remind: habit.remind_at?.slice(0, 5) ?? null,
     link: habit.link,
-    since: dayDateAt(
-      new Date(habit.restarted_at ?? habit.created_at),
-      timeZone,
-      zonedClock(context.closesAt, timeZone),
+    starts: habit.starts_on,
+    ends: habit.ends_on,
+    since: sinceOf(
+      habit.starts_on,
+      dayDateAt(
+        new Date(habit.restarted_at ?? habit.created_at),
+        timeZone,
+        zonedClock(context.closesAt, timeZone),
+      ),
     ),
     past: week.map((day) => marked.has(`${habit.id}/${day}`)),
-    // В свой выходной привычку не отмечают: стрик ждёт, бонус банка её не требует.
-    scheduled: isHabitDay(scheduleOf(habit), dayDate),
+    // В свой выходной, до начала и после срока привычку не отмечают: стрик ждёт, бонус банка её не требует.
+    scheduled: isDue(dueOf(habit), dayDate),
   }));
   const sessions = (unwrap(focusResult) ?? []).map((session) => {
     const timer = {

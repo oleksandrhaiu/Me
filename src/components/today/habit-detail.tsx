@@ -13,6 +13,7 @@ import { patchRemote, reload, reloadAll, useRemote } from "@/components/people/r
 import { CAPS } from "@/components/chart";
 import { t } from "@/lib/i18n";
 import type { Together } from "@/lib/people/types";
+import { isDue } from "@/lib/rules/habit-days";
 import { habitStats } from "@/lib/rules/habit-stats";
 import { withoutHabit } from "@/lib/rules/optimistic";
 import type { HabitDetails } from "@/lib/today/habits";
@@ -21,7 +22,7 @@ import { HabitDeleteDialog } from "./habit-delete";
 import { HabitCheck } from "./habit-check";
 import { PartnerFaces, TogetherDialog } from "./habit-together";
 import { useToday } from "./today-provider";
-import { scheduleLabel, weekdayNames } from "./weekdays";
+import { periodLabel, scheduleLabel, weekdayNames } from "./weekdays";
 
 /** Карточка привычки: отметка, сила, серии, календарь, дни недели и редкие действия. */
 export function HabitDetail({
@@ -47,7 +48,13 @@ export function HabitDetail({
       : data.days.filter((day) => day !== state.dayDate)
     : [];
   // Пока данные едут — те же графики, только пустые: экран не прыгает.
-  const stats = habitStats(days, state.dayDate, data?.since ?? state.dayDate, habit.weekdays);
+  const stats = habitStats(
+    days,
+    state.dayDate,
+    data?.since ?? state.dayDate,
+    habit.weekdays,
+    habit,
+  );
   const loading = !data;
 
   async function check() {
@@ -95,6 +102,7 @@ export function HabitDetail({
   }
 
   const most = Math.max(1, ...(stats?.weekdays ?? []));
+  const period = periodLabel(habit, state.dayDate);
   const partners = together?.partners[habit.id];
 
   return (
@@ -122,7 +130,7 @@ export function HabitDetail({
           type="button"
           aria-pressed={habit.done}
           aria-label={habit.done ? t("Снять отметку") : t("Отметить сегодня")}
-          title={linkedTitle(habit)}
+          title={linkedTitle(habit, state.dayDate)}
           disabled={checkLocked(habit)}
           onClick={() => void check()}
           className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-35"
@@ -143,6 +151,7 @@ export function HabitDetail({
       <div className="-mt-3 flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           <span>{scheduleLabel(habit.weekdays)}</span>
+          {period && <span className="tabular-nums">{period}</span>}
           {habit.remind && (
             <span className="flex items-center gap-1 tabular-nums">
               <Icon path={ICONS.bell} className="size-3.5" />
@@ -174,7 +183,7 @@ export function HabitDetail({
 
           <HabitMonth
             days={days}
-            schedule={habit.weekdays}
+            isNeeded={(day) => isDue(habit, day)}
             since={data?.since ?? state.dayDate}
             today={state.dayDate}
             locked={loading}
