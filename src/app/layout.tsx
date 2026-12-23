@@ -16,6 +16,7 @@ import { LanguageProvider } from "@/components/language-provider";
 import { AppearanceScript } from "@/components/appearance";
 import { Orbs } from "@/components/orbs";
 import { ThemeStyle } from "@/components/theme-style";
+import { Tips } from "@/components/tips";
 import { ServiceWorker } from "@/components/service-worker";
 import { t } from "@/lib/i18n";
 import { loadLanguage } from "@/lib/i18n/server";
@@ -87,6 +88,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Orbs />
           {children}
           <ServiceWorker />
+          <Tips />
         </LanguageProvider>
       </body>
     </html>

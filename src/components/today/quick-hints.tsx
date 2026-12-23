@@ -120,7 +120,7 @@ export function QuickHints({
       role="group"
       aria-label={t("Подсказки")}
       onMouseDown={(event) => event.preventDefault()}
-      className={`absolute z-30 flex flex-col overflow-y-auto overscroll-contain border border-foreground/10 bg-raised p-1 shadow-xl shadow-shade/50 ${
+      className={`pop-in absolute z-30 flex flex-col overflow-y-auto overscroll-contain border border-foreground/10 bg-raised p-1 shadow-xl shadow-shade/50 ${
         docked
           ? "inset-x-0 bottom-full mb-2 max-h-52 rounded-card"
           : "top-12 left-8 max-h-72 w-64 rounded-control"

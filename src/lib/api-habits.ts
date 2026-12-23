@@ -1,7 +1,7 @@
 import "server-only";
 import { readText } from "@/lib/api";
 import { t } from "@/lib/i18n";
-import { isEmoji } from "@/lib/rules/emoji";
+import { isEmoji, takeEmoji } from "@/lib/rules/emoji";
 import { RuleError } from "@/lib/rules/error";
 import { isDay, readSchedule } from "@/lib/rules/habit-days";
 import { isGoal, MAX_GOAL, MAX_UNIT } from "@/lib/rules/habit-goal";
@@ -16,9 +16,13 @@ export function readHabit(body: Record<string, unknown>): HabitPatch {
   if (body.name !== undefined) {
     const name = readText(body.name, 60);
     if (!name) throw new RuleError(t("Напиши название привычки"), 400);
-    patch.name = name;
+    // Смайлик в названии — это смайлик привычки. Кроме него ничего нет — оставляем как есть.
+    const { name: rest, emoji } = takeEmoji(name);
+    patch.name = rest.trim() || name;
+    if (emoji && rest.trim()) patch.emoji = emoji;
   }
-  if (body.emoji !== undefined) {
+  // «Без смайлика» от старой формы не отменяет тот, что нашёлся в названии.
+  if (body.emoji !== undefined && !(body.emoji === null && patch.emoji)) {
     if (body.emoji !== null && !isEmoji(body.emoji)) {
       throw new RuleError(t("Нужен один смайлик"), 400);
     }

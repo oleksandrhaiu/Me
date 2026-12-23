@@ -365,7 +365,10 @@ function Subtasks({ task }: { task: TodayTask }) {
           // Прошлые дни закрыты, их подзадачи видны только для счёта.
           const past = item.day !== null && item.day < state.dayDate;
           return (
-            <li key={item.id} className="flex items-center rounded-lg hover:bg-foreground/5">
+            <li
+              key={item.id}
+              className="flex items-center rounded-lg transition-colors hover:bg-foreground/5"
+            >
               <button
                 type="button"
                 role="checkbox"

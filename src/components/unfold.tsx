@@ -12,10 +12,12 @@ const EASE = [0.2, 0.8, 0.2, 1] as const;
 export function Unfold({
   show,
   gap = 0,
+  className,
   children,
 }: {
   show: boolean;
   gap?: number;
+  className?: string;
   children: ReactNode;
 }) {
   const folded = { opacity: 0, height: 0, marginBottom: -gap, overflow: "hidden" };
@@ -23,6 +25,7 @@ export function Unfold({
     <AnimatePresence initial={false}>
       {show && (
         <motion.div
+          className={className}
           initial={folded}
           animate={{
             opacity: 1,

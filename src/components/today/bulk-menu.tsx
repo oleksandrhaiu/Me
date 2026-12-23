@@ -39,7 +39,7 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
         <button
           type="button"
           onClick={() => setView(null)}
-          className="mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-bold text-muted hover:text-foreground"
+          className="mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
         >
           <Icon path={ICONS.back} />
           {view === "date" ? t("Дата") : t("Список")}

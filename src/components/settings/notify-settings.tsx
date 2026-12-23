@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Switch } from "@/components/switch";
 import { remindLabel } from "@/components/today/task-options";
+import { Unfold } from "@/components/unfold";
 import { t } from "@/lib/i18n";
 import type { NotifyKind, NotifyPrefs } from "@/lib/rules/notify-prefs";
 import { REMINDS, type Remind } from "@/lib/rules/repeat";
@@ -48,17 +49,15 @@ export function NotifySettings() {
           checked={notify.quiet}
           onChange={(quiet) => set({ quiet })}
         />
-        {notify.quiet && (
-          <>
-            {time("quietFrom", t("Начало"))}
-            {time("quietTo", t("Конец"))}
-          </>
-        )}
+        <Unfold show={notify.quiet}>
+          {time("quietFrom", t("Начало"))}
+          {time("quietTo", t("Конец"))}
+        </Unfold>
       </SettingGroup>
 
       <SettingGroup title={t("Задачи")}>
         {row("task", t("Напоминания о задачах"), t("В то время, которое выбрано у задачи"))}
-        {notify.task && (
+        <Unfold show={notify.task} className="row-line">
           <SettingRow
             title={t("Напоминать самому")}
             note={t("Когда у новой задачи есть время, а напоминание не выбрано")}
@@ -79,15 +78,17 @@ export function NotifySettings() {
               ))}
             </select>
           </SettingRow>
-        )}
+        </Unfold>
         {row("daily", t("План на день"), t("Что на сегодня и что просрочено, каждое утро"))}
-        {notify.daily && time("dailyAt", t("Когда присылать план"))}
+        <Unfold show={notify.daily}>{time("dailyAt", t("Когда присылать план"))}</Unfold>
       </SettingGroup>
 
       <SettingGroup title={t("Привычки")}>
         {row("habit", t("Напоминания о привычках"), t("В то время, которое выбрано у привычки"))}
         {row("habitsLeft", t("Что осталось отметить"), t("Раз за вечер, если отмечены не все"))}
-        {notify.habitsLeft && time("habitsAt", t("Когда напомнить о привычках"))}
+        <Unfold show={notify.habitsLeft}>
+          {time("habitsAt", t("Когда напомнить о привычках"))}
+        </Unfold>
       </SettingGroup>
 
       <SettingGroup title={t("Фокус")}>

@@ -2,6 +2,7 @@ import "server-only";
 import type { DayMode, GateInput, GraceTarget } from "@/lib/rules/gate";
 import { dueOf, isDue, scheduleOf, sinceOf, timesOf } from "@/lib/rules/habit-days";
 import { isAwaited } from "@/lib/rules/habit-week";
+import { takeEmoji } from "@/lib/rules/emoji";
 import { isPart } from "@/lib/rules/habit-part";
 import { readListColor } from "@/lib/rules/list-color";
 import { focusSeconds } from "@/lib/rules/focus";
@@ -90,11 +91,13 @@ export async function loadDay(context: TodayContext, at: Date) {
   const habits = (unwrap(habitsResult) ?? []).map((habit) => {
     const done = doneHabits.has(habit.id);
     const skipped = skips.filter((row) => row.habit_id === habit.id).map((row) => row.day_date);
+    // В старых названиях смайлик мог остаться внутри текста: показываем его на своём месте.
+    const look = takeEmoji(habit.name);
     const plan = { ...dueOf(habit), done, past: [], skips: skipped };
     return {
       id: habit.id,
-      name: habit.name,
-      emoji: habit.emoji,
+      name: look.name.trim() || habit.name,
+      emoji: habit.emoji ?? (look.name.trim() ? look.emoji : null),
       color: readListColor(habit.color),
       part: isPart(habit.part) ? habit.part : null,
       goal: habit.goal,

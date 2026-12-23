@@ -214,7 +214,7 @@ export function FormatBar({
       // Нажатие не должно снять выделение.
       onPointerDown={(event) => !isInput(event.target) && event.preventDefault()}
       onMouseDown={(event) => !isInput(event.target) && event.preventDefault()}
-      className="fixed z-40 flex max-w-[calc(100vw-1rem)] items-center gap-0.5 rounded-control border border-foreground/10 bg-raised p-1 shadow-xl shadow-shade/50"
+      className="pop-in fixed z-40 flex max-w-[calc(100vw-1rem)] items-center gap-0.5 rounded-control border border-foreground/10 bg-raised p-1 shadow-xl shadow-shade/50"
     >
       {edit ? (
         <form onSubmit={submit} className="flex min-w-0 items-center gap-1">

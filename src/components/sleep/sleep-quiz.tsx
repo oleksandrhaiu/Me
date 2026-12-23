@@ -300,7 +300,7 @@ export function SleepQuiz({
         <button
           type="button"
           onClick={() => (at > 0 ? setAt(at - 1) : onClose())}
-          className="-ml-3 rounded-lg px-3 py-2 text-sm font-bold text-muted hover:text-foreground"
+          className="-ml-3 rounded-lg px-3 py-2 text-sm font-bold text-muted transition-colors hover:text-foreground"
         >
           {at > 0 ? t("Назад") : t("Закрыть")}
         </button>

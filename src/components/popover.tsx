@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useFadeOut } from "./ghost";
 
 const MARGIN = 8;
 
@@ -30,6 +31,7 @@ export function Popover({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  useFadeOut(ref);
 
   useLayoutEffect(() => {
     const box = ref.current;
@@ -89,6 +91,7 @@ export function Popover({
       tabIndex={-1}
       initial={{ opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.14, ease: "easeOut" }}
       onMouseDown={(event) => passive && event.preventDefault()}
       onContextMenu={(event) => event.preventDefault()}
       onKeyDown={(event) => {

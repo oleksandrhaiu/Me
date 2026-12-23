@@ -345,7 +345,7 @@ function TimeFix({
           setTime(fromNow ? formatTime(new Date(now).toISOString(), state.timeZone) : "");
           setOpen(true);
         }}
-        className="relative text-sm text-muted underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
+        className="relative text-sm text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline pointer-coarse:min-h-11"
       >
         {ask}
       </button>

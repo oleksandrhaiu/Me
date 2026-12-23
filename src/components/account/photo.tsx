@@ -79,7 +79,7 @@ export function Photo({
           <button
             type="button"
             onClick={() => void remove()}
-            className="font-bold text-muted hover:text-foreground"
+            className="font-bold text-muted transition-colors hover:text-foreground"
           >
             {t("Убрать фото")}
           </button>

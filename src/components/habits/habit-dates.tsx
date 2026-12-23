@@ -1,41 +1,43 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Icon } from "@/components/icon";
+import { useState } from "react";
+import { ICONS } from "@/components/icon";
 import { formatDate, formatDay, formatShortDay } from "@/components/today/format";
-import { Unfold } from "@/components/unfold";
 import { plural, t } from "@/lib/i18n";
 import { daysBetween, MAX_START_DAYS, MAX_TERM } from "@/lib/rules/habit-days";
 import { addDays } from "@/lib/rules/time";
+import { FormRow, PILL } from "./form-row";
 import { Month } from "./month";
 
 const TERMS = [21, 30, 100];
-const CALENDAR = "M3 4.5h10v9H3zM3 7.5h10M5.5 2.5v3M10.500 2.5v3";
 const FLAG = "M4 14V2.5h8L10 5.5l2 3H4";
 
 const termOf = (start: string, end: string) => daysBetween(start, end) + 1;
 const formatTerm = (days: number) => plural(days, "день|дня|дней");
 
-/** Дата начала и срок: в строке видно выбранное, календарь раскрывается под ней. */
+/** Дата начала и срок — две строки формы. Какая раскрыта, решает форма. */
 export function HabitDates({
   start,
   end,
   today,
+  open,
+  onOpen,
   onChange,
 }: {
   start: string;
   end: string | null;
   today: string;
+  open: string | null;
+  onOpen: (key: "start" | "end" | null) => void;
   onChange: (start: string, end: string | null) => void;
 }) {
-  const [open, setOpen] = useState<"start" | "end" | null>(null);
-  const toggle = (key: "start" | "end") => setOpen(open === key ? null : key);
+  const toggle = (key: "start" | "end") => onOpen(open === key ? null : key);
   const term = end && termOf(start, end);
 
   return (
-    <section aria-label={t("Начало и срок")} className="flex flex-col">
-      <Row
-        icon={CALENDAR}
+    <>
+      <FormRow
+        icon={ICONS.calendar}
         title={t("Начало")}
         value={formatShortDay(start, today, true)}
         open={open === "start"}
@@ -49,16 +51,16 @@ export function HabitDates({
           // Срок той же длины едет вместе с началом.
           onPick={(day) => {
             onChange(day, term ? addDays(day, term - 1) : null);
-            setOpen(null);
+            onOpen(null);
           }}
         />
         {start < today && (
-          <p className="pt-2 text-sm text-muted">
+          <p className="text-sm text-muted">
             {t("Прошлые дни можно отметить в календаре привычки")}
           </p>
         )}
-      </Row>
-      <Row
+      </FormRow>
+      <FormRow
         icon={FLAG}
         title={t("Длительность")}
         value={
@@ -69,7 +71,7 @@ export function HabitDates({
         open={open === "end"}
         onToggle={() => toggle("end")}
       >
-        <div className="flex flex-wrap gap-2 pb-3">
+        <div className="flex flex-wrap gap-2">
           {[null, ...TERMS].map((days) => (
             <button
               key={days}
@@ -77,9 +79,9 @@ export function HabitDates({
               aria-pressed={term === days}
               onClick={() => {
                 onChange(start, days ? addDays(start, days - 1) : null);
-                setOpen(null);
+                onOpen(null);
               }}
-              className={`btn btn-sm ${term === days ? "bg-primary/25" : ""}`}
+              className={PILL}
             >
               {days ? formatTerm(days) : t("Без срока")}
             </button>
@@ -93,48 +95,11 @@ export function HabitDates({
           today={today}
           onPick={(day) => {
             onChange(start, day);
-            setOpen(null);
+            onOpen(null);
           }}
         />
-      </Row>
-    </section>
-  );
-}
-
-function Row({
-  icon,
-  title,
-  value,
-  open,
-  onToggle,
-  children,
-}: {
-  icon: string;
-  title: string;
-  value: string;
-  open: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div>
-      <div className="flex min-h-11 items-center gap-2">
-        <Icon path={icon} className="size-4.5 text-muted" />
-        <span className="flex-1 font-semibold">{title}</span>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label={`${title}: ${value}`}
-          onClick={onToggle}
-          className="btn btn-sm tabular-nums"
-        >
-          {value}
-        </button>
-      </div>
-      <Unfold show={open}>
-        <div className="pt-2 pb-3">{children}</div>
-      </Unfold>
-    </div>
+      </FormRow>
+    </>
   );
 }
 

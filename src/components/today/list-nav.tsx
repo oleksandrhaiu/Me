@@ -1,5 +1,6 @@
 "use client";
 
+import { Unfold } from "@/components/unfold";
 import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -227,15 +228,22 @@ export function ListNav({
             <Icon path={ICONS.plus} />
           </button>
         </div>
-        {open && lists.map((item) => listRow(item, true))}
-        {open && lists.length === 0 && !horizontal && (
-          <button
-            type="button"
-            onClick={() => addList(folder.id)}
-            className="relative rounded-control py-1.5 pr-3 pl-9 text-left text-sm text-muted transition-colors hover:text-foreground"
-          >
-            {t("+ Добавить список")}
-          </button>
+        {horizontal && open && lists.map((item) => listRow(item, true))}
+        {!horizontal && (
+          <Unfold show={open}>
+            <div className="flex flex-col gap-px">
+              {lists.map((item) => listRow(item, true))}
+              {lists.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => addList(folder.id)}
+                  className="relative rounded-control py-1.5 pr-3 pl-9 text-left text-sm text-muted transition-colors hover:text-foreground"
+                >
+                  {t("+ Добавить список")}
+                </button>
+              )}
+            </div>
+          </Unfold>
         )}
       </Fragment>
     );
@@ -326,7 +334,9 @@ export function ListNav({
               onAdd={() => addList()}
             />
           )}
-          {listsShown && !folded.has("lists") && ownRows}
+          <Unfold show={listsShown && !folded.has("lists")}>
+            <div className="flex flex-col gap-px">{ownRows}</div>
+          </Unfold>
           {tagsShown && tagRows.some(Boolean) && (
             <>
               <GroupHead
@@ -335,9 +345,9 @@ export function ListNav({
                 closed={folded.has("tags")}
                 onToggle={() => toggleGroup("tags")}
               />
-              {!folded.has("tags") && (
+              <Unfold show={!folded.has("tags")}>
                 <div className="flex flex-wrap gap-1.5 px-2 pt-1">{tagRows}</div>
-              )}
+              </Unfold>
             </>
           )}
         </div>

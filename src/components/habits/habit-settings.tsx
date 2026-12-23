@@ -141,7 +141,7 @@ function Row({
           event.preventDefault();
           onStep(by);
         }}
-        className="grid h-14 w-11 shrink-0 cursor-grab touch-none place-items-center text-muted/60 hover:text-foreground"
+        className="grid h-14 w-11 shrink-0 cursor-grab touch-none place-items-center text-muted/60 transition-colors hover:text-foreground"
       >
         <Icon path={ICONS.grip} className="size-4.5 [stroke-width:2.2]" />
       </button>

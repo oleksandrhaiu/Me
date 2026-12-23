@@ -100,7 +100,7 @@ export function AppearanceSettings() {
                 {t("Цвет темы")}
               </button>
             )}
-            <label className="relative grid size-11 cursor-pointer place-items-center rounded-full bg-foreground/6 hover:bg-foreground/10">
+            <label className="relative grid size-11 cursor-pointer place-items-center rounded-full bg-foreground/6 transition-colors hover:bg-foreground/10">
               <span
                 aria-hidden
                 className={`size-7 rounded-full bg-primary ${accent ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}

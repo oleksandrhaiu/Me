@@ -15,6 +15,7 @@ import {
   setBackdrop,
   type Backdrop,
 } from "@/components/orbs";
+import { Unfold } from "@/components/unfold";
 import { useToday } from "@/components/today/today-provider";
 import { soundsOn, setSoundsOn, SOUNDS_CHANGED } from "@/components/today/sounds";
 import { useSidebar } from "@/components/today/use-sidebar";
@@ -264,7 +265,7 @@ export function GoalPicker() {
           onChange={(goalView) => void change({ goalView })}
         />
       </SettingRow>
-      {goalView === "plan" && (
+      <Unfold show={goalView === "plan"} className="row-line">
         <SettingRow
           title={t("План на день")}
           note={
@@ -280,15 +281,15 @@ export function GoalPicker() {
             onChange={(key) => void change({ dayPlan: Number(key) })}
           />
         </SettingRow>
-      )}
-      {goalView !== "off" && (
+      </Unfold>
+      <Unfold show={goalView !== "off"}>
         <Switch
           label={t("Очки летят в цель дня")}
           note={t("Сделал задачу — её кружок улетает в плашку")}
           checked={state.sidebar.show["extra:fly"] !== "never"}
           onChange={(on) => setExtra("extra:fly", on)}
         />
-      )}
+      </Unfold>
     </SettingGroup>
   );
 }

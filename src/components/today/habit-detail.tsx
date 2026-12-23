@@ -20,7 +20,8 @@ import { isDue, timesOf } from "@/lib/rules/habit-days";
 import { isAwaited, isSkipped } from "@/lib/rules/habit-week";
 import { amountOf, tapBody } from "@/lib/rules/habit-goal";
 import { habitStats } from "@/lib/rules/habit-stats";
-import { withoutHabit } from "@/lib/rules/optimistic";
+import { takeEmoji } from "@/lib/rules/emoji";
+import { withHabitPatch, withoutHabit } from "@/lib/rules/optimistic";
 import type { HabitDetails } from "@/lib/today/habits";
 import type { TodayHabit } from "@/lib/today/types";
 import { HabitDeleteDialog } from "./habit-delete";
@@ -76,10 +77,12 @@ export function HabitDetail({
   function rename() {
     const next = name.trim();
     if (!next || next === habit.name) return setName(habit.name);
-    act("PATCH", path, { name: next }, (current) => ({
-      ...current,
-      habits: current.habits.map((item) => (item.id === habit.id ? { ...item, name: next } : item)),
-    }));
+    // Смайлик из названия встаёт на место смайлика привычки.
+    const { name: rest, emoji } = takeEmoji(next);
+    const clean = rest.trim();
+    const patch = emoji && clean ? { name: clean, emoji } : { name: next };
+    setName(patch.name);
+    act("PATCH", path, patch, withHabitPatch(habit.id, patch));
   }
 
   /** Любой прошедший день: видно сразу, стрик пересчитает сервер. */

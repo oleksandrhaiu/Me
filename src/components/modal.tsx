@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useFadeOut } from "./ghost";
 
 /** Модальное окно. Закрывается клавишей Esc и нажатием на фон. Без onClose оно обязательное. */
 export function Modal({
@@ -16,6 +17,7 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useFadeOut(ref);
   const pressedOutside = useRef(false);
   const isOutside = ({ clientX, clientY }: MouseEvent) => {
     const box = ref.current?.getBoundingClientRect();

@@ -9,8 +9,9 @@ import { useCallback, useLayoutEffect, useRef } from "react";
  */
 export function Highlight({ className = "rounded-control bg-primary/15" }: { className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const last = useRef<HTMLElement | null>(null);
 
-  const place = useCallback(() => {
+  const place = useCallback((moved = false) => {
     const mark = ref.current;
     const box = mark?.offsetParent;
     if (!mark || !box) return;
@@ -22,8 +23,9 @@ export function Highlight({ className = "rounded-control bg-primary/15" }: { cla
     }
     const from = box.getBoundingClientRect();
     const to = target.getBoundingClientRect();
-    // Появляется сразу на месте, а не выезжает из угла.
-    const appears = mark.style.opacity !== "1";
+    // Появляется сразу на месте, а не выезжает из угла. И не отстаёт от пункта, который сдвинула папка.
+    const appears = mark.style.opacity !== "1" || (moved && target === last.current);
+    last.current = target;
     if (appears) mark.style.transition = "none";
     const x = to.left - from.left - box.clientLeft + box.scrollLeft;
     const y = to.top - from.top - box.clientTop + box.scrollTop;
@@ -37,14 +39,16 @@ export function Highlight({ className = "rounded-control bg-primary/15" }: { cla
     }
   }, []);
 
-  useLayoutEffect(place);
+  useLayoutEffect(() => place());
   useLayoutEffect(() => {
     const box = ref.current?.offsetParent ?? ref.current?.parentElement;
     if (!box) return;
-    const observer = new ResizeObserver(place);
+    const observer = new ResizeObserver(() => place(true));
     observer.observe(box);
+    // Папка складывается внутри, а сам контейнер остаётся прежним.
+    for (const item of box.children) if (item !== ref.current) observer.observe(item);
     return () => observer.disconnect();
-  }, [place]);
+  });
 
   return (
     <span

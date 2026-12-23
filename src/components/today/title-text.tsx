@@ -21,7 +21,7 @@ export function TitleText({ title }: { title: string }) {
               event.stopPropagation();
               window.open(href, "_blank", "noopener");
             }}
-            className="cursor-pointer text-primary underline decoration-primary/40 underline-offset-3 hover:decoration-primary"
+            className="cursor-pointer text-primary underline decoration-primary/40 underline-offset-3 transition-colors hover:decoration-primary"
           >
             {shortLink(title.slice(from, to))}
           </span>
