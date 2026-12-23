@@ -2,7 +2,13 @@
 
 import { t } from "@/lib/i18n";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { AutosaveField } from "@/components/autosave-field";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
@@ -17,8 +23,15 @@ import { DifficultyPicker } from "./difficulty";
 import { formatDuration } from "./format";
 import { useStartFocus } from "./start-focus";
 import { NoteEditor } from "./note-editor";
-import { DayMenu, DifficultyMenu, ListMenu, PriorityMenu, TagMenu } from "./task-menus";
+import {
+  DayMenu,
+  DifficultyMenu,
+  ListMenu,
+  PriorityMenu,
+  TagMenu,
+} from "./task-menus";
 import { scheduleOf } from "./task-options";
+import { TaskTell, useTaskTell } from "./task-tell";
 import { TitleLinks, TitleText } from "./title-text";
 import { useToday } from "./today-provider";
 import { useTaskActions } from "./use-task-actions";
@@ -49,7 +62,8 @@ export function TaskPeek({
     const panel = ref.current;
     return () => {
       // Фокус клавиатуры возвращается к строке, если не ушёл в другое место сам.
-      if (panel?.contains(document.activeElement)) before?.focus({ preventScroll: true });
+      if (panel?.contains(document.activeElement))
+        before?.focus({ preventScroll: true });
     };
   }, []);
 
@@ -61,7 +75,11 @@ export function TaskPeek({
       const panel = ref.current;
       // Скрытая на этой ширине панель (на компьютере карточка стоит рядом) ничего не закрывает.
       if (!panel?.getClientRects().length || panel.contains(target)) return;
-      if (target.closest("li.row-line, [role=dialog], [role=menu], dialog, [data-keep-peek]"))
+      if (
+        target.closest(
+          "li.row-line, [role=dialog], [role=menu], dialog, [data-keep-peek]",
+        )
+      )
         return;
       onClose();
     };
@@ -114,6 +132,7 @@ export function TaskDetail({
   const { state, act, openTask } = useToday();
   const { change: patchTask } = useTaskActions();
   const startFocus = useStartFocus();
+  const tell = useTaskTell();
   const path = `/api/tasks/${task.id}`;
   const parent = state.tasks.find(({ id }) => id === task.parentId);
 
@@ -126,7 +145,9 @@ export function TaskDetail({
 
   function keep(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const keepReason = String(new FormData(event.currentTarget).get("reason")).trim();
+    const keepReason = String(
+      new FormData(event.currentTarget).get("reason"),
+    ).trim();
     if (!keepReason) return;
     act(
       "PATCH",
@@ -162,14 +183,19 @@ export function TaskDetail({
               type="button"
               aria-label={t("Убрать дату")}
               title={t("Убрать дату")}
-              onClick={() => change({ day: null, time: null, remind: null, repeat: null })}
+              onClick={() =>
+                change({ day: null, time: null, remind: null, repeat: null })
+              }
               className={round}
             >
               <Icon path={ICONS.cross} className="size-4" />
             </button>
           )}
           {task.focusMinutes > 0 && (
-            <span title={t("Время в фокусе")} className="ml-auto text-sm text-muted tabular-nums">
+            <span
+              title={t("Время в фокусе")}
+              className="ml-auto text-sm text-muted tabular-nums"
+            >
               {t("{0} в фокусе", formatDuration(task.focusMinutes))}
             </span>
           )}
@@ -185,7 +211,7 @@ export function TaskDetail({
           </button>
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div data-tell={task.id} className="relative flex flex-col gap-1">
           {parent && (
             <button
               type="button"
@@ -206,7 +232,11 @@ export function TaskDetail({
               onClick={finish}
               className="group/check grid h-12 shrink-0 place-items-center active:scale-90"
             >
-              <Check done={task.done} round tone={PRIORITY_CHECK[task.priority]} />
+              <Check
+                done={task.done}
+                round
+                tone={PRIORITY_CHECK[task.priority]}
+              />
             </button>
             <AutosaveField
               label={t("Название")}
@@ -219,12 +249,23 @@ export function TaskDetail({
             />
           </div>
           <TitleLinks title={task.title} />
+          {/* Стоит в промежутке под названием и ничего не сдвигает. */}
+          <TaskTell
+            text={tell?.id === task.id ? tell.text : null}
+            className="absolute top-full left-8.5"
+          />
         </div>
 
         {task.needsDecision && (
-          <form onSubmit={keep} className="flex flex-col gap-3 rounded-control bg-glow/10 p-4">
+          <form
+            onSubmit={keep}
+            className="flex flex-col gap-3 rounded-control bg-glow/10 p-4"
+          >
             <p className="text-sm">
-              {t("Уже {0}-й перенос. Разбить, перенести, удалить или оставить?", task.carryCount)}
+              {t(
+                "Уже {0}-й перенос. Разбить, перенести, удалить или оставить?",
+                task.carryCount,
+              )}
             </p>
             <input
               name="reason"
@@ -240,7 +281,9 @@ export function TaskDetail({
           </form>
         )}
         {task.keepReason && (
-          <p className="text-sm break-words text-muted">{t("Оставлено: {0}", task.keepReason)}</p>
+          <p className="text-sm break-words text-muted">
+            {t("Оставлено: {0}", task.keepReason)}
+          </p>
         )}
         {task.plan && (
           <AutosaveField
@@ -256,7 +299,10 @@ export function TaskDetail({
 
         {!task.parentId && <Subtasks task={task} />}
 
-        <NoteEditor value={task.note ?? ""} onSave={(note) => change({ note })} />
+        <NoteEditor
+          value={task.note ?? ""}
+          onSave={(note) => change({ note })}
+        />
 
         {task.done && (
           <div className="flex flex-col gap-2 text-sm">
@@ -272,7 +318,11 @@ export function TaskDetail({
       </div>
 
       <div className="sticky bottom-0 flex flex-wrap items-center gap-0.5 border-t border-foreground/6 bg-raised px-3 py-2 md:px-6 xl:bg-pane">
-        <PriorityMenu compact value={task.priority} onChange={(priority) => change({ priority })} />
+        <PriorityMenu
+          compact
+          value={task.priority}
+          onChange={(priority) => change({ priority })}
+        />
         <DifficultyMenu
           compact
           value={task.difficulty}
@@ -282,7 +332,10 @@ export function TaskDetail({
           // Иначе сложность можно было бы поднять, когда работа уже сделана.
           disabled={task.done || task.focusMinutes > 0}
         />
-        <ListMenu value={task.listId} onChange={(listId) => change({ listId })} />
+        <ListMenu
+          value={task.listId}
+          onChange={(listId) => change({ listId })}
+        />
         <TagMenu value={task.tags} onChange={(tags) => change({ tags })} />
         <span className="ml-auto flex items-center">
           {startFocus && !task.done && (
@@ -317,7 +370,9 @@ export function TaskDetail({
 function Subtasks({ task }: { task: TodayTask }) {
   const { state, act, openTask } = useToday();
   const { change } = useTaskActions();
-  const subtasks = state.tasks.filter((item) => item.parentId === task.id && !item.archived);
+  const subtasks = state.tasks.filter(
+    (item) => item.parentId === task.id && !item.archived,
+  );
   // Очки новой подзадачи: последний выбор остаётся, чтобы не менять у каждой.
   const [points, setPoints] = useState<Difficulty>("easy");
 
@@ -341,7 +396,10 @@ function Subtasks({ task }: { task: TodayTask }) {
 
   if (task.done && subtasks.length === 0) return null;
   return (
-    <section aria-label={t("Подзадачи")} className="rounded-control bg-foreground/4 px-3 py-1.5">
+    <section
+      aria-label={t("Подзадачи")}
+      className="rounded-control bg-foreground/4 px-3 py-1.5"
+    >
       {subtasks.length > 0 && (
         <h3 className="flex items-baseline gap-2 pt-1.5 pb-1 text-sm font-bold">
           {t("Подзадачи")}
@@ -355,14 +413,19 @@ function Subtasks({ task }: { task: TodayTask }) {
           // Прошлые дни закрыты, их подзадачи видны только для счёта.
           const past = item.day !== null && item.day < state.dayDate;
           return (
-            <li key={item.id} className="flex items-center rounded-lg hover:bg-foreground/5">
+            <li
+              key={item.id}
+              className="flex items-center rounded-lg hover:bg-foreground/5"
+            >
               <button
                 type="button"
                 role="checkbox"
                 aria-checked={item.done}
                 aria-label={item.title}
                 disabled={past}
-                onClick={() => act("PATCH", `/api/tasks/${item.id}`, { done: !item.done })}
+                onClick={() =>
+                  act("PATCH", `/api/tasks/${item.id}`, { done: !item.done })
+                }
                 className="group/check grid h-9 w-10 shrink-0 place-items-center active:scale-90"
               >
                 <Check round small done={item.done} />
@@ -408,7 +471,13 @@ function Subtasks({ task }: { task: TodayTask }) {
             className="min-w-0 flex-1 bg-transparent py-1.5 text-base outline-none placeholder:text-muted"
           />
           <span className="-mr-1">
-            <DifficultyMenu compact small value={points} onChange={setPoints} day={task.day} />
+            <DifficultyMenu
+              compact
+              small
+              value={points}
+              onChange={setPoints}
+              day={task.day}
+            />
           </span>
         </form>
       )}

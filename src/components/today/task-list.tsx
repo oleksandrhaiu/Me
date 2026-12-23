@@ -20,6 +20,7 @@ import { useSidebar } from "./use-sidebar";
 import { SectionHead, useSection } from "./section-head";
 import { useStartFocus } from "./start-focus";
 import { TaskRow, type Place, type When } from "./task-row";
+import { useTaskTell } from "./task-tell";
 import { useToday, type Toast } from "./today-provider";
 
 /** Длиннее этого списки меняются без анимации переезда. */
@@ -50,6 +51,7 @@ export function TaskList({
   } = useToday();
   const anchor = useRef<string | null>(null);
   const startFocus = useStartFocus();
+  const tell = useTaskTell();
   const grab = useGrab();
   const { setShow } = useSidebar();
   const { dayDate } = state;
@@ -96,7 +98,6 @@ export function TaskList({
       const toast: Toast = {
         id: `done-${task.id}`,
         title: t("Сделано"),
-        body: task.title,
         undo: () => {
           act("PATCH", `/api/tasks/${task.id}`, { done: false });
           hideToast(toast.id);
@@ -118,7 +119,6 @@ export function TaskList({
     showToast({
       id: "later",
       title: day === dayDate ? t("Перенесена на сегодня") : t("Перенесена на завтра"),
-      body: task.title,
       undo: () => {
         change(task.id, { day: before });
         hideToast("later");
@@ -249,6 +249,7 @@ export function TaskList({
         selected={task.id === selectedId}
         picked={picked.includes(task.id)}
         order={order}
+        tell={tell?.id === task.id ? tell.text : null}
         onToggle={toggle}
         onSelect={choose}
         onMenu={onMenu}

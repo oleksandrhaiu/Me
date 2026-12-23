@@ -13,18 +13,24 @@ import { DifficultyMark } from "./difficulty";
 import type { useGrab } from "./drag";
 import { formatDuration } from "./format";
 import { ListMark } from "./list-mark";
+import { TaskTell } from "./task-tell";
 import { TitleText } from "./title-text";
 import type { ListColor } from "@/lib/rules/list-color";
 
 /** Cmd или Ctrl добавляет дело к выбранным, Shift — все дела до него. */
-const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =>
+const how = (event: {
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+}) =>
   event.metaKey || event.ctrlKey
     ? ("add" as const)
     : event.shiftKey
       ? ("range" as const)
       : undefined;
 
-const ACTION = "grid size-7 place-items-center rounded-lg transition-colors hover:bg-foreground/10";
+const ACTION =
+  "grid size-7 place-items-center rounded-lg transition-colors hover:bg-foreground/10";
 
 /** Приоритет виден только цветом кружка, как в Todoist: без флажков в строке. */
 export const PRIORITY_CHECK: Record<Priority, string | undefined> = {
@@ -35,10 +41,18 @@ export const PRIORITY_CHECK: Record<Priority, string | undefined> = {
 };
 
 /** Срок: просроченный и сегодняшний — своим цветом (rules/palette.ts), остальные тихие. */
-const WHEN_TONE = { late: "text-late", today: "text-today", plain: "" } as const;
+const WHEN_TONE = {
+  late: "text-late",
+  today: "text-today",
+  plain: "",
+} as const;
 export type When = { text: string; tone: keyof typeof WHEN_TONE };
 /** Где ещё лежит дело: список со своим значком или главное дело. */
-export type Place = { title: string; color: ListColor | null; parent?: boolean };
+export type Place = {
+  title: string;
+  color: ListColor | null;
+  parent?: boolean;
+};
 
 /**
  * Строка перерисовывается, только когда поменялось само дело или порядок списка.
@@ -53,6 +67,7 @@ export const TaskRow = memo(function TaskRow({
   selected,
   picked = false,
   order,
+  tell,
   onToggle,
   onSelect,
   onMenu,
@@ -75,6 +90,8 @@ export const TaskRow = memo(function TaskRow({
   /** Выбрано вместе с другими делами. */
   picked?: boolean;
   order: string;
+  /** Короткий ответ на действие, на пару секунд вместо второй строки: «Ссылка скопирована». */
+  tell: string | null;
   onToggle: (task: TodayTask) => void;
   /** add — с Cmd или Ctrl, range — с Shift: выбрать несколько дел. */
   onSelect: (id: string, how?: "add" | "range") => void;
@@ -130,14 +147,21 @@ export const TaskRow = memo(function TaskRow({
       layoutDependency={order}
       // Новое раскрывается, ушедшее сворачивается: соседи съезжают плавно, а не прыгают.
       initial={{ opacity: 0, height: 0, overflow: "hidden" }}
-      animate={{ opacity: 1, height: "auto", transitionEnd: { overflow: "visible" } }}
+      animate={{
+        opacity: 1,
+        height: "auto",
+        transitionEnd: { overflow: "visible" },
+      }}
       exit={{ opacity: 0, height: 0, overflow: "hidden" }}
       transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-      onPointerDown={(event) => onGrab(event, { kind: "task", id: task.id, label: task.title })}
+      onPointerDown={(event) =>
+        onGrab(event, { kind: "task", id: task.id, label: task.title })
+      }
       onContextMenu={(event) => {
         event.preventDefault();
         onMenu(task.id, { x: event.clientX, y: event.clientY });
       }}
+      data-tell={task.id}
       data-nested={nested || undefined}
       data-selected={selected || picked || undefined}
       className={`row-line group rounded-control transition-colors duration-150 ${
@@ -153,7 +177,12 @@ export const TaskRow = memo(function TaskRow({
           onClick={() => onToggle(task)}
           className={`group/check grid shrink-0 place-items-center active:scale-90 ${nested ? "h-9 w-10 pointer-coarse:h-11" : "h-12 w-12"}`}
         >
-          <Check done={task.done} round small={nested} tone={PRIORITY_CHECK[task.priority]} />
+          <Check
+            done={task.done}
+            round
+            small={nested}
+            tone={PRIORITY_CHECK[task.priority]}
+          />
         </button>
         <button
           type="button"
@@ -169,7 +198,8 @@ export const TaskRow = memo(function TaskRow({
               <TitleText title={task.title} />
             </span>
           </span>
-          {meta && (
+          <TaskTell text={tell} />
+          {meta && !tell && (
             <span className="flex min-w-0 items-center gap-3 text-xs leading-4 text-muted">
               {(when || time) && (
                 <span
@@ -193,7 +223,10 @@ export const TaskRow = memo(function TaskRow({
                 </span>
               )}
               {task.repeat && !when && !time && (
-                <span title={t("Повторяется")} className="flex shrink-0 items-center">
+                <span
+                  title={t("Повторяется")}
+                  className="flex shrink-0 items-center"
+                >
                   <Icon path={ICONS.repeat} className="size-3.5" />
                   <span className="sr-only">{t("Повторяется")}</span>
                 </span>
@@ -208,7 +241,10 @@ export const TaskRow = memo(function TaskRow({
                 </span>
               )}
               {task.note && (
-                <span title={t("Есть заметка")} className="flex shrink-0 items-center">
+                <span
+                  title={t("Есть заметка")}
+                  className="flex shrink-0 items-center"
+                >
                   <Icon path={ICONS.note} className="size-3.5" />
                   <span className="sr-only">{t("Есть заметка")}</span>
                 </span>
@@ -228,7 +264,10 @@ export const TaskRow = memo(function TaskRow({
               )}
               {/* Список всегда последним: в одном месте у всех строк, а название — во всю ширину. */}
               {place && (
-                <span title={place.title} className="flex min-w-0 flex-1 items-center gap-1">
+                <span
+                  title={place.title}
+                  className="flex min-w-0 flex-1 items-center gap-1"
+                >
                   {place.parent ? (
                     <Icon path={ICONS.parent} className="size-3.5 shrink-0" />
                   ) : (
@@ -248,7 +287,11 @@ export const TaskRow = memo(function TaskRow({
         >
           <span className="flex justify-end transition-opacity duration-150 pointer-fine:w-14 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
             <span className="grid w-7 place-items-center empty:hidden">
-              <DifficultyMark difficulty={task.difficulty} done={task.done} small={nested} />
+              <DifficultyMark
+                difficulty={task.difficulty}
+                done={task.done}
+                small={nested}
+              />
             </span>
           </span>
         </span>
@@ -261,7 +304,12 @@ export const TaskRow = memo(function TaskRow({
               onClick={() => onFocus(task.id)}
               className={`${ACTION} text-primary`}
             >
-              <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
+              <svg
+                aria-hidden
+                viewBox="0 0 16 16"
+                className="size-3.5"
+                fill="currentColor"
+              >
                 <path d="M4.5 2.6v10.8c0 .5.5.8.9.5l8.2-5.4a.6.6 0 0 0 0-1L5.4 2.1c-.4-.3-.9 0-.9.5Z" />
               </svg>
             </button>

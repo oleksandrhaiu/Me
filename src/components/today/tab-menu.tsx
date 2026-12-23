@@ -105,7 +105,7 @@ function Items({
     const next = { ...source, id: listId, title: t("{0}, копия", source.title.slice(0, 52)) };
     act("POST", `/api/lists/${source.id}/copy`, { listId }, withList(next));
     setList(`list:${listId}`);
-    showToast({ id: "copy", title: t("Копия готова"), body: source.title });
+    showToast({ id: "copy", title: t("Копия готова") });
   }
 
   function moveTo(source: TaskList, folderId: string | null) {

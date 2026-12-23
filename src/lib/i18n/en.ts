@@ -1317,6 +1317,7 @@ export const EN: Words = {
   "Нажми «Добавить» и открой Gloria с иконки": "Tap “Add” and open Gloria from its icon",
   Снять: "Undo",
   "В корзину": "Trash",
+  "Перенесена в «{0}»": "Moved to “{0}”",
   "Перенесена на завтра": "Moved to tomorrow",
   "Перенесена на сегодня": "Moved to today",
   "Не вышло скопировать": "Couldn’t copy",

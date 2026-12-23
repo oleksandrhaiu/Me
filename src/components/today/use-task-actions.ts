@@ -30,13 +30,13 @@ export function useTaskActions() {
       parentId: parent && !parent.done ? parent.id : null,
     };
     act("POST", "/api/tasks", copy, withTask(copy));
-    showToast({ id: "duplicate", title: t("Копия готова"), body: task.title });
+    showToast({ id: "duplicate", title: t("Копия готова"), taskId: task.id });
   }
 
   async function copyLink(task: TodayTask) {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/?task=${task.id}`);
-      showToast({ id: "link", title: t("Ссылка скопирована"), body: task.title });
+      showToast({ id: "link", title: t("Ссылка скопирована"), taskId: task.id });
     } catch {
       showToast({ id: "link", title: t("Не вышло скопировать ссылку"), tone: "error" });
     }

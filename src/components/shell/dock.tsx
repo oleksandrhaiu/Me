@@ -33,6 +33,7 @@ export function Dock() {
   const { selectedId, habitId } = useToday();
   // Открытое дело на широком экране стоит колонкой справа: стопка встаёт левее.
   const beside = onTasks && Boolean(selectedId || habitId);
+  const corner = usePhoneCorner();
   // У привычек карточка справа шире раньше: с 64rem.
   const besideHabit = onHabits && Boolean(habitId);
   return (
@@ -40,13 +41,30 @@ export function Dock() {
       id={DOCK_ID}
       ref={placeDock}
       className={`pointer-events-none fixed inset-x-3 z-50 flex flex-col items-end gap-2.5 transition-[right,bottom] duration-240 ease-out md:inset-x-auto md:right-6 md:bottom-6 md:w-80 ${
-        // У дел и привычек на телефоне круглая «+» справа снизу: стопка встаёт над ней.
-        onTasks || onHabits
-          ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]"
-          : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
+        // У дел и привычек на телефоне «+» справа снизу: стопка встаёт над ней, а под открытой
+        // карточкой, где «+» нет, — сразу над панелью карточки.
+        {
+          tasks: "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]",
+          habits: "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]",
+          card: "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]",
+          none: "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]",
+        }[corner]
       } ${beside ? "xl:right-[calc(28rem+1.5rem)]" : ""} ${besideHabit ? "lg:right-[calc(28rem+1.5rem)]" : ""}`}
     />
   );
+}
+
+/** Что на телефоне в правом нижнем углу: капсула «☰ +», круглая «+», открытая карточка или ничего. */
+export function usePhoneCorner(): "tasks" | "habits" | "card" | "none" {
+  const path = usePathname();
+  const { state, selectedId, habitId } = useToday();
+  if (path !== "/" && path !== "/habits") return "none";
+  // Удалённая задача ещё может числиться открытой, но карточки уже нет.
+  const task =
+    path === "/" &&
+    state.tasks.some(({ id, archived }) => id === selectedId && !archived);
+  if (task || state.habits.some(({ id }) => id === habitId)) return "card";
+  return path === "/" ? "tasks" : "habits";
 }
 
 /** Место в стопке: чем больше order, тем ниже. Тихие плашки прячутся под окнами. */

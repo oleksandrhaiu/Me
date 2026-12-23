@@ -48,7 +48,7 @@ export function TaskDrag({ children }: { children: ReactNode }) {
       if (task.listId === listId) return;
       move({ listId });
       const list = state.lists.find((item) => item.id === listId);
-      showToast({ id: "moved", title: list ? list.title : t("В списке"), body: task.title });
+      showToast({ id: "moved", title: list ? t("Перенесена в «{0}»", list.title) : t("В списке") });
     };
 
     if (kind === "list") return toList(id);

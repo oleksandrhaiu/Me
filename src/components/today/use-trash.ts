@@ -51,7 +51,7 @@ export function useTrash() {
     showToast({
       id: TOAST,
       title: t("В корзине"),
-      body: items.length === 1 ? items[0].title : plural(items.length, "задача|задачи|задач"),
+      body: items.length === 1 ? undefined : plural(items.length, "задача|задачи|задач"),
       undo: () => void undo(),
     });
     const errors = await Promise.all(
@@ -74,7 +74,6 @@ export function useTrash() {
     showToast({
       id: TOAST,
       title: t("Вернулась в «{0}»", place),
-      body: task.title,
       open: () => {
         hideToast(TOAST);
         if (task.done) return router.push("/done");

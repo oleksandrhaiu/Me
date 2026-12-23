@@ -103,7 +103,7 @@ export function TaskHistory({ kind, first }: { kind: "done" | "archive"; first: 
       day: state.dayDate,
     };
     act("POST", "/api/tasks", task, withTask(task));
-    showToast({ id: `repeat-${task.id}`, title: t("Добавлено на сегодня"), body: title });
+    showToast({ id: `repeat-${task.id}`, title: t("Добавлено на сегодня") });
   }
 
   if (first.tasks.length === 0 && moved.length === 0) {

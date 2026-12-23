@@ -32,12 +32,11 @@ export function useHabitArchive() {
     return !error;
   }
 
-  async function restore({ id, name }: Named) {
+  async function restore({ id }: Named) {
     if (!(await change(id, "PATCH", { active: true }))) return;
     showToast({
       id: TOAST,
       title: t("Вернулась в «{0}»", t("Привычки")),
-      body: name,
       open: () => {
         hideToast(TOAST);
         openHabit(id);
@@ -49,11 +48,10 @@ export function useHabitArchive() {
   return {
     restore,
     remove: ({ id }: Named) => change(id, "DELETE"),
-    archive({ id, name }: Named) {
+    archive({ id }: Named) {
       showToast({
         id: TOAST,
         title: t("В архиве"),
-        body: name,
         undo: () => {
           hideToast(TOAST);
           void change(id, "PATCH", { active: true });

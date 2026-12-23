@@ -1,10 +1,13 @@
 "use client";
 
 import { t } from "@/lib/i18n";
-import { DockItem } from "@/components/shell/dock";
-import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Icon, ICONS } from "@/components/icon";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Modal } from "@/components/modal";
 import { notifyDesktop, setDesktopTimer } from "@/lib/desktop";
 import { focusSeconds } from "@/lib/rules/focus";
@@ -13,6 +16,7 @@ import { zonedClock } from "@/lib/rules/time";
 import type { NotificationKind } from "@/lib/rules/notifications";
 import { formatDuration } from "./format";
 import { playSound, type Sound } from "./sounds";
+import { Toasts } from "./toasts";
 import { useServerNow, useToday, type Toast } from "./today-provider";
 
 const ACKNOWLEDGED = "me:acknowledged-session";
@@ -22,7 +26,11 @@ const NOTICE_SOUNDS: Partial<Record<NotificationKind, Sound>> = {
   gate_open: "victory",
 };
 /** Про конец игры здесь скажут точнее: таймер в браузере и окно «Время вышло». */
-const SHOWN_HERE: NotificationKind[] = ["session_10", "session_2", "session_end"];
+const SHOWN_HERE: NotificationKind[] = [
+  "session_10",
+  "session_2",
+  "session_end",
+];
 
 function subscribeToStorage(onChange: () => void) {
   window.addEventListener("storage", onChange);
@@ -31,18 +39,19 @@ function subscribeToStorage(onChange: () => void) {
 
 /** Баннеры, звуки и сигнал конца сессии. Живёт в общем layout, поэтому слышен на любом экране. */
 export function Alerts() {
-  const { state, refresh, toasts, showToast, now: serverNow } = useToday();
+  const { state, refresh, showToast, now: serverNow } = useToday();
   const now = useServerNow();
   // В тихие часы системных уведомлений нет, плашки в самом приложении остаются.
   const { notify } = state.prefs;
   const { timeZone } = state;
   const isSilent = useCallback(
-    () => isQuiet(zonedClock(new Date(serverNow()), timeZone).slice(0, 5), notify),
+    () =>
+      isQuiet(zonedClock(new Date(serverNow()), timeZone).slice(0, 5), notify),
     [serverNow, timeZone, notify],
   );
   const show = useCallback(
     (toast: Toast, sound: Sound) => {
-      showToast(toast, sound);
+      showToast({ ...toast, notice: true }, sound);
       if (!isSilent()) notifyDesktop(toast.title, toast.body);
     },
     [showToast, isSilent],
@@ -56,7 +65,8 @@ export function Alerts() {
       if (fresh.length === 0) return;
       localStorage.setItem(LAST_NOTICE, fresh[fresh.length - 1].sentAt);
       for (const notice of fresh) {
-        if (!SHOWN_HERE.includes(notice.kind)) show(notice, NOTICE_SOUNDS[notice.kind] ?? "soft");
+        if (!SHOWN_HERE.includes(notice.kind))
+          show(notice, NOTICE_SOUNDS[notice.kind] ?? "soft");
       }
     });
     return () => clearTimeout(timer);
@@ -76,7 +86,12 @@ export function Alerts() {
     if (before?.id !== session.id) return;
     for (const minutes of [10, 2]) {
       const mark = minutes * 60_000;
-      if (notify.session && before.remaining > mark && remaining <= mark && remaining > 0) {
+      if (
+        notify.session &&
+        before.remaining > mark &&
+        remaining <= mark &&
+        remaining > 0
+      ) {
         show(
           {
             id: `${session.id}-${minutes}`,
@@ -103,7 +118,14 @@ export function Alerts() {
     if (!active || focusLeft === null || before?.id !== active.id) return;
     if (before.left > 0 && focusLeft <= 0) {
       if (notify.focus) {
-        show({ id: active.id, title: t("Фокус завершён"), body: t("Сделай перерыв") }, "victory");
+        show(
+          {
+            id: active.id,
+            title: t("Фокус завершён"),
+            body: t("Сделай перерыв"),
+          },
+          "victory",
+        );
       }
       refresh();
     }
@@ -113,7 +135,10 @@ export function Alerts() {
   const endsAt = session?.endsAt;
   useEffect(() => {
     if (endsAt) {
-      setDesktopTimer({ seconds: (Date.parse(endsAt) - serverNow()) / 1000, down: true });
+      setDesktopTimer({
+        seconds: (Date.parse(endsAt) - serverNow()) / 1000,
+        down: true,
+      });
     } else if (active?.resumedAt) {
       const passed = focusSeconds(active, serverNow());
       const planned = active.plannedMinutes;
@@ -133,9 +158,13 @@ export function Alerts() {
     () => localStorage.getItem(ACKNOWLEDGED) ?? "none",
     () => "",
   );
-  const overId = remaining !== null && remaining <= 0 ? session?.id : expiredSession?.id;
+  const overId =
+    remaining !== null && remaining <= 0 ? session?.id : expiredSession?.id;
   const ringing =
-    overId && acknowledged && overId !== acknowledged && overId !== justAcknowledged
+    overId &&
+    acknowledged &&
+    overId !== acknowledged &&
+    overId !== justAcknowledged
       ? overId
       : null;
 
@@ -158,58 +187,12 @@ export function Alerts() {
 
   return (
     <>
-      {/* Внизу общей стопки (shell/dock.tsx): на телефоне по центру, на компьютере справа.
-          Свежее — ниже всех. */}
-      <DockItem order="toasts">
-        <div
-          aria-live="polite"
-          className="pointer-events-none flex w-full flex-col items-center gap-2 md:items-end"
-        >
-          <AnimatePresence initial={false}>
-            {toasts.map((toast) => (
-              <motion.div
-                key={toast.id}
-                layout
-                initial={{ opacity: 0, y: 24, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.16 } }}
-                transition={{ type: "spring", stiffness: 480, damping: 34 }}
-                className="pointer-events-auto flex max-w-full items-center gap-3 rounded-full bg-raised/80 py-2 pr-2 pl-2 shadow-lg shadow-shade/40 ring-1 ring-foreground/8 backdrop-blur-xl"
-              >
-                <span
-                  aria-hidden
-                  className={`grid size-7 shrink-0 place-items-center rounded-full ${
-                    toast.tone === "error" ? "bg-danger/15 text-danger" : "bg-done/15 text-done"
-                  }`}
-                >
-                  <Icon
-                    path={toast.tone === "error" ? ICONS.cross : ICONS.check}
-                    className="size-3.5 [stroke-width:2.4]"
-                  />
-                </span>
-                <p
-                  className={`min-w-0 text-sm leading-tight ${toast.undo || toast.open ? "" : "pr-3"}`}
-                >
-                  <span className="font-semibold">{toast.title}</span>
-                  {toast.body && <span className="block truncate text-muted">{toast.body}</span>}
-                </p>
-                {(toast.undo ?? toast.open) && (
-                  <button
-                    type="button"
-                    onClick={toast.undo ?? toast.open}
-                    className="pointer-events-auto shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-foreground/8 pointer-coarse:py-3"
-                  >
-                    {toast.undo ? t("Отменить") : t("Открыть")}
-                  </button>
-                )}
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-      </DockItem>
+      <Toasts />
       {ringing && (
         <Modal title={t("Время вышло")}>
-          <p className="mt-2 text-muted">{t("Если идёт матч, доиграй и закрывай.")}</p>
+          <p className="mt-2 text-muted">
+            {t("Если идёт матч, доиграй и закрывай.")}
+          </p>
           <button
             type="button"
             onClick={() => acknowledge(ringing)}
