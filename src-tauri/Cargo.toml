@@ -21,11 +21,11 @@ tauri-plugin-window-state = "2.5"
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
-# Иконка в Dock: своей команды для неё у Tauri нет. Версии те же, что внутри него.
+# Иконка в Dock и частота кадров: своих команд для них у Tauri нет. Версии те же, что внутри него.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSString"] }
 
 # Приложение маленькое и почти всё время ждёт: размер важнее скорости.
 [profile.release]

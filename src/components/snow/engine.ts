@@ -142,8 +142,8 @@ export function startSnow(
 
   function step(now: number) {
     frame = requestAnimationFrame(step);
-    // На экранах 120 Гц хватает 60 кадров.
-    if (now - last < FRAME_MS - 2) return;
+    // Снегопаду хватает 60 кадров, а смахнутый снег летит за курсором: ему — все, что даёт экран.
+    if (powder.length === 0 && now - last < FRAME_MS - 2) return;
     const seconds = Math.min(MAX_STEP_S, (now - last) / 1000);
     last = now;
     draw.clearRect(0, 0, width, height);

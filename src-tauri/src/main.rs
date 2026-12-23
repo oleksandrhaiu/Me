@@ -275,6 +275,36 @@ fn finish_login(app: &AppHandle, link: &Url) {
     show_window(app);
 }
 
+/// WebKit рисует страницы около 60 кадров в секунду и на быстрых экранах. Открытой настройки для
+/// этого нет, поэтому выключаем закрытую. Нет её в этой macOS — остаётся как было.
+#[cfg(target_os = "macos")]
+fn unlock_frames(window: &WebviewWindow) {
+    use objc2::rc::Retained;
+    use objc2::runtime::{AnyClass, AnyObject};
+    use objc2::{msg_send, sel};
+    use objc2_foundation::{NSArray, NSString};
+    let _ = window.with_webview(|webview| unsafe {
+        let view: *mut AnyObject = webview.inner().cast();
+        let Some(class) = AnyClass::get(c"WKPreferences") else {
+            return;
+        };
+        let known: bool = msg_send![class, respondsToSelector: sel!(_features)];
+        let settable = class.instance_method(sel!(_setEnabled:forFeature:)).is_some();
+        if view.is_null() || !known || !settable {
+            return;
+        }
+        let configuration: Retained<AnyObject> = msg_send![view, configuration];
+        let preferences: Retained<AnyObject> = msg_send![&configuration, preferences];
+        let features: Retained<NSArray<AnyObject>> = msg_send![class, _features];
+        for feature in features.iter() {
+            let key: Retained<NSString> = msg_send![&feature, key];
+            if key.to_string() == "PreferPageRenderingUpdatesNear60FPSEnabled" {
+                let _: () = msg_send![&preferences, _setEnabled: false, forFeature: &*feature];
+            }
+        }
+    });
+}
+
 fn create_window(app: &AppHandle) -> tauri::Result<()> {
     let links = app.clone();
     let popups = app.clone();
@@ -312,7 +342,10 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
          --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling \
          --disable-renderer-backgrounding --disable-backgrounding-occluded-windows",
     );
-    paint(&window.build()?, BACKGROUND);
+    let window = window.build()?;
+    paint(&window, BACKGROUND);
+    #[cfg(target_os = "macos")]
+    unlock_frames(&window);
     Ok(())
 }
 
