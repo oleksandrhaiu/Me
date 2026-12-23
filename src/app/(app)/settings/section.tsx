@@ -84,7 +84,7 @@ async function Body({
         .eq("user_id", userId)
         .single();
       if (error) throw error;
-      return <Profile {...data} id={userId} email={email} hasPassword={hasPassword} />;
+      return <Profile {...data} email={email} hasPassword={hasPassword} />;
     }
     case "privacy":
       return <PrivacySettings />;

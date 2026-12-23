@@ -8,6 +8,12 @@ import { useInstalled } from "@/components/use-installed";
 
 const TABS = [
   {
+    href: "/me",
+    get label() {
+      return t("Профиль");
+    },
+  },
+  {
     href: "/progress",
     get label() {
       return t("Прогресс");
@@ -31,12 +37,15 @@ const isIn = (href: string, path: string) => path === href || path.startsWith(`$
 
 export const isMePath = (path: string) => TABS.some(({ href }) => isIn(href, path));
 
-/** Раздел «Я»: три страницы о самом человеке. Стоит на месте заголовка. */
+/** Раздел «Я»: четыре страницы о самом человеке. Стоит на месте заголовка. */
 export function MeTabs() {
   const path = usePathname();
   const installed = useInstalled();
   return (
-    <nav aria-label={t("Я")} className="relative -my-1.5 -ml-3 flex md:-ml-4 pointer-coarse:-my-2">
+    <nav
+      aria-label={t("Я")}
+      className="relative -my-1.5 -ml-2 flex sm:-ml-3 md:-ml-4 pointer-coarse:-my-2"
+    >
       <Highlight className="rounded-full bg-foreground/8" />
       {TABS.map(({ href, label }) => {
         const active = isIn(href, path);
@@ -48,7 +57,7 @@ export function MeTabs() {
             replace={installed}
             data-active={active}
             aria-current={active ? "page" : undefined}
-            className={`relative rounded-full px-3 py-2 text-lg font-bold transition-colors pointer-coarse:py-2.5 md:px-4 ${
+            className={`relative rounded-full px-2 py-2 font-bold transition-colors max-[23.75rem]:text-[0.9375rem] sm:px-3 sm:text-lg md:px-4 pointer-coarse:py-2.5 ${
               active ? "" : "text-muted hover:text-foreground"
             }`}
           >

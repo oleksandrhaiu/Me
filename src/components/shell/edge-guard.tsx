@@ -8,7 +8,7 @@ import { TABS } from "./app-nav";
 
 /** Отсюда iPhone начинает свой жест «назад». */
 const EDGE_PX = 24;
-const ROOTS = new Set([...TABS.map(({ href }) => href), "/people", "/settings"]);
+const ROOTS = new Set([...TABS.map(({ href }) => href), "/progress", "/people", "/settings"]);
 
 /**
  * В приложении с иконки iPhone по свайпу от левого края листает страницы назад, как браузер. Между

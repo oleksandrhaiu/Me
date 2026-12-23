@@ -29,6 +29,8 @@ export interface NotifyPrefs extends Record<NotifyKind, boolean> {
   quiet: boolean;
   quietFrom: string;
   quietTo: string;
+  /** Что ответили на предложение включить уведомления, на любом устройстве. null — ещё не спрашивали. */
+  asked: "on" | "off" | null;
 }
 
 /** Всё включено: без этого напоминаний никто не находит. Лишнее выключают по одному, тихие часы — по желанию. */
@@ -52,6 +54,7 @@ export const DEFAULT_NOTIFY: NotifyPrefs = {
   quiet: false,
   quietFrom: "23:00",
   quietTo: "08:00",
+  asked: null,
 };
 
 const TIMES = ["dailyAt", "habitsAt", "quietFrom", "quietTo"] as const;
@@ -72,13 +75,30 @@ export function readNotify(value: unknown): Partial<NotifyPrefs> {
     if (typeof time === "string" && TIME.test(time)) found[key] = time;
   }
   if (row.autoRemind === null || isRemind(row.autoRemind)) found.autoRemind = row.autoRemind;
+  if (row.asked === null || row.asked === "on" || row.asked === "off") found.asked = row.asked;
   return found;
 }
 
-export const notifyOf = (value: unknown): NotifyPrefs => ({
-  ...DEFAULT_NOTIFY,
-  ...readNotify(value),
-});
+export function notifyOf(value: unknown): NotifyPrefs {
+  const found = readNotify(value);
+  return {
+    ...DEFAULT_NOTIFY,
+    ...found,
+    // Время плана уже сохранено — значит, уведомления настраивали раньше, чем появилась эта отметка.
+    asked: found.asked ?? (found.dailyAt ? "on" : null),
+  };
+}
+
+/**
+ * Что предложить на новом устройстве. Время плана и отказ — одни на аккаунт, а разрешение у каждого
+ * браузера своё, поэтому на втором устройстве остаётся короткий вопрос. Приложению для Mac и Windows
+ * (app) разрешение не нужно.
+ */
+export function notifyOffer(asked: NotifyPrefs["asked"], status: string): "full" | "short" | null {
+  if (asked === "off" || (status !== "off" && status !== "app")) return null;
+  if (asked === null) return "full";
+  return status === "app" ? null : "short";
+}
 
 /** Какой настройке подчиняется вид уведомления. У задач, привычек и фокуса в нём ещё и номер. */
 const SWITCH: Record<string, NotifyKind> = {

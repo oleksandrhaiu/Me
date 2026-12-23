@@ -8,21 +8,25 @@ import { introSeen, onIntroChange } from "@/components/intro/seen";
 import { usePrefs } from "@/components/settings/prefs-settings";
 import { useToday } from "@/components/today/today-provider";
 import { t } from "@/lib/i18n";
-import { enablePush, pushStatus, syncPush } from "@/lib/push/client";
+import { notifyOffer } from "@/lib/rules/notify-prefs";
+import { enablePush, type PushStatus, pushStatus, syncPush } from "@/lib/push/client";
 import { DockItem } from "./dock";
 
 const ASKED = "me:notify-asked";
 
 /**
- * Предложение включить напоминания: один раз на устройстве, на экране задач, когда задачи уже есть.
- * Без него устройство никто не подключает, и слать уведомления некуда. Здесь же — время плана на день.
+ * Предложение включить напоминания на экране задач, когда задачи уже есть. Без него устройство никто не
+ * подключает, и слать уведомления некуда. Время плана спрашиваем один раз на аккаунт, на других
+ * устройствах — только разрешение, а после «Не сейчас» больше нигде (notifyOffer).
  */
 export function NotifyPrompt() {
   const { state, showToast } = useToday();
   const { prefs, change } = usePrefs();
-  const [offered, setOffered] = useState(false);
+  const [status, setStatus] = useState<PushStatus | null>(null);
   const [pending, setPending] = useState(false);
-  const [time, setTime] = useState(prefs.notify.dailyAt);
+  const [picked, setPicked] = useState<string | null>(null);
+  const time = picked ?? prefs.notify.dailyAt;
+  const offer = status && notifyOffer(prefs.notify.asked, status);
   const path = usePathname();
   // Сначала знакомство, потом вопрос об уведомлениях.
   const introduced = useSyncExternalStore(onIntroChange, introSeen, () => false);
@@ -31,13 +35,18 @@ export function NotifyPrompt() {
     syncPush().catch((error) => console.error("Устройство не сверено", error));
     if (localStorage.getItem(ASKED)) return;
     pushStatus()
-      .then((status) => setOffered(status === "off" || status === "app"))
+      .then(setStatus)
       .catch(() => undefined);
   }, []);
 
   function close() {
     localStorage.setItem(ASKED, "1");
-    setOffered(false);
+    setStatus(null);
+  }
+
+  function decline() {
+    close();
+    void change({ notify: { ...prefs.notify, asked: "off" } });
   }
 
   async function enable() {
@@ -52,7 +61,9 @@ export function NotifyPrompt() {
           tone: "error",
         });
       }
-      await change({ notify: { ...prefs.notify, daily: true, dailyAt: time } });
+      if (offer === "full") {
+        await change({ notify: { ...prefs.notify, daily: true, dailyAt: time, asked: "on" } });
+      }
       showToast({ id: "push", title: t("Готово, уведомления включены") });
     } catch (error) {
       console.error(error);
@@ -68,7 +79,7 @@ export function NotifyPrompt() {
 
   // Открыто окно отметки сна — там своя плашка, две сразу не показываем.
   const shown =
-    offered && introduced && path === "/" && state.tasks.length > 0 && !state.nextSleep.isOpen;
+    offer && introduced && path === "/" && state.tasks.length > 0 && !state.nextSleep.isOpen;
   return (
     <DockItem order="notify" quiet>
       <AnimatePresence>
@@ -88,23 +99,31 @@ export function NotifyPrompt() {
                 <Icon path={ICONS.bell} className="size-5" />
               </span>
               <span>
-                <span className="block font-bold">{t("Включить напоминания?")}</span>
+                <span className="block font-bold">
+                  {offer === "short"
+                    ? t("Включить напоминания и здесь?")
+                    : t("Включить напоминания?")}
+                </span>
                 <span className="mt-0.5 block text-sm text-muted">
-                  {t("О задачах и привычках, а утром — что на сегодня и что просрочено")}
+                  {offer === "short"
+                    ? t("Каждое устройство спрашивает разрешение отдельно")
+                    : t("О задачах и привычках, а утром — что на сегодня и что просрочено")}
                 </span>
               </span>
             </div>
-            <label className="flex items-center justify-between gap-3 text-sm font-semibold">
-              {t("Когда присылать план")}
-              <input
-                type="time"
-                value={time}
-                onChange={(event) => event.target.value && setTime(event.target.value)}
-                className="field w-auto py-2 tabular-nums"
-              />
-            </label>
+            {offer === "full" && (
+              <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+                {t("Когда присылать план")}
+                <input
+                  type="time"
+                  value={time}
+                  onChange={(event) => event.target.value && setPicked(event.target.value)}
+                  className="field w-auto py-2 tabular-nums"
+                />
+              </label>
+            )}
             <div className="flex gap-2">
-              <button type="button" onClick={close} className="btn btn-sm flex-1">
+              <button type="button" onClick={decline} className="btn btn-sm flex-1">
                 {t("Не сейчас")}
               </button>
               <button

@@ -151,7 +151,7 @@ function Table({ rows, period }: { rows: Standing[]; period: Period }) {
               {count > 0 ? place : "–"}
             </span>
             <Link
-              href={`/people/${person.id}`}
+              href={person.me ? "/me" : `/people/${person.id}`}
               className="flex min-w-0 flex-1 items-center gap-3 py-4 md:gap-4"
             >
               <FireRing fire={fireOf(person)}>

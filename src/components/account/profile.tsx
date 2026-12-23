@@ -6,7 +6,6 @@ import { useActionState, useState } from "react";
 import { changePassword, saveProfile, type FormState } from "@/app/(app)/settings/actions";
 import { LogoutButton } from "@/components/settings/logout-button";
 import { DeleteAccount } from "./delete-account";
-import { MyActivity } from "@/components/people/activity";
 import { Photo } from "./photo";
 
 function Result({ state, saved }: { state: FormState; saved: string }) {
@@ -19,14 +18,12 @@ function Result({ state, saved }: { state: FormState; saved: string }) {
 }
 
 export function Profile({
-  id,
   name,
   photo: savedPhoto,
   bio,
   email,
   hasPassword,
 }: {
-  id: string;
   name: string;
   photo: string | null;
   bio: string | null;
@@ -76,7 +73,6 @@ export function Profile({
           {t("Сохранить")}
         </button>
       </form>
-      <MyActivity id={id} />
       {hasPassword && (
         <details>
           <summary className="group-title fold w-fit">{t("Сменить пароль")}</summary>

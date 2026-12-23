@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_NOTIFY, dailyTime, isQuiet, isWanted, notifyOf } from "@/lib/rules/notify-prefs";
+import {
+  DEFAULT_NOTIFY,
+  dailyTime,
+  isQuiet,
+  isWanted,
+  notifyOf,
+  notifyOffer,
+} from "@/lib/rules/notify-prefs";
 import { readPrefs } from "@/lib/rules/prefs";
 
 describe("настройки уведомлений", () => {
@@ -39,5 +46,23 @@ describe("настройки уведомлений", () => {
     });
     expect(() => readPrefs({ notify: { spam: true } })).toThrow();
     expect(() => readPrefs({ notify: { dailyAt: "25:00" } })).toThrow();
+  });
+});
+
+describe("предложение включить уведомления", () => {
+  it("время спрашиваем один раз на аккаунт, на другом устройстве — только разрешение", () => {
+    expect(notifyOffer(notifyOf({}).asked, "off")).toBe("full");
+    // Время выбрали до того, как появилась отметка.
+    expect(notifyOffer(notifyOf({ dailyAt: "09:00" }).asked, "off")).toBe("short");
+    expect(notifyOffer("on", "off")).toBe("short");
+    expect(notifyOffer("on", "app")).toBeNull();
+    expect(notifyOffer(null, "app")).toBe("full");
+  });
+
+  it("после отказа и где уже включено или запрещено не спрашиваем", () => {
+    expect(notifyOffer("off", "off")).toBeNull();
+    for (const status of ["on", "denied", "unsupported"]) {
+      expect(notifyOffer(null, status)).toBeNull();
+    }
   });
 });

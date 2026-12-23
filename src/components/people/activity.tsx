@@ -6,7 +6,6 @@ import { formatDay } from "@/components/today/format";
 import { plural, t } from "@/lib/i18n";
 import type { Activity } from "@/lib/rules/activity";
 import { addDays } from "@/lib/rules/time";
-import { useRemote } from "./remote";
 
 /** На телефоне помещается столько последних недель, на экране шире — все. */
 const PHONE_WEEKS = 17;
@@ -28,17 +27,6 @@ export function ActivityCard({ activity }: { activity: Activity }) {
       {rate !== null && <Rate percent={rate} />}
       {levels && <Squares start={start} levels={levels} />}
     </>
-  );
-}
-
-/** То же о себе в профиле. Без имени страницы человека ещё нет — тогда и показывать нечего. */
-export function MyActivity({ id }: { id: string }) {
-  const { data } = useRemote<{ activity: Activity | null }>(`/api/people/${id}`);
-  if (!data?.activity) return null;
-  return (
-    <section aria-label={t("Статистика")} className="flex flex-col gap-3">
-      <ActivityCard activity={data.activity} />
-    </section>
   );
 }
 

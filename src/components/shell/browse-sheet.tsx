@@ -20,8 +20,9 @@ import { hasGames } from "@/lib/rules/prefs";
 
 const close = () => setSheet(null);
 
-/** «Я» на телефоне раскладывается на три строки: так их видно сразу, без лишнего шага. */
+/** «Я» на телефоне раскладывается на строки: так их видно сразу, без лишнего шага. */
 const ME = [
+  { href: "/me", label: () => t("Профиль"), icon: ICONS.user },
   { href: "/progress", label: () => t("Прогресс"), icon: ICONS.star },
   { href: "/people", label: () => t("Друзья"), icon: ICONS.people },
   { href: "/settings", label: () => t("Настройки"), icon: ICONS.gear },

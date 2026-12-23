@@ -368,8 +368,7 @@ export const EN: Words = {
   "если не пусто": "if not empty",
   Я: "Me",
   "Основная навигация": "Main navigation",
-  "Я: прогресс, друзья и настройки": "Me: progress, friends and settings",
-  "Прогресс, друзья и настройки": "Progress, friends and settings",
+  "Я: профиль, прогресс, друзья и настройки": "Me: profile, progress, friends and settings",
   "Списки и что сейчас": "Lists and what’s on now",
   Статистика: "Statistics",
   "не отмечено": "not logged",
@@ -1509,4 +1508,6 @@ export const EN: Words = {
   "Все привычки за 30 дней": "All habits over 30 days",
   "Друзья видят твои задачи, привычки и очки.": "Friends see your tasks, habits and points.",
   привычки: "habits",
+  "Включить напоминания и здесь?": "Turn on reminders here too?",
+  "Каждое устройство спрашивает разрешение отдельно": "Each device asks for permission separately",
 };

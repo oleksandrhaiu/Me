@@ -63,10 +63,10 @@ export const TABS: { key: MobileTab; href: string; label: string; icon: string |
     },
     icon: "M12 21a9 9 0 1 1 9-9M12 7v5l3 2M16 19l2 2 4-4",
   },
-  // Прогресс, друзья и настройки: всё о самом человеке в одном месте.
+  // Профиль, прогресс, друзья и настройки: всё о самом человеке в одном месте.
   {
     key: "me",
-    href: "/progress",
+    href: "/me",
     get label() {
       return t("Я");
     },
@@ -76,7 +76,7 @@ export const TABS: { key: MobileTab; href: string; label: string; icon: string |
 
 export function isActive(href: string, path: string) {
   if (href === "/") return isTaskPath(path) || path === "/state";
-  if (href === "/progress") return isMePath(path);
+  if (href === "/me") return isMePath(path);
   return path === href || path.startsWith(`${href}/`);
 }
 
@@ -128,7 +128,7 @@ export function AppNav({
   // Меню и выбор в настройках, и с другого устройства, видит сразу.
   const prefs = useLivePrefs(serverPrefs);
   const pathname = usePathname();
-  const onMe = isActive("/progress", pathname);
+  const onMe = isActive("/me", pathname);
   const browse = useSheet() === "browse";
   // Уезжающий лист меню ещё держит под собой: иначе он на миг накрыл бы кнопки.
   const above = useSheetOnScreen();
@@ -251,10 +251,10 @@ export function AppNav({
       <div className="hidden items-center gap-2 justify-self-end md:flex">
         <FriendsRace />
         <Link
-          href="/progress"
+          href="/me"
           prefetch
-          aria-label={t("Я: прогресс, друзья и настройки")}
-          title={t("Прогресс, друзья и настройки")}
+          aria-label={t("Я: профиль, прогресс, друзья и настройки")}
+          title={t("Профиль")}
           aria-current={onMe ? "page" : undefined}
           className={`block rounded-full p-1 transition ${
             onMe ? "bg-primary/20 ring-2 ring-primary" : "hover:bg-foreground/8"

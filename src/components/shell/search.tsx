@@ -176,6 +176,7 @@ function Panel() {
     ...TABS.filter(
       ({ key }) => key !== "me" && (key !== "games" || hasGames(state.prefs.pointsMode)),
     ).map(({ key, href, label }) => ({ key, title: label, href, icon: PAGE_ICONS[key] })),
+    { key: "profile", title: t("Профиль"), href: "/me", icon: ICONS.user },
     { key: "progress", title: t("Прогресс"), href: "/progress", icon: ICONS.star },
     { key: "people", title: t("Друзья"), href: "/people", icon: ICONS.people },
     { key: "settings", title: t("Настройки"), href: "/settings", icon: ICONS.gear },

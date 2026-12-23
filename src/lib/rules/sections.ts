@@ -1,7 +1,7 @@
 import type { MobileTab } from "./prefs";
 
 /** Страницы раздела «Я»: свайп идёт и по ним. */
-const ME = ["/progress", "/people", "/settings"];
+const ME = ["/me", "/progress", "/people", "/settings"];
 const HREF: Record<MobileTab, string[]> = {
   tasks: ["/"],
   focus: ["/focus"],

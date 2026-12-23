@@ -50,6 +50,7 @@ describe("свайпы", () => {
       "/habits",
       "/focus",
       "/games",
+      "/me",
       "/progress",
       "/people",
       "/settings",
