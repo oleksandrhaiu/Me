@@ -582,7 +582,6 @@ export const EN: Words = {
   "Найти задачу": "Find a task",
   "Сделать отдельной задачей": "Make it a separate task",
   "Есть заметка": "Has a note",
-  "Начать фокус: {0}": "Start focus: {0}",
   "Задачи уже нет в списках": "The task is no longer in the lists",
   "Изменить список": "Edit list",
   "В архиве": "Archived",

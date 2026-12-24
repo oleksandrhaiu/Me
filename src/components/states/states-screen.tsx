@@ -138,7 +138,6 @@ function Tasks() {
                   onToggle={({ id }) => toggle(id)}
                   onSelect={nothing}
                   onMenu={nothing}
-                  onFocus={task.done ? null : nothing}
                   onGrab={nothing}
                   later="tomorrow"
                   onLater={nothing}

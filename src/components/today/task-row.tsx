@@ -38,8 +38,6 @@ const PART =
 const LOW_PART =
   "min-w-0 rounded transition-colors hover:text-foreground pointer-coarse:pointer-events-none";
 
-const ACTION = "grid size-7 place-items-center rounded-lg transition-colors hover:bg-foreground/10";
-
 /** Приоритет виден только цветом кружка, как в Todoist: без флажков в строке. */
 export const PRIORITY_CHECK: Record<Priority, string | undefined> = {
   3: "border-high bg-high/10 group-hover/check:bg-high/25",
@@ -107,7 +105,6 @@ export const TaskRow = memo(function TaskRow({
   onToggle,
   onSelect,
   onMenu,
-  onFocus,
   onGrab,
   later,
   onLater,
@@ -133,7 +130,6 @@ export const TaskRow = memo(function TaskRow({
   onSelect: (id: string, how?: "add" | "range") => void;
   /** part — открыть сразу одно: срок, очки, список. */
   onMenu: (id: string, at: Point, part?: RowPart) => void;
-  onFocus: ((id: string) => void) | null;
   onGrab: ReturnType<typeof useGrab>;
   /** Куда свайп влево переносит дело: завтрашнее — на сегодня, остальные — на завтра. */
   later: "today" | "tomorrow";
@@ -273,42 +269,11 @@ export const TaskRow = memo(function TaskRow({
           )}
         </div>
         {/* Справа, как в TickTick: что есть у задачи и срок, каждое открывает своё. Очки — на одной оси с галочкой.
-            Под мышью слева от них, в пустом месте, встают фокус и «⋯»: ничего не сдвигается. */}
+            Действия и запуск фокуса — правой кнопкой и в карточке: под мышью в строке ничего не появляется. */}
         <span
           onClick={(event) => onSelect(task.id, how(event))}
           className="flex shrink-0 cursor-pointer items-center self-stretch pr-1.5 text-xs text-muted select-none"
         >
-          <span className="mr-0.5 flex items-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:hidden">
-            {onFocus && (
-              <button
-                type="button"
-                aria-label={t("Начать фокус: {0}", task.title)}
-                title={t("Начать фокус")}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onFocus(task.id);
-                }}
-                className={`${ACTION} text-primary`}
-              >
-                <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
-                  <path d="M4.5 2.6v10.8c0 .5.5.8.9.5l8.2-5.4a.6.6 0 0 0 0-1L5.4 2.1c-.4-.3-.9 0-.9.5Z" />
-                </svg>
-              </button>
-            )}
-            <button
-              type="button"
-              aria-label={t("Действия: {0}", task.title)}
-              title={t("Действия")}
-              onClick={(event) => {
-                event.stopPropagation();
-                const box = event.currentTarget.getBoundingClientRect();
-                onMenu(task.id, { x: box.right - 264, y: box.bottom + 4 });
-              }}
-              className={`${ACTION} hover:text-foreground`}
-            >
-              <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
-            </button>
-          </span>
           {subtasks && (
             <span title={t("Подзадачи")} className="px-1.5 tabular-nums">
               {subtasks}

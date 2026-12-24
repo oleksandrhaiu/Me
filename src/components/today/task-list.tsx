@@ -20,7 +20,6 @@ import { useTaskActions } from "./use-task-actions";
 import { useTrash } from "./use-trash";
 import { useSidebar } from "./use-sidebar";
 import { SectionHead, useSection } from "./section-head";
-import { useStartFocus } from "./start-focus";
 import { TaskRow, type Place, type RowPart, type When } from "./task-row";
 import { useTaskTell } from "./task-tell";
 import { useToday, type Toast } from "./today-provider";
@@ -56,7 +55,6 @@ export function TaskList({
     hideToast,
   } = useToday();
   const anchor = useRef<string | null>(null);
-  const startFocus = useStartFocus();
   const tell = useTaskTell();
   const grab = useGrab();
   const { setShow } = useSidebar();
@@ -262,7 +260,6 @@ export function TaskList({
         onToggle={toggle}
         onSelect={choose}
         onMenu={onMenu}
-        onFocus={task.done || isHeld ? null : startFocus}
         onGrab={grab}
         later={task.day === tomorrow ? "today" : "tomorrow"}
         onLater={onLater}

@@ -7,18 +7,11 @@ import { Icon, ICONS } from "@/components/icon";
 const EASE = [0.3, 0.7, 0.2, 1] as const;
 
 /**
- * Заливка строки цветом привычки, слева направо. Впереди идёт тонкая линия света, как у рамки поля, и
- * гаснет в конце. Край мягкий: заливка шире строки ровно на него. Цель числом заливает строку по мере набора.
+ * Заливка строки цветом привычки, слева направо. Край мягкий: заливка шире строки ровно на него.
+ * Цель числом заливает строку по мере набора.
  */
 export function HabitFill({ share }: { share: number }) {
   const still = useReducedMotion();
-  // Свет только когда набралось сейчас, а не при каждом показе списка.
-  const [was, setWas] = useState(share);
-  const [runs, setRuns] = useState(0);
-  if (was !== share) {
-    setWas(share);
-    setRuns((count) => (share > was ? count + 1 : 0));
-  }
   return (
     <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
       <motion.span
@@ -28,18 +21,6 @@ export function HabitFill({ share }: { share: number }) {
         transition={{ duration: still ? 0 : share ? 0.6 : 0.36, ease: EASE }}
       >
         <span className="absolute inset-0 bg-linear-to-r from-done/45 to-done/22 [mask-image:linear-gradient(to_right,#000_90.9%,transparent)]" />
-        {/* Своё AnimatePresence: у списка initial={false}, и без него новое внутри строки не двигается. */}
-        <AnimatePresence>
-          {runs > 0 && !still && (
-            <motion.span
-              key={runs}
-              className="absolute inset-y-0 left-[93%] w-0.5 bg-linear-to-b from-transparent via-done to-transparent shadow-[0_0_14px_1px] shadow-done/60"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0, 1, 1, 0] }}
-              transition={{ duration: 0.6, times: [0, 0.12, 0.45, 1] }}
-            />
-          )}
-        </AnimatePresence>
       </motion.span>
     </span>
   );
@@ -72,6 +53,7 @@ export function HabitPlus({ done }: { done: boolean }) {
           : "bg-done/20 text-done pointer-fine:group-hover:bg-done pointer-fine:group-hover:text-background"
       }`}
     >
+      {/* Своё AnimatePresence: у списка initial={false}, и без него новое внутри строки не двигается. */}
       <AnimatePresence>
         {fresh && (
           <motion.span

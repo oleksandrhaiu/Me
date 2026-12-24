@@ -113,7 +113,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
               const progress =
                 habit.goal && isToday ? { amount: amountOf(habit), goal: habit.goal } : undefined;
               const label = isToday ? progressLabel(habit) : null;
-              // Отмечают всей строкой, карточка — через «⋯». Отмечать нечего — строка открывает карточку.
+              // Отмечают всей строкой, карточка — правой кнопкой, на телефоне через «⋯». Отмечать нечего — строка открывает карточку.
               const markLabel = marked
                 ? t("Снять отметку: {0}", habit.name)
                 : t("Отметить: {0}", habit.name);
@@ -130,7 +130,8 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                   <HabitPlus done={marked} />
                 </button>
               );
-              const more = (place: string) => (
+              // Под мышью её нет: там правая кнопка. Видна под пальцем и с клавиатуры, поверх строки.
+              const more = (
                 <button
                   type="button"
                   aria-label={t("Действия: {0}", habit.name)}
@@ -139,7 +140,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                     const box = event.currentTarget.getBoundingClientRect();
                     setMenu({ habit, at: { x: box.right - 264, y: box.bottom + 4 } });
                   }}
-                  className={`grid size-9 place-items-center rounded-lg text-muted opacity-0 transition group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100 ${place}`}
+                  className={`grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:text-foreground pointer-coarse:mr-1 pointer-fine:pointer-events-none pointer-fine:absolute pointer-fine:top-1/2 pointer-fine:-translate-y-1/2 pointer-fine:bg-background pointer-fine:opacity-0 pointer-fine:focus-visible:opacity-100 ${standalone ? "pointer-fine:right-12" : "pointer-coarse:order-last pointer-fine:right-1"}`}
                 >
                   <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
                 </button>
@@ -195,7 +196,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                       aria-label={locked ? undefined : markLabel}
                       title={linkedTitle(habit, state.dayDate)}
                       onClick={locked ? () => open(habit.id) : mark}
-                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-control text-left ${standalone ? "py-2.5 pr-3 pl-1.5" : "py-3 pr-3 pl-1 pointer-fine:group-hover:pr-10"}`}
+                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-control text-left ${standalone ? "py-2.5 pr-3 pl-1.5" : "py-3 pr-3 pl-1"}`}
                     >
                       {standalone && (
                         // Нет смайлика — первая буква.
@@ -257,45 +258,34 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                       )}
                     </button>
                     {!standalone && (
-                      <>
-                        {/* Места не занимает: под мышью встаёт в пустое слева от остального, как у задач. */}
-                        <span className="relative w-0 shrink-0 pointer-coarse:order-last pointer-coarse:w-auto">
-                          {more(
-                            "absolute top-1/2 right-1 -translate-y-1/2 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:translate-y-0",
-                          )}
-                        </span>
-                        <button
-                          type="button"
-                          aria-hidden
-                          tabIndex={-1}
-                          onClick={locked ? () => open(habit.id) : mark}
-                          className="flex shrink-0 items-center gap-3 self-stretch pr-3 empty:hidden"
-                        >
-                          {label && (
-                            <span className="shrink-0 text-xs text-muted tabular-nums">
-                              {label}
+                      <button
+                        type="button"
+                        aria-hidden
+                        tabIndex={-1}
+                        onClick={locked ? () => open(habit.id) : mark}
+                        className="flex shrink-0 items-center gap-3 self-stretch pr-3 empty:hidden"
+                      >
+                        {label && (
+                          <span className="shrink-0 text-xs text-muted tabular-nums">{label}</span>
+                        )}
+                        {habit.link ? (
+                          <SleepParts link={habit.link} className="shrink-0 max-sm:hidden" />
+                        ) : (
+                          (habit.weekdays || skip.skipped(habit)) && (
+                            <span
+                              className={`shrink-0 text-xs text-muted tabular-nums ${skip.skipped(habit) ? "" : "max-sm:hidden"}`}
+                            >
+                              {planLabel(habit, state.dayDate)}
                             </span>
-                          )}
-                          {habit.link ? (
-                            <SleepParts link={habit.link} className="shrink-0 max-sm:hidden" />
-                          ) : (
-                            (habit.weekdays || skip.skipped(habit)) && (
-                              <span
-                                className={`shrink-0 text-xs text-muted tabular-nums ${skip.skipped(habit) ? "" : "max-sm:hidden"}`}
-                              >
-                                {planLabel(habit, state.dayDate)}
-                              </span>
-                            )
-                          )}
-                          {together?.partners[habit.id] && (
-                            <PartnerFaces partners={together.partners[habit.id]} />
-                          )}
-                        </button>
-                      </>
+                          )
+                        )}
+                        {together?.partners[habit.id] && (
+                          <PartnerFaces partners={together.partners[habit.id]} />
+                        )}
+                      </button>
                     )}
-                    {/* На своём экране под мышью на месте стрика встаёт кнопка действий. */}
                     <span
-                      className={`flex shrink-0 justify-end ${standalone ? "pr-1 transition-opacity duration-150 pointer-fine:min-w-10 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0" : "pr-3.5 empty:hidden"}`}
+                      className={`flex shrink-0 empty:hidden ${standalone ? "pr-1" : "pr-3.5"}`}
                     >
                       {habit.streak > 0 && (
                         <StreakBadge
@@ -304,10 +294,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                         />
                       )}
                     </span>
-                    {standalone &&
-                      more(
-                        "absolute top-1/2 right-11 -translate-y-1/2 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:translate-y-0",
-                      )}
+                    {more}
                     {standalone && plus}
                   </SwipeRow>
                 </motion.li>
