@@ -18,7 +18,7 @@ import { HABIT_SETTINGS, NEW_HABIT, useHabitPanel } from "./use-habit-panel";
  * на телефоне снизу. Содержимое меняется на месте, панель второй раз не выезжает.
  */
 export function HabitPanel({ day }: { day?: string }) {
-  const { state, habitId, openHabit } = useToday();
+  const { state, habitId, habitTab, openHabit } = useToday();
   const { data: together } = useTogether();
   const open = useHabitPanel();
   const phone = useMedia(PHONE, false);
@@ -59,7 +59,7 @@ export function HabitPanel({ day }: { day?: string }) {
   return (
     <AnimatePresence>
       {open && (
-        <TaskPeek key="habit" label={label} onClose={close}>
+        <TaskPeek key="habit" label={label} view={`${habitId}/${habitTab}`} onClose={close}>
           {habit ? (
             <HabitDetail
               key={habit.id}

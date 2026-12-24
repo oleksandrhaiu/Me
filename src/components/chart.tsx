@@ -6,7 +6,7 @@ export const CAPS = {
   glow: "bg-linear-to-b from-amber to-glow",
 };
 
-const TICK = "text-xs text-muted/80 tabular-nums";
+const TICK = "text-xs text-muted tabular-nums";
 
 export function PlotTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (

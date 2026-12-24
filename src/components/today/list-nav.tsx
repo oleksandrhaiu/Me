@@ -137,7 +137,7 @@ export function ListNav({
           <span className={`min-w-0 truncate text-left ${horizontal ? "" : "flex-1"}`}>
             {label}
           </span>
-          {count > 0 && <span className="text-xs text-muted/70 tabular-nums">{count}</span>}
+          {count > 0 && <span className="text-xs text-muted tabular-nums">{count}</span>}
         </>
       ),
     };
@@ -273,7 +273,7 @@ export function ListNav({
         }`}
       >
         <span className="min-w-0 truncate">#{tag}</span>
-        {count > 0 && <span className="text-xs text-muted/70 tabular-nums">{count}</span>}
+        {count > 0 && <span className="text-xs text-muted tabular-nums">{count}</span>}
       </button>
     );
   };
@@ -384,7 +384,7 @@ export function ListNav({
                   />
                   <span className="max-w-full truncate">{label}</span>
                   {count > 0 && (
-                    <span className="absolute top-1.5 right-2 text-[0.6875rem] text-muted tabular-nums">
+                    <span className="absolute top-1.5 right-2 text-[0.6875rem] tabular-nums">
                       {count}
                     </span>
                   )}

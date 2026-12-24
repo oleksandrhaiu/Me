@@ -173,7 +173,7 @@ export function TodayScreen() {
 
       <AnimatePresence>
         {selected && (
-          <TaskPeek key="peek" wide={wide} onClose={close}>
+          <TaskPeek key="peek" view={selected.id} wide={wide} onClose={close}>
             <TaskDetail
               key={selected.id}
               task={selected}

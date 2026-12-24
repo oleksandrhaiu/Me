@@ -36,8 +36,8 @@ export const SNOW: readonly SnowLayer[] = [
  */
 const LIGHT_FLAKE = { drift: [-14, 14], soft: 0, color: "#5f93d3", star: true } as const;
 export const LIGHT_SNOW: readonly SnowLayer[] = [
-  { ...LIGHT_FLAKE, count: 14, size: [5, 6.5], fall: [16, 28], alpha: [0.4, 0.6] },
-  { ...LIGHT_FLAKE, count: 9, size: [6.5, 8.5], fall: [22, 36], alpha: [0.5, 0.75] },
+  { ...LIGHT_FLAKE, count: 22, size: [5, 6.5], fall: [16, 28], alpha: [0.4, 0.6] },
+  { ...LIGHT_FLAKE, count: 14, size: [6.5, 8.5], fall: [22, 36], alpha: [0.5, 0.75] },
 ];
 
 /** Пепел темы Silent Hill: редкий и медленный, изредка тлеющий. */

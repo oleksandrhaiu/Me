@@ -141,7 +141,7 @@ export function LookPicker({
       tabIndex={-1}
       // Палец крутит смайлики, а не тянет лист под ними.
       data-grip
-      className={`pop-in fixed inset-auto m-0 flex-col overflow-hidden border border-foreground/12 bg-raised p-0 text-foreground shadow-2xl shadow-shade/70 outline-none backdrop:bg-shade/45 open:flex ${
+      className={`pop-in fixed inset-auto m-0 flex-col overflow-hidden border border-foreground/12 bg-raised p-0 text-foreground shadow-2xl shadow-shade/70 outline-none backdrop:bg-scrim open:flex ${
         phone
           ? "inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] h-[min(26rem,60dvh)] w-auto rounded-card"
           : "h-[min(26rem,calc(100dvh-1rem))] w-84 rounded-2xl"

@@ -30,7 +30,7 @@ const close = () => setSheet(null);
 const FACES = 3;
 
 const CARD =
-  "relative isolate flex h-18 w-full items-center overflow-hidden rounded-card bg-raised ring-1 ring-foreground/6 ring-inset transition-transform active:scale-97 aria-[current]:ring-2 aria-[current]:ring-primary/60";
+  "relative isolate flex h-18 w-full items-center overflow-hidden rounded-card bg-raised ring-1 ring-foreground/6 ring-inset light:shadow-sm light:shadow-shade/15 transition-transform active:scale-97 aria-[current]:ring-2 aria-[current]:ring-primary/60";
 const WIDE = `${CARD} gap-3 px-3.5`;
 const SMALL = `${CARD} flex-col justify-center gap-1 px-0.5 text-center text-[0.6875rem] leading-tight font-semibold tracking-tight`;
 const SPAN: Record<number, string> = { 1: "", 2: "col-span-2", 4: "col-span-4" };
@@ -87,7 +87,7 @@ export function Pult({ path, person }: { path: string; person: Person }) {
       span: 2,
       node: (
         <Link {...link(tab.href, isActive(tab.href, path))} className={WIDE}>
-          <TabGlyph tab={tab} className="size-6 shrink-0 text-muted" />
+          <TabGlyph tab={tab} className="size-6 shrink-0 text-primary" />
           <Section tab={tab} />
         </Link>
       ),
@@ -120,10 +120,7 @@ export function Pult({ path, person }: { path: string; person: Person }) {
     span: 4 - (withFriends ? 2 : 0) - settingsSpan,
     node: (
       <Link {...link("/state")} className={SMALL}>
-        <Icon
-          path={mood.icon}
-          className={`size-5.5 ${mood.usual ? "text-muted" : "text-primary"}`}
-        />
+        <Icon path={mood.icon} className="size-5.5 text-primary" />
         {mood.usual ? t("Нет сил") : mood.label}
       </Link>
     ),
@@ -134,7 +131,7 @@ export function Pult({ path, person }: { path: string; person: Person }) {
       span: settingsSpan,
       node: (
         <Link {...link("/settings")} className={SMALL}>
-          <Icon path={ICONS.gear} className="size-5.5 text-muted" />
+          <Icon path={ICONS.gear} className="size-5.5 text-primary" />
           {t("Настройки")}
         </Link>
       ),
@@ -279,7 +276,7 @@ function Faces({ friends }: { friends?: { people: Friend[]; table: Standing[] } 
   const asks = friends?.people.filter(({ friend }) => friend === "received").length ?? 0;
   return (
     <>
-      {busy.length === 0 && <Icon path={ICONS.people} className="size-6 shrink-0 text-muted" />}
+      {busy.length === 0 && <Icon path={ICONS.people} className="size-6 shrink-0 text-primary" />}
       <Words title={t("Друзья")} note={asks > 0 ? t("Заявки: {0}", asks) : null} />
       {busy.length > 0 && (
         <span className="flex -space-x-2">

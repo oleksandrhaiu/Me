@@ -12,6 +12,18 @@ import { readColors, ROLES } from "@/lib/rules/palette";
 import { CAP_CELL_PX, isWinter, refill, sweep } from "@/lib/rules/snow";
 import { DEFAULT_PREFS, prefsOf, readPrefs } from "@/lib/rules/prefs";
 
+const lightness = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const part = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (one: string, other: string) => {
+  const [low, high] = [lightness(one), lightness(other)].sort((a, b) => a - b);
+  return (high + 0.05) / (low + 0.05);
+};
+
 describe("readableAccent", () => {
   it("keeps a light enough color as is", () => {
     expect(readableAccent("#9D6BFF")).toBe("#9d6bff");
@@ -103,16 +115,17 @@ describe("темы", () => {
   });
 
   it("акцент читается на фоне, а текст цвета фона — на акценте", () => {
-    const light = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((at) => {
-        const part = parseInt(hex.slice(at, at + 2), 16) / 255;
-        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
     for (const { key, accent, background } of THEMES) {
-      const [low, high] = [light(accent), light(background)].sort((a, b) => a - b);
-      expect((high + 0.05) / (low + 0.05), key).toBeGreaterThan(4.5);
+      expect(contrast(accent, background), key).toBeGreaterThan(4.5);
+    }
+  });
+
+  it("тихий текст читается на фоне, в меню и на листах", () => {
+    for (const theme of THEMES) {
+      const vars = themeVars(theme);
+      for (const place of ["--color-background", "--color-rail", "--color-pane"]) {
+        expect(contrast(vars["--color-muted"], vars[place]), theme.key).toBeGreaterThan(4.5);
+      }
     }
   });
 

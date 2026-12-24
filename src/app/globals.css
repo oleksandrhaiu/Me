@@ -35,8 +35,10 @@
 
   /* Одна заливка на все подложки: группы списков, плитки, итоги. */
   --color-tile: rgb(250 248 245 / 0.04);
-  /* Тени и затемнение под окнами. */
+  /* Тени. */
   --color-shade: #000;
+  /* Затемнение под листами. */
+  --color-scrim: rgb(0 0 0 / 0.55);
 }
 
 /* Светлые темы (rules/appearance.ts): у их ключей на конце -light. */
@@ -62,11 +64,16 @@ html[data-theme$="-light"] {
   color-scheme: light;
   --color-foreground: #17212d;
   --color-shade: rgb(30 44 62 / 0.5);
+  /* Легче, чем в тёмных: густое на белом выглядит грязно-серым. */
+  --color-scrim: rgb(23 33 45 / 0.26);
+  /* Поле белое с тонким краем: серая заливка на светлом кажется выключенной. */
+  --color-field: #fff;
+  --field-edge: rgb(30 44 62 / 0.14);
   --color-glow: #c2500a;
-  --color-amber: #a86400;
+  --color-amber: #965800;
   --color-green: #14803c;
   --color-sky: #0b72a8;
-  --color-danger: #d02347;
+  --color-danger: #b91c3c;
   --list-ink: 28%;
   --knob: #fff;
   --dial-from: #f0803c;
@@ -419,7 +426,7 @@ summary {
 @utility field {
   width: 100%;
   border-radius: var(--radius-control);
-  border: 1px solid transparent;
+  border: 1px solid var(--field-edge, transparent);
   background: var(--color-field, color-mix(in srgb, var(--color-foreground) 6%, transparent));
   padding: 0.625rem 0.875rem;
   color: var(--color-foreground);

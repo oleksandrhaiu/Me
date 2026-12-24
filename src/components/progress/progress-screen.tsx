@@ -234,7 +234,7 @@ function Calendar({
                 onClick={() => onSelect(day)}
                 className={`grid size-10 place-items-center rounded-full text-sm font-semibold tabular-nums transition-colors disabled:text-muted/40 aria-pressed:ring-2 aria-pressed:ring-foreground/35 ${
                   color === "green"
-                    ? "bg-done/25 text-done enabled:hover:bg-done/35"
+                    ? "bg-done/25 text-foreground enabled:hover:bg-done/35"
                     : "enabled:hover:bg-foreground/8"
                 } ${day === today ? "font-extrabold" : ""}`}
               >

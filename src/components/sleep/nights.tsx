@@ -208,7 +208,7 @@ export function Nights({
             );
           })}
         </ol>
-        <div aria-hidden className="mt-2 mr-25 ml-17 h-4 text-xs text-muted/80 tabular-nums">
+        <div aria-hidden className="mt-2 mr-25 ml-17 h-4 text-xs text-muted tabular-nums">
           <div className="relative">
             {ticks.map((tick) => (
               <span key={tick} style={{ left: at(tick) }} className="absolute -translate-x-1/2">

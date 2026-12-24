@@ -66,7 +66,7 @@ function Panel({ label, children }: { label: string; children: ReactNode }) {
         transition={{ duration: 0.2 }}
         onClick={close}
         data-overlay="always"
-        className="fixed inset-x-0 top-0 -bottom-[50vh] z-40 bg-shade/55 md:hidden"
+        className="fixed inset-x-0 top-0 -bottom-[50vh] z-40 bg-scrim md:hidden"
       />
       <motion.aside
         ref={ref}

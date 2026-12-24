@@ -188,7 +188,7 @@ export function MobileAdd({
             transition={{ duration: 0.2 }}
             onPointerDown={close}
             data-overlay="always"
-            className="fixed inset-x-0 top-0 -bottom-[50vh] z-30 bg-shade/50 md:hidden"
+            className="fixed inset-x-0 top-0 -bottom-[50vh] z-30 bg-scrim md:hidden"
           />
         )}
       </AnimatePresence>

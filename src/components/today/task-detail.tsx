@@ -8,6 +8,7 @@ import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
 import { SheetGrip } from "@/components/shell/bottom-sheet";
 import { useSheetDrag } from "@/components/use-sheet-drag";
+import { useSmoothHeight } from "@/components/use-smooth-height";
 import { withTask, withTaskPatch } from "@/lib/rules/optimistic";
 import { FELT, REWARD, type Difficulty } from "@/lib/rules/points";
 import type { TodayTask } from "@/lib/today/types";
@@ -32,11 +33,14 @@ import { useTaskActions } from "./use-task-actions";
  */
 export function TaskPeek({
   label = t("Задача"),
+  view = "",
   wide = false,
   children,
   onClose,
 }: {
   label?: string;
+  /** Что внутри: сменилось — высота листа плавно подстраивается. */
+  view?: string;
   /** Развёрнуто поверх списка, чтобы писать на просторе. */
   wide?: boolean;
   children: ReactNode;
@@ -46,6 +50,7 @@ export function TaskPeek({
   const ref = useRef<HTMLElement>(null);
   // Выезд ведёт translate (--peek), палец — transform.
   useSheetDrag(ref, onClose, "transform");
+  useSmoothHeight(ref, view);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -84,7 +89,7 @@ export function TaskPeek({
         exit={{ opacity: 0 }}
         // Под затемнением плашки из стопки внизу не нужны (globals.css).
         data-overlay={wide ? "always" : "narrow"}
-        className={`fixed inset-0 z-30 bg-shade/50 ${wide ? "" : "xl:hidden"}`}
+        className={`fixed inset-0 z-30 bg-scrim ${wide ? "" : "xl:hidden"}`}
       />
       <motion.aside
         ref={ref}

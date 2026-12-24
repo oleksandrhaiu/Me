@@ -55,7 +55,7 @@ export function HabitMonth({
               title={notes[day] ?? (!marked && isSkipped(day) ? t("Пропуск") : undefined)}
               className={`relative grid size-9 place-items-center text-sm rounded-full transition-colors pointer-coarse:size-11 ${
                 marked
-                  ? "bg-done/20 font-semibold text-done enabled:hover:bg-done/30"
+                  ? "bg-done/25 font-semibold text-foreground enabled:hover:bg-done/30"
                   : isSkipped(day)
                     ? "border border-dashed border-foreground/30 text-muted enabled:hover:bg-foreground/12"
                     : missed
