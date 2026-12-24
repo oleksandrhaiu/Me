@@ -125,7 +125,7 @@ export function TodayScreen() {
               // Здесь только задачи. Режим виден, пока включён: он меняет правила дня.
               (showMode || state.sidebar.notes.today) && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                  {/* Обычный день не пишем: вход в «Состояние» — в «Обзоре» и в меню аватарки. */}
+                  {/* Обычный день не пишем: вход в «Состояние» — в «Пульте» и в меню аватарки. */}
                   {showMode && (
                     <Link
                       href="/state"

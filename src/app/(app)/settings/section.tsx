@@ -23,6 +23,7 @@ import { TabSettings } from "@/components/settings/tab-settings";
 import { GuideScreen } from "@/components/today/guide-screen";
 import { t } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Person } from "@/lib/people/types";
 import { currentUser } from "@/lib/supabase/user";
 
 /** Один раздел настроек. Читает из базы только то, что нужно этому разделу. */
@@ -35,7 +36,13 @@ export async function SettingsSectionView({ id }: { id: SettingsSection }) {
       <h2 id={`${id}-title`} className="section-title max-lg:sr-only">
         {sectionTitle(id)}
       </h2>
-      <Body id={id} userId={user.id} email={user.email} hasPassword={user.hasPassword} />
+      <Body
+        id={id}
+        userId={user.id}
+        email={user.email}
+        hasPassword={user.hasPassword}
+        person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }}
+      />
     </section>
   );
 }
@@ -66,11 +73,13 @@ async function Body({
   userId,
   email,
   hasPassword,
+  person,
 }: {
   id: SettingsSection;
   userId: string;
   email: string;
   hasPassword: boolean;
+  person: Pick<Person, "name" | "emoji" | "photo">;
 }): Promise<ReactNode> {
   const db = createAdminClient();
   switch (id) {
@@ -103,7 +112,7 @@ async function Body({
             </SettingRow>
           </SettingGroup>
           <div className="md:hidden">
-            <NavSetup />
+            <NavSetup person={person} />
           </div>
           <RulesForm initial={initial} part="time" />
           <InstallGuide />

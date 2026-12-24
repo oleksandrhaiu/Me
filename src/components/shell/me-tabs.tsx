@@ -7,7 +7,7 @@ import { Highlight } from "@/components/highlight";
 import { ICONS } from "@/components/icon";
 import { useInstalled } from "@/components/use-installed";
 
-/** Страницы о самом человеке: в меню аватарки, в «Обзоре» и вкладками на телефоне. */
+/** Страницы о самом человеке: в меню аватарки, в «Пульте» и вкладками на телефоне. */
 export const ME_PAGES = [
   {
     href: "/me",

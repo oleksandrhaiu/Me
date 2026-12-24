@@ -7,6 +7,16 @@ import { setSheet, sheetGone, useSheet, type Sheet } from "./browse";
 
 const close = () => setSheet(null);
 
+/** Esc закрывает то, что открыто над нижним меню. */
+export function useEscape(open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+}
+
 /**
  * Лист снизу на телефоне. Выезжает из-под нижнего меню и туда же уходит: свайпом вниз с любого
  * места, нажатием мимо, Esc или любой кнопкой меню.
@@ -21,12 +31,7 @@ export function BottomSheet({
   children: ReactNode;
 }) {
   const open = useSheet() === id;
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  useEscape(open);
 
   return (
     <AnimatePresence onExitComplete={sheetGone}>

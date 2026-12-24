@@ -115,7 +115,7 @@ const PLAY = "Играть</button>";
 const render = (changes: Partial<TodayState>, screen: ReactNode = <TodayScreen />) =>
   renderToStaticMarkup(
     <TodayProvider initialState={{ ...BASE, ...changes }}>
-      <AppBody>{screen}</AppBody>
+      <AppBody person={{ id: "me", name: "Я", emoji: null, photo: null }}>{screen}</AppBody>
     </TodayProvider>,
   ).replace(/<!-- -->/g, "");
 

@@ -7,6 +7,7 @@ import { AppBody } from "@/components/shell/app-shell";
 import { AppNav } from "@/components/shell/app-nav";
 import { AppSkeleton } from "@/components/shell/skeletons";
 import { TodayProvider } from "@/components/today/today-provider";
+import type { Person } from "@/lib/people/types";
 import { RuleError } from "@/lib/rules/error";
 import { DEFAULT_PREFS, prefsOf } from "@/lib/rules/prefs";
 import { readSidebar } from "@/lib/rules/sidebar";
@@ -25,14 +26,22 @@ async function loadDay(userId: string) {
   }
 }
 
-async function Today({ userId, children }: { userId: string; children: ReactNode }) {
+async function Today({
+  userId,
+  person,
+  children,
+}: {
+  userId: string;
+  person: Person;
+  children: ReactNode;
+}) {
   const day = await loadDay(userId);
   if (!day) redirect("/auth/out");
   return (
     <TodayProvider initialState={day}>
       <AppearanceSync />
       <Snow />
-      <AppBody>{children}</AppBody>
+      <AppBody person={person}>{children}</AppBody>
     </TodayProvider>
   );
 }
@@ -40,6 +49,12 @@ async function Today({ userId, children }: { userId: string; children: ReactNode
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await currentUser();
   if (!user) redirect("/login");
+  const person = {
+    id: user.id,
+    name: user.name || user.email,
+    emoji: user.emoji,
+    photo: user.photo,
+  };
   // Меню зависит от настроек: режим без игр и разделы в нижнем меню телефона.
   const { data: settings } = await createAdminClient()
     .from("settings")
@@ -57,14 +72,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           и под меню остаётся пустая полоса. */}
       {/* Отступ --top нужен и планшету: меню стоит сверху, и iPad размыл бы его под часами. */}
       <div className="flex min-h-lvh flex-col pt-(--top) pb-[calc(6rem+var(--strip,0px))] md:h-dvh md:min-h-0 md:overflow-hidden md:pb-0">
-        <AppNav
-          person={{ name: user.name || user.email, emoji: user.emoji, photo: user.photo }}
-          prefs={prefs}
-          order={readSidebar(settings?.sidebar).nav}
-        />
+        <AppNav person={person} prefs={prefs} order={readSidebar(settings?.sidebar).nav} />
         <div className="flex min-h-0 flex-1 max-md:flex-col max-md:overflow-x-clip">
           <Suspense fallback={<AppSkeleton />}>
-            <Today userId={user.id}>{children}</Today>
+            <Today userId={user.id} person={person}>
+              {children}
+            </Today>
           </Suspense>
         </div>
       </div>

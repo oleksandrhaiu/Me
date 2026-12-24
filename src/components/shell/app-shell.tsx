@@ -1,6 +1,7 @@
 "use client";
 
 import { t } from "@/lib/i18n";
+import type { Person } from "@/lib/people/types";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Intro } from "@/components/intro/intro";
@@ -16,7 +17,6 @@ import { NavOrderSync } from "./nav-order";
 import { NowCards } from "./now-cards";
 import { DesktopMenu } from "./desktop-menu";
 import { NotifyPrompt } from "./notify-prompt";
-import { Search } from "./search";
 import { SleepNudge } from "./sleep-nudge";
 import { UpdateBanner } from "./update-banner";
 import { TimerStrip } from "./timer-strip";
@@ -26,9 +26,9 @@ import { SideFoot } from "./side-foot";
 
 /**
  * Сам экран, а рядом с делами ещё и колонка со списками. На компьютере они прокручиваются отдельно.
- * На телефоне колонки нет: списки и «Обзор» — листы снизу (browse-sheet.tsx).
+ * На телефоне колонки нет: списки — лист снизу, остальное — «Пульт» (browse-sheet.tsx).
  */
-export function AppBody({ children }: { children: ReactNode }) {
+export function AppBody({ person, children }: { person: Person; children: ReactNode }) {
   const onTasks = isTaskPath(usePathname());
 
   return (
@@ -47,8 +47,7 @@ export function AppBody({ children }: { children: ReactNode }) {
         )}
         <SwipePages>{children}</SwipePages>
       </TaskDrag>
-      <PhoneSheets />
-      <Search />
+      <PhoneSheets person={person} />
       <TimerStrip />
       <EdgeGuard />
       <HoldMenu />

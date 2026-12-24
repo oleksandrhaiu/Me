@@ -28,7 +28,17 @@ export const hasPoints = (mode: string) => mode === "points" || mode === "score"
 export const hasGames = (mode: string) => mode === "points" || mode === "tracker";
 
 /** Разделы, которые можно поставить в нижнее меню телефона. */
-export const MOBILE_TABS = ["tasks", "focus", "games", "sleep", "habits", "me"] as const;
+export const MOBILE_TABS = [
+  "tasks",
+  "focus",
+  "games",
+  "sleep",
+  "habits",
+  "me",
+  "progress",
+  "people",
+  "settings",
+] as const;
 export type MobileTab = (typeof MOBILE_TABS)[number];
 
 /** Цель дня в «Делах»: plan — строка плана, games — плашка с играми после дела, off — нигде. */
@@ -55,7 +65,7 @@ export const DEFAULT_PREFS: Prefs = {
   pointsMode: "points",
   askPoints: false,
   habitsInToday: false,
-  mobileTabs: ["tasks", "focus", "habits"],
+  mobileTabs: ["tasks", "focus", "habits", "me"],
   goalView: "plan",
   dayPlan: 30,
   notify: DEFAULT_NOTIFY,

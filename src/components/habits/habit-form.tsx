@@ -370,7 +370,7 @@ function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => voi
       {/* Поменяли — кнопка выходит снизу и остаётся под рукой. Не меняли — её нет. */}
       {habit && (
         // Фон тянется и под кнопку: у листа телефона снизу ещё отступ, форма в нём просвечивала.
-        <div className="sticky bottom-0 z-10 -mt-3 bg-raised after:absolute after:inset-x-0 after:top-full after:h-16 after:bg-inherit xl:bg-pane">
+        <div className="sticky bottom-0 z-10 -mt-3 bg-pane after:absolute after:inset-x-0 after:top-full after:h-16 after:bg-inherit">
           <Unfold show={changed || !rules}>
             <div className="pt-3 pb-5">
               <button

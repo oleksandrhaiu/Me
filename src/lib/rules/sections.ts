@@ -1,24 +1,31 @@
 import type { MobileTab } from "./prefs";
 
-/** Страницы раздела «Я»: свайп идёт и по ним. */
-const ME = ["/me", "/progress", "/people", "/settings"];
-const HREF: Record<MobileTab, string[]> = {
-  tasks: ["/"],
-  focus: ["/focus"],
-  games: ["/games"],
-  sleep: ["/sleep"],
-  habits: ["/habits"],
-  me: ME,
+/** Страницы о самом человеке: пока их не поставили в меню отдельно, они идут сразу за «Я». */
+const ABOUT: MobileTab[] = ["progress", "people", "settings"];
+const HREF: Record<MobileTab, string> = {
+  tasks: "/",
+  focus: "/focus",
+  games: "/games",
+  sleep: "/sleep",
+  habits: "/habits",
+  me: "/me",
+  progress: "/progress",
+  people: "/people",
+  settings: "/settings",
 };
 
 /**
  * Разделы в том порядке, в каком их листают пальцем: сначала те, что в нижнем меню, за ними остальные,
- * которые лежат в «Обзоре».
+ * которые лежат в «Пульте».
  */
 export function sectionLine(order: MobileTab[], pinned: MobileTab[]): string[] {
-  const shown = order.filter((key) => pinned.includes(key));
-  const rest = order.filter((key) => !pinned.includes(key));
-  return [...shown, ...rest].flatMap((key) => HREF[key]);
+  const about = ABOUT.filter((key) => !pinned.includes(key));
+  const main = order.filter((key) => !about.includes(key));
+  const shown = main.filter((key) => pinned.includes(key));
+  const rest = main.filter((key) => !pinned.includes(key));
+  return [...shown, ...rest]
+    .flatMap((key) => (key === "me" ? [key, ...about] : [key]))
+    .map((key) => HREF[key]);
 }
 
 /** Соседний раздел: step 1 — следующий, -1 — прежний. На вложенных экранах и по краям соседа нет. */

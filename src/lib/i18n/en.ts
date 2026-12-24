@@ -800,8 +800,11 @@ export const EN: Words = {
   Режим: "Mode",
   "Привычки в «Сегодня»": "Habits in “Today”",
   "Разделы в нижнем меню": "Bottom menu sections",
-  "Чем больше разделов, тем компактнее меню. Остальное — в «Обзоре»":
-    "More sections make the menu more compact. The rest is in “Overview”",
+  "Чем больше разделов, тем компактнее меню. Остальное открывает «Я», а без неё — свайп меню вверх":
+    "The more sections, the more compact the menu. “Me” opens the rest, and without it, swipe the menu up",
+  "Все разделы": "All sections",
+  "Нет сил": "Low energy",
+  "Заявки: {0}": "Requests: {0}",
   Звуки: "Sounds",
   "Конец фокуса и игры, напоминания. Только на этом устройстве":
     "End of focus and games, reminders. This device only",
@@ -1294,8 +1297,6 @@ export const EN: Words = {
   "Это проба, задача не создаётся. Узнал лишнее — в новой задаче нажми Backspace сразу после слова.":
     "This is just a test, no task is created. Wrong guess? In a new task, press Backspace right after the word.",
   "Что можно написать": "What you can type",
-  Разделы: "Sections",
-  "Задача, привычка, раздел": "Task, habit, section",
   "Разбор выключен": "Review is off",
   "Разобрать просроченное": "Go through overdue",
   "Не предлагать": "Don’t offer",

@@ -92,7 +92,7 @@ export function TaskPeek({
         animate={{ "--peek": "0%" }}
         exit={{ "--peek": "100%" }}
         transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0.8, 0.2, 1] }}
-        className={`fixed inset-x-0 bottom-0 z-30 max-h-[88dvh] translate-y-(--peek) overflow-y-auto overscroll-contain rounded-t-card border-foreground/10 bg-raised pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-shade/60 md:top-[calc(var(--top)+3.75rem)] md:right-0 md:left-auto md:max-h-none md:translate-x-(--peek) md:translate-y-0 md:rounded-none md:rounded-tl-card md:border-t md:border-l md:transition-[width] md:duration-240 md:ease-out xl:bg-pane ${
+        className={`fixed inset-x-0 bottom-0 z-30 max-h-[88dvh] translate-y-(--peek) overflow-y-auto overscroll-contain rounded-t-card border-foreground/10 bg-pane pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-shade/60 md:top-[calc(var(--top)+3.75rem)] md:right-0 md:left-auto md:max-h-none md:translate-x-(--peek) md:translate-y-0 md:rounded-none md:rounded-tl-card md:border-t md:border-l md:transition-[width] md:duration-240 md:ease-out ${
           wide ? "md:w-[min(100vw-5rem,60rem)]" : "md:w-md"
         }`}
       >
@@ -283,7 +283,7 @@ export function TaskDetail({
         )}
       </div>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-0.5 border-t border-foreground/6 bg-raised px-3 py-2 md:px-6 xl:bg-pane">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-0.5 border-t border-foreground/6 bg-pane px-3 py-2 md:px-6">
         <PriorityMenu compact value={task.priority} onChange={(priority) => change({ priority })} />
         <DifficultyMenu
           compact

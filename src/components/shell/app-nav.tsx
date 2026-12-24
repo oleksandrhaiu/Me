@@ -5,7 +5,7 @@ import { motion, Reorder } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
-import { Icon, ICONS } from "@/components/icon";
+import { ICONS } from "@/components/icon";
 import { Avatar } from "@/components/account/avatar";
 import { Logo } from "@/components/brand/logo";
 import type { Person } from "@/lib/people/types";
@@ -23,7 +23,17 @@ import { isMePath } from "./me-tabs";
 import { isTaskPath } from "./task-paths";
 import { hasGames } from "@/lib/rules/prefs";
 
-export const TABS: { key: MobileTab; href: string; label: string; icon: string | null }[] = [
+export interface Tab {
+  key: MobileTab;
+  href: string;
+  label: string;
+  /** null — вместо значка аватарка. */
+  icon: string | null;
+  /** Сетка значка: у общих значков (ICONS) она 16, у разделов 24. */
+  box?: 16;
+}
+
+export const TABS: Tab[] = [
   {
     key: "tasks",
     href: "/",
@@ -73,7 +83,39 @@ export const TABS: { key: MobileTab; href: string; label: string; icon: string |
     },
     icon: null,
   },
+  // На компьютере эти трое в меню аватарки, а на телефоне их можно поставить вниз.
+  {
+    key: "progress",
+    href: "/progress",
+    get label() {
+      return t("Прогресс");
+    },
+    icon: ICONS.star,
+    box: 16,
+  },
+  {
+    key: "people",
+    href: "/people",
+    get label() {
+      return t("Друзья");
+    },
+    icon: ICONS.people,
+    box: 16,
+  },
+  {
+    key: "settings",
+    href: "/settings",
+    get label() {
+      return t("Настройки");
+    },
+    icon: ICONS.gear,
+    box: 16,
+  },
 ];
+
+const MINE: MobileTab[] = ["me", "progress", "people", "settings"];
+/** О самом человеке: на компьютере в полосе разделов таких нет. */
+export const isMine = (key: MobileTab) => MINE.includes(key);
 
 export function isActive(href: string, path: string) {
   if (href === "/") return isTaskPath(path) || path === "/state";
@@ -81,50 +123,59 @@ export function isActive(href: string, path: string) {
   return path === href || path.startsWith(`${href}/`);
 }
 
-/** Значок раздела, а у «Я» — аватарка. */
-export function TabIcon({
-  tab,
-  person,
-  active,
-  size = "size-6",
-}: {
-  tab: (typeof TABS)[number];
-  person: Pick<Person, "name" | "emoji" | "photo">;
-  active: boolean;
-  /** На телефоне: чем больше разделов в меню, тем меньше. */
-  size?: string;
-}) {
-  if (!tab.icon) return <Avatar person={person} className={`${size} text-sm`} />;
+/** Значок раздела одной толщины, какой бы ни была его сетка. */
+export function TabGlyph({ tab, className }: { tab: Tab; className: string }) {
+  const box = tab.box ?? 24;
   return (
     <svg
       aria-hidden
-      viewBox="0 0 24 24"
-      className={`${size} md:size-4.5 ${active ? "text-primary" : ""}`}
+      viewBox={`0 0 ${box} ${box}`}
+      className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.9"
+      strokeWidth={(1.9 * box) / 24}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d={tab.icon} />
+      <path d={tab.icon ?? ""} />
     </svg>
   );
+}
+
+/** Значок раздела, а у «Я» — аватарка. */
+function TabIcon({
+  tab,
+  person,
+  active,
+  size,
+}: {
+  tab: Tab;
+  person: Pick<Person, "name" | "emoji" | "photo">;
+  active: boolean;
+  /** На телефоне: чем больше разделов в меню, тем меньше. */
+  size: string;
+}) {
+  if (!tab.icon) return <Avatar person={person} className={`${size} text-sm`} />;
+  return <TabGlyph tab={tab} className={`${size} md:size-4.5 ${active ? "text-primary" : ""}`} />;
 }
 
 const ITEM =
   "relative flex flex-col items-center gap-0.5 rounded-full py-1 font-semibold transition-colors duration-150 active:scale-97 md:h-9 md:flex-row md:gap-2 md:px-4 md:py-0 md:text-sm pointer-coarse:md:h-11";
 
-/** Размер значка и подписи на телефоне по числу кнопок: до четырёх — обычный, дальше каждая ужимает меню. */
-const FIT = [
+/** Размер значка и подписи на телефоне по числу кнопок: до четырёх — обычный, дальше каждая ужимает меню, а с восьми остаются одни значки. */
+const FIT: { icon: string; text: string; bare?: boolean }[] = [
   { icon: "size-6", text: "text-[0.6875rem]" },
   { icon: "size-5.5", text: "text-[0.65625rem]" },
   { icon: "size-5.5", text: "text-[0.625rem] tracking-tight" },
   { icon: "size-5", text: "text-[0.5625rem] tracking-tight" },
+  { icon: "size-6", text: "max-md:py-2.5", bare: true },
 ];
+/** Столько меню проходит под пальцем вверх, прежде чем откроется «Пульт». */
+const PULL_PX = 24;
 
 /**
- * На телефоне нижнее меню, как в Todoist: разделы на выбор, хоть все, и «Обзор» со всем остальным
- * (browse-sheet.tsx). На компьютере полоса
+ * На телефоне нижнее меню, как в Todoist: разделы на выбор, хоть все. «Я» открывает «Пульт» со всем
+ * остальным (pult.tsx), его же вытягивают из меню вверх. На компьютере полоса
  * сверху: разделы по центру, человек справа. Без игр в настройках нет и раздела игр.
  */
 export function AppNav({
@@ -156,11 +207,13 @@ export function AppNav({
     dragged ?? saved,
   );
   // «Я» на компьютере стоит справа, а не в ряду.
-  const first = tabs.find(({ icon }) => icon) ?? TABS[0];
+  const first = tabs.find(({ key }) => !isMine(key)) ?? TABS[0];
   const pinned = tabs.filter(({ key }) => prefs.mobileTabs.includes(key));
-  const fit = FIT[Math.min(FIT.length - 1, Math.max(0, pinned.length + 1 - 4))];
-  const rest = tabs.filter(({ key }) => !prefs.mobileTabs.includes(key));
-  const restActive = rest.some(({ href }) => isActive(href, pathname));
+  const fit = FIT[Math.min(FIT.length - 1, Math.max(0, pinned.length - 4))];
+  const hasMe = prefs.mobileTabs.includes("me");
+  // Открыт раздел, которого в меню нет: он в «Пульте», значит, подсвечено «Я».
+  const elsewhere = !pinned.some(({ key, href }) => key !== "me" && isActive(href, pathname));
+  const pull = useRef<{ x: number; y: number } | null>(null);
 
   // На iPhone окно приложения иногда кончается над полоской «Домой». Фон панели тянется ниже
   // края, и пустой полосы под ней не видно; так же тянутся затемнения и списки дел.
@@ -173,8 +226,32 @@ export function AppNav({
         event.preventDefault();
         setSheet("tabs");
       }}
-      className={`fixed inset-x-0 bottom-0 touch-pan-y touch-pinch-zoom border-t border-foreground/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${above ? "z-50" : "z-20"}`}
+      onTouchStart={({ touches }) => {
+        pull.current =
+          touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : null;
+      }}
+      onTouchMove={({ touches }) => {
+        if (!pull.current || !window.matchMedia(PHONE).matches) return;
+        const up = pull.current.y - touches[0].clientY;
+        if (Math.abs(up) < PULL_PX || Math.abs(touches[0].clientX - pull.current.x) > Math.abs(up))
+          return;
+        pull.current = null;
+        setSheet(up > 0 ? "browse" : null);
+      }}
+      className={`fixed inset-x-0 bottom-0 touch-pinch-zoom border-t border-foreground/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${above ? "z-50" : "z-20"}`}
     >
+      {!hasMe && (
+        // «Я» убрали: «Пульт» вытягивают за ручку или нажимают на неё.
+        <button
+          type="button"
+          aria-label={t("Все разделы")}
+          aria-expanded={browse}
+          onClick={() => setSheet(browse ? null : "browse")}
+          className="absolute -top-3 left-1/2 z-10 grid h-6 w-20 -translate-x-1/2 place-items-center md:hidden"
+        >
+          <span className="mt-1.5 h-1 w-8 rounded-full bg-foreground/20" />
+        </button>
+      )}
       <div className="hidden md:block">
         {/* Логотип ведёт в первый раздел: порядок у каждого свой. */}
         <Link
@@ -196,9 +273,11 @@ export function AppNav({
         className="relative mx-auto flex max-w-md md:max-w-none md:gap-0.5 md:rounded-full md:bg-(--color-tile) md:p-1"
       >
         {tabs.map((tab) => {
-          const active = isActive(tab.href, pathname);
-          // На телефоне видны только выбранные, на компьютере — все, кроме «Я»: он справа.
+          const me = tab.key === "me";
+          const active = me ? elsewhere : isActive(tab.href, pathname);
+          // На телефоне видны только выбранные, на компьютере — все, кроме страниц о человеке: они справа.
           const phone = pinned.includes(tab) ? "" : "max-md:hidden";
+          const label = <span className={fit.bare ? "max-md:hidden" : ""}>{tab.label}</span>;
           return (
             <Reorder.Item
               as="li"
@@ -215,7 +294,7 @@ export function AppNav({
                 // Отпустили над разделом — браузер ещё пришлёт нажатие, это не переход.
                 setTimeout(() => (moved.current = false));
               }}
-              className={`relative flex-1 ${tab.icon ? "" : "md:hidden"} ${phone}`}
+              className={`relative flex-1 ${isMine(tab.key) ? "md:hidden" : ""} ${phone}`}
             >
               {active && (
                 <motion.span
@@ -226,45 +305,43 @@ export function AppNav({
                   className="absolute inset-0 bg-primary/20"
                 />
               )}
-              <Link
-                href={tab.href}
-                prefetch
-                replace={installed}
-                draggable={false}
-                onClick={(event) => {
-                  if (moved.current) return event.preventDefault();
-                  // Раздел уже открыт — адрес не сменится, лист закрываем сами.
-                  setSheet(null);
-                  // Этот экран и так открыт: наверх, а потом к началу раздела.
-                  if (pathname !== tab.href || !window.matchMedia(PHONE).matches) return;
-                  event.preventDefault();
-                  if (!browse) pressAgain(tab.href);
-                }}
-                aria-current={active ? "page" : undefined}
-                className={`${ITEM} ${fit.text} ${active ? "text-foreground" : "text-muted hover:text-foreground"}`}
-              >
-                <TabIcon tab={tab} person={person} active={active} size={fit.icon} />
-                {tab.label}
-              </Link>
+              {me ? (
+                <button
+                  type="button"
+                  aria-expanded={browse}
+                  aria-label={fit.bare ? tab.label : undefined}
+                  onClick={() => setSheet(browse ? null : "browse")}
+                  className={`${ITEM} ${fit.text} w-full ${browse || active ? "text-foreground" : "text-muted"}`}
+                >
+                  <TabIcon tab={tab} person={person} active={active} size={fit.icon} />
+                  {label}
+                </button>
+              ) : (
+                <Link
+                  href={tab.href}
+                  prefetch
+                  replace={installed}
+                  draggable={false}
+                  onClick={(event) => {
+                    if (moved.current) return event.preventDefault();
+                    // Раздел уже открыт — адрес не сменится, лист закрываем сами.
+                    setSheet(null);
+                    // Этот экран и так открыт: наверх, а потом к началу раздела.
+                    if (pathname !== tab.href || !window.matchMedia(PHONE).matches) return;
+                    event.preventDefault();
+                    if (!browse) pressAgain(tab.href);
+                  }}
+                  aria-label={fit.bare ? tab.label : undefined}
+                  aria-current={active ? "page" : undefined}
+                  className={`${ITEM} ${fit.text} ${active ? "text-foreground" : "text-muted hover:text-foreground"}`}
+                >
+                  <TabIcon tab={tab} person={person} active={active} size={fit.icon} />
+                  {label}
+                </Link>
+              )}
             </Reorder.Item>
           );
         })}
-        <li className="flex-1 md:hidden">
-          <button
-            type="button"
-            aria-expanded={browse}
-            onClick={() => setSheet(browse ? null : "browse")}
-            className={`${ITEM} ${fit.text} w-full ${browse || restActive ? "text-foreground" : "text-muted"}`}
-          >
-            <span className={`grid place-items-center ${fit.icon}`}>
-              <Icon
-                path={ICONS.browse}
-                className={`size-[92%] ${browse || restActive ? "text-primary" : ""}`}
-              />
-            </span>
-            {t("Обзор")}
-          </button>
-        </li>
       </Reorder.Group>
       <div className="hidden items-center gap-2 justify-self-end md:flex">
         <FriendsRace />

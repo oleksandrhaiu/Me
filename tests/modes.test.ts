@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { evaluateGate, FREE_PLAY_MINUTES, type GateInput } from "@/lib/rules/gate";
-import { DEFAULT_PREFS, hasGames, hasPoints, POINTS_MODES, readPrefs } from "@/lib/rules/prefs";
+import {
+  DEFAULT_PREFS,
+  MOBILE_TABS,
+  hasGames,
+  hasPoints,
+  POINTS_MODES,
+  readPrefs,
+} from "@/lib/rules/prefs";
 import { goalHint } from "@/components/today/day-goal";
 
 const input = (points_mode: string): GateInput => ({
@@ -56,11 +63,11 @@ describe("настройки", () => {
     expect(readPrefs({ mobileTabs: ["focus", "focus", "sleep"] })).toEqual({
       mobile_tabs: ["focus", "sleep"],
     });
-    const all = ["tasks", "focus", "games", "sleep", "habits", "me"];
+    const all = [...MOBILE_TABS];
     expect(readPrefs({ mobileTabs: all })).toEqual({ mobile_tabs: all });
     expect(() => readPrefs({ pointsMode: "chaos" })).toThrow();
     expect(() => readPrefs({})).toThrow();
-    expect(DEFAULT_PREFS.mobileTabs).toHaveLength(3);
+    expect(DEFAULT_PREFS.mobileTabs).toContain("me");
   });
 });
 

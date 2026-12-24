@@ -1,27 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { verdictOf } from "@/lib/rules/review";
-import { matchScore, search } from "@/lib/rules/search";
 import { readSidebar } from "@/lib/rules/sidebar";
 
 const still = { x: 0, y: 0 };
-
-describe("поиск", () => {
-  it("регистр и ё не важны, нужны все слова", () => {
-    expect(matchScore("Отчёт по курсовой", "отчет")).toBe(3);
-    expect(matchScore("Отчёт по курсовой", "КУРС")).toBe(2);
-    expect(matchScore("Отчёт по курсовой", "курс отч")).toBe(2);
-    expect(matchScore("Отчёт по курсовой", "совой")).toBe(1);
-    expect(matchScore("Отчёт по курсовой", "курс магазин")).toBe(0);
-    expect(matchScore("Отчёт", "  ")).toBe(0);
-  });
-
-  it("лучшее сверху", () => {
-    expect(search(["Купить хлеб", "Хлеб", "Молоко"], "хлеб", (text) => text)).toEqual([
-      "Хлеб",
-      "Купить хлеб",
-    ]);
-  });
-});
 
 describe("разбор просроченного", () => {
   it("вправо — сегодня, влево — завтра, вниз — корзина", () => {

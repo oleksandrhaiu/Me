@@ -9,15 +9,19 @@ import { Switch } from "@/components/switch";
 import { useToday } from "@/components/today/today-provider";
 import { t } from "@/lib/i18n";
 import { hasGames, type MobileTab } from "@/lib/rules/prefs";
+import { Avatar } from "@/components/account/avatar";
+import type { Person } from "@/lib/people/types";
 import { inOrder } from "@/lib/rules/sidebar";
-import { TABS } from "./app-nav";
+import { TabGlyph, TABS, type Tab } from "./app-nav";
 import { saveNavOrder } from "./nav-order";
 
+type Me = Pick<Person, "name" | "emoji" | "photo">;
+
 /**
- * Нижнее меню телефона: сколько угодно разделов и их порядок, остальное — в «Обзоре». Меню под листом
+ * Нижнее меню телефона: сколько угодно разделов и их порядок, остальное — в «Пульте». Меню под листом
  * меняется сразу. Порядок общий с главным меню на компьютере.
  */
-export function NavSetup() {
+export function NavSetup({ person }: { person: Me }) {
   const { state } = useToday();
   const { prefs, change } = usePrefs();
   // Пока тащат, порядок живёт здесь. На сервер он уходит, когда раздел отпустили.
@@ -44,7 +48,9 @@ export function NavSetup() {
   return (
     <SettingGroup
       title={t("Нижнее меню")}
-      note={t("Чем больше разделов, тем компактнее меню. Остальное — в «Обзоре»")}
+      note={t(
+        "Чем больше разделов, тем компактнее меню. Остальное открывает «Я», а без неё — свайп меню вверх",
+      )}
     >
       <Reorder.Group
         axis="y"
@@ -58,6 +64,7 @@ export function NavSetup() {
             <Row
               key={tab.key}
               tab={tab}
+              person={person}
               on={on}
               disabled={on && chosen.length === 1}
               onChange={() =>
@@ -79,13 +86,15 @@ export function NavSetup() {
 
 function Row({
   tab,
+  person,
   on,
   disabled,
   onChange,
   onStep,
   onDrop,
 }: {
-  tab: (typeof TABS)[number];
+  tab: Tab;
+  person: Me;
   on: boolean;
   disabled: boolean;
   onChange: () => void;
@@ -122,23 +131,12 @@ function Row({
           label={
             <span className="flex items-center gap-3">
               {tab.icon ? (
-                <svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
+                <TabGlyph
+                  tab={tab}
                   className={`size-5.5 transition-colors ${on ? "text-primary" : "text-muted"}`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d={tab.icon} />
-                </svg>
-              ) : (
-                <Icon
-                  path={ICONS.user}
-                  className={`size-5.5 ${on ? "text-primary" : "text-muted"}`}
                 />
+              ) : (
+                <Avatar person={person} className="-mx-0.5 size-6.5 text-sm" />
               )}
               {tab.label}
             </span>

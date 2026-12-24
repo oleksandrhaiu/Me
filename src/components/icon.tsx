@@ -17,7 +17,6 @@ export function Icon({ path, className = "size-4" }: { path: string; className?:
 }
 
 export const ICONS = {
-  search: "M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM10.3 10.3 13.5 13.5",
   circle: "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12Z",
   stack: "M3 7h10v6H3zM4.5 4.8h7M6 2.6h4",
   user: "M8 8a2.7 2.7 0 1 0 0-5.4A2.7 2.7 0 0 0 8 8ZM3 13.5c.4-2.2 2.4-3.5 5-3.5s4.6 1.3 5 3.5",
@@ -67,7 +66,6 @@ export const ICONS = {
   archive: "M2 3h12v3H2zM3 6v6.5a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V6M6.5 9h3",
   trash: "M2.5 4h11M6 4V2.5h4V4M4 4l.5 9.5h7L12 4M6.8 7v4m2.4-4v4",
   more: "M3 8h.01M8 8h.01M13 8h.01",
-  browse: "M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z",
   menu: "M2.5 4.5h11M2.5 8h11M2.5 11.5h7",
   close: "M3 8h10m-4-4 4 4-4 4",
   back: "M10 3.5 5.5 8l4.5 4.5",

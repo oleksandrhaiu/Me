@@ -55,6 +55,12 @@ describe("свайпы", () => {
       "/people",
       "/settings",
     ]);
+    expect(
+      sectionLine(
+        ["tasks", "focus", "me", "progress", "people", "settings"],
+        ["tasks", "me", "people"],
+      ),
+    ).toEqual(["/", "/me", "/progress", "/settings", "/people", "/focus"]);
     expect(neighbour(line, "/", 1)).toBe("/sleep");
     expect(neighbour(line, "/", -1)).toBeNull();
     expect(neighbour(line, "/settings", 1)).toBeNull();
