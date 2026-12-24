@@ -14,11 +14,11 @@ const HIDDEN = "update-hidden";
  * Плашка в приложении для Mac и Windows, если вышла новая версия. Кнопка скачивает установщик
  * в обычном браузере: так обновляются и старые версии, которые сами этого не умеют.
  */
-export function UpdateBanner() {
-  const [latest, setLatest] = useState<string | null>(null);
+export function UpdateBanner({ preview }: { preview?: string }) {
+  const [latest, setLatest] = useState<string | null>(preview ?? null);
 
   useEffect(() => {
-    if (!inDesktopApp()) return;
+    if (preview || !inDesktopApp()) return;
     void (async () => {
       const [installed, answer] = await Promise.all([
         desktopVersion(),
@@ -28,9 +28,11 @@ export function UpdateBanner() {
       if (typeof version !== "string" || sessionStorage.getItem(HIDDEN) === version) return;
       if (needsUpdate(installed, version)) setLatest(version);
     })();
-  }, []);
+  }, [preview]);
 
-  const file = navigator.userAgent.includes("Windows") ? "Gloria-Setup.exe" : "Gloria.dmg";
+  const file = globalThis.navigator?.userAgent.includes("Windows")
+    ? "Gloria-Setup.exe"
+    : "Gloria.dmg";
 
   return (
     <AnimatePresence>
@@ -54,7 +56,7 @@ export function UpdateBanner() {
             aria-label={t("Позже")}
             title={t("Позже")}
             onClick={() => {
-              sessionStorage.setItem(HIDDEN, latest);
+              if (!preview) sessionStorage.setItem(HIDDEN, latest);
               setLatest(null);
             }}
             className="icon-btn"

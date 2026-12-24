@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
 import { RuleError } from "./error";
 import { MAX_HARD_TASKS, type Difficulty } from "./points";
-import { addDays } from "./time";
+import { addDays, zonedInstant } from "./time";
 
 /** 0 — без приоритета, 3 — высокий. */
 export const PRIORITIES = [3, 2, 1, 0] as const;
@@ -76,4 +76,14 @@ export function assertParent(
 /** Сначала закреплённые, потом важные, дальше по порядку добавления. */
 export function byPriority<T extends { priority: number; pinned: boolean }>(tasks: T[]): T[] {
   return tasks.toSorted((a, b) => Number(b.pinned) - Number(a.pinned) || b.priority - a.priority);
+}
+
+/** Время задачи прошло, а она не сделана. Задача без времени просрочена только на следующий день. */
+export function duePassed(
+  { day, time, done }: { day: string | null; time?: string | null; done?: boolean },
+  timeZone: string,
+  now: number,
+): boolean {
+  if (!day || !time || done) return false;
+  return now >= zonedInstant(day, time, timeZone).getTime() + 60_000;
 }

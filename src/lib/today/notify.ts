@@ -1,90 +1,27 @@
 import "server-only";
-import { withEmoji } from "@/lib/rules/emoji";
-import { isLocale, t } from "@/lib/i18n";
+import { isLocale } from "@/lib/i18n";
 import { languageOf, withLanguage } from "@/lib/i18n/server";
 import { sendPush } from "@/lib/push/send";
-import { dailyPlan } from "@/lib/rules/daily-plan";
 import { isFocusOver } from "@/lib/rules/focus";
-import { isIdle } from "@/lib/rules/habit-week";
 import { dueNotifications } from "@/lib/rules/notifications";
-import { dailyTime, isQuiet, isWanted } from "@/lib/rules/notify-prefs";
-import { addDays, zonedClock, zonedInstant } from "@/lib/rules/time";
+import { isQuiet, isWanted } from "@/lib/rules/notify-prefs";
+import { zonedClock, zonedInstant } from "@/lib/rules/time";
+import {
+  clockToday,
+  focusNotice,
+  friendNotice,
+  habitReminders,
+  morningPlan,
+  taskReminders,
+} from "@/lib/rules/reminders";
 import { loadContext, unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
-import type { TodayState } from "./types";
-import { formatShortDay } from "@/components/today/format";
-
-/** Напоминание опоздало больше чем на столько — уже не шлём. */
-const LATE_MS = 30 * 60_000;
-
-/** Время напоминания пришло и ещё не устарело. */
-const isTime = (sendAt: number, now: number) => now >= sendAt && now - sendAt <= LATE_MS;
-
-/** Дела со временем и напоминанием, которым пора напомнить. */
-function taskReminders(state: TodayState) {
-  const now = Date.parse(state.serverTime);
-  return state.tasks.flatMap((task) => {
-    if (task.done || task.archived || !task.day || !task.time) return [];
-    const at = zonedInstant(task.day, task.time, state.timeZone).getTime();
-    // Пора сразу двум — говорим один раз, ближайшим к сроку.
-    const minutes = (task.reminds ?? []).find((item) => isTime(at - item * 60_000, now));
-    if (minutes === undefined) return [];
-    const when = `${formatShortDay(task.day, state.dayDate)}, ${task.time}`;
-    return [
-      {
-        kind: `task:${task.id}:${minutes}`,
-        title: task.title,
-        body: when,
-        sessionId: null,
-        day: task.day,
-      },
-    ];
-  });
-}
-
-/** Когда сегодня будет столько времени. До закрытия дня — это уже ночь следующей даты. */
-function clockToday(state: TodayState, time: string): number {
-  const closes = zonedClock(new Date(state.closesAt), state.timeZone);
-  const dayStart = zonedInstant(state.dayDate, closes, state.timeZone).getTime();
-  const at = zonedInstant(state.dayDate, time, state.timeZone).getTime();
-  return at < dayStart
-    ? zonedInstant(addDays(state.dayDate, 1), time, state.timeZone).getTime()
-    : at;
-}
-
-/** Привычки со своим временем: ещё не отмечены, а время пришло. */
-function habitReminders(state: TodayState) {
-  const now = Date.parse(state.serverTime);
-  return state.habits.flatMap((habit) => {
-    if (habit.done || isIdle(habit, state.dayDate)) return [];
-    const time = habit.reminds?.findLast((item) => isTime(clockToday(state, item), now));
-    if (!time) return [];
-    const body = t("Пора отметить привычку");
-    return [
-      {
-        kind: `habit:${habit.id}:${time.replace(":", "")}`,
-        title: withEmoji(habit),
-        body,
-        sessionId: null,
-      },
-    ];
-  });
-}
 
 /** Заявки старше не напоминаем: о них уже знают. */
 const FRIEND_DAYS = 3;
 const TASKS_LEFT = ["17:00:00", "20:00:00"] as const;
 /** О неотмеченных привычках напоминаем в выбранное время, а если не вышло — ещё два часа. */
 const HABITS_LEFT_MS = 2 * 60 * 60_000;
-
-/** Утром в выбранное время: что на сегодня и что просрочено (rules/daily-plan.ts). */
-function morningPlan(state: TodayState) {
-  const now = Date.parse(state.serverTime);
-  const sendAt = clockToday(state, dailyTime(state.prefs.notify));
-  if (now < sendAt || now - sendAt > LATE_MS) return [];
-  const plan = dailyPlan(state.tasks, state.dayDate);
-  return plan ? [{ kind: "daily", ...plan, sessionId: null }] : [];
-}
 
 /** Куда ведёт нажатие и сколько минут уведомление ещё нужно, если телефон был не в сети. */
 function delivery(kind: string): { url?: string; minutes?: number } {
@@ -123,8 +60,7 @@ async function finishedFocus({ db, userId, now }: TodayContext) {
       now.getTime(),
     );
   if (!over) return [];
-  const body = session.title ?? t("Сделай перерыв");
-  return [{ kind: `focus:${session.id}`, title: t("Фокус завершён"), body, sessionId: null }];
+  return [focusNotice(session)];
 }
 
 /** Заявки в друзья, на которые ещё не ответили. О каждом человеке говорим один раз. */
@@ -156,12 +92,7 @@ async function friendRequests({ db, userId, now }: TodayContext) {
         fresh.map(({ user_id }) => user_id),
       ),
   );
-  return (people ?? []).map(({ user_id, name }) => ({
-    kind: `friend:${user_id}`,
-    title: t("Заявка в друзья"),
-    body: name,
-    sessionId: null,
-  }));
+  return (people ?? []).map(friendNotice);
 }
 
 /** Отправляет всё, что пора отправить. Запись в журнале не даёт сделать это дважды. */

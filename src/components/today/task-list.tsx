@@ -230,6 +230,7 @@ export function TaskList({
     const shown = same ? null : (late ?? (mixed || (nested && due !== dayDate) ? task.day : null));
     const when: When | null = shown
       ? {
+          day: shown,
           text: formatShortDay(shown, dayDate, true),
           tone: late ? "late" : shown === dayDate ? "today" : "plain",
         }

@@ -3,20 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, ICONS } from "@/components/icon";
-import { stateLink } from "@/components/state-choices";
 import { useDrag } from "@/components/today/drag";
 import { useToday } from "@/components/today/today-provider";
 import { t } from "@/lib/i18n";
 
 /**
- * Редкое — внизу под списками: корзина и под ней «Состояние». Строки такие же, как у вкладок выше:
- * значки и слова стоят на одних осях. На корзину можно бросить дело.
+ * Редкое — внизу под списками: корзина. Строка такая же, как у вкладок выше: значок и слово стоят на одних осях.
+ * На корзину можно бросить дело. «Состояние» открывает меню аватарки.
  */
 export function SideFoot() {
   const { state } = useToday();
   const path = usePathname();
   const { dragged, target } = useDrag();
-  const { usual, icon, label } = stateLink(state);
   const over = dragged?.kind === "task" && target?.key === "archive";
   const row = (lit: boolean) =>
     `flex min-w-0 items-center gap-2 rounded-control py-1.5 pr-3 pl-3 text-sm font-medium transition-colors pointer-coarse:py-2.5 ${
@@ -42,15 +40,6 @@ export function SideFoot() {
           <span className="truncate">{t("Корзина")}</span>
         </Link>
       )}
-      <Link
-        href="/state"
-        title={label}
-        aria-current={path === "/state" ? "page" : undefined}
-        className={`${row(!usual || path === "/state")} ${fill(path === "/state")}`}
-      >
-        <Icon path={icon} className={`size-4.5 ${usual ? "" : "text-primary"}`} />
-        <span className="truncate">{label}</span>
-      </Link>
     </div>
   );
 }

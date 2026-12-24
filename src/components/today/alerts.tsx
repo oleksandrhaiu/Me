@@ -167,18 +167,19 @@ export function Alerts() {
   return (
     <>
       <Toasts />
-      {ringing && (
-        <Modal title={t("Время вышло")}>
-          <p className="mt-2 text-muted">{t("Если идёт матч, доиграй и закрывай.")}</p>
-          <button
-            type="button"
-            onClick={() => acknowledge(ringing)}
-            className="btn btn-primary mt-6 w-full py-4 text-lg"
-          >
-            {t("Ок")}
-          </button>
-        </Modal>
-      )}
+      {ringing && <SessionOver onClose={() => acknowledge(ringing)} />}
     </>
+  );
+}
+
+/** Время игры вышло: окно со звуком, пока не нажмут. */
+export function SessionOver({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal title={t("Время вышло")}>
+      <p className="mt-2 text-muted">{t("Если идёт матч, доиграй и закрывай.")}</p>
+      <button type="button" onClick={onClose} className="btn btn-primary mt-6 w-full py-4 text-lg">
+        {t("Ок")}
+      </button>
+    </Modal>
   );
 }

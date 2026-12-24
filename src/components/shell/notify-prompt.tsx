@@ -19,25 +19,32 @@ const ASKED = "me:notify-asked";
  * подключает, и слать уведомления некуда. Время плана спрашиваем один раз на аккаунт, на других
  * устройствах — только разрешение, а после «Не сейчас» больше нигде (notifyOffer).
  */
-export function NotifyPrompt() {
+export function NotifyPrompt({
+  preview,
+}: {
+  /** Показать всегда и ничего не менять: для страницы состояний. */
+  preview?: { offer: "full" | "short"; onClose: () => void };
+}) {
   const { state, showToast } = useToday();
   const { prefs, change } = usePrefs();
   const [status, setStatus] = useState<PushStatus | null>(null);
   const [pending, setPending] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const time = picked ?? prefs.notify.dailyAt;
-  const offer = status && notifyOffer(prefs.notify.asked, status);
+  const offer = preview?.offer ?? (status && notifyOffer(prefs.notify.asked, status));
   const path = usePathname();
   // Сначала знакомство, потом вопрос об уведомлениях.
   const introduced = useSyncExternalStore(onIntroChange, introSeen, () => false);
 
+  const still = preview !== undefined;
   useEffect(() => {
+    if (still) return;
     syncPush().catch((error) => console.error("Устройство не сверено", error));
     if (localStorage.getItem(ASKED)) return;
     pushStatus()
       .then(setStatus)
       .catch(() => undefined);
-  }, []);
+  }, [still]);
 
   function close() {
     localStorage.setItem(ASKED, "1");
@@ -45,11 +52,13 @@ export function NotifyPrompt() {
   }
 
   function decline() {
+    if (preview) return preview.onClose();
     close();
     void change({ notify: { ...prefs.notify, asked: "off" } });
   }
 
   async function enable() {
+    if (preview) return preview.onClose();
     setPending(true);
     try {
       const on = await enablePush();
@@ -79,7 +88,8 @@ export function NotifyPrompt() {
 
   // Открыто окно отметки сна — там своя плашка, две сразу не показываем.
   const shown =
-    offer && introduced && path === "/" && state.tasks.length > 0 && !state.nextSleep.isOpen;
+    still ||
+    (offer && introduced && path === "/" && state.tasks.length > 0 && !state.nextSleep.isOpen);
   return (
     <DockItem order="notify" quiet>
       <AnimatePresence>

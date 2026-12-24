@@ -9,6 +9,7 @@ import { DIFFICULTY, DifficultyMark } from "./difficulty";
 import { formatShortDay } from "./format";
 import { DatePicker, ListOptions, TagOptions, type Schedule } from "./task-options";
 import { useToday } from "./today-provider";
+import { usePassed } from "./use-passed";
 import { hasPoints } from "@/lib/rules/prefs";
 
 export const PRIORITY: Record<Priority, { label: string; tone: string }> = {
@@ -112,7 +113,8 @@ export function DayMenu({
   disabled?: boolean;
 }) {
   const today = useToday().state.dayDate;
-  const late = since !== null || (value.day !== null && value.day < today);
+  const passed = usePassed({ ...value, done: disabled });
+  const late = passed || since !== null || (value.day !== null && value.day < today);
   const text = whenText({ ...value, day: since ?? value.day }, today);
   return (
     <Menu
@@ -123,7 +125,9 @@ export function DayMenu({
         <>
           <Icon path={ICONS.calendar} />
           <span className={`truncate ${late ? "text-late" : ""}`}>{text}</span>
-          {Boolean(value.reminds?.length) && <Icon path={ICONS.bell} className="size-3.5" />}
+          {Boolean(value.reminds?.length) && !passed && (
+            <Icon path={ICONS.bell} className="size-3.5" />
+          )}
           {value.repeat && <Icon path={ICONS.repeat} className="size-3.5" />}
         </>
       }

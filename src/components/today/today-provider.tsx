@@ -362,6 +362,48 @@ export function TodayProvider({
   );
 }
 
+/**
+ * День понарошку, для страницы состояний (/states): компоненты настоящие, но на сервер ничего не уходит,
+ * а нажатие меняет только то, что на экране.
+ */
+export function StillToday({ state: given, children }: { state: TodayState; children: ReactNode }) {
+  const outer = useToday();
+  const [base, setBase] = useState(given);
+  const [state, setState] = useState(given);
+  if (base !== given) {
+    setBase(given);
+    setState(given);
+  }
+  const send: Send = async (method, path, body, optimistic) => {
+    const mark = toMark(method, path, body, state.dayDate, new Date());
+    setState((current) =>
+      mark ? applyMarks(current, [mark]) : (optimistic?.(current) ?? current),
+    );
+    return null;
+  };
+  const nothing = () => {};
+  return (
+    <TodayContext
+      value={{
+        ...outer,
+        state,
+        send,
+        act: (...args) => void send(...args),
+        refresh: nothing,
+        selectedId: null,
+        select: nothing,
+        openTask: nothing,
+        habitId: null,
+        openHabit: nothing,
+        picked: [],
+        setPicked: nothing,
+      }}
+    >
+      {children}
+    </TodayContext>
+  );
+}
+
 /** Действие с видимым ожиданием: для форм и кнопок, исход которых решает сервер. */
 export function useAction() {
   const { send } = useToday();

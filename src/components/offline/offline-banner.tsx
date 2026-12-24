@@ -5,14 +5,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { DockItem } from "@/components/shell/dock";
 import { useOnline, useQueue } from "./queue";
 
-export function OfflineBanner() {
+/** preview — показать и при сети: для страницы состояний. */
+export function OfflineBanner({ preview = false }: { preview?: boolean }) {
   const online = useOnline();
   const waiting = useQueue().length;
 
   return (
     <DockItem order="offline" quiet>
       <AnimatePresence>
-        {!online && (
+        {(!online || preview) && (
           <motion.p
             role="status"
             initial={{ opacity: 0, y: 16 }}
