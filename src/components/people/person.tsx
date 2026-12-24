@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { Modal } from "@/components/modal";
-import { MeTabs } from "@/components/shell/me-tabs";
+import { MeHead } from "@/components/shell/me-tabs";
 import { BackHead, Screen } from "@/components/shell/screen";
 import { useToday } from "@/components/today/today-provider";
 import type { Profile } from "@/lib/people/types";
@@ -37,7 +37,13 @@ export function PersonScreen({ id, me }: { id: string; me: string }) {
     <Screen
       title={title}
       narrow
-      head={id === me ? <MeTabs /> : <BackHead href="/people" to={t("К друзьям")} title={title} />}
+      head={
+        id === me ? (
+          <MeHead title={t("Профиль")} />
+        ) : (
+          <BackHead href="/people" to={t("К друзьям")} title={title} />
+        )
+      }
     >
       <div className="flex flex-col gap-4">
         {!person && <Loading error={error} />}

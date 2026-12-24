@@ -7,6 +7,7 @@ import { isDay, readSchedule } from "@/lib/rules/habit-days";
 import { isGoal, MAX_GOAL, MAX_UNIT } from "@/lib/rules/habit-goal";
 import { isPart } from "@/lib/rules/habit-part";
 import { isListColor } from "@/lib/rules/list-color";
+import { remindTimesOf } from "@/lib/rules/repeat";
 import type { HabitPatch } from "@/lib/rules/optimistic";
 import { readHabitLink } from "@/lib/today/habits";
 
@@ -61,12 +62,8 @@ export function readHabit(body: Record<string, unknown>): HabitPatch {
     if (link === undefined) throw new RuleError(t("Неверный запрос"), 400);
     patch.link = link;
   }
-  if (body.remind !== undefined) {
-    const { remind } = body;
-    const valid = typeof remind === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(remind);
-    if (remind !== null && !valid) throw new RuleError(t("Неверный запрос"), 400);
-    patch.remind = remind as string | null;
-  }
+  const reminds = remindTimesOf(body);
+  if (reminds) patch.reminds = reminds;
   for (const key of ["starts", "ends"] as const) {
     const day = body[key];
     if (day === undefined) continue;

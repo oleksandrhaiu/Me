@@ -169,7 +169,7 @@ export function TaskDetail({
               type="button"
               aria-label={t("Убрать дату")}
               title={t("Убрать дату")}
-              onClick={() => change({ day: null, time: null, remind: null, repeat: null })}
+              onClick={() => change({ day: null, time: null, reminds: [], repeat: null })}
               className={round}
             >
               <Icon path={ICONS.cross} className="size-4" />

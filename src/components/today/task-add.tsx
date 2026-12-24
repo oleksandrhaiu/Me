@@ -17,7 +17,7 @@ import { NoteEditor } from "./note-editor";
 import { tagsOf } from "./lists";
 import { findHints, QuickHints, QuickMarks, type Hint } from "./quick-hints";
 import { DayMenu, DifficultyMenu, PriorityMenu, whenText } from "./task-menus";
-import type { Schedule } from "./task-options";
+import { autoReminds, type Schedule } from "./task-options";
 import { useToday } from "./today-provider";
 import { hasPoints } from "@/lib/rules/prefs";
 
@@ -117,7 +117,12 @@ export function TaskAdd({
     ...(quick.day !== undefined && { day: quick.day }),
     ...(quick.time !== undefined && {
       time: quick.time,
-      remind: quick.remind ?? schedule.remind ?? state.prefs.notify.autoRemind,
+      reminds:
+        quick.remind !== undefined
+          ? [quick.remind]
+          : schedule.reminds?.length
+            ? schedule.reminds
+            : autoReminds(state.prefs.notify.autoRemind),
     }),
     ...(quick.repeat !== undefined && { repeat: quick.repeat }),
   };

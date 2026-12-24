@@ -196,7 +196,7 @@ export const TaskRow = memo(function TaskRow({
                 >
                   <Icon path={ICONS.calendar} className="size-3.5" />
                   {[when?.text, time].filter(Boolean).join(" ")}
-                  {task.remind != null && time && (
+                  {Boolean(task.reminds?.length) && time && (
                     <span title={t("Напомнить")}>
                       <Icon path={ICONS.bell} className="size-3" />
                       <span className="sr-only">{t("Напомнить")}</span>

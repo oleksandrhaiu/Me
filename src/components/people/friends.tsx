@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useDeferredValue, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { Segments } from "@/components/segments";
-import { MeTabs } from "@/components/shell/me-tabs";
+import { MeHead } from "@/components/shell/me-tabs";
 import { Screen } from "@/components/shell/screen";
 import type { Friend, Period, Person, Profile, Standing } from "@/lib/people/types";
 import { formatPoints } from "@/components/today/format";
@@ -58,7 +58,7 @@ export function Friends() {
   };
 
   return (
-    <Screen title={t("Друзья")} head={<MeTabs />}>
+    <Screen title={t("Друзья")} head={<MeHead title={t("Друзья")} />}>
       {/* Слева таблица — главное, справа поиск и заявки. На телефоне поиск сверху. */}
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
         <aside className="flex flex-col gap-6 lg:order-2">

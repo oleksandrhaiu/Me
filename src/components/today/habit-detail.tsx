@@ -32,7 +32,14 @@ import { HabitDeleteDialog } from "./habit-delete";
 import { HabitCheck } from "./habit-check";
 import { PartnerFaces, TogetherDialog } from "./habit-together";
 import { useToday } from "./today-provider";
-import { formatRun, periodLabel, planLabel, scheduleLabel, weekdayNames } from "./weekdays";
+import {
+  formatRun,
+  periodLabel,
+  planLabel,
+  remindsLabel,
+  scheduleLabel,
+  weekdayNames,
+} from "./weekdays";
 
 /** Карточка привычки: сверху отметка, значок и название, ниже одно из двух — прогресс или настройка. */
 export function HabitDetail({
@@ -251,10 +258,10 @@ export function HabitDetail({
                 <span className="tabular-nums">{planLabel(habit, state.dayDate)}</span>
               )}
               {period && <span className="tabular-nums">{period}</span>}
-              {habit.remind && (
+              {remindsLabel(habit) && (
                 <span className="flex items-center gap-1 tabular-nums">
                   <Icon path={ICONS.bell} className="size-3.5" />
-                  {habit.remind}
+                  {remindsLabel(habit)}
                 </span>
               )}
               {habit.link && <SleepParts link={habit.link} className="text-sm" />}

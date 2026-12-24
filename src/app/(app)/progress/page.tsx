@@ -2,7 +2,7 @@ import { loadLanguage, pageTitle } from "@/lib/i18n/server";
 import { t } from "@/lib/i18n";
 import { redirect } from "next/navigation";
 import { ProgressScreen } from "@/components/progress/progress-screen";
-import { MeTabs } from "@/components/shell/me-tabs";
+import { MeHead } from "@/components/shell/me-tabs";
 import { Screen } from "@/components/shell/screen";
 import type { Difficulty } from "@/lib/rules/points";
 import { byWeeks, shiftMonth, weekStart } from "@/lib/rules/progress";
@@ -97,7 +97,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   }));
 
   return (
-    <Screen title={t("Прогресс")} head={<MeTabs />}>
+    <Screen title={t("Прогресс")} head={<MeHead title={t("Прогресс")} />}>
       <ProgressScreen
         month={month}
         day={day}

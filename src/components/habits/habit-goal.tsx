@@ -5,7 +5,7 @@ import { Icon, ICONS } from "@/components/icon";
 import { t } from "@/lib/i18n";
 import { amountOf, isAmount, isGoal, MAX_AMOUNT, MAX_GOAL, MAX_UNIT } from "@/lib/rules/habit-goal";
 import type { TodayHabit } from "@/lib/today/types";
-import { Choices, PILL } from "./form-row";
+import { Choices, PILL } from "./form-parts";
 
 /** Цель в форме, как её набирают: пустое поле — ещё не число. */
 export interface GoalDraft {
@@ -51,7 +51,7 @@ export function GoalFields({
 }) {
   const set = (patch: Partial<GoalDraft>) => onChange({ ...value, ...patch });
   return (
-    <section aria-label={t("Что отмечать")} className="flex flex-col gap-3">
+    <>
       <Choices
         label={t("Что отмечать")}
         options={[
@@ -115,13 +115,9 @@ export function GoalFields({
           )}
         </>
       )}
-    </section>
+    </>
   );
 }
-
-/** Цель словами в строке формы: «8 стаканов» или просто отметка. */
-export const draftLabel = ({ on, goal, unit }: GoalDraft): string =>
-  on ? `${goal} ${unit.trim() || t("раз")}` : t("Отметка");
 
 /** «3/8 стаканов» — сколько набрано сегодня. null — обычная привычка. */
 export const progressLabel = (habit: TodayHabit): string | null =>

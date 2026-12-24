@@ -227,7 +227,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
       schedule?: Schedule;
       link?: "wake" | "sleep";
       active?: boolean;
-      remind_at?: string;
+      remind_times?: string[];
     } = {},
   ): Promise<Habit> => {
     const schedule = extra.schedule ?? null;
@@ -241,7 +241,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
           sort_order,
           weekdays: days ? schedule : null,
           schedule: days ? null : (schedule as TablesInsert<"habits">["schedule"]),
-          remind_at: extra.remind_at ?? null,
+          remind_times: extra.remind_times ?? [],
           link: extra.link ?? null,
           active: extra.active ?? true,
           created_at: at(START, hm(9, 0)),
@@ -258,9 +258,9 @@ test("seed demo", { timeout: 600_000 }, async () => {
     // Раз в два дня, и сегодня как раз такой день.
     await habit(demo, "Strength training", 2, 0.85, {
       schedule: { every: 2, start: START },
-      remind_at: "18:30",
+      remind_times: ["18:30"],
     }),
-    await habit(demo, "Read before bed", 3, 0.7, { remind_at: "22:45" }),
+    await habit(demo, "Read before bed", 3, 0.7, { remind_times: ["22:45"] }),
     await habit(demo, "Spanish, 15 minutes", 4, 0.85, { schedule: [1, 2, 3, 4, 5] }),
   ];
   const shower = await habit(demo, "Cold shower", 6, 0.4, { active: false });
@@ -516,7 +516,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
       pinned: true,
       list_id: lists.app,
       due_time: "17:00",
-      remind_minutes: 15,
+      reminds: [15],
       tags: ["launch"],
       note: [
         "# Travel app 2.0",
@@ -543,10 +543,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
     "Check the build on an old phone",
   );
   day({ list_id: lists.study, priority: 2, due_time: "18:00" }, "Motion design lesson");
-  day(
-    { difficulty: "none", due_time: "19:30", remind_minutes: 0, tags: ["calls"] },
-    "Call grandma",
-  );
+  day({ difficulty: "none", due_time: "19:30", reminds: [0], tags: ["calls"] }, "Call grandma");
   day({ difficulty: "light", repeat: "daily", list_id: lists.study }, "Review flashcards");
   day(
     {
@@ -583,7 +580,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
       difficulty: "easy",
       list_id: lists.meetings,
       due_time: "15:00",
-      remind_minutes: 30,
+      reminds: [30],
     },
     "Year review with the team",
   );
@@ -598,7 +595,7 @@ test("seed demo", { timeout: 600_000 }, async () => {
       priority: 3,
       list_id: lists.study,
       due_time: "10:00",
-      remind_minutes: 1440,
+      reminds: [1440],
     },
     "Spanish B1 mock exam",
   );

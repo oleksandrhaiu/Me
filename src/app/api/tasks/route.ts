@@ -3,7 +3,7 @@ import { readJson, readLink, readNewId, readText, respondWithToday } from "@/lib
 import { RuleError } from "@/lib/rules/error";
 import { MAX_NOTE } from "@/lib/rules/note";
 import { isDifficulty } from "@/lib/rules/points";
-import { isRemind, isRepeat, readTime } from "@/lib/rules/repeat";
+import { isRepeat, readTime, remindsOf } from "@/lib/rules/repeat";
 import { isPriority, readTags, readTaskDay } from "@/lib/rules/tasks";
 import { addTask } from "@/lib/today/tasks";
 
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       listId: readLink(body.listId),
       parentId: readLink(body.parentId),
       time: body.time == null ? null : readTime(body.time),
-      remind: body.remind == null ? null : orFail(body.remind, isRemind),
+      reminds: remindsOf(body) ?? [],
       repeat: body.repeat == null ? null : orFail(body.repeat, isRepeat),
     });
   });

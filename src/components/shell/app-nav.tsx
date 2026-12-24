@@ -18,6 +18,7 @@ import { PHONE, useMedia } from "@/components/use-media";
 import { inOrder } from "@/lib/rules/sidebar";
 import { FriendsRace } from "./friends-race";
 import { useLivePrefs } from "./live-prefs";
+import { MeMenu } from "./me-menu";
 import { isMePath } from "./me-tabs";
 import { isTaskPath } from "./task-paths";
 import { hasGames } from "@/lib/rules/prefs";
@@ -128,7 +129,6 @@ export function AppNav({
   // Меню и выбор в настройках, и с другого устройства, видит сразу.
   const prefs = useLivePrefs(serverPrefs);
   const pathname = usePathname();
-  const onMe = isActive("/me", pathname);
   const browse = useSheet() === "browse";
   // Уезжающий лист меню ещё держит под собой: иначе он на миг накрыл бы кнопки.
   const above = useSheetOnScreen();
@@ -250,18 +250,7 @@ export function AppNav({
       </Reorder.Group>
       <div className="hidden items-center gap-2 justify-self-end md:flex">
         <FriendsRace />
-        <Link
-          href="/me"
-          prefetch
-          aria-label={t("Я: профиль, прогресс, друзья и настройки")}
-          title={t("Профиль")}
-          aria-current={onMe ? "page" : undefined}
-          className={`block rounded-full p-1 transition ${
-            onMe ? "bg-primary/20 ring-2 ring-primary" : "hover:bg-foreground/8"
-          }`}
-        >
-          <Avatar person={person} className="size-8 text-base" />
-        </Link>
+        <MeMenu person={person} />
       </div>
     </nav>
   );

@@ -107,7 +107,7 @@ export function TaskMenu({
           value={overdueSince(task, today) ?? task.day}
           clearable={task.day !== null}
           onDay={(day) => set({ day })}
-          onClear={() => set({ day: null, time: null, remind: null, repeat: null })}
+          onClear={() => set({ day: null, time: null, reminds: [], repeat: null })}
           onCustom={() => setView("date")}
         />
       )}

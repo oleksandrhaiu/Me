@@ -22,7 +22,7 @@ import { WeekCells, type HabitWeek } from "@/components/habits/habit-week";
 import { useHabitSkip } from "@/components/habits/use-habit-skip";
 import { habitTint, partLabel } from "@/components/habits/habit-look";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
-import { formatRun, isRunning, periodLabel, planLabel } from "./weekdays";
+import { formatRun, isRunning, periodLabel, planLabel, remindsLabel } from "./weekdays";
 import { byPart } from "@/lib/rules/habit-part";
 import { amountOf, tapBody } from "@/lib/rules/habit-goal";
 import { progressLabel } from "@/components/habits/habit-goal";
@@ -213,10 +213,10 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                                 {periodLabel(habit, state.dayDate)}
                               </span>
                             )}
-                            {habit.remind && (
+                            {remindsLabel(habit) && (
                               <span className="flex shrink-0 items-center gap-1 tabular-nums">
                                 <Icon path={ICONS.bell} className="size-3" />
-                                {habit.remind}
+                                {remindsLabel(habit)}
                               </span>
                             )}
                             {/* Друзья — в тихой строке, а не пятном посреди строки. */}

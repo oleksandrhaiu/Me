@@ -58,7 +58,7 @@ export function BulkMenu({ at, onClose }: { at: Point; onClose: () => void }) {
       {open.length > 0 && (
         <WhenPart
           onDay={(day) => set({ day }, open)}
-          onClear={() => set({ day: null, time: null, remind: null, repeat: null }, open)}
+          onClear={() => set({ day: null, time: null, reminds: [], repeat: null }, open)}
           onCustom={() => setView("date")}
         />
       )}

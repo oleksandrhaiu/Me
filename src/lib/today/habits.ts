@@ -58,7 +58,7 @@ export async function addHabit(
     step = 1,
     weekdays = null,
     link = null,
-    remind = null,
+    reminds = [],
     starts = null,
     ends = null,
   }: HabitPatch,
@@ -78,7 +78,7 @@ export async function addHabit(
       step,
       link,
       ...scheduleColumns(weekdays),
-      ...(remind && { remind_at: remind }),
+      remind_times: reminds,
       starts_on: starts,
       ends_on: ends,
     }),
@@ -89,7 +89,7 @@ export async function addHabit(
 export async function updateHabit(
   context: TodayContext,
   id: string,
-  { name, emoji, color, part, goal, unit, step, weekdays, link, remind, starts, ends }: HabitPatch,
+  { name, emoji, color, part, goal, unit, step, weekdays, link, reminds, starts, ends }: HabitPatch,
 ) {
   const habit = await ownHabit(context, id);
   if (starts !== undefined || ends !== undefined) {
@@ -111,7 +111,7 @@ export async function updateHabit(
         ...(unit !== undefined && { unit }),
         ...(step !== undefined && { step }),
         ...(link !== undefined && { link }),
-        ...(remind !== undefined && { remind_at: remind }),
+        ...(reminds !== undefined && { remind_times: reminds, remind_at: null }),
         ...(starts !== undefined && { starts_on: starts }),
         ...(ends !== undefined && { ends_on: ends }),
         ...(weekdays !== undefined && scheduleColumns(weekdays, Boolean(habit.schedule))),

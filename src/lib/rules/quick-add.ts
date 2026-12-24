@@ -241,9 +241,7 @@ const RULES: Rule[] = [
     ([, , ruMin, ruHour, ruDay, enMin, enHour, enDay]) => {
       if (ruHour || enHour) return { remind: 60 };
       if (ruDay || enDay) return { remind: 1440 };
-      const minutes = Number(ruMin ?? enMin);
-      // Напоминания за 10 минут нет: берём ближайшее раньше.
-      return { remind: (minutes === 10 ? 15 : minutes) as Remind };
+      return { remind: Number(ruMin ?? enMin) as Remind };
     },
   ],
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { dateLocale, t } from "@/lib/i18n";
+import { dateLocale, plural, t } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { Icon, ICONS } from "@/components/icon";
+import { Unfold } from "@/components/unfold";
 import { MenuItem } from "@/components/menu";
 import { withList } from "@/lib/rules/optimistic";
 import { monthGrid, shiftMonth, weekStart } from "@/lib/rules/progress";
@@ -24,14 +25,14 @@ const format = (day: string, options: Intl.DateTimeFormatOptions) =>
 export interface Schedule {
   day: string | null;
   time?: string | null;
-  remind?: Remind | null;
+  reminds?: Remind[];
   repeat?: Repeat | null;
 }
 
 export const scheduleOf = (task: TodayTask): Schedule => ({
   day: task.day,
   time: task.time ?? null,
-  remind: task.remind ?? null,
+  reminds: task.reminds ?? [],
   repeat: task.repeat ?? null,
 });
 
@@ -40,7 +41,10 @@ export const remindLabel = (minutes: Remind) =>
     ? t("В момент начала")
     : minutes === 1440
       ? t("За день")
-      : t("За {0}", formatDuration(minutes));
+      : t("За {0}", remindSpan(minutes));
+
+const remindSpan = (minutes: Remind) =>
+  minutes >= 1440 ? plural(minutes / 1440, "день|дня|дней") : formatDuration(minutes);
 
 const REPEAT_LABELS: Record<Repeat, () => string> = {
   daily: () => t("Каждый день"),
@@ -49,6 +53,9 @@ const REPEAT_LABELS: Record<Repeat, () => string> = {
   monthly: () => t("Каждый месяц"),
 };
 export const repeatLabel = (repeat: Repeat) => REPEAT_LABELS[repeat]();
+
+/** Напоминание по умолчанию из настроек. */
+export const autoReminds = (auto: Remind | null): Remind[] => (auto === null ? [] : [auto]);
 
 /**
  * Календарь и подробности. День выбирается нажатием, а применяется всё вместе по «Готово»:
@@ -70,7 +77,7 @@ export function DatePicker({
   const [draft, setDraft] = useState<Schedule>({
     day: value.day,
     time: value.time ?? null,
-    remind: value.remind ?? null,
+    reminds: value.reminds ?? [],
     repeat: value.repeat ?? null,
   });
   const [month, setMonth] = useState((value.day ?? today).slice(0, 7));
@@ -174,38 +181,50 @@ export function DatePicker({
                 ...current,
                 time: event.target.value || null,
                 // Время появилось — напоминание по умолчанию, если так выбрано в настройках.
-                remind: !event.target.value
-                  ? null
-                  : current.time
-                    ? current.remind
-                    : (current.remind ?? prefs.notify.autoRemind),
+                reminds: !event.target.value
+                  ? []
+                  : current.time || current.reminds?.length
+                    ? current.reminds
+                    : autoReminds(prefs.notify.autoRemind),
               }))
             }
             className={`${control} tabular-nums`}
           />
         </label>
-        <label className={row}>
-          <Icon path={ICONS.bell} className="size-4 text-muted" />
-          <span className="min-w-0 flex-1 truncate text-muted">{t("Напомнить")}</span>
-          <select
-            value={draft.remind ?? ""}
-            disabled={!draft.time}
-            onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                remind: event.target.value === "" ? null : (Number(event.target.value) as Remind),
-              }))
-            }
-            className={control}
-          >
-            <option value="">{draft.time ? t("Не напоминать") : t("Сначала время")}</option>
-            {REMINDS.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {remindLabel(minutes)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {/* Напоминаний сколько угодно: каждое включается нажатием. Без времени напоминать не о чем. */}
+        <Unfold show={Boolean(draft.time)}>
+          <div role="group" aria-label={t("Напомнить")} className="flex gap-3 px-2 py-1.5">
+            <Icon path={ICONS.bell} className="mt-1.5 size-4 shrink-0 text-muted" />
+            <div className="flex flex-wrap gap-1">
+              {REMINDS.map((minutes) => {
+                const on = draft.reminds?.includes(minutes) ?? false;
+                return (
+                  <button
+                    key={minutes}
+                    type="button"
+                    aria-pressed={on}
+                    aria-label={remindLabel(minutes)}
+                    title={remindLabel(minutes)}
+                    onClick={() =>
+                      setDraft((current) => {
+                        const reminds = current.reminds ?? [];
+                        return {
+                          ...current,
+                          reminds: on
+                            ? reminds.filter((item) => item !== minutes)
+                            : [...reminds, minutes].toSorted((a, b) => a - b),
+                        };
+                      })
+                    }
+                    className="min-h-7 rounded-full bg-foreground/5 px-2.5 text-xs font-semibold text-muted transition-colors hover:bg-foreground/10 hover:text-foreground aria-pressed:bg-primary/25 aria-pressed:text-foreground pointer-coarse:min-h-9 pointer-coarse:px-3"
+                  >
+                    {minutes === 0 ? t("В срок") : remindSpan(minutes)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </Unfold>
         <label className={row}>
           <Icon path={ICONS.repeat} className="size-4 text-muted" />
           <span className="min-w-0 flex-1 truncate text-muted">{t("Повтор")}</span>
@@ -232,7 +251,7 @@ export function DatePicker({
       <div className="flex gap-2 pt-1">
         <button
           type="button"
-          onClick={() => onPick({ day: null, time: null, remind: null, repeat: null })}
+          onClick={() => onPick({ day: null, time: null, reminds: [], repeat: null })}
           className="btn btn-sm flex-1"
         >
           {t("Убрать")}

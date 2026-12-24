@@ -239,6 +239,7 @@ export type Database = {
           plan: string | null;
           priority: number;
           remind_minutes: number | null;
+          reminds: number[];
           repeat: string | null;
           status: string;
           tags: string[];
@@ -267,6 +268,7 @@ export type Database = {
           plan?: string | null;
           priority?: number;
           remind_minutes?: number | null;
+          reminds?: number[];
           repeat?: string | null;
           status?: string;
           tags?: string[];
@@ -294,6 +296,7 @@ export type Database = {
           plan?: string | null;
           priority?: number;
           remind_minutes?: number | null;
+          reminds?: number[];
           repeat?: string | null;
           status?: string;
           tags?: string[];
@@ -539,6 +542,7 @@ export type Database = {
           link: string | null;
           name: string;
           remind_at: string | null;
+          remind_times: string[];
           restarted_at: string | null;
           schedule: Json | null;
           sort_order: number;
@@ -563,6 +567,7 @@ export type Database = {
           link?: string | null;
           name: string;
           remind_at?: string | null;
+          remind_times?: string[];
           restarted_at?: string | null;
           schedule?: Json | null;
           sort_order?: number;
@@ -586,6 +591,7 @@ export type Database = {
           link?: string | null;
           name?: string;
           remind_at?: string | null;
+          remind_times?: string[];
           restarted_at?: string | null;
           schedule?: Json | null;
           sort_order?: number;

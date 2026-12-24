@@ -59,6 +59,12 @@ export function periodLabel({ starts, ends }: Period, today: string): string | n
 export const isRunning = ({ starts, ends }: Period, today: string) =>
   !(starts && today < starts) && !(ends && today > ends);
 
+/** Напоминания строкой: до трёх — сами времена, больше — сколько их. */
+export const remindsLabel = ({ reminds = [] }: Pick<TodayHabit, "reminds">): string =>
+  reminds.length > 3
+    ? plural(reminds.length, "напоминание|напоминания|напоминаний")
+    : reminds.join(", ");
+
 /** Семь кружков с понедельника: какие дни нужна привычка. */
 export function WeekdayPicker({
   label = t("Дни недели"),
@@ -85,7 +91,7 @@ export function WeekdayPicker({
             className={`grid size-9 place-items-center rounded-full text-xs font-semibold transition-colors pointer-coarse:size-11 ${
               on
                 ? "bg-primary/25 text-foreground"
-                : "text-muted hover:bg-foreground/8 hover:text-foreground"
+                : "bg-foreground/6 text-muted hover:bg-foreground/12 hover:text-foreground"
             }`}
           >
             {names[day - 1]}

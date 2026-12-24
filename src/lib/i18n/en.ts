@@ -773,7 +773,6 @@ export const EN: Words = {
   "Каждый месяц": "Every month",
   Когда: "When",
   Напомнить: "Remind",
-  "Не напоминать": "No reminder",
   "Не повторять": "Don't repeat",
   "Неверное время": "Invalid time",
   "Обновить страницу": "Reload page",
@@ -784,7 +783,6 @@ export const EN: Words = {
   Своя: "Pick",
   "Сегодня {0}": "{0} today",
   "Слишком давняя дата": "That date is too far back",
-  "Сначала время": "Set a time first",
   "Фокус на {0}": "Focus for {0}",
   "Выбери хотя бы один день": "Pick at least one day",
   "Дни недели": "Days of the week",
@@ -1366,8 +1364,6 @@ export const EN: Words = {
     "You can change it once you update the app to {0}",
   "Только на этом компьютере и пока Gloria запущена. После выхода вернётся обычная":
     "Only on this computer and while Gloria is running. The usual one returns after you quit",
-  "Прошлые дни можно отметить в календаре привычки":
-    "You can mark past days in the habit’s calendar",
   "Без срока": "No end",
   "Начнётся {0}": "Starts {0}",
   "Закончилась {0}": "Ended {0}",
@@ -1434,7 +1430,6 @@ export const EN: Words = {
   "Днём позже": "Day after",
   "Например, 5 км, легко": "For example, 5 km, easy",
   "Смайлик и цвет": "Emoji and color",
-  Цель: "Goal",
   "Во сколько": "What time",
   Есть: "On",
   "Блики и свет": "Glow and shine",
@@ -1505,4 +1500,10 @@ export const EN: Words = {
   "Что видят друзья": "What friends see",
   "на прошлой {0}": "{0} last week",
   "привычка|привычки|привычек": "habit|habits",
+  "В срок": "On time",
+  Ещё: "More",
+  "Напоминание {0}": "Reminder {0}",
+  "Убрать напоминание в {0}": "Remove the {0} reminder",
+  "напоминание|напоминания|напоминаний": "reminder|reminders",
+  Любое: "Any",
 };

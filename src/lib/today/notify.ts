@@ -17,16 +17,20 @@ import { formatShortDay } from "@/components/today/format";
 /** Напоминание опоздало больше чем на столько — уже не шлём. */
 const LATE_MS = 30 * 60_000;
 
+/** Время напоминания пришло и ещё не устарело. */
+const isTime = (sendAt: number, now: number) => now >= sendAt && now - sendAt <= LATE_MS;
+
 /** Дела со временем и напоминанием, которым пора напомнить. */
 function taskReminders(state: TodayState) {
   const now = Date.parse(state.serverTime);
   return state.tasks.flatMap((task) => {
-    if (task.done || task.archived || !task.day || !task.time || task.remind == null) return [];
+    if (task.done || task.archived || !task.day || !task.time) return [];
     const at = zonedInstant(task.day, task.time, state.timeZone).getTime();
-    const sendAt = at - task.remind * 60_000;
-    if (now < sendAt || now - sendAt > LATE_MS) return [];
+    // Пора сразу двум — говорим один раз, ближайшим к сроку.
+    const minutes = (task.reminds ?? []).find((item) => isTime(at - item * 60_000, now));
+    if (minutes === undefined) return [];
     const when = `${formatShortDay(task.day, state.dayDate)}, ${task.time}`;
-    return [{ kind: `task:${task.id}`, title: task.title, body: when, sessionId: null }];
+    return [{ kind: `task:${task.id}:${minutes}`, title: task.title, body: when, sessionId: null }];
   });
 }
 
@@ -43,11 +47,18 @@ function clockToday(state: TodayState, time: string): number {
 function habitReminders(state: TodayState) {
   const now = Date.parse(state.serverTime);
   return state.habits.flatMap((habit) => {
-    if (habit.done || isIdle(habit, state.dayDate) || !habit.remind) return [];
-    const sendAt = clockToday(state, habit.remind);
-    if (now < sendAt || now - sendAt > LATE_MS) return [];
+    if (habit.done || isIdle(habit, state.dayDate)) return [];
+    const time = habit.reminds?.findLast((item) => isTime(clockToday(state, item), now));
+    if (!time) return [];
     const body = t("Пора отметить привычку");
-    return [{ kind: `habit:${habit.id}`, title: withEmoji(habit), body, sessionId: null }];
+    return [
+      {
+        kind: `habit:${habit.id}:${time.replace(":", "")}`,
+        title: withEmoji(habit),
+        body,
+        sessionId: null,
+      },
+    ];
   });
 }
 

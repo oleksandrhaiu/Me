@@ -18,7 +18,7 @@ export interface NewTask {
   listId?: string | null;
   parentId?: string | null;
   time?: string | null;
-  remind?: Remind | null;
+  reminds?: Remind[];
   repeat?: Repeat | null;
 }
 
@@ -33,7 +33,7 @@ export interface TaskPatch extends OfflineStamp {
   priority?: Priority;
   day?: string | null;
   time?: string | null;
-  remind?: Remind | null;
+  reminds?: Remind[];
   repeat?: Repeat | null;
   pinned?: boolean;
   tags?: string[];
@@ -131,7 +131,7 @@ async function assertPlace(
 
 export async function addTask(
   context: TodayContext,
-  { day, listId, parentId, time, remind, repeat, ...task }: NewTask,
+  { day, listId, parentId, time, reminds, repeat, ...task }: NewTask,
 ) {
   await Promise.all([
     assertHardFits(context, task.difficulty, day),
@@ -144,7 +144,7 @@ export async function addTask(
       day_date: day,
       list_id: listId,
       parent_id: parentId,
-      ...schedule(day, time ?? null, remind ?? null, repeat ?? null),
+      ...schedule(day, time ?? null, reminds ?? [], repeat ?? null),
     }),
   );
 }
@@ -153,13 +153,15 @@ export async function addTask(
 function schedule(
   day: string | null,
   time: string | null,
-  remind: number | null,
+  reminds: number[],
   repeat: string | null,
 ) {
   const at = day === null ? null : time;
   return {
     due_time: at,
-    remind_minutes: at === null ? null : remind,
+    reminds: at === null ? [] : reminds,
+    // Прежний столбец: с ним задача без времени не прошла бы проверку базы.
+    remind_minutes: null,
     repeat: day === null ? null : repeat,
   };
 }
@@ -228,7 +230,7 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
         ...schedule(
           day,
           patch.time === undefined ? (task.due_time?.slice(0, 5) ?? null) : patch.time,
-          patch.remind === undefined ? task.remind_minutes : patch.remind,
+          patch.reminds === undefined ? task.reminds : patch.reminds,
           patch.repeat === undefined ? task.repeat : patch.repeat,
         ),
         pinned: patch.pinned,
@@ -252,7 +254,7 @@ export async function updateTask(context: TodayContext, id: string, patch: TaskP
         list_id: patch.listId === undefined ? task.list_id : patch.listId,
         day_date: nextRepeat(task.day_date ?? dayDate, repeat, dayDate),
         due_time: task.due_time,
-        remind_minutes: task.remind_minutes,
+        reminds: task.reminds,
         repeat,
       }),
     );

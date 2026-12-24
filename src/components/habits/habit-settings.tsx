@@ -7,7 +7,7 @@ import { SettingGroup, SettingRow } from "@/components/settings/group";
 import { usePrefs } from "@/components/settings/prefs-settings";
 import { Switch } from "@/components/switch";
 import { useToday } from "@/components/today/today-provider";
-import { periodLabel, scheduleLabel } from "@/components/today/weekdays";
+import { periodLabel, remindsLabel, scheduleLabel } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
 import { withEmoji } from "@/lib/rules/emoji";
 import type { NotifyPrefs } from "@/lib/rules/notify-prefs";
@@ -138,7 +138,7 @@ function Row({
               scheduleLabel(habit.weekdays),
               periodLabel(habit, dayDate),
               link?.label(),
-              habit.remind,
+              remindsLabel(habit),
             ]
               .filter(Boolean)
               .join(" · ")}

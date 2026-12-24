@@ -150,7 +150,8 @@ export interface HabitPatch {
   step?: number;
   weekdays?: Schedule;
   link?: "wake" | "sleep" | null;
-  remind?: string | null;
+  /** Во сколько напомнить: сколько угодно раз в день. */
+  reminds?: string[];
   /** Первый и последний день. null — с дня, когда завели, и без срока. */
   starts?: string | null;
   ends?: string | null;
@@ -169,7 +170,7 @@ export const withHabit =
       step = 1,
       weekdays = null,
       link = null,
-      remind = null,
+      reminds = [],
       starts = null,
       ends = null,
     }: HabitPatch,
@@ -192,7 +193,7 @@ export const withHabit =
         streak: 0,
         best: 0,
         weekdays,
-        remind,
+        reminds,
         rest: !isDue({ weekdays, starts, ends }, state.dayDate),
         starts,
         ends,

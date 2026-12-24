@@ -27,7 +27,8 @@ export interface TodayTask {
   /** Время «18:30» в часовом поясе профиля. */
   time?: string | null;
   /** За сколько минут напомнить. */
-  remind?: Remind | null;
+  /** За сколько минут напомнить, по возрастанию. */
+  reminds?: Remind[];
   repeat?: Repeat | null;
   /** Когда сделано. */
   doneAt?: string | null;
@@ -78,7 +79,7 @@ export interface TodayHabit {
   /** По каким дням нужна. null — каждый день. */
   weekdays: Schedule;
   /** Во сколько напомнить, «20:00». */
-  remind?: string | null;
+  reminds?: string[];
   /** Сегодня она не нужна: выходной, ещё не началась или срок вышел. Её не отмечают, стрик ждёт. */
   rest: boolean;
   /** Отмечается сама: wake — подъём вовремя, sleep — отбой и подъём вовремя. */

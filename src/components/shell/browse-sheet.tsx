@@ -13,19 +13,12 @@ import { isActive, TABS } from "./app-nav";
 import { BottomSheet } from "./bottom-sheet";
 import { onPressAgain } from "./again";
 import { setSheet } from "./browse";
+import { isIn, ME_PAGES } from "./me-tabs";
 import { NowCards } from "./now-cards";
 import { openSearch } from "./search";
 import { hasGames } from "@/lib/rules/prefs";
 
 const close = () => setSheet(null);
-
-/** «Я» на телефоне раскладывается на строки: так их видно сразу, без лишнего шага. */
-const ME = [
-  { href: "/me", label: () => t("Профиль"), icon: ICONS.user },
-  { href: "/progress", label: () => t("Прогресс"), icon: ICONS.star },
-  { href: "/people", label: () => t("Друзья"), icon: ICONS.people },
-  { href: "/settings", label: () => t("Настройки"), icon: ICONS.gear },
-];
 
 /**
  * Листы телефона. «Обзор» — только куда перейти: плитками разделы, которых нет в нижнем меню, ниже
@@ -148,14 +141,15 @@ function Browse({ path }: { path: string }) {
           })}
         </ul>
       )}
+      {/* «Я» раскладывается на строки: так их видно сразу, без лишнего шага. */}
       <ul className="group-card">
-        {ME.map(({ href, label, icon }) => (
+        {ME_PAGES.map(({ href, label, icon }) => (
           <Row
             key={href}
             href={href}
-            label={label()}
+            label={label}
             icon={icon}
-            active={path === href || path.startsWith(`${href}/`)}
+            active={isIn(href, path)}
             replace={installed}
           />
         ))}

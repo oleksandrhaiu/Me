@@ -109,7 +109,7 @@ export async function loadDay(context: TodayContext, at: Date) {
       bonusEligible: habit.bonus_eligible,
       done,
       weekdays: scheduleOf(habit),
-      remind: habit.remind_at?.slice(0, 5) ?? null,
+      reminds: (habit.remind_times ?? []).map((time) => time.slice(0, 5)),
       link: habit.link,
       starts: habit.starts_on,
       ends: habit.ends_on,

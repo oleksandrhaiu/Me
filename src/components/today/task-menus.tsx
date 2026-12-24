@@ -123,7 +123,7 @@ export function DayMenu({
         <>
           <Icon path={ICONS.calendar} />
           <span className={`truncate ${late ? "text-late" : ""}`}>{text}</span>
-          {value.remind != null && <Icon path={ICONS.bell} className="size-3.5" />}
+          {Boolean(value.reminds?.length) && <Icon path={ICONS.bell} className="size-3.5" />}
           {value.repeat && <Icon path={ICONS.repeat} className="size-3.5" />}
         </>
       }
