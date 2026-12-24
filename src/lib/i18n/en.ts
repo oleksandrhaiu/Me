@@ -800,8 +800,9 @@ export const EN: Words = {
   Режим: "Mode",
   "Привычки в «Сегодня»": "Habits in “Today”",
   "Разделы в нижнем меню": "Bottom menu sections",
-  "Чем больше разделов, тем компактнее меню. Остальное открывает «Я», а без неё — свайп меню вверх":
-    "The more sections, the more compact the menu. “Me” opens the rest, and without it, swipe the menu up",
+  "Не больше пяти. Остальное открывает «Я», а без неё — свайп меню вверх":
+    "No more than five. “Me” opens the rest, and without it, swipe the menu up",
+  "В меню помещается не больше пяти разделов": "Only five sections fit in the menu",
   "Все разделы": "All sections",
   "Нет сил": "Low energy",
   "Заявки: {0}": "Requests: {0}",
@@ -1570,5 +1571,4 @@ export const EN: Words = {
   "Экстренный доступ": "Emergency access",
   магазин: "shop",
   праздник: "holiday",
-  "Настроить нижнее меню": "Set up the bottom menu",
 };

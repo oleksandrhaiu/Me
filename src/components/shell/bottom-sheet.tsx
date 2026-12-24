@@ -8,7 +8,7 @@ import { setSheet, sheetGone, useSheet, type Sheet } from "./browse";
 const close = () => setSheet(null);
 
 /** Esc закрывает то, что открыто над нижним меню. */
-export function useEscape(open: boolean) {
+function useEscape(open: boolean) {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
@@ -24,10 +24,13 @@ export function useEscape(open: boolean) {
 export function BottomSheet({
   id,
   label,
+  blur = false,
   children,
 }: {
   id: Sheet;
   label: string;
+  /** Экран под листом размыт, а не только затемнён. */
+  blur?: boolean;
   children: ReactNode;
 }) {
   const open = useSheet() === id;
@@ -35,12 +38,16 @@ export function BottomSheet({
 
   return (
     <AnimatePresence onExitComplete={sheetGone}>
-      {open && <Panel label={label}>{children}</Panel>}
+      {open && (
+        <Panel label={label} blur={blur}>
+          {children}
+        </Panel>
+      )}
     </AnimatePresence>
   );
 }
 
-function Panel({ label, children }: { label: string; children: ReactNode }) {
+function Panel({ label, blur, children }: { label: string; blur: boolean; children: ReactNode }) {
   const still = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   useSheetDrag(ref, close);
@@ -54,7 +61,7 @@ function Panel({ label, children }: { label: string; children: ReactNode }) {
         transition={{ duration: 0.2 }}
         onClick={close}
         data-overlay="always"
-        className="fixed inset-x-0 top-0 -bottom-[50vh] z-40 bg-shade/55 md:hidden"
+        className={`fixed inset-x-0 top-0 -bottom-[50vh] z-40 md:hidden ${blur ? "bg-background/40 backdrop-blur-lg" : "bg-shade/55"}`}
       />
       <motion.aside
         ref={ref}

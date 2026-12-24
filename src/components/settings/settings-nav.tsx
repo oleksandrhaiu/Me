@@ -120,6 +120,16 @@ export function SettingsList({ person }: { person: { name: string; photo: string
   );
 }
 
+/** «Настройки» над списком разделов. На телефоне у открытого раздела заголовок свой (SettingsBack). */
+export function SettingsHead() {
+  const inside = usePathname() !== "/settings";
+  return (
+    <p aria-hidden className={`screen-title ${inside ? "max-lg:hidden" : ""}`}>
+      {t("Настройки")}
+    </p>
+  );
+}
+
 /** На телефоне над разделом — путь назад к списку. */
 export function SettingsBack({ id }: { id: SettingsSection }) {
   return (
@@ -127,7 +137,7 @@ export function SettingsBack({ id }: { id: SettingsSection }) {
       <Link href="/settings" aria-label={t("Настройки")} className="icon-btn -ml-3 size-11">
         <Icon path={ICONS.back} className="size-5" />
       </Link>
-      <p aria-hidden className="section-title">
+      <p aria-hidden className="screen-title min-w-0 truncate">
         {sectionTitle(id)}
       </p>
     </div>

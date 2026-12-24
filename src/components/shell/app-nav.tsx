@@ -162,19 +162,16 @@ function TabIcon({
 const ITEM =
   "relative flex flex-col items-center gap-0.5 rounded-full py-1 font-semibold transition-colors duration-150 active:scale-97 md:h-9 md:flex-row md:gap-2 md:px-4 md:py-0 md:text-sm pointer-coarse:md:h-11";
 
-/** Размер значка и подписи на телефоне по числу кнопок: до четырёх — обычный, дальше каждая ужимает меню, а с восьми остаются одни значки. */
-const FIT: { icon: string; text: string; bare?: boolean }[] = [
+/** Размер значка и подписи на телефоне по числу кнопок: до четырёх — обычный, с пятой чуть мельче. */
+const FIT = [
   { icon: "size-6", text: "text-[0.6875rem]" },
   { icon: "size-5.5", text: "text-[0.65625rem]" },
-  { icon: "size-5.5", text: "text-[0.625rem] tracking-tight" },
-  { icon: "size-5", text: "text-[0.5625rem] tracking-tight" },
-  { icon: "size-6", text: "max-md:py-2.5", bare: true },
 ];
 /** Столько меню проходит под пальцем вверх, прежде чем откроется «Пульт». */
 const PULL_PX = 24;
 
 /**
- * На телефоне нижнее меню, как в Todoist: разделы на выбор, хоть все. «Я» открывает «Пульт» со всем
+ * На телефоне нижнее меню, как в Todoist: до пяти разделов на выбор. «Я» открывает «Пульт» со всем
  * остальным (pult.tsx), его же вытягивают из меню вверх. На компьютере полоса
  * сверху: разделы по центру, человек справа. Без игр в настройках нет и раздела игр.
  */
@@ -277,7 +274,6 @@ export function AppNav({
           const active = me ? elsewhere : isActive(tab.href, pathname);
           // На телефоне видны только выбранные, на компьютере — все, кроме страниц о человеке: они справа.
           const phone = pinned.includes(tab) ? "" : "max-md:hidden";
-          const label = <span className={fit.bare ? "max-md:hidden" : ""}>{tab.label}</span>;
           return (
             <Reorder.Item
               as="li"
@@ -309,12 +305,11 @@ export function AppNav({
                 <button
                   type="button"
                   aria-expanded={browse}
-                  aria-label={fit.bare ? tab.label : undefined}
                   onClick={() => setSheet(browse ? null : "browse")}
                   className={`${ITEM} ${fit.text} w-full ${browse || active ? "text-foreground" : "text-muted"}`}
                 >
                   <TabIcon tab={tab} person={person} active={active} size={fit.icon} />
-                  {label}
+                  {tab.label}
                 </button>
               ) : (
                 <Link
@@ -331,12 +326,11 @@ export function AppNav({
                     event.preventDefault();
                     if (!browse) pressAgain(tab.href);
                   }}
-                  aria-label={fit.bare ? tab.label : undefined}
                   aria-current={active ? "page" : undefined}
                   className={`${ITEM} ${fit.text} ${active ? "text-foreground" : "text-muted hover:text-foreground"}`}
                 >
                   <TabIcon tab={tab} person={person} active={active} size={fit.icon} />
-                  {label}
+                  {tab.label}
                 </Link>
               )}
             </Reorder.Item>

@@ -8,7 +8,7 @@ import { usePrefs } from "@/components/settings/prefs-settings";
 import { Switch } from "@/components/switch";
 import { useToday } from "@/components/today/today-provider";
 import { t } from "@/lib/i18n";
-import { hasGames, type MobileTab } from "@/lib/rules/prefs";
+import { hasGames, MAX_MOBILE_TABS, type MobileTab } from "@/lib/rules/prefs";
 import { Avatar } from "@/components/account/avatar";
 import type { Person } from "@/lib/people/types";
 import { inOrder } from "@/lib/rules/sidebar";
@@ -18,7 +18,7 @@ import { saveNavOrder } from "./nav-order";
 type Me = Pick<Person, "name" | "emoji" | "photo">;
 
 /**
- * Нижнее меню телефона: сколько угодно разделов и их порядок, остальное — в «Пульте». Меню под листом
+ * Нижнее меню телефона: до пяти разделов и их порядок, остальное — в «Пульте». Меню под листом
  * меняется сразу. Порядок общий с главным меню на компьютере.
  */
 export function NavSetup({ person }: { person: Me }) {
@@ -48,9 +48,7 @@ export function NavSetup({ person }: { person: Me }) {
   return (
     <SettingGroup
       title={t("Нижнее меню")}
-      note={t(
-        "Чем больше разделов, тем компактнее меню. Остальное открывает «Я», а без неё — свайп меню вверх",
-      )}
+      note={t("Не больше пяти. Остальное открывает «Я», а без неё — свайп меню вверх")}
     >
       <Reorder.Group
         axis="y"
@@ -66,7 +64,7 @@ export function NavSetup({ person }: { person: Me }) {
               tab={tab}
               person={person}
               on={on}
-              disabled={on && chosen.length === 1}
+              disabled={on ? chosen.length === 1 : chosen.length >= MAX_MOBILE_TABS}
               onChange={() =>
                 void change({
                   mobileTabs: on

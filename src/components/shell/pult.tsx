@@ -1,8 +1,8 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { HabitFill } from "@/components/habits/habit-fill";
 import { Icon, ICONS } from "@/components/icon";
@@ -15,7 +15,6 @@ import { formatDuration } from "@/components/today/format";
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import { weekdayNames } from "@/components/today/weekdays";
 import { useCanInstall, useInstalled } from "@/components/use-installed";
-import { useSheetDrag } from "@/components/use-sheet-drag";
 import { t } from "@/lib/i18n";
 import type { Friend, Person, Standing } from "@/lib/people/types";
 import type { Activity } from "@/lib/rules/activity";
@@ -23,60 +22,18 @@ import { focusSeconds } from "@/lib/rules/focus";
 import { isAwaited } from "@/lib/rules/habit-week";
 import { hasGames, hasPoints } from "@/lib/rules/prefs";
 import { isActive, isMine, TabGlyph, TABS } from "./app-nav";
-import { useEscape } from "./bottom-sheet";
-import { setSheet, sheetGone, useSheet } from "./browse";
+import { setSheet } from "./browse";
 import { isIn } from "./me-tabs";
 import { NowCards } from "./now-cards";
 
 const close = () => setSheet(null);
 const FACES = 3;
 
-/**
- * «Пульт» телефона: всё, чего нет в нижнем меню. Карточки разного размера поднимаются над меню одна за
- * другой, экран под ними размыт. Открывает его «Я» в меню, а если «Я» убрали — свайп меню вверх.
- */
-export function Pult({ path, person }: { path: string; person: Person }) {
-  const open = useSheet() === "browse";
-  useEscape(open);
-  return (
-    <AnimatePresence onExitComplete={sheetGone}>
-      {open && <Panel path={path} person={person} />}
-    </AnimatePresence>
-  );
-}
+/** Лист уже почти на месте, когда плитки встают на свои. */
+const START = 0.05;
+const STEP = 0.028;
 
-function Panel({ path, person }: { path: string; person: Person }) {
-  const ref = useRef<HTMLElement>(null);
-  useSheetDrag(ref, close);
-  return (
-    <>
-      <motion.div
-        aria-hidden
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.2 }}
-        onClick={close}
-        data-overlay="always"
-        className="fixed inset-x-0 top-0 -bottom-[50vh] z-40 bg-background/40 backdrop-blur-lg md:hidden"
-      />
-      <motion.aside
-        ref={ref}
-        aria-label={t("Все разделы")}
-        exit={{ opacity: 0, transition: { duration: 0.14 } }}
-        // Между карточками виден экран: нажатие туда — тоже мимо.
-        onClick={(event) => {
-          if (!(event.target as Element).closest("a, button, section")) close();
-        }}
-        className="fixed inset-x-0 bottom-0 z-40 flex max-h-[calc(100dvh-var(--top)-1.5rem)] flex-col gap-2 overflow-y-auto overscroll-contain px-3 pt-2 pb-[calc(4.75rem+env(safe-area-inset-bottom))] [&>*]:shrink-0 md:hidden"
-      >
-        <Cards path={path} person={person} />
-      </motion.aside>
-    </>
-  );
-}
-
-/** Карточка поднимается на своё место. Нижние — первыми: они ближе к пальцу. */
+/** Плитка мягко встаёт на место: волна идёт сверху вниз. */
 function Rise({
   order,
   className = "",
@@ -87,11 +44,18 @@ function Rise({
   children: ReactNode;
 }) {
   const still = useReducedMotion();
+  const delay = START + order * STEP;
   return (
     <motion.div
-      initial={{ opacity: 0, y: still ? 0 : 32, scale: still ? 1 : 0.95 }}
+      initial={still ? false : { opacity: 0, y: 36, scale: 0.9 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.32, delay: still ? 0 : order * 0.03, ease: [0.2, 0.8, 0.2, 1] }}
+      transition={{
+        type: "spring",
+        visualDuration: 0.38,
+        bounce: 0.2,
+        delay,
+        opacity: { duration: 0.18, delay },
+      }}
       className={className}
     >
       {children}
@@ -105,7 +69,11 @@ const WIDE = `${CARD} gap-3 px-3.5`;
 const SMALL = `${CARD} flex-col justify-center gap-1 px-0.5 text-center text-[0.6875rem] leading-tight font-semibold tracking-tight`;
 const SPAN: Record<number, string> = { 1: "", 2: "col-span-2", 4: "col-span-4" };
 
-function Cards({ path, person }: { path: string; person: Person }) {
+/**
+ * «Пульт» телефона: лист со всем, чего нет в нижнем меню, карточками разного размера. Открывает его «Я»
+ * в меню, а если «Я» убрали — свайп меню вверх.
+ */
+export function Pult({ path, person }: { path: string; person: Person }) {
   const { state } = useToday();
   const { mobileTabs, pointsMode } = state.prefs;
   const installed = useInstalled();
@@ -208,37 +176,28 @@ function Cards({ path, person }: { path: string; person: Person }) {
 
   return (
     <>
-      {/* Поверх размытого экрана карточка плотная, как соседние. */}
-      <Rise order={cards.length + 1} className="flex flex-col gap-2 [&_.card]:bg-raised">
+      <Rise order={0} className="flex flex-col gap-2 not-empty:mb-2 [&_.card]:bg-raised">
         <NowCards />
       </Rise>
       <div className="grid grid-cols-4 gap-2">
         {cards.map(({ key, span, node }, index) => (
-          <Rise key={key} order={cards.length - index} className={SPAN[span]}>
+          <Rise key={key} order={index + 1} className={SPAN[span]}>
             {node}
           </Rise>
         ))}
       </div>
-      <Rise order={0} className="flex justify-center text-sm font-semibold text-muted">
-        {canInstall && (
+      {canInstall && (
+        <Rise order={cards.length + 1} className="flex justify-center">
           <Link
             href="/settings/general"
             onClick={close}
-            className="flex min-h-11 items-center gap-2 rounded-full px-3 active:bg-foreground/8"
+            className="mt-1 flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-muted active:bg-foreground/8"
           >
             <Icon path={ICONS.phone} className="size-4.5" />
             {t("Установить на iPhone")}
           </Link>
-        )}
-        <button
-          type="button"
-          onClick={() => setSheet("tabs")}
-          className="flex min-h-11 items-center gap-2 rounded-full px-3 active:bg-foreground/8"
-        >
-          <Icon path={ICONS.settings} className="size-4.5" />
-          {canInstall ? t("Нижнее меню") : t("Настроить нижнее меню")}
-        </button>
-      </Rise>
+        </Rise>
+      )}
     </>
   );
 }
@@ -283,7 +242,7 @@ function Section({ tab }: { tab: (typeof TABS)[number] }) {
     <>
       {share > 0 && (
         <span className="contents [--color-done:var(--color-primary)]">
-          <HabitFill share={share} />
+          <HabitFill share={share} grow />
         </span>
       )}
       <Words title={tab.label} note={note} />
@@ -297,6 +256,7 @@ const LENGTH = 2 * Math.PI * R;
 /** Неделя с понедельника: кольцо дня тем полнее, чем больше сделано, как яркость квадратиков в профиле. */
 function WeekRow({ id }: { id: string }) {
   const { data } = useRemote<{ activity: Activity }>(`/api/people/${id}`);
+  const still = useReducedMotion();
   const levels = data?.activity.levels;
   // Первая неделя начинается с понедельника, поэтому остаток — это нынешняя.
   const passed = levels ? ((levels.length - 1) % 7) + 1 : 0;
@@ -317,13 +277,16 @@ function WeekRow({ id }: { id: string }) {
               <svg viewBox="0 0 24 24" fill="none" className="absolute inset-0 -rotate-90">
                 <circle cx="12" cy="12" r={R} strokeWidth="2" className="stroke-foreground/10" />
                 {(week[index] ?? 0) > 0 && (
-                  <circle
+                  <motion.circle
                     cx="12"
                     cy="12"
                     r={R}
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeDasharray={`${(LENGTH * week[index]) / 4} ${LENGTH}`}
+                    initial={still ? false : { strokeDashoffset: (LENGTH * week[index]) / 4 }}
+                    animate={{ strokeDashoffset: 0 }}
+                    transition={{ duration: 0.5, delay: 0.2 + index * 0.05, ease: "easeOut" }}
                     className="stroke-primary"
                   />
                 )}

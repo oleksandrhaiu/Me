@@ -6,6 +6,7 @@ import {
   hasGames,
   hasPoints,
   POINTS_MODES,
+  prefsOf,
   readPrefs,
 } from "@/lib/rules/prefs";
 import { goalHint } from "@/components/today/day-goal";
@@ -63,11 +64,24 @@ describe("настройки", () => {
     expect(readPrefs({ mobileTabs: ["focus", "focus", "sleep"] })).toEqual({
       mobile_tabs: ["focus", "sleep"],
     });
-    const all = [...MOBILE_TABS];
-    expect(readPrefs({ mobileTabs: all })).toEqual({ mobile_tabs: all });
+    const five = MOBILE_TABS.slice(0, 5);
+    expect(readPrefs({ mobileTabs: five })).toEqual({ mobile_tabs: five });
+    expect(() => readPrefs({ mobileTabs: MOBILE_TABS.slice(0, 6) })).toThrow();
     expect(() => readPrefs({ pointsMode: "chaos" })).toThrow();
     expect(() => readPrefs({})).toThrow();
     expect(DEFAULT_PREFS.mobileTabs).toContain("me");
+  });
+});
+
+describe("нижнее меню", () => {
+  const saved = (mobile_tabs: string[]) =>
+    prefsOf({ points_mode: "points", ask_points: false, habits_in_today: false, mobile_tabs })
+      .mobileTabs;
+
+  it("больше пяти не бывает, «Я» при этом остаётся", () => {
+    expect(saved(["sleep", "me"])).toEqual(["sleep", "me"]);
+    expect(saved([...MOBILE_TABS])).toEqual(["tasks", "focus", "games", "sleep", "me"]);
+    expect(saved(["tasks", "focus", "games", "sleep", "habits", "people"])).toHaveLength(5);
   });
 });
 

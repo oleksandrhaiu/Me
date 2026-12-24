@@ -40,6 +40,17 @@ export const MOBILE_TABS = [
   "settings",
 ] as const;
 export type MobileTab = (typeof MOBILE_TABS)[number];
+/** Больше внизу не помещается удобно, вместе с «Я». */
+export const MAX_MOBILE_TABS = 5;
+
+/** Лишнее, выбранное до этого предела, уходит в «Пульт». «Я» остаётся: через него всё и открывают. */
+function fitTabs(tabs: MobileTab[]): MobileTab[] {
+  if (tabs.length <= MAX_MOBILE_TABS) return tabs;
+  const others = tabs.filter((key) => key !== "me");
+  return tabs.includes("me")
+    ? [...others.slice(0, MAX_MOBILE_TABS - 1), "me"]
+    : others.slice(0, MAX_MOBILE_TABS);
+}
 
 /** Цель дня в «Делах»: plan — строка плана, games — плашка с играми после дела, off — нигде. */
 export const GOAL_VIEWS = ["plan", "games", "off"] as const;
@@ -98,7 +109,7 @@ export function prefsOf(row: {
   notify?: unknown;
   privacy?: unknown;
 }): Prefs {
-  const tabs = row.mobile_tabs.filter(isTab);
+  const tabs = fitTabs(row.mobile_tabs.filter(isTab));
   return {
     pointsMode: isMode(row.points_mode) ? row.points_mode : DEFAULT_PREFS.pointsMode,
     askPoints: row.ask_points,
@@ -192,6 +203,9 @@ export function readPrefs(body: Record<string, unknown>) {
     if (!Array.isArray(tabs) || !tabs.every(isTab)) throw invalid();
     const unique = [...new Set(tabs)];
     if (unique.length < 1) throw new RuleError(t("В меню нужен хотя бы один раздел"), 400);
+    if (unique.length > MAX_MOBILE_TABS) {
+      throw new RuleError(t("В меню помещается не больше пяти разделов"), 400);
+    }
     row.mobile_tabs = unique;
   }
   if (Object.keys(row).length === 0) throw invalid();

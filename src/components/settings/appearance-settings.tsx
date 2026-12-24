@@ -124,7 +124,7 @@ export function AppearanceSettings() {
  */
 function Preview({ points }: { points: boolean }) {
   return (
-    <div className="sticky top-(--top) z-20 -mx-1 -mt-3 bg-background px-1 pt-3 pb-3 before:absolute before:inset-x-0 before:bottom-full before:h-(--top) before:bg-background md:-top-8">
+    <div className="sticky top-(--top) z-20 -mx-1 -mt-3 bg-background px-1 pt-3 pb-3 before:fixed before:inset-x-0 before:top-0 before:h-(--top) before:bg-background md:-top-8 md:before:hidden">
       <div className="overflow-hidden rounded-card shadow-lg shadow-shade/20 ring-1 ring-foreground/10">
         <div className="grid sm:grid-cols-[8rem_minmax(0,1fr)]">
           <div aria-hidden className="flex flex-col gap-1 bg-rail p-2 text-sm max-sm:hidden">
