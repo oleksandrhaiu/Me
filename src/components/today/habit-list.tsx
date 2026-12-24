@@ -5,20 +5,18 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { SwipeRow } from "@/components/swipe-row";
-import { PHONE, useMedia } from "@/components/use-media";
 import { MenuItem } from "@/components/menu";
 import { Unfold } from "@/components/unfold";
 import { Popover, type Point } from "@/components/popover";
-import { HABIT_POINTS, MAX_HABIT_POINTS } from "@/lib/rules/points";
 import type { TodayHabit } from "@/lib/today/types";
-import { HabitCheck, StreakBadge } from "./habit-check";
+import { StreakBadge } from "./habit-check";
 import { HabitInvites, PartnerFaces, TogetherDialog, useTogether } from "./habit-together";
-import { PointsMark } from "./difficulty";
 import { SectionHead, useSection } from "./section-head";
 import { useToday } from "./today-provider";
 import { NEW_HABIT } from "@/components/habits/use-habit-panel";
 import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-sleep";
-import { WeekCells, type HabitWeek } from "@/components/habits/habit-week";
+import { HabitFill, HabitPlus } from "@/components/habits/habit-fill";
+import type { HabitWeek } from "@/components/habits/habit-week";
 import { useHabitSkip } from "@/components/habits/use-habit-skip";
 import { habitTint, partLabel } from "@/components/habits/habit-look";
 import { useHabitArchive } from "@/components/habits/use-habit-archive";
@@ -27,7 +25,6 @@ import { byPart } from "@/lib/rules/habit-part";
 import { amountOf, tapBody } from "@/lib/rules/habit-goal";
 import { progressLabel } from "@/components/habits/habit-goal";
 import { isAwaited, isIdle, isSkipped } from "@/lib/rules/habit-week";
-import { hasPoints } from "@/lib/rules/prefs";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
 /** week — на своём экране: без сворачиваемого заголовка, с неделей и отметками выбранного дня. */
@@ -57,12 +54,8 @@ export function HabitList({ week }: { week?: HabitWeek }) {
   const skip = useHabitSkip();
   const [inviting, setInviting] = useState<TodayHabit | null>(null);
   const { data: together } = useTogether();
-  // Пальцем отмечают всей строкой, карточка — через «⋯».
-  const phone = useMedia(PHONE, false);
   const [folded, toggle] = useSection("habits");
   const closed = folded && !standalone;
-  // В «Сегодня» справа кружок очков, под мышью на его месте кнопка действий.
-  const scored = hasPoints(state.prefs.pointsMode) && !standalone;
   const add = () => openHabit(NEW_HABIT);
   const done = due.filter((habit) => habit.done).length;
 
@@ -89,7 +82,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
         </SectionHead>
       )}
       <Unfold show={!closed}>
-        <ul>
+        <ul className="flex flex-col gap-1.5">
           {together && <HabitInvites together={together} />}
           <AnimatePresence initial={false}>
             {rows.map((row) => {
@@ -120,23 +113,35 @@ export function HabitList({ week }: { week?: HabitWeek }) {
               const progress =
                 habit.goal && isToday ? { amount: amountOf(habit), goal: habit.goal } : undefined;
               const label = isToday ? progressLabel(habit) : null;
-              const byRow = phone && !locked;
+              // Отмечают всей строкой, карточка — через «⋯». Отмечать нечего — строка открывает карточку.
               const markLabel = marked
                 ? t("Снять отметку: {0}", habit.name)
                 : t("Отметить: {0}", habit.name);
-              // В «Сегодня» отметка слева, как у задач. На своём экране — справа: на телефоне кнопкой,
-              // на компьютере кольцом прямо в неделе (WeekCells).
-              const checkButton = (
+              // Для чтения с экрана кнопка уже есть — вся строка.
+              const plus = (
                 <button
                   type="button"
-                  aria-pressed={marked}
-                  aria-label={markLabel}
-                  title={linkedTitle(habit, state.dayDate)}
+                  aria-hidden
+                  tabIndex={-1}
                   disabled={locked}
                   onClick={mark}
-                  className={`group/check grid size-11 shrink-0 place-items-center rounded-control disabled:opacity-35 ${standalone ? "mr-1.5 md:hidden" : "pl-0.5"}`}
+                  className="grid size-11 shrink-0 place-items-center rounded-control disabled:opacity-35"
                 >
-                  <HabitCheck done={marked} progress={progress} />
+                  <HabitPlus done={marked} />
+                </button>
+              );
+              const more = (place: string) => (
+                <button
+                  type="button"
+                  aria-label={t("Действия: {0}", habit.name)}
+                  title={t("Действия")}
+                  onClick={(event) => {
+                    const box = event.currentTarget.getBoundingClientRect();
+                    setMenu({ habit, at: { x: box.right - 264, y: box.bottom + 4 } });
+                  }}
+                  className={`grid size-9 place-items-center rounded-lg text-muted opacity-0 transition group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100 ${place}`}
+                >
+                  <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
                 </button>
               );
               return (
@@ -152,8 +157,11 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                   }}
                   data-selected={habitId === habit.id || undefined}
                   style={habitTint(habit.color)}
-                  className={`row-line group rounded-control transition-colors duration-500 ${habitId === habit.id ? "bg-primary/15" : "hover:bg-foreground/5"} ${rest ? "text-muted" : ""}`}
+                  className={`group relative isolate overflow-hidden rounded-control bg-foreground/3 transition duration-200 hover:bg-foreground/6 active:scale-99 ${habitId === habit.id ? "ring-1 ring-done/60 ring-inset" : ""} ${rest && !marked ? "text-muted" : ""}`}
                 >
+                  <HabitFill
+                    share={marked ? 1 : progress ? Math.min(1, progress.amount / progress.goal) : 0}
+                  />
                   <SwipeRow
                     right={
                       locked
@@ -180,47 +188,41 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                       },
                     ]}
                   >
-                    {!standalone && checkButton}
+                    {!standalone && plus}
                     <button
                       type="button"
-                      aria-pressed={byRow ? marked : undefined}
-                      aria-label={byRow ? markLabel : undefined}
-                      onClick={byRow ? mark : () => open(habit.id)}
-                      className={`flex min-w-0 flex-1 items-center gap-3 rounded-control pr-3 text-left ${standalone ? "py-2.5 pl-3" : "py-3"}`}
+                      aria-pressed={locked ? undefined : marked}
+                      aria-label={locked ? undefined : markLabel}
+                      title={linkedTitle(habit, state.dayDate)}
+                      onClick={locked ? () => open(habit.id) : mark}
+                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-control text-left ${standalone ? "py-2.5 pr-3 pl-1.5" : "py-3 pr-3 pl-1 pointer-fine:group-hover:pr-10"}`}
                     >
-                      {standalone ? (
-                        // Смайлик на цвете привычки, как в карточке. Нет смайлика — первая буква.
+                      {standalone && (
+                        // Нет смайлика — первая буква.
                         <span
                           aria-hidden
-                          className={`grid size-10 shrink-0 place-items-center rounded-full bg-done/12 leading-none transition-opacity duration-200 ${habit.emoji ? "text-xl" : "font-bold text-done uppercase"} ${marked || rest ? "opacity-50" : ""}`}
+                          className={`grid size-10 shrink-0 place-items-center ${habit.emoji ? "" : "font-bold text-done uppercase"} ${rest && !marked ? "opacity-50" : ""}`}
                         >
-                          {habit.emoji ?? [...habit.name][0]}
+                          {habit.emoji ? (
+                            <span className="emoji-mark text-2xl/none">{habit.emoji}</span>
+                          ) : (
+                            [...habit.name][0]
+                          )}
                         </span>
-                      ) : (
-                        habit.emoji && (
-                          <span
-                            aria-hidden
-                            className={`shrink-0 text-lg leading-none transition-opacity duration-200 ${marked || rest ? "opacity-50" : ""}`}
-                          >
-                            {habit.emoji}
-                          </span>
-                        )
                       )}
                       {standalone ? (
-                        // На своём экране под названием дни или сон, а на телефоне ещё и неделя точками.
+                        // На своём экране под названием — дни или сон, срок, напоминания и друзья.
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span
-                            className={`truncate transition-colors duration-200 ${marked ? "text-muted" : ""}`}
-                          >
-                            {habit.name}
-                          </span>
+                          <span className="truncate">{habit.name}</span>
                           <span className="flex min-w-0 items-center gap-3 text-xs whitespace-nowrap text-muted">
                             {label && <span className="shrink-0 tabular-nums">{label}</span>}
                             {habit.link ? (
                               <SleepParts link={habit.link} />
                             ) : (
                               <span className="truncate tabular-nums">
-                                {planLabel(habit, state.dayDate)}
+                                {!isToday && isSkipped(habit, week.day)
+                                  ? t("Пропуск")
+                                  : planLabel(habit, state.dayDate)}
                               </span>
                             )}
                             {periodLabel(habit, state.dayDate) && (
@@ -242,11 +244,33 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                         </span>
                       ) : (
                         <>
-                          <span
-                            className={`min-w-0 flex-1 truncate transition-colors duration-200 ${marked ? "text-muted" : ""}`}
-                          >
-                            {habit.name}
-                          </span>
+                          <span className="truncate">{habit.name}</span>
+                          {habit.emoji && (
+                            <span
+                              aria-hidden
+                              className={`emoji-mark shrink-0 text-lg/none ${rest && !marked ? "opacity-50" : ""}`}
+                            >
+                              {habit.emoji}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </button>
+                    {!standalone && (
+                      <>
+                        {/* Места не занимает: под мышью встаёт в пустое слева от остального, как у задач. */}
+                        <span className="relative w-0 shrink-0 pointer-coarse:order-last pointer-coarse:w-auto">
+                          {more(
+                            "absolute top-1/2 right-1 -translate-y-1/2 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:translate-y-0",
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          aria-hidden
+                          tabIndex={-1}
+                          onClick={locked ? () => open(habit.id) : mark}
+                          className="flex shrink-0 items-center gap-3 self-stretch pr-3 empty:hidden"
+                        >
                           {label && (
                             <span className="shrink-0 text-xs text-muted tabular-nums">
                               {label}
@@ -256,29 +280,22 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                             <SleepParts link={habit.link} className="shrink-0 max-sm:hidden" />
                           ) : (
                             (habit.weekdays || skip.skipped(habit)) && (
-                              <span className="shrink-0 text-xs text-muted tabular-nums">
+                              <span
+                                className={`shrink-0 text-xs text-muted tabular-nums ${skip.skipped(habit) ? "" : "max-sm:hidden"}`}
+                              >
                                 {planLabel(habit, state.dayDate)}
                               </span>
                             )
                           )}
-                        </>
-                      )}
-                      {!standalone && together?.partners[habit.id] && (
-                        <PartnerFaces partners={together.partners[habit.id]} />
-                      )}
-                    </button>
-                    {week && (
-                      <div className="shrink-0 max-md:hidden">
-                        <WeekCells habit={habit} week={week} />
-                      </div>
+                          {together?.partners[habit.id] && (
+                            <PartnerFaces partners={together.partners[habit.id]} />
+                          )}
+                        </button>
+                      </>
                     )}
-                    {/* Под мышью на месте стрика встаёт кнопка действий: вдвоём они там не помещаются. */}
+                    {/* На своём экране под мышью на месте стрика встаёт кнопка действий. */}
                     <span
-                      className={`flex shrink-0 justify-end transition-opacity duration-150 ${
-                        standalone
-                          ? "pr-3 md:w-15 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0"
-                          : "pr-3 empty:hidden"
-                      }`}
+                      className={`flex shrink-0 justify-end ${standalone ? "pr-1 transition-opacity duration-150 pointer-fine:min-w-10 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0" : "pr-3.5 empty:hidden"}`}
                     >
                       {habit.streak > 0 && (
                         <StreakBadge
@@ -287,33 +304,11 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                         />
                       )}
                     </span>
-                    <button
-                      type="button"
-                      aria-label={t("Действия: {0}", habit.name)}
-                      title={t("Действия")}
-                      onClick={(event) => {
-                        const box = event.currentTarget.getBoundingClientRect();
-                        setMenu({ habit, at: { x: box.right - 264, y: box.bottom + 4 } });
-                      }}
-                      // Как у дел: под мышью кнопка встаёт на место кружка очков и ничего не закрывает.
-                      className={`absolute grid size-9 ${scored || standalone ? "right-2.5" : "right-2"} place-items-center rounded-lg text-muted opacity-0 transition group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:opacity-100`}
-                    >
-                      <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
-                    </button>
-                    {standalone && checkButton}
-                    <span
-                      className={
-                        scored
-                          ? "pr-3.5 transition-opacity duration-150 pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0"
-                          : "hidden"
-                      }
-                    >
-                      <PointsMark
-                        label={t("Привычка, до {0} в день", MAX_HABIT_POINTS)}
-                        points={HABIT_POINTS}
-                        done={habit.done}
-                      />
-                    </span>
+                    {standalone &&
+                      more(
+                        "absolute top-1/2 right-11 -translate-y-1/2 pointer-coarse:static pointer-coarse:mr-1 pointer-coarse:translate-y-0",
+                      )}
+                    {standalone && plus}
                   </SwipeRow>
                 </motion.li>
               );

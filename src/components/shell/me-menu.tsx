@@ -141,7 +141,7 @@ function MenuCard({ person, path, onPick }: { person: Me; path: string; onPick: 
     </Link>
   );
   // Профиль открывает сама шапка с именем.
-  const [settings, ...pages] = ME_PAGES.filter(({ href }) => href !== "/me").toReversed();
+  const pages = ME_PAGES.filter(({ href }) => href !== "/me");
 
   // fixed, а не absolute: снимок для затухания переезжает в body и должен остаться на месте.
   return (
@@ -179,10 +179,9 @@ function MenuCard({ person, path, onPick }: { person: Me; path: string; onPick: 
         />
       </Link>
       <nav aria-label={t("Я")} className="flex flex-col gap-px">
-        {pages.toReversed().map(({ href, label, icon }) => row(href, label, icon))}
+        {pages.map(({ href, label, icon }) => row(href, label, icon))}
         <hr className="mx-3 my-1.5 border-foreground/8" />
         {row("/state", t("Болеешь или нет сил?"), ICONS.calm)}
-        {row(settings.href, settings.label, settings.icon)}
       </nav>
     </div>
   );

@@ -53,7 +53,11 @@ export function LookButton({
         color ? "bg-done/25 hover:bg-done/35" : "bg-foreground/6 hover:bg-foreground/12"
       } ${open ? "ring-2 ring-primary" : ""}`}
     >
-      {emoji ?? <Icon path={SMILE} className={`size-7 ${color ? "text-done" : "text-muted"}`} />}
+      {emoji ? (
+        <span className="emoji-mark">{emoji}</span>
+      ) : (
+        <Icon path={SMILE} className={`size-7 ${color ? "text-done" : "text-muted"}`} />
+      )}
       {!small && (
         <span
           aria-hidden

@@ -313,6 +313,13 @@ summary {
 }
 
 /* Мягкая плитка: то, что можно нажать или что требует внимания, и итоги с цифрами. */
+/* Смайлик по центру круга: со шрифтом текста он встаёт выше середины, сам рисунок — ещё на волос. */
+@utility emoji-mark {
+  font-family: "Apple Color Emoji", var(--font-emoji);
+  line-height: 1;
+  translate: 0 0.04em;
+}
+
 @utility card {
   border-radius: var(--radius-card);
   background: var(--color-tile);

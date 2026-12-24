@@ -4,18 +4,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { reload, reloadAll, useRemote } from "@/components/people/remote";
 import { formatDay } from "@/components/today/format";
-import { HabitCheck } from "@/components/today/habit-check";
 import { useToday } from "@/components/today/today-provider";
 import { weekdayNames } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
-import { isDue, timesOf, weekdayOf } from "@/lib/rules/habit-days";
-import { amountOf, tapBody } from "@/lib/rules/habit-goal";
-import { isAwaited, isSkipped } from "@/lib/rules/habit-week";
+import { isDue, weekdayOf } from "@/lib/rules/habit-days";
+import { tapBody } from "@/lib/rules/habit-goal";
+import { isAwaited } from "@/lib/rules/habit-week";
 import { shiftMonth } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import type { HabitMarks } from "@/lib/today/habits";
 import type { TodayHabit } from "@/lib/today/types";
-import { linkedTitle } from "./habit-sleep";
 import { Month } from "./month";
 
 const DAY_MS = 86_400_000;
@@ -174,7 +172,7 @@ function DayButton({ day, week, marks }: { day: string; week: HabitWeek; marks?:
       aria-label={formatDay(day)}
       title={formatDay(day)}
       onClick={() => week.pick(day)}
-      className="group/day flex flex-col items-center gap-1 text-[0.6875rem] leading-none max-md:flex-1 max-md:gap-1.5 md:w-7"
+      className="group/day flex flex-col items-center gap-1 text-[0.6875rem] leading-none max-md:flex-1 max-md:gap-1.5 md:w-8"
     >
       <span className={picked ? "font-semibold text-foreground" : "text-muted"}>
         {weekdayNames()[weekdayOf(day) - 1]}
@@ -189,7 +187,7 @@ function DayButton({ day, week, marks }: { day: string; week: HabitWeek; marks?:
   );
 }
 
-/** Дни над клетками на компьютере: колонки совпадают, стрелки листают недели. */
+/** Дни над списком на компьютере, стрелки листают недели. */
 export function WeekHead({ week }: { week: HabitWeek }) {
   const arrow = (to: number, label: string, path: string, disabled: boolean) => (
     <button
@@ -204,11 +202,13 @@ export function WeekHead({ week }: { week: HabitWeek }) {
     </button>
   );
   return (
-    <div className="flex items-end gap-1 pr-8">
+    <div className="flex items-end gap-1">
       {arrow(week.back + 1, t("Неделя назад"), ICONS.back, week.back >= MAX_BACK)}
-      {week.days.map((day) => (
-        <DayButton key={day} day={day} week={week} />
-      ))}
+      <div className="flex">
+        {week.days.map((day) => (
+          <DayButton key={day} day={day} week={week} />
+        ))}
+      </div>
       {arrow(week.back - 1, t("Неделя вперёд"), ICONS.next, week.back === 0)}
     </div>
   );
@@ -303,86 +303,6 @@ export function HabitCalendar({ week, onPick }: { week: HabitWeek; onPick: () =>
           </button>
         )}
       </Month>
-    </div>
-  );
-}
-
-/**
- * Неделя привычки: клетка отмечает свой день, выбранный день — крупное кольцо, главная отметка строки. Не сделал — пустая, пропустил — черта,
- * выходной — точка.
- */
-export function WeekCells({ habit, week }: { habit: TodayHabit; week: HabitWeek }) {
-  return (
-    <div
-      role="group"
-      aria-label={t("Неделя: {0}", habit.name)}
-      className={`flex gap-1 transition-opacity ${week.loading ? "opacity-40" : ""}`}
-    >
-      {week.days.map((day) => {
-        const done = week.isDone(habit, day);
-        const rest = week.isRest(habit, day);
-        // У «раз в неделю» дни любые: пустой — не прогул, но отметить его можно.
-        const free = rest || (timesOf(habit.weekdays) !== null && day < week.today);
-        const skipped = !done && isSkipped(habit, day);
-        const today = day === week.today;
-        if (day === week.day && !skipped && !week.isLocked(habit, day)) {
-          return (
-            <button
-              key={day}
-              type="button"
-              aria-pressed={done}
-              aria-label={
-                done ? t("Снять отметку: {0}", habit.name) : t("Отметить: {0}", habit.name)
-              }
-              title={(today && linkedTitle(habit, day)) || formatDay(day)}
-              onClick={() => week.mark(habit, day)}
-              // Нажимается шире, чем видно: это самая частая кнопка экрана.
-              className="group/check relative grid size-7 scale-115 place-items-center rounded-full transition-transform duration-200 before:absolute before:-inset-x-0.5 before:-inset-y-3 hover:scale-125 active:scale-100"
-            >
-              <HabitCheck
-                done={done}
-                progress={
-                  today && habit.goal ? { amount: amountOf(habit), goal: habit.goal } : undefined
-                }
-              />
-            </button>
-          );
-        }
-        const label = skipped ? `${formatDay(day)} · ${t("Пропуск")}` : formatDay(day);
-        return (
-          <button
-            key={day}
-            type="button"
-            aria-pressed={done}
-            aria-label={label}
-            title={label}
-            disabled={week.isLocked(habit, day)}
-            onClick={() => week.mark(habit, day)}
-            className={`grid size-7 place-items-center rounded-lg transition-colors duration-200 ${
-              done
-                ? "bg-done/20 text-done enabled:hover:bg-done/30"
-                : free && !skipped
-                  ? "text-foreground/20 enabled:hover:bg-foreground/12"
-                  : skipped
-                    ? "bg-foreground/5 text-muted enabled:hover:bg-foreground/12"
-                    : "bg-foreground/5 text-transparent enabled:hover:bg-foreground/12"
-            } ${day === week.day ? "ring-1 ring-foreground/20 ring-inset" : ""}`}
-          >
-            {free && !done && !skipped ? (
-              <span className="size-1 rounded-full bg-current" />
-            ) : skipped ? (
-              <Icon path="M4.5 8h7" className="size-3.5" />
-            ) : !done && habit.goal && today && amountOf(habit) > 0 ? (
-              // Сегодня цель набирается: на месте галочки — сколько уже есть.
-              <span className="text-[0.625rem] font-bold text-foreground tabular-nums">
-                {amountOf(habit)}
-              </span>
-            ) : (
-              <Icon path={ICONS.check} className="size-3.5 [stroke-width:2.2]" />
-            )}
-          </button>
-        );
-      })}
     </div>
   );
 }
