@@ -17,7 +17,7 @@ export function HabitAdd() {
       shown={!open}
       menu={t("Настройка привычек")}
       // У задач здесь списки, поэтому значок другой.
-      icon={ICONS.gear}
+      icon={ICONS.settings}
       add={t("Новая привычка")}
       onMenu={() => openHabit(HABIT_SETTINGS)}
       onAdd={() => openHabit(NEW_HABIT)}

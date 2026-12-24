@@ -62,7 +62,7 @@ export function HabitsScreen() {
                 onClick={() => openHabit(HABIT_SETTINGS)}
                 className="icon-btn mr-auto max-md:hidden"
               >
-                <Icon path={ICONS.gear} className="size-4.5" />
+                <Icon path={ICONS.settings} className="size-4.5" />
               </button>
               {state.habits.length > 0 && (
                 <div className="flex items-end gap-1">

@@ -2,7 +2,7 @@
 
 import { t } from "@/lib/i18n";
 import { motion } from "motion/react";
-import { memo } from "react";
+import { memo, type MouseEvent } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { SwipeRow, type SwipeAction } from "@/components/swipe-row";
 import type { Point } from "@/components/popover";
@@ -27,6 +27,16 @@ const how = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =
     : event.shiftKey
       ? ("range" as const)
       : undefined;
+
+/** Что можно поменять прямо из строки: нажал на срок — открылся срок, а не карточка. */
+export type RowPart = "date" | "tags" | "list" | "parent" | "points" | "note";
+
+/** Нажимаемая мелочь справа: во всю высоту строки, чтобы в неё легко попасть. */
+const PART =
+  "flex items-center gap-2 self-stretch px-1.5 transition-colors hover:text-foreground pointer-coarse:pl-3";
+/** Метки и список — низкая строка, пальцем в неё не попасть: на телефоне она открывает карточку. */
+const LOW_PART =
+  "min-w-0 rounded transition-colors hover:text-foreground pointer-coarse:pointer-events-none";
 
 const ACTION = "grid size-7 place-items-center rounded-lg transition-colors hover:bg-foreground/10";
 
@@ -121,7 +131,8 @@ export const TaskRow = memo(function TaskRow({
   onToggle: (task: TodayTask) => void;
   /** add — с Cmd или Ctrl, range — с Shift: выбрать несколько дел. */
   onSelect: (id: string, how?: "add" | "range") => void;
-  onMenu: (id: string, at: Point) => void;
+  /** part — открыть сразу одно: срок, очки, список. */
+  onMenu: (id: string, at: Point, part?: RowPart) => void;
   onFocus: ((id: string) => void) | null;
   onGrab: ReturnType<typeof useGrab>;
   /** Куда свайп влево переносит дело: завтрашнее — на сегодня, остальные — на завтра. */
@@ -133,6 +144,23 @@ export const TaskRow = memo(function TaskRow({
   const tagged = task.tags.length > 0;
   // Вторая строка — только метки и список, остальное справа. Пусто — строки нет.
   const meta = tagged || place;
+  const edit = (part: RowPart) => (event: MouseEvent<HTMLElement>) => {
+    // С Cmd, Ctrl и Shift строку выбирают, где бы ни нажали.
+    if (how(event)) return;
+    event.stopPropagation();
+    const box = event.currentTarget.getBoundingClientRect();
+    const right = part === "tags" || part === "list" || part === "parent" ? 0 : 264;
+    onMenu(task.id, { x: right ? box.right - right : box.left, y: box.bottom + 4 }, part);
+  };
+  // Сделанное и начатое не меняют: сложность, как и в карточке, стоит на месте.
+  const canRate = !task.done && task.focusMinutes === 0;
+  const due = (when || time) && <Due task={task} when={when} time={time} />;
+  const repeat = task.repeat && (
+    <span title={t("Повторяется")}>
+      <Icon path={ICONS.repeat} className="size-3.5" />
+      <span className="sr-only">{t("Повторяется")}</span>
+    </span>
+  );
   // Свайп вправо — сделано, влево — перенести, а если тянуть дальше — в корзину.
   const right: SwipeAction[] = [
     {
@@ -195,99 +223,139 @@ export const TaskRow = memo(function TaskRow({
         >
           <Check done={task.done} round small={nested} tone={PRIORITY_CHECK[task.priority]} />
         </button>
-        <button
-          type="button"
-          aria-pressed={selected}
+        <div
           onClick={(event) => onSelect(task.id, how(event))}
-          className={`flex min-w-0 flex-1 flex-col justify-center gap-0.5 self-stretch rounded-control pr-3 text-left select-none ${
+          className={`flex min-w-0 flex-1 cursor-pointer flex-col justify-center gap-0.5 self-stretch pr-2 select-none ${
             nested ? "py-1.5 text-base" : "py-2.5"
           }`}
         >
           {/* Название в одну строку, целиком оно в карточке дела. */}
-          <span title={task.title} className="fade-end leading-6">
+          <button
+            type="button"
+            aria-pressed={selected}
+            title={task.title}
+            className="fade-end rounded-control text-left leading-6"
+          >
             <span data-done={task.done} className="strike">
               <TitleText title={task.title} />
             </span>
-          </span>
+          </button>
           <TaskTell text={tell} />
           {meta && !tell && (
             <span className="flex min-w-0 items-center gap-3 text-xs leading-4 text-muted">
               {tagged && (
-                <span className={place ? "truncate" : "fade-end flex-1"}>
+                <button
+                  type="button"
+                  aria-label={t("Метки: {0}", task.tags.join(", "))}
+                  onClick={edit("tags")}
+                  className={`${LOW_PART} truncate`}
+                >
                   {task.tags.map((tag) => `#${tag}`).join(" ")}
-                </span>
+                </button>
               )}
               {/* Список всегда последним: в одном месте у всех строк, а название — во всю ширину. */}
               {place && (
-                <span title={place.title} className="flex min-w-0 flex-1 items-center gap-1">
+                <button
+                  type="button"
+                  title={place.title}
+                  onClick={edit(place.parent ? "parent" : "list")}
+                  className={`${LOW_PART} flex items-center gap-1`}
+                >
                   {place.parent ? (
                     <Icon path={ICONS.parent} className="size-3.5 shrink-0" />
                   ) : (
                     <ListMark color={place.color} className="size-3.5" />
                   )}
-                  <span className="fade-end flex-1">{place.title}</span>
-                </span>
+                  <span className="truncate">{place.title}</span>
+                </button>
               )}
             </span>
           )}
-        </button>
-        {/* Справа, как в TickTick: что есть у задачи и срок. Очки — на одной оси с галочкой, под мышью на их место
-            встаёт «⋯», а запуск фокуса — в пустое место слева: ничего не сдвигается. */}
+        </div>
+        {/* Справа, как в TickTick: что есть у задачи и срок, каждое открывает своё. Очки — на одной оси с галочкой.
+            Под мышью слева от них, в пустом месте, встают фокус и «⋯»: ничего не сдвигается. */}
         <span
           onClick={(event) => onSelect(task.id, how(event))}
-          className="flex shrink-0 cursor-pointer items-center gap-2 self-stretch pr-3 text-xs text-muted select-none"
+          className="flex shrink-0 cursor-pointer items-center self-stretch pr-1.5 text-xs text-muted select-none"
         >
-          {onFocus && (
+          <span className="mr-0.5 flex items-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:hidden">
+            {onFocus && (
+              <button
+                type="button"
+                aria-label={t("Начать фокус: {0}", task.title)}
+                title={t("Начать фокус")}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onFocus(task.id);
+                }}
+                className={`${ACTION} text-primary`}
+              >
+                <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
+                  <path d="M4.5 2.6v10.8c0 .5.5.8.9.5l8.2-5.4a.6.6 0 0 0 0-1L5.4 2.1c-.4-.3-.9 0-.9.5Z" />
+                </svg>
+              </button>
+            )}
             <button
               type="button"
-              aria-label={t("Начать фокус: {0}", task.title)}
-              title={t("Начать фокус")}
+              aria-label={t("Действия: {0}", task.title)}
+              title={t("Действия")}
               onClick={(event) => {
                 event.stopPropagation();
-                onFocus(task.id);
+                const box = event.currentTarget.getBoundingClientRect();
+                onMenu(task.id, { x: box.right - 264, y: box.bottom + 4 });
               }}
-              className={`${ACTION} text-primary opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden`}
+              className={`${ACTION} hover:text-foreground`}
             >
-              <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
-                <path d="M4.5 2.6v10.8c0 .5.5.8.9.5l8.2-5.4a.6.6 0 0 0 0-1L5.4 2.1c-.4-.3-.9 0-.9.5Z" />
-              </svg>
+              <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
             </button>
-          )}
+          </span>
           {subtasks && (
-            <span title={t("Подзадачи")} className="tabular-nums">
+            <span title={t("Подзадачи")} className="px-1.5 tabular-nums">
               {subtasks}
             </span>
           )}
           {task.note && (
-            <span title={t("Есть заметка")}>
+            <button
+              type="button"
+              aria-label={t("Есть заметка")}
+              title={t("Есть заметка")}
+              onClick={edit("note")}
+              className={PART}
+            >
               <Icon path={ICONS.note} className="size-3.5" />
-              <span className="sr-only">{t("Есть заметка")}</span>
+            </button>
+          )}
+          {(repeat || due) &&
+            (task.done ? (
+              <span className="flex items-center gap-2 px-1.5">
+                {repeat}
+                {due}
+              </span>
+            ) : (
+              <button
+                type="button"
+                data-part="date"
+                onClick={edit("date")}
+                className={`${PART} hover:underline`}
+              >
+                {repeat}
+                {due}
+              </button>
+            ))}
+          {canRate ? (
+            <button
+              type="button"
+              data-part="points"
+              onClick={edit("points")}
+              className="grid min-w-10 place-items-center self-stretch transition-transform empty:hidden active:scale-92 pointer-coarse:min-w-11 pointer-fine:hover:scale-108"
+            >
+              <DifficultyMark difficulty={task.difficulty} small={nested} />
+            </button>
+          ) : (
+            <span className="grid min-w-10 place-items-center empty:hidden pointer-coarse:min-w-11">
+              <DifficultyMark difficulty={task.difficulty} done={task.done} small={nested} />
             </span>
           )}
-          {task.repeat && (
-            <span title={t("Повторяется")}>
-              <Icon path={ICONS.repeat} className="size-3.5" />
-              <span className="sr-only">{t("Повторяется")}</span>
-            </span>
-          )}
-          {(when || time) && <Due task={task} when={when} time={time} />}
-          <span className="grid place-items-center transition-opacity duration-150 empty:hidden pointer-fine:w-7 pointer-fine:empty:grid pointer-fine:group-hover:opacity-0 pointer-fine:group-focus-within:opacity-0">
-            <DifficultyMark difficulty={task.difficulty} done={task.done} small={nested} />
-          </span>
-        </span>
-        <span className="pointer-events-none absolute top-1/2 right-3 flex -translate-y-1/2 items-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:hidden">
-          <button
-            type="button"
-            aria-label={t("Действия: {0}", task.title)}
-            title={t("Действия")}
-            onClick={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
-              onMenu(task.id, { x: box.right - 264, y: box.bottom + 4 });
-            }}
-            className={`${ACTION} text-muted hover:text-foreground`}
-          >
-            <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
-          </button>
         </span>
       </SwipeRow>
     </motion.li>

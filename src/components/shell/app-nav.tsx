@@ -155,6 +155,12 @@ export function AppNav({
   return (
     <nav
       aria-label={t("Основная навигация")}
+      // На телефоне удержание меню открывает его настройку (hold-menu.tsx).
+      onContextMenu={(event) => {
+        if (!window.matchMedia(PHONE).matches) return;
+        event.preventDefault();
+        setSheet("tabs");
+      }}
       className={`fixed inset-x-0 bottom-0 touch-pan-y touch-pinch-zoom border-t border-foreground/5 bg-rail px-1 pt-1.5 before:absolute before:inset-x-0 before:top-full before:h-[50vh] before:bg-rail md:before:hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] md:relative md:grid md:h-15 md:shrink-0 md:grid-cols-[1fr_auto_1fr] md:items-center md:border-0 md:bg-transparent md:px-5 md:py-0 ${above ? "z-50" : "z-20"}`}
     >
       <div className="hidden md:block">

@@ -1,3 +1,4 @@
+import { NavSetup } from "@/components/shell/nav-setup";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AccountExit, Profile } from "@/components/account/profile";
@@ -8,7 +9,6 @@ import { SettingGroup, SettingRow } from "@/components/settings/group";
 import { LanguagePicker } from "@/components/settings/language-picker";
 import {
   GoalPicker,
-  MobileTabsPicker,
   ModePicker,
   SoundSwitch,
   TaskPrefs,
@@ -103,7 +103,7 @@ async function Body({
             </SettingRow>
           </SettingGroup>
           <div className="md:hidden">
-            <MobileTabsPicker />
+            <NavSetup />
           </div>
           <RulesForm initial={initial} part="time" />
           <InstallGuide />

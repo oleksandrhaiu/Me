@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { Avatar } from "@/components/account/avatar";
 import { useFadeOut } from "@/components/ghost";
 import { Icon, ICONS } from "@/components/icon";
+import { fireOf, FireRing, type Fire } from "@/components/people/fire";
 import { useRemote } from "@/components/people/remote";
 import { useInstalled } from "@/components/use-installed";
 import { plural, t } from "@/lib/i18n";
@@ -97,6 +98,12 @@ export function MeMenu({ person }: { person: Me }) {
   );
 }
 
+/** Свет под мышью: горит сегодня — тёплый, неделю подряд — фиолетовый, как кольцо у аватарки. */
+const GLOW: Record<NonNullable<Fire>, string> = {
+  hot: "bg-[radial-gradient(circle_at_2rem_50%,#a855f7,#7c3aed_35%,transparent_75%)]",
+  warm: "bg-[radial-gradient(circle_at_2rem_50%,#fbbf24,#f97316_35%,transparent_75%)]",
+};
+
 const ROW =
   "flex min-h-10 items-center gap-3 rounded-control px-3 text-sm font-semibold transition-colors hover:bg-foreground/8 aria-[current]:bg-primary/20 pointer-coarse:min-h-11";
 
@@ -106,7 +113,9 @@ function MenuCard({ person, path, onPick }: { person: Me; path: string; onPick: 
   const installed = useInstalled();
   // Те же данные, что у значка друзей рядом: к открытию они обычно уже есть.
   const { data } = useRemote<{ table: Standing[] }>("/api/friends");
-  const streak = data?.table.find(({ me }) => me)?.streak ?? 0;
+  const mine = data?.table.find(({ me }) => me);
+  const streak = mine?.streak ?? 0;
+  const fire = mine ? fireOf(mine) : null;
   const busy = (data?.table ?? []).filter(({ me, active }) => !me && active).slice(0, 3);
   const row = (href: string, label: string, icon: string) => (
     <Link
@@ -131,7 +140,8 @@ function MenuCard({ person, path, onPick }: { person: Me; path: string; onPick: 
       )}
     </Link>
   );
-  const [settings, ...pages] = ME_PAGES.toReversed();
+  // Профиль открывает сама шапка с именем.
+  const [settings, ...pages] = ME_PAGES.filter(({ href }) => href !== "/me").toReversed();
 
   // fixed, а не absolute: снимок для затухания переезжает в body и должен остаться на месте.
   return (
@@ -139,15 +149,35 @@ function MenuCard({ person, path, onPick }: { person: Me; path: string; onPick: 
       ref={card}
       className="pop-in fixed top-[calc(var(--top)+3.75rem)] right-5 z-40 flex w-66 flex-col rounded-2xl border border-foreground/10 bg-raised p-1.5 shadow-2xl shadow-shade/60"
     >
-      <div className="flex items-center gap-3 px-3 pt-2 pb-3">
-        <Avatar person={person} className="size-10 text-xl" />
-        <div className="min-w-0">
+      <Link
+        href="/me"
+        prefetch
+        replace={installed}
+        onClick={onPick}
+        title={t("Профиль")}
+        aria-current={path === "/me" ? "page" : undefined}
+        className="group/me relative isolate mb-1 flex items-center gap-3 overflow-hidden rounded-control px-3 py-2.5 transition-colors hover:bg-foreground/6 active:scale-99 aria-[current]:bg-primary/20"
+      >
+        {fire && (
+          <span
+            aria-hidden
+            className={`absolute inset-0 -z-10 origin-left scale-x-50 opacity-0 transition-[opacity,scale] duration-500 ease-out group-hover/me:scale-x-100 group-hover/me:opacity-25 group-focus-visible/me:scale-x-100 group-focus-visible/me:opacity-25 ${GLOW[fire]}`}
+          />
+        )}
+        <FireRing fire={fire}>
+          <Avatar person={person} className="size-10 text-xl" />
+        </FireRing>
+        <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{person.name}</p>
           {streak > 0 && (
             <p className="text-sm text-muted">{t("{0} подряд", plural(streak, "день|дня|дней"))}</p>
           )}
         </div>
-      </div>
+        <Icon
+          path={ICONS.next}
+          className="size-4 -translate-x-1 text-muted opacity-0 transition duration-200 group-hover/me:translate-x-0 group-hover/me:opacity-100"
+        />
+      </Link>
       <nav aria-label={t("Я")} className="flex flex-col gap-px">
         {pages.toReversed().map(({ href, label, icon }) => row(href, label, icon))}
         <hr className="mx-3 my-1.5 border-foreground/8" />

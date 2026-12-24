@@ -76,6 +76,8 @@ export const DOCK_ORDER = {
   offline: 3,
   picked: 4,
   toasts: 5,
+  // Стоит, пока идёт фокус или игра: остальное всплывает над ним.
+  timer: 6,
 } as const;
 
 export function DockItem({

@@ -23,9 +23,6 @@ import {
   DAY_PLANS,
   GOAL_VIEWS,
   type GoalView,
-  MAX_MOBILE_TABS,
-  MOBILE_TABS,
-  type MobileTab,
   type Prefs,
   hasGames,
   hasPoints,
@@ -75,64 +72,6 @@ export function TaskPrefs() {
         checked={prefs.habitsInToday}
         onChange={(habitsInToday) => void change({ habitsInToday })}
       />
-    </SettingGroup>
-  );
-}
-
-const TAB_NAMES: Record<MobileTab, () => string> = {
-  tasks: () => t("Задачи"),
-  focus: () => t("Фокус"),
-  games: () => t("Игры"),
-  sleep: () => t("Сон"),
-  habits: () => t("Привычки"),
-  me: () => t("Я"),
-};
-
-/** Нижнее меню телефона: до трёх разделов, остальное — в «Обзоре». */
-export function MobileTabsPicker() {
-  const { prefs, change } = usePrefs();
-  const tabs = MOBILE_TABS.filter((tab) => tab !== "games" || hasGames(prefs.pointsMode));
-  const chosen = prefs.mobileTabs;
-
-  function toggle(tab: MobileTab) {
-    const next = chosen.includes(tab)
-      ? chosen.filter((item) => item !== tab)
-      : [...chosen, tab].toSorted((a, b) => MOBILE_TABS.indexOf(a) - MOBILE_TABS.indexOf(b));
-    if (next.length === 0 || next.length > MAX_MOBILE_TABS) return;
-    void change({ mobileTabs: next });
-  }
-
-  return (
-    <SettingGroup
-      title={t("Нижнее меню")}
-      note={t("До трёх разделов внизу экрана, остальное — в «Обзоре»")}
-    >
-      <div
-        role="group"
-        aria-label={t("Разделы в нижнем меню")}
-        className="flex flex-wrap gap-2 p-3"
-      >
-        {tabs.map((tab) => {
-          const on = chosen.includes(tab);
-          const full = !on && chosen.length >= MAX_MOBILE_TABS;
-          return (
-            <button
-              key={tab}
-              type="button"
-              aria-pressed={on}
-              disabled={full || (on && chosen.length === 1)}
-              onClick={() => toggle(tab)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-40 pointer-coarse:py-3 ${
-                on
-                  ? "bg-primary text-background"
-                  : "bg-foreground/6 text-muted hover:bg-foreground/10"
-              }`}
-            >
-              {TAB_NAMES[tab]()}
-            </button>
-          );
-        })}
-      </div>
     </SettingGroup>
   );
 }

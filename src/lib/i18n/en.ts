@@ -1195,7 +1195,6 @@ export const EN: Words = {
   "Перенесена на завтра": "Moved to tomorrow",
   "Перенесена на сегодня": "Moved to today",
   "Не вышло скопировать": "Couldn’t copy",
-  "Заметка — Shift+Enter": "Note — Shift+Enter",
   "Напоминания о задачах": "Task reminders",
   "Когда присылать план": "When to send the plan",
   "Напоминания о привычках": "Habit reminders",
@@ -1571,4 +1570,5 @@ export const EN: Words = {
   "Экстренный доступ": "Emergency access",
   магазин: "shop",
   праздник: "holiday",
+  "Настроить нижнее меню": "Set up the bottom menu",
 };

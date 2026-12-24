@@ -21,7 +21,7 @@ import { useTrash } from "./use-trash";
 import { useSidebar } from "./use-sidebar";
 import { SectionHead, useSection } from "./section-head";
 import { useStartFocus } from "./start-focus";
-import { TaskRow, type Place, type When } from "./task-row";
+import { TaskRow, type Place, type RowPart, type When } from "./task-row";
 import { useTaskTell } from "./task-tell";
 import { useToday, type Toast } from "./today-provider";
 import { hasPoints } from "@/lib/rules/prefs";
@@ -39,7 +39,7 @@ export function TaskList({
   onMenu,
   children,
 }: {
-  onMenu: (id: string, at: Point) => void;
+  onMenu: (id: string, at: Point, part?: RowPart) => void;
   /** Стоит между открытыми и выполненными делами. */
   children?: ReactNode;
 }) {

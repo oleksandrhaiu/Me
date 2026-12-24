@@ -14,6 +14,7 @@ import { BottomSheet } from "./bottom-sheet";
 import { onPressAgain } from "./again";
 import { setSheet } from "./browse";
 import { isIn, ME_PAGES } from "./me-tabs";
+import { NavSetup } from "./nav-setup";
 import { NowCards } from "./now-cards";
 import { openSearch } from "./search";
 import { hasGames } from "@/lib/rules/prefs";
@@ -43,6 +44,9 @@ export function PhoneSheets() {
     <>
       <BottomSheet id="browse" label={t("Обзор")}>
         <Browse path={path} />
+      </BottomSheet>
+      <BottomSheet id="tabs" label={t("Нижнее меню")}>
+        <NavSetup />
       </BottomSheet>
       <BottomSheet id="lists" label={t("Списки задач")}>
         <Lists path={path} />
@@ -141,6 +145,14 @@ function Browse({ path }: { path: string }) {
           })}
         </ul>
       )}
+      <button
+        type="button"
+        onClick={() => setSheet("tabs")}
+        className="-my-2 flex min-h-11 items-center gap-2 self-center rounded-full px-4 text-sm font-semibold text-muted active:bg-foreground/8"
+      >
+        <Icon path={ICONS.settings} className="size-4.5" />
+        {t("Настроить нижнее меню")}
+      </button>
       {/* «Я» раскладывается на строки: так их видно сразу, без лишнего шага. */}
       <ul className="group-card">
         {ME_PAGES.map(({ href, label, icon }) => (

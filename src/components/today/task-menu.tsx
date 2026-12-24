@@ -28,24 +28,30 @@ const VIEWS = {
   get tags() {
     return t("Метки");
   },
+  get points() {
+    return t("Очки");
+  },
 };
-type View = keyof typeof VIEWS;
+export type MenuView = keyof typeof VIEWS;
 
 /** Всё, что можно сделать с делом: по правой кнопке мыши или по «⋯». */
 export function TaskMenu({
   task,
   at,
+  part,
   onClose,
 }: {
   task: TodayTask;
   at: Point;
+  /** Открыто прямо из строки: только это, без остального меню. */
+  part?: MenuView;
   onClose: () => void;
 }) {
   const { state, selectedId, openTask } = useToday();
   const { change, duplicate, copyLink } = useTaskActions();
   const { remove } = useTrash();
   const startFocus = useStartFocus();
-  const [view, setView] = useState<View | null>(null);
+  const [view, setView] = useState<MenuView | null>(part ?? null);
   const today = state.dayDate;
   const hasSubtasks = state.tasks.some(({ parentId }) => parentId === task.id);
 
@@ -75,14 +81,19 @@ export function TaskMenu({
   if (view) {
     return (
       <Popover label={VIEWS[view]} at={at} onClose={onClose}>
-        <button
-          type="button"
-          onClick={() => setView(null)}
-          className="mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
-        >
-          <Icon path={ICONS.back} />
-          {VIEWS[view]}
-        </button>
+        {!part && (
+          <button
+            type="button"
+            onClick={() => setView(null)}
+            className="mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-bold text-muted transition-colors hover:text-foreground"
+          >
+            <Icon path={ICONS.back} />
+            {VIEWS[view]}
+          </button>
+        )}
+        {view === "points" && (
+          <PointsPart value={task.difficulty} onPick={(difficulty) => set({ difficulty })} />
+        )}
         {view === "date" && (
           <DatePicker value={scheduleOf(task)} onPick={(schedule) => set(schedule)} />
         )}

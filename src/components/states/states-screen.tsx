@@ -262,11 +262,9 @@ function Popups() {
             )}
           </Sample>
         ))}
-        <div className="md:hidden">
-          <Sample name={t("Идёт фокус, а открыт другой раздел")}>
-            {button(shown === "strip" ? t("Скрыть") : t("Показать"), () => press("strip"))}
-          </Sample>
-        </div>
+        <Sample name={t("Идёт фокус, а открыт другой раздел")}>
+          {button(shown === "strip" ? t("Скрыть") : t("Показать"), () => press("strip"))}
+        </Sample>
       </section>
       <section className="flex flex-col gap-3">
         <h2 className="section-title">{t("Сон")}</h2>

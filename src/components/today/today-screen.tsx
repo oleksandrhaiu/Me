@@ -21,14 +21,15 @@ import { ReviewRow } from "./review";
 import { TaskDetail, TaskPeek } from "./task-detail";
 import { BulkMenu, PickedBar } from "./bulk-menu";
 import { TaskList } from "./task-list";
-import { TaskMenu } from "./task-menu";
+import { TaskMenu, type MenuView } from "./task-menu";
+import type { RowPart } from "./task-row";
 import { useToday } from "./today-provider";
 
 export function TodayScreen() {
   const { state, list, setList, selectedId, openTask, openHabit, picked, setPicked, showToast } =
     useToday();
   const [bulk, setBulk] = useState<Point | null>(null);
-  const [menu, setMenu] = useState<{ id: string; at: Point } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; at: Point; part?: MenuView } | null>(null);
   const [editing, setEditing] = useState(false);
   const [wide, setWide] = useState(false);
   const { dayDate, tasks } = state;
@@ -51,12 +52,19 @@ export function TodayScreen() {
   }, [openTask, openHabit]);
   // Правая кнопка по одному из выбранных — меню для всех, по другому делу — выбор снимается.
   const openMenu = useCallback(
-    (id: string, at: Point) => {
+    (id: string, at: Point, part?: RowPart) => {
       if (picked.length > 1 && picked.includes(id)) return setBulk(at);
       if (picked.length) setPicked([]);
-      setMenu({ id, at });
+      if (part !== "note") return setMenu({ id, at, part });
+      openTask(id);
+      // Заметка появится вместе с панелью дела. На телефоне клавиатуру сами не поднимаем.
+      if (window.matchMedia(PHONE).matches) return;
+      setTimeout(
+        () => [...document.querySelectorAll<HTMLElement>("[data-block]")].at(-1)?.focus(),
+        60,
+      );
     },
-    [picked, setPicked],
+    [picked, setPicked, openTask],
   );
   const closeMenu = useCallback(() => setMenu(null), []);
 
@@ -117,7 +125,7 @@ export function TodayScreen() {
               // Здесь только задачи. Режим виден, пока включён: он меняет правила дня.
               (showMode || state.sidebar.notes.today) && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                  {/* Обычный день не пишем: вход в «Состояние» — в «Обзоре» и в колонке слева. */}
+                  {/* Обычный день не пишем: вход в «Состояние» — в «Обзоре» и в меню аватарки. */}
                   {showMode && (
                     <Link
                       href="/state"
@@ -181,7 +189,13 @@ export function TodayScreen() {
       <PickedBar onMenu={setBulk} />
       {bulk && <BulkMenu at={bulk} onClose={() => setBulk(null)} />}
       {menu && menuTask && (
-        <TaskMenu key={menu.id} task={menuTask} at={menu.at} onClose={closeMenu} />
+        <TaskMenu
+          key={`${menu.id}-${menu.part}`}
+          task={menuTask}
+          at={menu.at}
+          part={menu.part}
+          onClose={closeMenu}
+        />
       )}
       {editing && own && (
         <ListDialog target={{ kind: "list", item: own }} onClose={() => setEditing(false)} />

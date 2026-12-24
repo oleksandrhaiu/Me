@@ -312,16 +312,18 @@ export function TaskAdd({
         day={day}
         compact={docked}
       />
-      <button
-        type="button"
-        aria-label={t("Заметка")}
-        aria-expanded={noting !== null}
-        title={t("Заметка — Shift+Enter")}
-        onClick={openNote}
-        className={`icon-btn ${noting === null ? "" : "text-primary"}`}
-      >
-        <Icon path={ICONS.note} className="size-4.5" />
-      </button>
+      {/* На компьютере заметку открывает Shift+Enter, значок только на телефоне. */}
+      {docked && (
+        <button
+          type="button"
+          aria-label={t("Заметка")}
+          aria-expanded={noting !== null}
+          onClick={openNote}
+          className={`icon-btn ${noting === null ? "" : "text-primary"}`}
+        >
+          <Icon path={ICONS.note} className="size-4.5" />
+        </button>
+      )}
       {docked ? (
         <button
           type="submit"
