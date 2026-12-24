@@ -46,7 +46,7 @@ decision stays yours.
 | Weekend bank | Up to 30 min of weekday overflow, plus 15 min for keeping your habits |
 | Emergency unlock | Twice a month, costs half of the weekend bank |
 | Gentle days | Twice a month |
-| Day boundary | 04:00 in your time zone |
+| Day boundary | Midnight in your time zone |
 
 Streaks never burn. A missed day is a reason to look at what happened, not a penalty.
 

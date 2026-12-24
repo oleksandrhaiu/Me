@@ -30,13 +30,22 @@ function taskReminders(state: TodayState) {
     const minutes = (task.reminds ?? []).find((item) => isTime(at - item * 60_000, now));
     if (minutes === undefined) return [];
     const when = `${formatShortDay(task.day, state.dayDate)}, ${task.time}`;
-    return [{ kind: `task:${task.id}:${minutes}`, title: task.title, body: when, sessionId: null }];
+    return [
+      {
+        kind: `task:${task.id}:${minutes}`,
+        title: task.title,
+        body: when,
+        sessionId: null,
+        day: task.day,
+      },
+    ];
   });
 }
 
 /** Когда сегодня будет столько времени. До закрытия дня — это уже ночь следующей даты. */
 function clockToday(state: TodayState, time: string): number {
-  const dayStart = Date.parse(state.closesAt) - 24 * 60 * 60_000;
+  const closes = zonedClock(new Date(state.closesAt), state.timeZone);
+  const dayStart = zonedInstant(state.dayDate, closes, state.timeZone).getTime();
   const at = zonedInstant(state.dayDate, time, state.timeZone).getTime();
   return at < dayStart
     ? zonedInstant(addDays(state.dayDate, 1), time, state.timeZone).getTime()
@@ -184,19 +193,38 @@ async function send(context: TodayContext) {
     habits: { from: new Date(habitsAt), to: new Date(habitsAt + HABITS_LEFT_MS) },
   });
 
-  for (const { kind, title, body, sessionId } of [
+  // Ночь и срок задачи могут прийтись на полночь: в журнале у них своя дата, иначе после смены дня
+  // то же самое ушло бы ещё раз.
+  const night = state.sleepMarks.bed.day;
+  const dayOf = (kind: string) => (kind.startsWith("bed_") ? night : state.dayDate);
+  const all: {
+    kind: string;
+    title: string;
+    body: string;
+    sessionId: string | null;
+    day?: string;
+  }[] = [
     ...due,
     ...taskReminders(state),
     ...habitReminders(state),
     ...morningPlan(state),
     ...focus,
     ...(notify.friends ? await friendRequests(context) : []),
-  ].filter(({ kind }) => isWanted(kind, notify))) {
+  ];
+  for (const { kind, title, body, sessionId, day } of all) {
+    if (!isWanted(kind, notify)) continue;
     const inserted = unwrap(
       await db
         .from("notification_log")
         .upsert(
-          { user_id: userId, day_date: state.dayDate, kind, title, body, session_id: sessionId },
+          {
+            user_id: userId,
+            day_date: day ?? dayOf(kind),
+            kind,
+            title,
+            body,
+            session_id: sessionId,
+          },
           { onConflict: "user_id,kind,day_date,session_id", ignoreDuplicates: true },
         )
         .select("id"),

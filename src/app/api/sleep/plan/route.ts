@@ -10,15 +10,13 @@ import {
   realign,
   STEP,
 } from "@/lib/rules/sleep-plan";
-import { zonedClock } from "@/lib/rules/time";
 import { saveSchedule } from "@/lib/today/sleep";
 
 /** Тест пройден: график считает сервер по ответам. */
 export async function PUT(request: Request) {
   return respondWithToday(async (context) => {
     const answers = parseAnswers((await readJson(request)).answers);
-    const closeTime = zonedClock(context.closesAt, context.timeZone).slice(0, 5);
-    const { schedule, target } = buildPlan(answers, closeTime);
+    const { schedule, target } = buildPlan(answers);
     await saveSchedule(context, schedule, { answers, target });
   });
 }
@@ -31,8 +29,7 @@ export async function POST(request: Request) {
       throw new RuleError(t("Неверный запрос"), 400);
     }
     const plan = readPlan(context.settings.sleep_plan);
-    const closeTime = zonedClock(context.closesAt, context.timeZone).slice(0, 5);
-    const moved = realign(readSchedule(context.settings), plan.target, late as number, closeTime);
+    const moved = realign(readSchedule(context.settings), plan.target, late as number);
     await saveSchedule(context, moved.schedule, { ...plan, target: moved.target });
   });
 }

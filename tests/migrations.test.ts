@@ -64,7 +64,7 @@ describe("миграции", () => {
       penalty_limit_minutes: 45,
       emergency_limit_minutes: 60,
       balance_minutes: 0,
-      day_close_time: "04:00:00",
+      day_close_time: "00:00:00",
     });
   });
 });

@@ -25,7 +25,7 @@ const SEED = "kunzite-demo";
 const ZONE = "Europe/Kyiv";
 const DAYS = 42;
 const NOW = new Date();
-const TODAY = dayDateAt(NOW, ZONE, "04:00");
+const TODAY = dayDateAt(NOW, ZONE, "00:00");
 const START = addDays(TODAY, -DAYS);
 const PAST = Array.from({ length: DAYS }, (_, i) => addDays(START, i));
 

@@ -664,17 +664,12 @@ export const EN: Words = {
   "Такого часового пояса нет. Пример: Europe/Kyiv": "No such time zone. Example: Europe/Kyiv",
   "В будни": "On weekdays",
   "В выходные": "On weekends",
-  "{0} подъём слишком близко к закрытию дня ({1})":
-    "{0} wake-up is too close to the end of the day ({1})",
-  "{0} слишком поздний отбой: он должен быть хотя бы за час до закрытия дня ({1})":
-    "{0} bedtime is too late: it must be at least an hour before the end of the day ({1})",
   "{0} отбой должен быть вечером и после подъёма":
     "{0} bedtime must be in the evening and after waking up",
   "Такого курса нет": "No such rate",
   "Неверное значение переключателя": "Invalid switch value",
   "Без отметки сна нельзя играть дольше, чем в обычный день":
     "Without logged sleep you can’t play longer than on a regular day",
-  "День должен закрываться до полудня": "The day must end before noon",
   "Неверная дата": "Invalid date",
   "Слишком далёкая дата": "The date is too far away",
   "Сложных задач в день не больше {0}": "No more than {0} hard tasks a day",
@@ -1506,4 +1501,7 @@ export const EN: Words = {
   "Убрать напоминание в {0}": "Remove the {0} reminder",
   "напоминание|напоминания|напоминаний": "reminder|reminders",
   Любое: "Any",
+  "{0} подъём слишком ранний: можно с 05:00": "{0}: wake-up is too early, 05:00 at the earliest",
+  "{0} слишком поздний отбой: можно до 03:00": "{0}: bedtime is too late, 03:00 at the latest",
+  "Новый день — не позже 04:00": "The new day can start at 04:00 at the latest",
 };

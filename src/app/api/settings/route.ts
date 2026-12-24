@@ -6,8 +6,8 @@ import { getTodayState } from "@/lib/today/state";
 export async function PUT(request: Request) {
   return respond(async () => {
     const userId = await requireUserId();
-    const { db, settings: current } = await loadContext(userId);
-    const { profile, settings } = parseSettings(await readJson(request), current);
+    const { db } = await loadContext(userId);
+    const { profile, settings } = parseSettings(await readJson(request));
     unwrap(
       await db
         .from("settings")

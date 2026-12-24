@@ -3,8 +3,8 @@
 import { t } from "@/lib/i18n";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Modal } from "@/components/modal";
-import { formatDuration, formatTime } from "@/components/today/format";
-import { useAction, useToday } from "@/components/today/today-provider";
+import { formatDuration } from "@/components/today/format";
+import { useAction } from "@/components/today/today-provider";
 import { RuleError } from "@/lib/rules/error";
 import {
   AGES,
@@ -65,7 +65,6 @@ export function SleepQuiz({
   onSaved: () => void;
   onClose: () => void;
 }) {
-  const { state } = useToday();
   const { run, pending, error } = useAction();
   const [at, setAt] = useState(0);
   const [plan, setPlan] = useState<BuiltPlan | null>(null);
@@ -121,7 +120,7 @@ export function SleepQuiz({
     const next = { ...answers, troubles };
     setAnswers(next);
     try {
-      const built = buildPlan(next, formatTime(state.closesAt, state.timeZone));
+      const built = buildPlan(next);
       if (await run("PUT", "/api/sleep/plan", { answers: next })) {
         setPlan(built);
         onSaved();

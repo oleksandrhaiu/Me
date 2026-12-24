@@ -64,7 +64,13 @@ describe("время", () => {
 });
 
 describe("граница дня", () => {
-  it("полночь день не меняет, 04:00 меняет", () => {
+  it("по умолчанию день меняется в полночь", () => {
+    expect(dayDateAt(at("2026-03-04", "23:59"), TZ, "00:00:00")).toBe("2026-03-04");
+    expect(dayDateAt(at("2026-03-05", "00:00"), TZ, "00:00:00")).toBe("2026-03-05");
+    expect(dayClosesAt("2026-03-04", TZ, "00:00:00")).toEqual(at("2026-03-05", "00:00"));
+  });
+
+  it("со своим временем 04:00 полночь день не меняет", () => {
     expect(currentDay(at("2026-03-04", "00:30"), TZ, "04:00:00", "2026-03-02")).toBe("2026-03-03");
     expect(currentDay(at("2026-03-04", "04:00"), TZ, "04:00:00", "2026-03-02")).toBe("2026-03-04");
     expect(dayClosesAt("2026-03-03", TZ, "04:00:00")).toEqual(at("2026-03-04", "04:00"));
@@ -213,6 +219,17 @@ describe("следующая отметка", () => {
     expect(next("23:01", [woke, inBed])).toEqual(["wake", "2026-03-05"]);
   });
 
+  it("день сменился в полночь, а отбой этой ночи ещё можно отметить", () => {
+    const night = "2026-03-05";
+    const after = (logs: Parameters<typeof nextSleepWindow>[1] = []) => {
+      const window = nextSleepWindow(night, logs, SETTINGS, TZ, at(night, "00:10"));
+      return [window.kind, window.dayDate];
+    };
+    const inBed = { day_date: night, bedtime_at: iso(day, "23:00"), wake_at: null };
+    expect(after()).toEqual(["bed", night]);
+    expect(after([inBed])).toEqual(["wake", night]);
+  });
+
   it("после пропущенного отбоя ночью показывает подъём", () => {
     expect(next("00:31", [], "2026-03-05")).toEqual(["wake", "2026-03-05"]);
   });
@@ -302,7 +319,8 @@ describe("встал раньше, чем отметился", () => {
 
 describe("ночь вручную", () => {
   const now = new Date("2026-03-04T10:00:00Z");
-  const night = (bed: unknown, wake: unknown) => nightTimes("2026-03-04", bed, wake, "Europe/Kyiv", now);
+  const night = (bed: unknown, wake: unknown) =>
+    nightTimes("2026-03-04", bed, wake, "Europe/Kyiv", now);
 
   it("сама выбирает дату вечера", () => {
     expect(night("23:30", "07:30")).toEqual({
@@ -356,7 +374,10 @@ describe("лёг позже, чем отметил", () => {
       wake_at: at("2026-03-04", "09:25").toISOString(),
       status: "failed",
     };
-    expect(earlierWake(moved, "07:00", SETTINGS, TZ)).toMatchObject({ status: "ok", duration: 300 });
+    expect(earlierWake(moved, "07:00", SETTINGS, TZ)).toMatchObject({
+      status: "ok",
+      duration: 300,
+    });
     expect(laterBed(moved, "00:30", TZ, at("2026-03-04", "10:00"))).toMatchObject({
       bedtime: at("2026-03-04", "00:30"),
       markedAt: log.bedtime_at,

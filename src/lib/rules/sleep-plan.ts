@@ -11,7 +11,7 @@ import {
   type SleepSchedule,
   type SleepTimes,
 } from "./schedule";
-import { MIN_SLEEP } from "./sleep";
+import { MIN_SLEEP, NIGHT_END } from "./sleep";
 import { addDays, isWeekend, zonedInstant } from "./time";
 
 /**
@@ -155,7 +155,7 @@ function buildUneven(
   };
 }
 
-export function buildPlan(answers: SleepAnswers, closeTime: string): BuiltPlan {
+export function buildPlan(answers: SleepAnswers, closeTime = NIGHT_END): BuiltPlan {
   const must = wakeBy(answers);
   const wake = must !== null && clockDiff(answers.wake, must) > 0 ? must : answers.wake;
   if (answers.uneven) return buildUneven(answers, answers.uneven, wake, must, closeTime);
@@ -261,7 +261,7 @@ export function realign(
   schedule: SleepSchedule,
   target: SleepPlan["target"],
   late: number,
-  closeTime: string,
+  closeTime = NIGHT_END,
 ): { schedule: SleepSchedule; target: Days } {
   const move = (times: SleepTimes) => ({
     ...times,

@@ -2,7 +2,7 @@ import { t } from "@/lib/i18n";
 import { formatDuration } from "./duration";
 import { RuleError } from "./error";
 import { PLAY_RATES } from "./points";
-import type { SleepSettings } from "./sleep";
+import { NIGHT_END, type SleepSettings } from "./sleep";
 
 const NUMBER_FIELDS = [
   "weekday_limit_minutes",
@@ -66,49 +66,38 @@ function readTimeZone(value: unknown): string {
   }
 }
 
-/** Минуты от закрытия дня: так подъём, отбой и полночь идут по порядку. */
-function sinceClose(time: string, closeTime: string): number {
+/** Минуты от конца ночи: так подъём, отбой и полночь идут по порядку. */
+function sinceNight(time: string): number {
   const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
-  return (minutes(time) - minutes(closeTime) + 1440) % 1440;
+  return (minutes(time) - minutes(NIGHT_END) + 1440) % 1440;
 }
 
-/** Окна сна не должны пересекаться между собой и с закрытием дня. */
-export function assertWindows(settings: SleepSettings, closeTime: string) {
+/** Окна сна не должны пересекаться между собой и с концом ночи. */
+export function assertWindows(settings: SleepSettings) {
   for (const [prefix, label] of [
     ["weekday", t("В будни")],
     ["weekend", t("В выходные")],
   ] as const) {
     const bedStart = settings[`${prefix}_bed_start`];
     const at = (field: "wake_start" | "wake_end" | "bed_start" | "bed_end") =>
-      sinceClose(settings[`${prefix}_${field}`], closeTime);
-    // Отбой может закончиться ровно в момент закрытия дня.
+      sinceNight(settings[`${prefix}_${field}`]);
+    // Отбой может закончиться ровно вместе с ночью.
     const bedEnd = at("bed_end") || 1440;
 
     if (at("wake_start") >= at("wake_end")) {
-      throw invalid(
-        t("{0} подъём слишком близко к закрытию дня ({1})", label, closeTime.slice(0, 5)),
-      );
+      throw invalid(t("{0} подъём слишком ранний: можно с 05:00", label));
     }
     if (at("bed_start") >= bedEnd) {
-      throw invalid(
-        t(
-          "{0} слишком поздний отбой: он должен быть хотя бы за час до закрытия дня ({1})",
-          label,
-          closeTime.slice(0, 5),
-        ),
-      );
+      throw invalid(t("{0} слишком поздний отбой: можно до 03:00", label));
     }
-    if (at("wake_end") > at("bed_start") || (bedStart < "12:00" && bedStart >= closeTime)) {
+    if (at("wake_end") > at("bed_start") || (bedStart < "12:00" && bedStart >= NIGHT_END)) {
       throw invalid(t("{0} отбой должен быть вечером и после подъёма", label));
     }
   }
 }
 
-/** Проверяет настройки целиком: закрытие дня не должно попасть внутрь окон сна. */
-export function parseSettings(
-  body: Record<string, unknown>,
-  windows: SleepSettings,
-): {
+/** Проверяет настройки целиком. */
+export function parseSettings(body: Record<string, unknown>): {
   profile: ProfileSettings;
   settings: RuleSettings;
 } {
@@ -129,8 +118,8 @@ export function parseSettings(
     timezone: readTimeZone(body.timezone),
     day_close_time: readTime(body.day_close_time),
   };
-  if (profile.day_close_time >= "12:00") throw invalid(t("День должен закрываться до полудня"));
-  assertWindows(windows, profile.day_close_time);
+  // Позже уже идёт утро: подъём попал бы во вчерашний день.
+  if (profile.day_close_time > NIGHT_END) throw invalid(t("Новый день — не позже 04:00"));
   return { profile, settings };
 }
 

@@ -28,10 +28,9 @@ export async function saveSchedule(
   plan: SleepPlan,
 ) {
   const windows = scheduleSettings(schedule);
-  const closeTime = zonedClock(context.closesAt, context.timeZone);
-  assertWindows(windows, closeTime);
-  // К цели график придёт сам, поэтому и она должна помещаться в день.
-  if (plan.target) assertWindows(scheduleSettings({ ...schedule, ...plan.target }), closeTime);
+  assertWindows(windows);
+  // К цели график придёт сам, поэтому и она должна помещаться в ночь.
+  if (plan.target) assertWindows(scheduleSettings({ ...schedule, ...plan.target }));
   const changes = {
     ...windows,
     sleep_tuned: true,
@@ -54,7 +53,7 @@ async function stepAfterNight(context: TodayContext, bedtime: string) {
   try {
     await saveSchedule(context, next.schedule, { ...plan, target: next.target });
   } catch (error) {
-    // Закрытие дня с тех пор перенесли, и шаг в него не помещается. Подъём уже отмечен, график прежний.
+    // Шаг не помещается в ночь. Подъём уже отмечен, график прежний.
     if (!(error instanceof RuleError)) throw error;
   }
 }
@@ -202,7 +201,10 @@ export async function fixBed(context: TodayContext, time: string) {
 }
 
 /** Записать или поправить можно только незасчитанную ночь за последнюю неделю. */
-async function findMissed({ db, userId, dayDate, settings, timeZone, now }: TodayContext, day: string) {
+async function findMissed(
+  { db, userId, dayDate, settings, timeZone, now }: TodayContext,
+  day: string,
+) {
   if (day < addDays(dayDate, -RECORD_DAYS)) {
     throw new RuleError(t("Записать можно только за последнюю неделю"), 422);
   }
@@ -219,12 +221,7 @@ async function findMissed({ db, userId, dayDate, settings, timeZone, now }: Toda
  * Ночь, которую забыли отметить: попадает в историю и средние, но не засчитывается, поэтому ни
  * игр, ни стрика, ни привычек сна не меняет.
  */
-export async function recordNight(
-  context: TodayContext,
-  day: string,
-  bed: unknown,
-  wake: unknown,
-) {
+export async function recordNight(context: TodayContext, day: string, bed: unknown, wake: unknown) {
   const { key } = await findMissed(context, day);
   const times = nightTimes(day, bed, wake, context.timeZone, context.now);
   unwrap(
@@ -246,5 +243,10 @@ export async function recordNight(
 export async function deleteNight(context: TodayContext, day: string) {
   const { key, log } = await findMissed(context, day);
   if (log?.source !== MANUAL) throw new RuleError(t("Запись не найдена"), 404);
-  unwrap(await context.db.from("sleep_logs").delete().match({ ...key, source: MANUAL }));
+  unwrap(
+    await context.db
+      .from("sleep_logs")
+      .delete()
+      .match({ ...key, source: MANUAL }),
+  );
 }

@@ -1,7 +1,8 @@
 import { t } from "@/lib/i18n";
 import "server-only";
 import { RuleError } from "@/lib/rules/error";
-import { focusSeconds } from "@/lib/rules/focus";
+import { focusSeconds, isFocusOver } from "@/lib/rules/focus";
+import { addDays } from "@/lib/rules/time";
 import type { Tables } from "@/lib/supabase/database.types";
 import { unwrap, type TodayContext } from "./context";
 import { assertCanFocus } from "./tasks";
@@ -26,15 +27,14 @@ async function requireActive(context: TodayContext) {
   return session;
 }
 
+const timerOf = (session: Tables<"focus_sessions">) => ({
+  plannedMinutes: session.planned_minutes,
+  resumedAt: session.resumed_at,
+  activeSeconds: session.active_seconds,
+});
+
 const secondsAt = (session: Tables<"focus_sessions">, at: Date) =>
-  focusSeconds(
-    {
-      plannedMinutes: session.planned_minutes,
-      resumedAt: session.resumed_at,
-      activeSeconds: session.active_seconds,
-    },
-    at.getTime(),
-  );
+  focusSeconds(timerOf(session), at.getTime());
 
 export async function startFocus(
   context: TodayContext,
@@ -116,6 +116,22 @@ export async function finishFocus(context: TodayContext, at: Date) {
         resumed_at: null,
         ended_at: at.toISOString(),
       })
+      .eq("id", session.id)
+      .is("ended_at", null),
+  );
+}
+
+/** День закрылся, а фокус идёт: он целиком переходит в новый день. Забытый и тот, что на паузе, — кончается. */
+export async function passFocus(context: TodayContext, at: Date) {
+  const session = await findActive(context);
+  if (!session || session.day_date > context.dayDate) return;
+  if (!session.resumed_at || isFocusOver(timerOf(session), at.getTime())) {
+    return finishFocus(context, at);
+  }
+  unwrap(
+    await context.db
+      .from("focus_sessions")
+      .update({ day_date: addDays(context.dayDate, 1) })
       .eq("id", session.id)
       .is("ended_at", null),
   );

@@ -327,6 +327,13 @@ export function TodayProvider({
     };
   }, [refresh]);
 
+  // Полночь: новый день берём сразу, иначе отметка ушла бы со вчерашней датой.
+  useEffect(() => {
+    const left = Date.parse(serverState.closesAt) - now();
+    const timer = setTimeout(refresh, Math.max(1000, left + 300));
+    return () => clearTimeout(timer);
+  }, [serverState.closesAt, now, refresh]);
+
   return (
     <TodayContext
       value={{

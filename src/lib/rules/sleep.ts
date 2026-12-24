@@ -2,6 +2,9 @@ import { t } from "@/lib/i18n";
 import { RuleError } from "./error";
 import { addDays, isWeekend, zonedInstant } from "./time";
 
+/** К этому времени кончается любое окно отбоя. Со сменой дня в полночь ночь не связана. */
+export const NIGHT_END = "04:00";
+
 export type SleepKind = "bed" | "wake";
 export type SleepStatus = "pending" | "ok" | "failed";
 
@@ -149,10 +152,12 @@ export function nextSleepWindow(
   const tomorrow = addDays(dayDate, 1);
   const isDone = ({ kind, dayDate }: SleepWindow) => {
     const log = logs.find((item) => item.day_date === dayDate);
-    return Boolean(kind === "bed" ? log?.bedtime_at : log?.wake_at);
+    return Boolean(log?.wake_at || (kind === "bed" && log?.bedtime_at));
   };
   const wakeTomorrow = sleepWindow("wake", tomorrow, settings, timeZone);
   const candidates = [
+    // После полуночи отбой этой ночи отметить ещё можно.
+    sleepWindow("bed", dayDate, settings, timeZone),
     sleepWindow("wake", dayDate, settings, timeZone),
     sleepWindow("bed", tomorrow, settings, timeZone),
   ];

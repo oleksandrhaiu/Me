@@ -4,14 +4,14 @@ import { timesOf, weekdayOf } from "@/lib/rules/habit-days";
 import { weekCount, weekOf } from "@/lib/rules/habit-week";
 import { addDays } from "@/lib/rules/time";
 import type { TodayContext } from "./context";
-import { finishFocus } from "./focus";
+import { passFocus } from "./focus";
 import { loadDay } from "./day";
 import { forgivenDays } from "./habits";
 
 /** Подводит итог прошедшего дня. Повторный вызов для закрытого дня ничего не меняет. */
 export async function closePastDay(context: TodayContext) {
   const { db, userId, dayDate, closesAt, now, settings } = context;
-  await finishFocus(context, closesAt);
+  await passFocus(context, closesAt);
   const { gate, tasks, habits, streaks, weekendBank } = await loadDay(context, closesAt);
 
   // Недельный стрик судим в воскресенье: тогда и нужны больничный с поблажками за всю неделю.
