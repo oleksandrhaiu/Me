@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { AutosaveField } from "@/components/autosave-field";
 import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
+import { SheetGrip } from "@/components/shell/bottom-sheet";
 import { useSheetDrag } from "@/components/use-sheet-drag";
 import { withTask, withTaskPatch } from "@/lib/rules/optimistic";
 import { FELT, REWARD, type Difficulty } from "@/lib/rules/points";
@@ -96,6 +97,8 @@ export function TaskPeek({
           wide ? "md:w-[min(100vw-5rem,60rem)]" : "md:w-md"
         }`}
       >
+        {/* Свой отступ у содержимого уже есть: ручка стоит в нём, а не над ним. */}
+        <SheetGrip className="-mb-4" />
         {children}
       </motion.aside>
     </>

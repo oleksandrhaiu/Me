@@ -37,7 +37,7 @@ export function PhoneSheets({ person }: { person: Person }) {
 
   return (
     <>
-      <BottomSheet id="browse" label={t("Все разделы")} blur>
+      <BottomSheet id="browse" label={t("Все разделы")}>
         <Pult path={path} person={person} />
       </BottomSheet>
       <BottomSheet id="tabs" label={t("Нижнее меню")}>

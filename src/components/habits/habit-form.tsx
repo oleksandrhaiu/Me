@@ -166,7 +166,7 @@ function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => voi
       className={
         habit
           ? "flex flex-col gap-3"
-          : "screen-in flex flex-col gap-3 p-5 max-md:min-h-[88dvh] md:px-6"
+          : "screen-in flex flex-col gap-3 p-5 max-md:min-h-[calc(88dvh-0.75rem-env(safe-area-inset-bottom))] md:px-6"
       }
     >
       {onClose && (

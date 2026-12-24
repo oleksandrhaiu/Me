@@ -29,40 +29,6 @@ import { NowCards } from "./now-cards";
 const close = () => setSheet(null);
 const FACES = 3;
 
-/** Лист уже почти на месте, когда плитки встают на свои. */
-const START = 0.05;
-const STEP = 0.028;
-
-/** Плитка мягко встаёт на место: волна идёт сверху вниз. */
-function Rise({
-  order,
-  className = "",
-  children,
-}: {
-  order: number;
-  className?: string;
-  children: ReactNode;
-}) {
-  const still = useReducedMotion();
-  const delay = START + order * STEP;
-  return (
-    <motion.div
-      initial={still ? false : { opacity: 0, y: 36, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{
-        type: "spring",
-        visualDuration: 0.38,
-        bounce: 0.2,
-        delay,
-        opacity: { duration: 0.18, delay },
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 const CARD =
   "relative isolate flex h-18 w-full items-center overflow-hidden rounded-card bg-raised ring-1 ring-foreground/6 ring-inset transition-transform active:scale-97 aria-[current]:ring-2 aria-[current]:ring-primary/60";
 const WIDE = `${CARD} gap-3 px-3.5`;
@@ -74,6 +40,7 @@ const SPAN: Record<number, string> = { 1: "", 2: "col-span-2", 4: "col-span-4" }
  * в меню, а если «Я» убрали — свайп меню вверх.
  */
 export function Pult({ path, person }: { path: string; person: Person }) {
+  const still = useReducedMotion();
   const { state } = useToday();
   const { mobileTabs, pointsMode } = state.prefs;
   const installed = useInstalled();
@@ -175,19 +142,24 @@ export function Pult({ path, person }: { path: string; person: Person }) {
   }
 
   return (
-    <>
-      <Rise order={0} className="flex flex-col gap-2 not-empty:mb-2 [&_.card]:bg-raised">
+    // Лист едет, а плитки все вместе чуть догоняют его.
+    <motion.div
+      initial={still ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, delay: 0.04, ease: [0.2, 0.8, 0.2, 1] }}
+    >
+      <div className="flex flex-col gap-2 not-empty:mb-2 [&_.card]:bg-raised">
         <NowCards />
-      </Rise>
+      </div>
       <div className="grid grid-cols-4 gap-2">
-        {cards.map(({ key, span, node }, index) => (
-          <Rise key={key} order={index + 1} className={SPAN[span]}>
+        {cards.map(({ key, span, node }) => (
+          <div key={key} className={SPAN[span]}>
             {node}
-          </Rise>
+          </div>
         ))}
       </div>
       {canInstall && (
-        <Rise order={cards.length + 1} className="flex justify-center">
+        <div className="flex justify-center">
           <Link
             href="/settings/general"
             onClick={close}
@@ -196,9 +168,9 @@ export function Pult({ path, person }: { path: string; person: Person }) {
             <Icon path={ICONS.phone} className="size-4.5" />
             {t("Установить на iPhone")}
           </Link>
-        </Rise>
+        </div>
       )}
-    </>
+    </motion.div>
   );
 }
 
@@ -242,7 +214,7 @@ function Section({ tab }: { tab: (typeof TABS)[number] }) {
     <>
       {share > 0 && (
         <span className="contents [--color-done:var(--color-primary)]">
-          <HabitFill share={share} grow />
+          <HabitFill share={share} />
         </span>
       )}
       <Words title={tab.label} note={note} />
@@ -256,7 +228,6 @@ const LENGTH = 2 * Math.PI * R;
 /** Неделя с понедельника: кольцо дня тем полнее, чем больше сделано, как яркость квадратиков в профиле. */
 function WeekRow({ id }: { id: string }) {
   const { data } = useRemote<{ activity: Activity }>(`/api/people/${id}`);
-  const still = useReducedMotion();
   const levels = data?.activity.levels;
   // Первая неделя начинается с понедельника, поэтому остаток — это нынешняя.
   const passed = levels ? ((levels.length - 1) % 7) + 1 : 0;
@@ -277,16 +248,13 @@ function WeekRow({ id }: { id: string }) {
               <svg viewBox="0 0 24 24" fill="none" className="absolute inset-0 -rotate-90">
                 <circle cx="12" cy="12" r={R} strokeWidth="2" className="stroke-foreground/10" />
                 {(week[index] ?? 0) > 0 && (
-                  <motion.circle
+                  <circle
                     cx="12"
                     cy="12"
                     r={R}
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeDasharray={`${(LENGTH * week[index]) / 4} ${LENGTH}`}
-                    initial={still ? false : { strokeDashoffset: (LENGTH * week[index]) / 4 }}
-                    animate={{ strokeDashoffset: 0 }}
-                    transition={{ duration: 0.5, delay: 0.2 + index * 0.05, ease: "easeOut" }}
                     className="stroke-primary"
                   />
                 )}

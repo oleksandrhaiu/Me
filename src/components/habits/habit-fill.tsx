@@ -8,15 +8,15 @@ const EASE = [0.3, 0.7, 0.2, 1] as const;
 
 /**
  * Заливка строки цветом привычки, слева направо. Край мягкий: заливка шире строки ровно на него.
- * Цель числом заливает строку по мере набора. grow — заливается и при появлении.
+ * Цель числом заливает строку по мере набора.
  */
-export function HabitFill({ share, grow = false }: { share: number; grow?: boolean }) {
+export function HabitFill({ share }: { share: number }) {
   const still = useReducedMotion();
   return (
     <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
       <motion.span
         className="absolute inset-y-0 left-0 w-[110%]"
-        initial={grow && !still ? { x: "-100%" } : false}
+        initial={false}
         animate={{ x: `${(share - 1) * 100}%` }}
         transition={{ duration: still ? 0 : share ? 0.6 : 0.36, ease: EASE }}
       >

@@ -151,7 +151,7 @@ export function HabitDetail({
   return (
     <div
       style={habitTint(habit.color)}
-      className="screen-in flex min-h-full flex-col gap-6 p-5 max-md:min-h-[88dvh] md:px-8"
+      className="screen-in flex min-h-full flex-col gap-6 p-5 max-md:min-h-[calc(88dvh-0.75rem-env(safe-area-inset-bottom))] md:px-8"
     >
       <PanelHead title={t("Привычка")} onClose={onClose} />
 
