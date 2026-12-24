@@ -82,7 +82,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
         </SectionHead>
       )}
       <Unfold show={!closed}>
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex flex-col gap-1">
           {together && <HabitInvites together={together} />}
           <AnimatePresence initial={false}>
             {rows.map((row) => {
@@ -158,7 +158,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                   }}
                   data-selected={habitId === habit.id || undefined}
                   style={habitTint(habit.color)}
-                  className={`group relative isolate overflow-hidden rounded-control bg-foreground/3 transition duration-200 hover:bg-foreground/6 active:scale-99 ${habitId === habit.id ? "ring-1 ring-done/60 ring-inset" : ""} ${rest && !marked ? "text-muted" : ""}`}
+                  className={`group relative isolate overflow-hidden rounded-row bg-foreground/3 transition duration-200 hover:bg-foreground/6 active:scale-99 ${habitId === habit.id ? "ring-1 ring-done/60 ring-inset" : ""} ${rest && !marked ? "text-muted" : ""}`}
                 >
                   <HabitFill
                     share={marked ? 1 : progress ? Math.min(1, progress.amount / progress.goal) : 0}
@@ -196,7 +196,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                       aria-label={locked ? undefined : markLabel}
                       title={linkedTitle(habit, state.dayDate)}
                       onClick={locked ? () => open(habit.id) : mark}
-                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-control text-left ${standalone ? "py-2.5 pr-3 pl-1.5" : "py-3 pr-3 pl-1"}`}
+                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-row text-left ${standalone ? "py-2.5 pr-3 pl-1.5" : "py-3 pr-3 pl-1"}`}
                     >
                       {standalone && (
                         // Нет смайлика — первая буква.
@@ -307,7 +307,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
         <button
           type="button"
           onClick={add}
-          className="flex w-full items-center rounded-control text-left text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
+          className="flex w-full items-center rounded-row text-left text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
         >
           <span aria-hidden className="grid size-11 shrink-0 place-items-center pl-0.5">
             <Icon path={ICONS.plus} className="size-4.5" />

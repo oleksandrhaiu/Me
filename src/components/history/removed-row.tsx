@@ -16,7 +16,7 @@ export function RemovedRow({
   onDelete: () => void;
 }) {
   return (
-    <li className="row-line flex min-h-12 items-center gap-1 rounded-control py-1 pr-1.5 pl-3.5 transition-colors duration-150 hover:bg-foreground/5">
+    <li className="row-line flex min-h-12 items-center gap-1 rounded-row py-1 pr-1.5 pl-3.5 transition-colors duration-150 hover:bg-foreground/5">
       <span className={`min-w-0 flex-1 truncate ${done ? "text-muted line-through" : ""}`}>
         {title}
       </span>

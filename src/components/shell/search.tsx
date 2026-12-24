@@ -291,7 +291,7 @@ function Panel() {
                   <button
                     type="button"
                     onClick={item.go}
-                    className="flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-left active:bg-foreground/8"
+                    className="flex min-h-12 w-full items-center gap-3 rounded-row px-3 text-left active:bg-foreground/8"
                   >
                     {item.color !== undefined ? (
                       <ListMark color={item.color} className="size-4.5" />

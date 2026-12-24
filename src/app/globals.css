@@ -29,6 +29,8 @@
   --color-streak: var(--color-amber);
 
   --radius-card: 20px;
+  /* Строка внутри group-card: радиус карточки минус её отступ, тогда углы идут ровно друг за другом. */
+  --radius-row: calc(var(--radius-card) - 0.25rem);
   --radius-control: 12px;
 
   /* Одна заливка на все подложки: группы списков, плитки, итоги. */

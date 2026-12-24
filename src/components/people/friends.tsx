@@ -165,7 +165,7 @@ function Table({ rows, period }: { rows: Standing[]; period: Period }) {
             <li key={person.id} className="row-line">
               <Link
                 href={person.me ? "/me" : `/people/${person.id}`}
-                className={`flex items-center gap-3 rounded-control px-4 py-2.5 transition-colors ${
+                className={`flex items-center gap-3 rounded-row px-4 py-2.5 transition-colors ${
                   person.me
                     ? "bg-linear-to-r from-primary/20 to-primary/4"
                     : "hover:bg-foreground/5"
@@ -239,7 +239,7 @@ function Row({
 }) {
   return (
     <li
-      className={`row-line flex items-center gap-3 rounded-control px-3 transition-colors ${mine ? "bg-primary/15" : "hover:bg-foreground/5"}`}
+      className={`row-line flex items-center gap-3 rounded-row px-3 transition-colors ${mine ? "bg-primary/15" : "hover:bg-foreground/5"}`}
     >
       {before}
       <Link

@@ -33,7 +33,7 @@ export function IntroButton() {
           setIntroSeen(false);
           router.push("/");
         }}
-        className="flex min-h-14 w-full items-center gap-3 rounded-control px-3 text-left font-semibold transition-colors hover:bg-foreground/5"
+        className="flex min-h-14 w-full items-center gap-3 rounded-row px-3 text-left font-semibold transition-colors hover:bg-foreground/5"
       >
         <Icon path={ICONS.play} className="size-5 text-primary" />
         <span className="flex-1">{t("Показать знакомство")}</span>
@@ -44,7 +44,7 @@ export function IntroButton() {
 }
 
 const NAV_ROW =
-  "flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm font-semibold transition-colors";
+  "flex w-full items-center gap-2.5 rounded-row px-3 py-2 text-left text-sm font-semibold transition-colors";
 const NAV_QUIET = "text-muted hover:bg-foreground/5 hover:text-foreground";
 
 /** Разделы слева на компьютере: открыт один, как в настройках macOS. */
@@ -79,7 +79,7 @@ export function SettingsNav() {
 }
 
 const LIST_ROW =
-  "flex min-h-15 w-full items-center gap-3 rounded-control px-3 py-2 text-left transition-colors active:bg-foreground/8";
+  "flex min-h-15 w-full items-center gap-3 rounded-row px-3 py-2 text-left transition-colors active:bg-foreground/8";
 
 function RowText({ title, note }: { title: string; note: string }) {
   return (

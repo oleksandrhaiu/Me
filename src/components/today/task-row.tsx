@@ -204,7 +204,7 @@ export const TaskRow = memo(function TaskRow({
       data-tell={task.id}
       data-nested={nested || undefined}
       data-selected={selected || picked || undefined}
-      className={`row-line group rounded-control transition-colors duration-150 ${
+      className={`row-line group rounded-row transition-colors duration-150 ${
         nested ? "ml-9" : ""
       } ${selected || picked ? "bg-primary/15" : "hover:bg-foreground/5"}`}
     >

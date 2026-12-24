@@ -232,7 +232,7 @@ function ColorRow({
   return (
     <label
       onPointerDown={sync}
-      className="row-line relative flex min-h-12 cursor-pointer items-center gap-3 rounded-control px-3 transition-colors hover:bg-foreground/5"
+      className="row-line relative flex min-h-12 cursor-pointer items-center gap-3 rounded-row px-3 transition-colors hover:bg-foreground/5"
     >
       <span aria-hidden className="grid w-7 shrink-0 place-items-center">
         {sample}

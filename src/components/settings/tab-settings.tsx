@@ -117,7 +117,7 @@ function HiddenTabs() {
   return (
     <Unfold show={rows.length > 0}>
       <details className="group-card">
-        <summary className="fold min-h-12 justify-between rounded-control px-3 text-sm font-semibold transition-colors hover:bg-foreground/5">
+        <summary className="fold min-h-12 justify-between rounded-row px-3 text-sm font-semibold transition-colors hover:bg-foreground/5">
           {t("Скрытые списки и метки")}
         </summary>
         <ul>
@@ -168,7 +168,7 @@ function TabRow({
       dragControls={controls}
       onDragEnd={onDrop}
       whileDrag={{ backgroundColor: "var(--color-raised)" }}
-      className="row-line flex h-11 items-center gap-2 rounded-control pr-1 pl-2"
+      className="row-line flex h-11 items-center gap-2 rounded-row pr-1 pl-2"
     >
       <button
         type="button"

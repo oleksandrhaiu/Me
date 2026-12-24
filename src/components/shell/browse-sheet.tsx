@@ -76,7 +76,7 @@ function Row({
         replace={replace}
         onClick={close}
         aria-current={active ? "page" : undefined}
-        className="flex min-h-12 items-center gap-3 rounded-control px-3 font-semibold transition-colors active:bg-foreground/8"
+        className="flex min-h-12 items-center gap-3 rounded-row px-3 font-semibold transition-colors active:bg-foreground/8"
       >
         <Icon path={icon} className={`size-5 ${active ? "text-primary" : "text-muted"}`} />
         <span className="min-w-0 flex-1 truncate">{label}</span>

@@ -175,7 +175,7 @@ export function GuideScreen() {
                 type="button"
                 aria-pressed={example === text}
                 onClick={() => setText(example)}
-                className="flex min-h-12 w-full items-center gap-3 rounded-control px-3 py-2 text-left transition-colors hover:bg-foreground/5"
+                className="flex min-h-12 w-full items-center gap-3 rounded-row px-3 py-2 text-left transition-colors hover:bg-foreground/5"
               >
                 <span className="min-w-0 flex-1">
                   <Example text={example} marks={parse(example).marks} />

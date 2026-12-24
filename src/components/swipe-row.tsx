@@ -122,7 +122,7 @@ export function SwipeRow({
         ref={strip}
         aria-hidden
         onTransitionEnd={() => !touch.current && setShown(null)}
-        className={`absolute inset-y-0 w-0 overflow-hidden rounded-control ${
+        className={`absolute inset-y-0 w-0 overflow-hidden rounded-row ${
           shown?.side === "left" ? "right-0" : "left-0"
         } ${action ? TONES[action.tone] : ""} ${armed ? "" : "opacity-45"}`}
       >

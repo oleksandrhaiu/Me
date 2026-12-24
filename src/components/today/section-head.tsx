@@ -37,7 +37,7 @@ export function SectionHead({
           type="button"
           aria-expanded={!closed}
           onClick={onToggle}
-          className="flex h-11 w-full items-center gap-2 rounded-control pl-3.5 text-left font-bold"
+          className="flex h-11 w-full items-center gap-2 rounded-row pl-3.5 text-left font-bold"
         >
           {title}
           <span className="font-normal text-muted tabular-nums">{count}</span>
