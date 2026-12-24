@@ -124,6 +124,21 @@ export function HabitList({ week }: { week?: HabitWeek }) {
               const markLabel = marked
                 ? t("Снять отметку: {0}", habit.name)
                 : t("Отметить: {0}", habit.name);
+              // В «Сегодня» отметка слева, как у задач. На своём экране — справа: на телефоне кнопкой,
+              // на компьютере кольцом прямо в неделе (WeekCells).
+              const checkButton = (
+                <button
+                  type="button"
+                  aria-pressed={marked}
+                  aria-label={markLabel}
+                  title={linkedTitle(habit, state.dayDate)}
+                  disabled={locked}
+                  onClick={mark}
+                  className={`group/check grid size-11 shrink-0 place-items-center rounded-control disabled:opacity-35 ${standalone ? "mr-1.5 md:hidden" : "pl-0.5"}`}
+                >
+                  <HabitCheck done={marked} progress={progress} />
+                </button>
+              );
               return (
                 <motion.li
                   key={habit.id}
@@ -165,31 +180,31 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                       },
                     ]}
                   >
-                    <button
-                      type="button"
-                      aria-pressed={marked}
-                      aria-label={markLabel}
-                      title={linkedTitle(habit, state.dayDate)}
-                      disabled={locked}
-                      onClick={mark}
-                      className="group/check grid size-11 shrink-0 place-items-center rounded-control pl-0.5 disabled:opacity-35"
-                    >
-                      <HabitCheck done={marked} progress={progress} />
-                    </button>
+                    {!standalone && checkButton}
                     <button
                       type="button"
                       aria-pressed={byRow ? marked : undefined}
                       aria-label={byRow ? markLabel : undefined}
                       onClick={byRow ? mark : () => open(habit.id)}
-                      className={`flex min-w-0 flex-1 items-center gap-3 rounded-control pr-3 text-left ${standalone ? "py-2.5" : "py-3"}`}
+                      className={`flex min-w-0 flex-1 items-center gap-3 rounded-control pr-3 text-left ${standalone ? "py-2.5 pl-3" : "py-3"}`}
                     >
-                      {habit.emoji && (
+                      {standalone ? (
+                        // Смайлик на цвете привычки, как в карточке. Нет смайлика — первая буква.
                         <span
                           aria-hidden
-                          className={`shrink-0 leading-none transition-opacity duration-200 ${standalone ? "text-2xl" : "text-lg"} ${marked || rest ? "opacity-50" : ""}`}
+                          className={`grid size-10 shrink-0 place-items-center rounded-full bg-done/12 leading-none transition-opacity duration-200 ${habit.emoji ? "text-xl" : "font-bold text-done uppercase"} ${marked || rest ? "opacity-50" : ""}`}
                         >
-                          {habit.emoji}
+                          {habit.emoji ?? [...habit.name][0]}
                         </span>
+                      ) : (
+                        habit.emoji && (
+                          <span
+                            aria-hidden
+                            className={`shrink-0 text-lg leading-none transition-opacity duration-200 ${marked || rest ? "opacity-50" : ""}`}
+                          >
+                            {habit.emoji}
+                          </span>
+                        )
                       )}
                       {standalone ? (
                         // На своём экране под названием дни или сон, а на телефоне ещё и неделя точками.
@@ -285,6 +300,7 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                     >
                       <Icon path={ICONS.more} className="size-4.5 [stroke-width:1.7]" />
                     </button>
+                    {standalone && checkButton}
                     <span
                       className={
                         scored

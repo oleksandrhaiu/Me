@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { reload, reloadAll, useRemote } from "@/components/people/remote";
 import { formatDay } from "@/components/today/format";
+import { HabitCheck } from "@/components/today/habit-check";
 import { useToday } from "@/components/today/today-provider";
 import { weekdayNames } from "@/components/today/weekdays";
 import { t } from "@/lib/i18n";
@@ -14,6 +15,7 @@ import { shiftMonth } from "@/lib/rules/progress";
 import { addDays } from "@/lib/rules/time";
 import type { HabitMarks } from "@/lib/today/habits";
 import type { TodayHabit } from "@/lib/today/types";
+import { linkedTitle } from "./habit-sleep";
 import { Month } from "./month";
 
 const DAY_MS = 86_400_000;
@@ -305,7 +307,10 @@ export function HabitCalendar({ week, onPick }: { week: HabitWeek; onPick: () =>
   );
 }
 
-/** Неделя привычки: клетка отмечает свой день. Не сделал — пустая, пропустил — черта, выходной — точка. */
+/**
+ * Неделя привычки: клетка отмечает свой день, выбранный день — крупное кольцо, главная отметка строки. Не сделал — пустая, пропустил — черта,
+ * выходной — точка.
+ */
 export function WeekCells({ habit, week }: { habit: TodayHabit; week: HabitWeek }) {
   return (
     <div
@@ -319,6 +324,30 @@ export function WeekCells({ habit, week }: { habit: TodayHabit; week: HabitWeek 
         // У «раз в неделю» дни любые: пустой — не прогул, но отметить его можно.
         const free = rest || (timesOf(habit.weekdays) !== null && day < week.today);
         const skipped = !done && isSkipped(habit, day);
+        const today = day === week.today;
+        if (day === week.day && !skipped && !week.isLocked(habit, day)) {
+          return (
+            <button
+              key={day}
+              type="button"
+              aria-pressed={done}
+              aria-label={
+                done ? t("Снять отметку: {0}", habit.name) : t("Отметить: {0}", habit.name)
+              }
+              title={(today && linkedTitle(habit, day)) || formatDay(day)}
+              onClick={() => week.mark(habit, day)}
+              // Нажимается шире, чем видно: это самая частая кнопка экрана.
+              className="group/check relative grid size-7 scale-115 place-items-center rounded-full transition-transform duration-200 before:absolute before:-inset-x-0.5 before:-inset-y-3 hover:scale-125 active:scale-100"
+            >
+              <HabitCheck
+                done={done}
+                progress={
+                  today && habit.goal ? { amount: amountOf(habit), goal: habit.goal } : undefined
+                }
+              />
+            </button>
+          );
+        }
         const label = skipped ? `${formatDay(day)} · ${t("Пропуск")}` : formatDay(day);
         return (
           <button
@@ -343,7 +372,7 @@ export function WeekCells({ habit, week }: { habit: TodayHabit; week: HabitWeek 
               <span className="size-1 rounded-full bg-current" />
             ) : skipped ? (
               <Icon path="M4.5 8h7" className="size-3.5" />
-            ) : !done && habit.goal && day === week.today && amountOf(habit) > 0 ? (
+            ) : !done && habit.goal && today && amountOf(habit) > 0 ? (
               // Сегодня цель набирается: на месте галочки — сколько уже есть.
               <span className="text-[0.625rem] font-bold text-foreground tabular-nums">
                 {amountOf(habit)}
