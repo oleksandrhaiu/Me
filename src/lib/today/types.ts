@@ -173,6 +173,8 @@ export interface TodayState {
     status: SleepStatus;
     bedtimeAt: string | null;
     wakeAt: string | null;
+    /** Лёг под утро и ещё спит: подъём позже графика, тот же, что на экране сна. null — по графику. */
+    restUntil: string | null;
     durationMinutes: number | null;
     goalMinutes: number;
   };

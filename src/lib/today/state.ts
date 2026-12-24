@@ -8,8 +8,10 @@ import type { Remind, Repeat } from "@/lib/rules/repeat";
 import { readListColor } from "@/lib/rules/list-color";
 import { closesRun } from "@/lib/rules/habit-week";
 import { prefsOf } from "@/lib/rules/prefs";
+import { readSchedule } from "@/lib/rules/schedule";
 import { readSidebar } from "@/lib/rules/sidebar";
 import { isOpen, nextSleepWindow, sleepMark, type SleepKind } from "@/lib/rules/sleep";
+import { morningAfter, readPlan } from "@/lib/rules/sleep-plan";
 import { unwrap, type TodayContext } from "./context";
 import { loadDay } from "./day";
 import { finishFocus } from "./focus";
@@ -170,6 +172,16 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       closesAt: mark.closesAt.toISOString(),
     };
   };
+  const late =
+    log?.bedtime_at && !log.wake_at
+      ? morningAfter({
+          bed: new Date(log.bedtime_at),
+          night: dayDate,
+          schedule: readSchedule(settings),
+          answers: readPlan(settings.sleep_plan).answers,
+          timeZone,
+        })
+      : null;
 
   return {
     serverTime: now.toISOString(),
@@ -276,6 +288,7 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       status: sleep,
       bedtimeAt: log?.bedtime_at ?? null,
       wakeAt: log?.wake_at ?? null,
+      restUntil: late?.rescue ? late.wakeAt.toISOString() : null,
       durationMinutes: log?.duration_minutes ?? null,
       goalMinutes: settings.min_sleep_minutes,
     },

@@ -15,7 +15,14 @@ const STATE = {
   dayDate: "2026-12-24",
   closesAt: "2026-12-24T22:00:00Z",
   prefs: DEFAULT_PREFS,
-  sleep: { status: "ok", bedtimeAt: null, wakeAt: null, durationMinutes: null, goalMinutes: 480 },
+  sleep: {
+    status: "ok",
+    bedtimeAt: null,
+    wakeAt: null,
+    restUntil: null,
+    durationMinutes: null,
+    goalMinutes: 480,
+  },
   nextSleep: { kind: "bed", opensAt: "", closesAt: "", isOpen: false },
 } as unknown as TodayState;
 

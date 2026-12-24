@@ -31,7 +31,7 @@ export const LINKS: { key: "none" | "wake" | "sleep"; label: () => string; note:
 
 /**
  * Отбой и подъём этой ночи для привычки, связанной со сном: время отметки или срок, до которого
- * успеть. Время берётся с экрана сна, руками его не ставят.
+ * успеть, а если лёг под утро — когда вставать. Время берётся с экрана сна, руками его не ставят.
  */
 export function SleepParts({ link, className = "" }: { link: Link; className?: string }) {
   const { state } = useToday();
@@ -58,9 +58,11 @@ export function SleepParts({ link, className = "" }: { link: Link; className?: s
       label: t("Подъём"),
       text: sleep.wakeAt
         ? formatTime(sleep.wakeAt, timeZone)
-        : wakeOpen
-          ? t("до {0}", formatTime(sleepMarks.wake.closesAt, timeZone))
-          : "—",
+        : sleep.restUntil
+          ? t("в {0}", formatTime(sleep.restUntil, timeZone))
+          : wakeOpen
+            ? t("до {0}", formatTime(sleepMarks.wake.closesAt, timeZone))
+            : "—",
       ok: Boolean(sleep.wakeAt) && !failed,
     },
   ];

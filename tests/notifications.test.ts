@@ -19,6 +19,7 @@ const QUIET: Input = {
     status: "pending",
     bedtimeAt: null,
     wakeAt: null,
+    restUntil: null,
     durationMinutes: null,
     goalMinutes: 480,
   },

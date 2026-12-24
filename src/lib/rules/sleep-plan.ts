@@ -322,6 +322,45 @@ export interface Coach {
   plan: { key: "nap" | "coffee" | "dim" | "bed" | "wake"; at: Date }[];
 }
 
+/**
+ * Подъём, если лечь в это время. Обычно по графику. Но если даже с досыпом выйдет меньше
+ * MIN_SLEEP, важнее поспать: часы внутри одна такая ночь не собьёт, а день без сна опасен.
+ */
+export function morningAfter({
+  bed,
+  night,
+  schedule,
+  answers,
+  timeZone,
+}: {
+  bed: Date;
+  /** Утро этой ночи. */
+  night: string;
+  schedule: SleepSchedule;
+  answers: SleepAnswers | null;
+  timeZone: string;
+}): Pick<Coach, "wakeAt" | "sleep" | "sleepIn" | "rescue"> {
+  const shift = (date: Date, minutes: number) => new Date(date.getTime() + minutes * MINUTE);
+  const times = isWeekend(night) ? schedule.weekend : schedule.weekday;
+  const wakeAt = zonedInstant(night, times.wake, timeZone);
+  const asleepAt = shift(bed, fallAsleep(answers));
+  const slept = (at: Date) => Math.max(0, Math.round((at.getTime() - asleepAt.getTime()) / MINUTE));
+  const minutes = slept(wakeAt);
+  if (slept(shift(wakeAt, SLEEP_IN)) >= MIN_SLEEP) {
+    const sleepIn = minutes < schedule.goalMinutes - SHORT ? shift(wakeAt, SLEEP_IN) : null;
+    return { wakeAt, sleep: minutes, sleepIn, rescue: null };
+  }
+  const five = 5 * MINUTE;
+  const enough = new Date(Math.ceil(shift(asleepAt, MIN_SLEEP).getTime() / five) * five);
+  const sleepIn = shift(enough, MARGIN);
+  const must = answers && !isWeekend(night) ? wakeBy(answers) : null;
+  const leave = must === null ? null : zonedInstant(night, must, timeZone);
+  if (leave && leave < enough && slept(leave) > 0) {
+    return { wakeAt: leave, sleep: slept(leave), sleepIn, rescue: { minutes, work: true } };
+  }
+  return { wakeAt: enough, sleep: slept(enough), sleepIn, rescue: { minutes, work: false } };
+}
+
 export function sleepCoach({
   nights,
   schedule,
@@ -382,29 +421,7 @@ export function sleepCoach({
     sleepIn: null,
     rescue: null,
   };
-  /**
-   * Подъём, если лечь в это время. Обычно по графику. Но если даже с досыпом выйдет меньше
-   * MIN_SLEEP, важнее поспать: часы внутри одна такая ночь не собьёт, а день без сна опасен.
-   */
-  const morning = (bed: Date): Pick<Coach, "wakeAt" | "sleep" | "sleepIn" | "rescue"> => {
-    const asleepAt = shift(bed, latency);
-    const slept = (at: Date) =>
-      Math.max(0, Math.round((at.getTime() - asleepAt.getTime()) / MINUTE));
-    const minutes = slept(wakeAt);
-    if (slept(shift(wakeAt, SLEEP_IN)) >= MIN_SLEEP) {
-      const sleepIn = minutes < goal - SHORT ? shift(wakeAt, SLEEP_IN) : null;
-      return { wakeAt, sleep: minutes, sleepIn, rescue: null };
-    }
-    const five = 5 * MINUTE;
-    const enough = new Date(Math.ceil(shift(asleepAt, MIN_SLEEP).getTime() / five) * five);
-    const sleepIn = shift(enough, MARGIN);
-    const must = answers && !isWeekend(night) ? wakeBy(answers) : null;
-    const leave = must === null ? null : zonedInstant(night, must, timeZone);
-    if (leave && leave < enough && slept(leave) > 0) {
-      return { wakeAt: leave, sleep: slept(leave), sleepIn, rescue: { minutes, work: true } };
-    }
-    return { wakeAt: enough, sleep: slept(enough), sleepIn, rescue: { minutes, work: false } };
-  };
+  const morning = (bed: Date) => morningAfter({ bed, night, schedule, answers, timeZone });
   if (bedMarked) {
     const rest = morning(bedMarked);
     const plan = now < rest.wakeAt ? [{ key: "wake" as const, at: rest.wakeAt }] : [];

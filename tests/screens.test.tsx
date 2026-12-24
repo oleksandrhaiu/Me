@@ -7,6 +7,7 @@ import { GamesScreen } from "@/components/games/games-screen";
 import { AppBody } from "@/components/shell/app-shell";
 import { StateScreen } from "@/components/state-screen";
 import { TaskHistory } from "@/components/history/task-history";
+import { SleepParts } from "@/components/habits/habit-sleep";
 import { SleepNow } from "@/components/sleep/sleep-now";
 import { TodayProvider } from "@/components/today/today-provider";
 import { TodayScreen } from "@/components/today/today-screen";
@@ -74,6 +75,7 @@ const BASE: TodayState = {
     status: "ok",
     bedtimeAt: "2026-03-03T21:00:00Z",
     wakeAt: "2026-03-04T05:00:00Z",
+    restUntil: null,
     durationMinutes: 480,
     goalMinutes: 420,
   },
@@ -359,4 +361,28 @@ it("корзина: подзадача, ушедшая вместе с глав�
   expect(html).toContain("Убрана давняя");
   expect(html).not.toContain("Убрана часть");
   expect(html).toContain("Очистить корзину");
+});
+
+it("привычка сна: лёг под утро — подъём через 5 часов сна, а не до конца окна", () => {
+  const night = {
+    ...BASE.sleep,
+    status: "failed" as const,
+    bedtimeAt: "2026-03-04T04:53:00Z",
+    wakeAt: null,
+  };
+  const wake = {
+    ...BASE.sleepMarks.wake,
+    state: "open" as const,
+    closesAt: "2026-03-04T06:30:00Z",
+  };
+  const sleepMarks = { ...BASE.sleepMarks, wake };
+  const parts = <SleepParts link="sleep" />;
+  const late = render(
+    { sleep: { ...night, restUntil: "2026-03-04T10:05:00Z" }, sleepMarks },
+    parts,
+  );
+  expect(late).toContain("06:53");
+  expect(late).toContain("в 12:05");
+  expect(late).not.toContain("до 08:30");
+  expect(render({ sleep: night, sleepMarks }, parts)).toContain("до 08:30");
 });
