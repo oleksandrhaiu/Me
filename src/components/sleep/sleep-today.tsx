@@ -40,7 +40,13 @@ export function SleepToday({ coach }: { coach: Coach }) {
     wake: {
       icon: ICONS.sun,
       title: t("Вставай и сразу на свет"),
-      why: t("Дневной свет утром помогает вечером уснуть раньше"),
+      why:
+        coach.kind === "late" && coach.sleepIn && !coach.rescue
+          ? t(
+              "Можно доспать до {0}, но не позже",
+              formatTime(coach.sleepIn.toISOString(), state.timeZone),
+            )
+          : t("Дневной свет утром помогает вечером уснуть раньше"),
       guide: "wake-up",
     },
   };

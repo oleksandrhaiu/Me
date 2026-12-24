@@ -17,6 +17,7 @@ import {
   type Role,
 } from "@/lib/rules/palette";
 import { type Difficulty, REWARD } from "@/lib/rules/points";
+import { Unfold } from "@/components/unfold";
 import { SettingGroup, SettingRow } from "./group";
 import { usePrefs } from "./prefs-settings";
 import { hasPoints } from "@/lib/rules/prefs";
@@ -44,10 +45,9 @@ interface RoleRow {
   /** Сам предмет, который красится, а не просто кружок цвета. */
   sample: () => ReactNode;
 }
-const GROUPS: { title: () => string; note: () => string; points?: true; rows: RoleRow[] }[] = [
+const GROUPS: { title: () => string; points?: true; rows: RoleRow[] }[] = [
   {
     title: () => t("Приоритеты"),
-    note: () => t("Кружок слева от задачи. Без приоритета он серый"),
     rows: [
       { role: "high", name: () => t("Высокий"), sample: () => priority(3) },
       { role: "mid", name: () => t("Средний"), sample: () => priority(2) },
@@ -56,7 +56,6 @@ const GROUPS: { title: () => string; note: () => string; points?: true; rows: Ro
   },
   {
     title: () => t("Выполнено"),
-    note: () => t("Сделанные задачи, отметки привычек и дни в календаре"),
     rows: [
       {
         role: "done",
@@ -67,7 +66,6 @@ const GROUPS: { title: () => string; note: () => string; points?: true; rows: Ro
   },
   {
     title: () => t("Очки"),
-    note: () => t("Число справа от задачи: чем она сложнее, тем больше очков"),
     points: true,
     rows: [
       { role: "pts-light", name: () => t("Вполсилы"), sample: () => points("light") },
@@ -78,7 +76,6 @@ const GROUPS: { title: () => string; note: () => string; points?: true; rows: Ro
   },
   {
     title: () => t("Сроки"),
-    note: () => t("Дата под названием задачи. Остальные дни серые"),
     rows: [
       {
         role: "late",
@@ -94,7 +91,6 @@ const GROUPS: { title: () => string; note: () => string; points?: true; rows: Ro
   },
   {
     title: () => t("Серии"),
-    note: () => t("Огонёк у привычки: сколько дней подряд ты её держишь"),
     rows: [
       {
         role: "streak",
@@ -109,6 +105,7 @@ const GROUPS: { title: () => string; note: () => string; points?: true; rows: Ro
 export function PaletteSettings() {
   const { prefs, change } = usePrefs();
   // Пока цвет тянут, он живёт здесь и на экране, а в аккаунт уходит после паузы.
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Colors | null>(null);
   const colors = draft ?? prefs.colors;
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -143,10 +140,7 @@ export function PaletteSettings() {
 
   return (
     <>
-      <SettingGroup
-        title={t("Цвета")}
-        note={t("Набор меняет все цвета сразу, ниже — каждый отдельно")}
-      >
+      <SettingGroup title={t("Цвета")}>
         <div className="row-line p-3">
           <Segments
             label={t("Цвета")}
@@ -162,23 +156,39 @@ export function PaletteSettings() {
             </button>
           </SettingRow>
         )}
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-control px-3 text-left font-semibold transition-colors hover:bg-foreground/5"
+        >
+          {t("Настроить каждый цвет")}
+          <Icon
+            path={ICONS.next}
+            className={`size-3.5 text-muted transition-transform duration-200 ${open ? "-rotate-90" : "rotate-90"}`}
+          />
+        </button>
       </SettingGroup>
-      {GROUPS.filter((group) => !group.points || hasPoints(prefs.pointsMode)).map((group) => (
-        <SettingGroup key={group.title()} title={group.title()} note={group.note()}>
-          {group.rows.map(({ role, name, sample }) => (
-            <ColorRow
-              key={role}
-              role={role}
-              name={name()}
-              label={`${group.title()}: ${name()}`}
-              sample={sample()}
-              own={colors[role]}
-              onPick={(color) => pick(role, color)}
-              onClear={() => clear(role)}
-            />
+      <Unfold show={open} gap={24}>
+        <div className="flex flex-col gap-6">
+          {GROUPS.filter((group) => !group.points || hasPoints(prefs.pointsMode)).map((group) => (
+            <SettingGroup key={group.title()} title={group.title()}>
+              {group.rows.map(({ role, name, sample }) => (
+                <ColorRow
+                  key={role}
+                  role={role}
+                  name={name()}
+                  label={`${group.title()}: ${name()}`}
+                  sample={sample()}
+                  own={colors[role]}
+                  onPick={(color) => pick(role, color)}
+                  onClear={() => clear(role)}
+                />
+              ))}
+            </SettingGroup>
           ))}
-        </SettingGroup>
-      ))}
+        </div>
+      </Unfold>
     </>
   );
 }

@@ -21,12 +21,8 @@ import { hasPoints } from "@/lib/rules/prefs";
 const ACCENT_PAUSE_MS = 400;
 
 const LOOK_NAMES: Record<Look, () => string> = {
-  live: () => t("Живой"),
-  minimal: () => t("Минимальный"),
-};
-const LOOK_NOTES: Record<Look, () => string> = {
-  live: () => t("Свет по рамке поля и блики на кнопках"),
-  minimal: () => t("Только цвет и форма: без света и бликов"),
+  live: () => t("Есть"),
+  minimal: () => t("Нет"),
 };
 /** Оформление аккаунта: превью сверху, под ним вид, тема и свой цвет. На всех устройствах. */
 export function AppearanceSettings() {
@@ -61,9 +57,9 @@ export function AppearanceSettings() {
       <Preview points={hasPoints(prefs.pointsMode)} />
 
       <SettingGroup>
-        <SettingRow title={t("Вид")} note={LOOK_NOTES[look]()}>
+        <SettingRow title={t("Блики и свет")}>
           <Segments
-            label={t("Вид")}
+            label={t("Блики и свет")}
             options={LOOKS.map((key) => ({ key, label: LOOK_NAMES[key]() }))}
             value={look}
             onChange={(next) => {
@@ -90,10 +86,7 @@ export function AppearanceSettings() {
             }}
           />
         </div>
-        <SettingRow
-          title={t("Свой цвет")}
-          note={t("Кнопки, галочки и выделение. Фон остаётся от темы")}
-        >
+        <SettingRow title={t("Свой цвет")}>
           <div className="flex items-center gap-2">
             {accent && (
               <button type="button" onClick={() => themeColor({})} className="btn btn-sm">

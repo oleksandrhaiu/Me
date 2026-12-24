@@ -168,7 +168,7 @@ function Browse({ path }: { path: string }) {
         <Row href="/state" label={mood.label} icon={mood.icon} active={path === "/state"} />
         {canInstall && (
           <Row
-            href="/settings/apps"
+            href="/settings/general"
             label={t("Установить на iPhone")}
             icon={ICONS.phone}
             active={false}

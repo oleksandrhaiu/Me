@@ -144,18 +144,24 @@ export function RulesForm({ initial, part }: { initial: Values; part: "games" | 
             />
           </SettingRow>
           {LIMITS.map(duration)}
-          {DETAILS.map(duration)}
-          {FLAGS.map(({ name, label }) => (
-            <Switch
-              key={name}
-              label={label}
-              checked={flags[name]}
-              onChange={(on) => {
-                setFlags({ ...flags, [name]: on });
-                setStatus("changed");
-              }}
-            />
-          ))}
+          {/* Свёрнутые поля остаются в форме и сохраняются вместе с остальными. */}
+          <details className="row-line">
+            <summary className="fold min-h-14 justify-between rounded-control px-3 font-semibold transition-colors hover:bg-foreground/5">
+              {t("Болезнь, срыв сна и бонусы")}
+            </summary>
+            {DETAILS.map(duration)}
+            {FLAGS.map(({ name, label }) => (
+              <Switch
+                key={name}
+                label={label}
+                checked={flags[name]}
+                onChange={(on) => {
+                  setFlags({ ...flags, [name]: on });
+                  setStatus("changed");
+                }}
+              />
+            ))}
+          </details>
         </SettingGroup>
       ) : (
         <SettingGroup title={t("День")}>

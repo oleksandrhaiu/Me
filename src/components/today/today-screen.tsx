@@ -9,7 +9,6 @@ import type { Point } from "@/components/popover";
 import { CHOICES, currentChoice } from "@/components/state-choices";
 import { addDays } from "@/lib/rules/time";
 import { DayWidget } from "./day-widget";
-import { formatDay } from "./format";
 import { HabitList } from "./habit-list";
 import { ListDialog } from "./list-dialog";
 import { homeOf, listInfo, tabNote } from "./lists";
@@ -45,8 +44,7 @@ export function TodayScreen() {
   const { dayDate, tasks } = state;
   const choice = currentChoice(state);
   const mood = CHOICES[choice];
-  const showDate = state.prefs.dateInToday;
-  const showMode = choice !== "usual" && state.prefs.modeInToday;
+  const showMode = choice !== "usual";
   const find = (id: string | null | undefined) =>
     tasks.find((task) => task.id === id && !task.archived);
   const selected = find(selectedId);
@@ -127,14 +125,9 @@ export function TodayScreen() {
               )}
             </div>
             {list === "today" ? (
-              // Дата и режим — по желанию, в настройках «Дела». По умолчанию здесь только дела.
-              (showDate || showMode || state.sidebar.notes.today) && (
+              // Здесь только задачи. Режим виден, пока включён: он меняет правила дня.
+              (showMode || state.sidebar.notes.today) && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                  {showDate && (
-                    <span className="inline-block first-letter:uppercase">
-                      {formatDay(dayDate)}
-                    </span>
-                  )}
                   {/* Обычный день не пишем: вход в «Состояние» — в «Обзоре» и в колонке слева. */}
                   {showMode && (
                     <Link

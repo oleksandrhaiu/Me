@@ -1,6 +1,8 @@
 import { loadLanguage, pageTitle } from "@/lib/i18n/server";
 import { t } from "@/lib/i18n";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { ShortcutSettings } from "@/components/settings/shortcut-settings";
 import { Screen } from "@/components/shell/screen";
 import { SleepSky } from "@/components/sleep/sleep-hero";
 import { SleepScreen } from "@/components/sleep/sleep-screen";
@@ -21,15 +23,20 @@ export default async function SleepPage() {
   if (!userId) redirect("/login");
 
   const { db, dayDate, settings, timeZone } = await loadContext(userId);
-  const logs = unwrap(
-    await db
+  const [nights, profile, requestHeaders] = await Promise.all([
+    db
       .from("sleep_logs")
       .select("day_date, bedtime_at, wake_at, duration_minutes, status, source")
       .eq("user_id", userId)
       .gt("day_date", addDays(dayDate, -DAYS))
       .lte("day_date", dayDate)
       .order("day_date"),
-  );
+    db.from("profiles").select("api_token_hash").eq("user_id", userId).single(),
+    headers(),
+  ]);
+  const logs = unwrap(nights);
+  const host = requestHeaders.get("host");
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
   const schedule = readSchedule(settings);
   const plan = readPlan(settings.sleep_plan);
   return (
@@ -40,6 +47,13 @@ export default async function SleepPage() {
         plan={plan}
         tuned={Boolean(settings.sleep_tuned)}
         today={dayDate}
+        auto={
+          // Хэш токена на клиент не уходит, только факт, что токен есть.
+          <ShortcutSettings
+            url={`${protocol}://${host}/api/sleep/checkin`}
+            hasToken={Boolean(unwrap(profile)?.api_token_hash)}
+          />
+        }
       />
     </Screen>
   );

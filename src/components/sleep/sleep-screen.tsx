@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useServerNow, useToday } from "@/components/today/today-provider";
 import type { Night, SleepSchedule } from "@/lib/rules/schedule";
 import { fallAsleep, sleepCoach, type SleepPlan } from "@/lib/rules/sleep-plan";
@@ -17,12 +18,15 @@ export function SleepScreen({
   plan,
   tuned,
   today,
+  auto,
 }: {
   nights: Night[];
   schedule: SleepSchedule;
   plan: SleepPlan;
   tuned: boolean;
   today: string;
+  /** Автоотметка с iPhone, под графиком. */
+  auto: ReactNode;
 }) {
   const { state } = useToday();
   const now = useServerNow();
@@ -48,7 +52,10 @@ export function SleepScreen({
       />
       <div className="grid gap-x-14 gap-y-10 pb-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <SleepToday coach={coach} />
-        <SleepSettings schedule={schedule} plan={plan} tuned={tuned} />
+        <div>
+          <SleepSettings schedule={schedule} plan={plan} tuned={tuned} />
+          {auto}
+        </div>
       </div>
       <Nights
         nights={nights}

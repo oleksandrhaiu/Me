@@ -106,10 +106,16 @@ export function Profile({
           </form>
         </details>
       )}
-      <div className="flex items-center gap-5">
-        <LogoutButton />
-        <DeleteAccount hasPassword={hasPassword} />
-      </div>
     </section>
+  );
+}
+
+/** Последним на экране: выйти и удалить аккаунт. */
+export function AccountExit({ hasPassword }: { hasPassword: boolean }) {
+  return (
+    <div className="flex items-center gap-5">
+      <LogoutButton />
+      <DeleteAccount hasPassword={hasPassword} />
+    </div>
   );
 }

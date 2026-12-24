@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { Profile } from "@/components/account/profile";
+import { AccountExit, Profile } from "@/components/account/profile";
 import { InstallGuide } from "@/components/install-guide";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import { ExportSettings } from "@/components/settings/export-settings";
@@ -11,7 +10,6 @@ import {
   GoalPicker,
   MobileTabsPicker,
   ModePicker,
-  QuickInputLink,
   SoundSwitch,
   TaskPrefs,
 } from "@/components/settings/prefs-settings";
@@ -20,8 +18,7 @@ import { PrivacySettings } from "@/components/settings/privacy-settings";
 import { PushSettings } from "@/components/settings/push-settings";
 import { RulesForm } from "@/components/settings/rules-form";
 import { sectionTitle, type SettingsSection } from "@/components/settings/sections";
-import { SettingsBack } from "@/components/settings/settings-nav";
-import { ShortcutSettings } from "@/components/settings/shortcut-settings";
+import { IntroButton, SettingsBack } from "@/components/settings/settings-nav";
 import { TabSettings } from "@/components/settings/tab-settings";
 import { GuideScreen } from "@/components/today/guide-screen";
 import { t } from "@/lib/i18n";
@@ -84,7 +81,13 @@ async function Body({
         .eq("user_id", userId)
         .single();
       if (error) throw error;
-      return <Profile {...data} email={email} hasPassword={hasPassword} />;
+      return (
+        <>
+          <Profile {...data} email={email} hasPassword={hasPassword} />
+          <ExportSettings />
+          <AccountExit hasPassword={hasPassword} />
+        </>
+      );
     }
     case "privacy":
       return <PrivacySettings />;
@@ -103,19 +106,25 @@ async function Body({
             <MobileTabsPicker />
           </div>
           <RulesForm initial={initial} part="time" />
+          <InstallGuide />
         </>
       );
     }
     case "tasks":
       return (
         <>
-          <QuickInputLink />
           <TaskPrefs />
           <TabSettings />
         </>
       );
     case "guide":
-      return <GuideScreen />;
+      return (
+        <>
+          <IntroButton />
+          <h3 className="section-title pt-2">{t("Быстрый ввод")}</h3>
+          <GuideScreen />
+        </>
+      );
     case "points": {
       const { mode, initial } = await readRules(userId);
       return (
@@ -134,25 +143,5 @@ async function Body({
           <NotifySettings />
         </>
       );
-    case "apps": {
-      const [{ data, error }, requestHeaders] = await Promise.all([
-        db.from("profiles").select("api_token_hash").eq("user_id", userId).single(),
-        headers(),
-      ]);
-      if (error) throw error;
-      const host = requestHeaders.get("host");
-      const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
-      // Хэш токена на клиент не уходит, только факт, что токен есть.
-      return (
-        <>
-          <InstallGuide />
-          <ShortcutSettings
-            url={`${protocol}://${host}/api/sleep/checkin`}
-            hasToken={data.api_token_hash !== null}
-          />
-          <ExportSettings />
-        </>
-      );
-    }
   }
 }

@@ -41,8 +41,8 @@ export function ShortcutSettings({ url, hasToken }: { url: string; hasToken: boo
     });
 
   return (
-    <details className="card px-4 py-1.5">
-      <summary className="fold justify-between font-semibold">
+    <details className="mt-1">
+      <summary className="fold min-h-9 w-fit text-sm font-bold text-muted transition-colors hover:text-foreground pointer-coarse:min-h-11">
         {t("Автоотметка сна на iPhone")}
       </summary>
       <div className="mt-1 mb-3 flex flex-col gap-3">

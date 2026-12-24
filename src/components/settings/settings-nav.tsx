@@ -22,13 +22,25 @@ function useOpen(): SettingsSection {
   return isSettingsSection(id) ? id : "profile";
 }
 
-/** Знакомство показывается на экране задач, поэтому туда и ведём. */
-function useIntro() {
+/** «Показать знакомство» в «Помощи». Оно идёт на экране задач, поэтому туда и ведём. */
+export function IntroButton() {
   const router = useRouter();
-  return () => {
-    setIntroSeen(false);
-    router.push("/");
-  };
+  return (
+    <div className="group-card">
+      <button
+        type="button"
+        onClick={() => {
+          setIntroSeen(false);
+          router.push("/");
+        }}
+        className="flex min-h-14 w-full items-center gap-3 rounded-control px-3 text-left font-semibold transition-colors hover:bg-foreground/5"
+      >
+        <Icon path={ICONS.play} className="size-5 text-primary" />
+        <span className="flex-1">{t("Показать знакомство")}</span>
+        <Icon path={ICONS.next} className="size-4 text-muted" />
+      </button>
+    </div>
+  );
 }
 
 const NAV_ROW =
@@ -38,12 +50,10 @@ const NAV_QUIET = "text-muted hover:bg-foreground/5 hover:text-foreground";
 /** Разделы слева на компьютере: открыт один, как в настройках macOS. */
 export function SettingsNav() {
   const open = useOpen();
-  const showIntro = useIntro();
   return (
     <nav aria-label={t("Разделы настроек")} className="sticky top-0 hidden flex-col gap-5 lg:flex">
-      {SETTINGS_GROUPS.map(({ title, ids }) => (
+      {SETTINGS_GROUPS.map((ids) => (
         <div key={ids[0]} className="flex flex-col gap-1">
-          {title && <p className="group-title px-3">{title()}</p>}
           <ul className="flex flex-col gap-0.5">
             {ids.map((id) => (
               <li key={id}>
@@ -61,14 +71,6 @@ export function SettingsNav() {
                 </Link>
               </li>
             ))}
-            {ids.includes("guide") && (
-              <li>
-                <button type="button" onClick={showIntro} className={`${NAV_ROW} ${NAV_QUIET}`}>
-                  <Icon path={ICONS.play} className="size-4.5" />
-                  {t("Показать знакомство")}
-                </button>
-              </li>
-            )}
           </ul>
         </div>
       ))}
@@ -90,12 +92,10 @@ function RowText({ title, note }: { title: string; note: string }) {
 
 /** На телефоне /settings — разделы группами, сверху сам человек. Каждый открывается своей страницей. */
 export function SettingsList({ person }: { person: { name: string; photo: string | null } }) {
-  const showIntro = useIntro();
   return (
     <nav aria-label={t("Разделы настроек")} className="flex flex-col gap-6 lg:hidden">
-      {SETTINGS_GROUPS.map(({ title, ids }) => (
+      {SETTINGS_GROUPS.map((ids) => (
         <div key={ids[0]} className="flex flex-col gap-2">
-          {title && <h2 className="group-title px-4">{title()}</h2>}
           <ul className="group-card">
             {ids.map((id) => (
               <li key={id} className="row-line">
@@ -113,17 +113,6 @@ export function SettingsList({ person }: { person: { name: string; photo: string
                 </Link>
               </li>
             ))}
-            {ids.includes("guide") && (
-              <li className="row-line">
-                <button type="button" onClick={showIntro} className={LIST_ROW}>
-                  <Icon path={ICONS.play} className="size-5 text-primary" />
-                  <RowText
-                    title={t("Показать знакомство")}
-                    note={t("Главное за несколько коротких шагов")}
-                  />
-                </button>
-              </li>
-            )}
           </ul>
         </div>
       ))}

@@ -9,7 +9,7 @@ import type { NotifyKind, NotifyPrefs } from "@/lib/rules/notify-prefs";
 import { REMINDS, type Remind } from "@/lib/rules/repeat";
 import { SettingGroup, SettingRow } from "./group";
 import { usePrefs } from "./prefs-settings";
-import { hasGames } from "@/lib/rules/prefs";
+import { hasGames, hasPoints } from "@/lib/rules/prefs";
 
 const FIELD = "field w-auto min-w-28 py-2 tabular-nums";
 
@@ -19,14 +19,18 @@ export function NotifySettings() {
   const { notify, pointsMode } = prefs;
   const set = (patch: Partial<NotifyPrefs>) => void change({ notify: { ...notify, ...patch } });
 
-  const row = (kind: NotifyKind, label: string, note: ReactNode) => (
-    <Switch
-      label={label}
-      note={note}
-      checked={notify[kind]}
-      onChange={(on) => set({ [kind]: on })}
-    />
-  );
+  /** Один переключатель на несколько близких видов: отдельно их не выключают. */
+  const row = (kinds: NotifyKind | NotifyKind[], label: string, note?: ReactNode) => {
+    const list = [kinds].flat();
+    return (
+      <Switch
+        label={label}
+        note={note}
+        checked={list.some((kind) => notify[kind])}
+        onChange={(on) => set(Object.fromEntries(list.map((kind) => [kind, on])))}
+      />
+    );
+  };
   const time = (key: "dailyAt" | "habitsAt" | "quietFrom" | "quietTo", title: string) => (
     <SettingRow title={title} field>
       <input
@@ -43,9 +47,7 @@ export function NotifySettings() {
       <SettingGroup>
         <Switch
           label={t("Тихие часы")}
-          note={t(
-            "Ничего не приходит, даже напоминания. План на день и заявки в друзья придут сразу после",
-          )}
+          note={t("Всё молчит. Задачи на утро и заявки в друзья придут после")}
           checked={notify.quiet}
           onChange={(quiet) => set({ quiet })}
         />
@@ -56,13 +58,9 @@ export function NotifySettings() {
       </SettingGroup>
 
       <SettingGroup title={t("Задачи")}>
-        {row("task", t("Напоминания о задачах"), t("В то время, которое выбрано у задачи"))}
+        {row("task", t("Напоминания о задачах"))}
         <Unfold show={notify.task} className="row-line">
-          <SettingRow
-            title={t("Напоминать самому")}
-            note={t("Когда у новой задачи есть время, а напоминание не выбрано")}
-            field
-          >
+          <SettingRow title={t("Напоминать о задаче со временем")} field>
             <select
               value={notify.autoRemind ?? ""}
               onChange={({ target }) =>
@@ -79,47 +77,33 @@ export function NotifySettings() {
             </select>
           </SettingRow>
         </Unfold>
-        {row("daily", t("План на день"), t("Что на сегодня и что просрочено, каждое утро"))}
-        <Unfold show={notify.daily}>{time("dailyAt", t("Когда присылать план"))}</Unfold>
+        {row("daily", t("Задачи на утро"), t("Что на сегодня и что просрочено"))}
+        <Unfold show={notify.daily}>{time("dailyAt", t("Во сколько"))}</Unfold>
       </SettingGroup>
 
       <SettingGroup title={t("Привычки")}>
-        {row("habit", t("Напоминания о привычках"), t("В то время, которое выбрано у привычки"))}
-        {row("habitsLeft", t("Что осталось отметить"), t("Раз за вечер, если отмечены не все"))}
-        <Unfold show={notify.habitsLeft}>
-          {time("habitsAt", t("Когда напомнить о привычках"))}
-        </Unfold>
+        {row("habit", t("Напоминания о привычках"))}
+        {row("habitsLeft", t("Что осталось отметить"))}
+        <Unfold show={notify.habitsLeft}>{time("habitsAt", t("Во сколько"))}</Unfold>
       </SettingGroup>
 
-      <SettingGroup title={t("Фокус")}>
-        {row("focus", t("Фокус завершён"), t("Время таймера вышло, пора на перерыв"))}
-      </SettingGroup>
-
-      <SettingGroup title={t("Сон")}>
-        {row("bed", t("Скоро спать"), t("Когда уже можно отметить отбой"))}
-        {row("bedClosing", t("Пора спать"), t("За полчаса до конца окна отбоя"))}
-        {row("wake", t("Доброе утро"), t("Когда пора отметить подъём"))}
-      </SettingGroup>
-
-      <SettingGroup title={t("Друзья")}>
-        {row("friends", t("Заявка в друзья"), t("Когда тебя зовут в друзья"))}
-      </SettingGroup>
-
-      {hasGames(pointsMode) && (
-        <SettingGroup
-          title={t("Игры")}
-          note={t("Окно «Время вышло» в самом приложении останется в любом случае.")}
-        >
-          {pointsMode === "points" && (
-            <>
-              {row("tasksLeft", t("До игр немного"), t("С 17 до 20, если очков пока не хватает"))}
-              {row("gate", t("Можно поиграть"), t("Когда очков хватило и игры открылись"))}
-            </>
+      <SettingGroup title={t("Остальное")}>
+        {row("focus", t("Фокус завершён"))}
+        {row(
+          ["bed", "bedClosing", "wake"],
+          t("Отбой и подъём"),
+          t("Когда пора ложиться и вставать"),
+        )}
+        {hasGames(pointsMode) &&
+          row(
+            ["tasksLeft", "gate", "session", "sessionEnd"],
+            t("Время игр"),
+            hasPoints(pointsMode)
+              ? t("Когда игры открылись и когда время кончается")
+              : t("Когда время кончается"),
           )}
-          {row("session", t("Игра скоро закончится"), t("За 10 и за 2 минуты до конца"))}
-          {row("sessionEnd", t("Время вышло"), t("Когда время игры закончилось"))}
-        </SettingGroup>
-      )}
+        {row("friends", t("Заявка в друзья"))}
+      </SettingGroup>
     </>
   );
 }

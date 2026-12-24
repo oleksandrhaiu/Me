@@ -6,7 +6,11 @@ import { t } from "@/lib/i18n";
  * в списке на телефоне: по ней понятно, что внутри, ещё до нажатия.
  */
 const SECTIONS = {
-  profile: { icon: ICONS.user, title: () => t("Профиль"), note: () => t("Имя, фото, вход") },
+  profile: {
+    icon: ICONS.user,
+    title: () => t("Аккаунт"),
+    note: () => t("Имя, фото, вход, данные"),
+  },
   privacy: {
     icon: ICONS.lock,
     title: () => t("Приватность"),
@@ -17,20 +21,10 @@ const SECTIONS = {
     title: () => t("Оформление"),
     note: () => t("Тема, цвета, фон"),
   },
-  general: {
-    icon: ICONS.settings,
-    title: () => t("Общие"),
-    note: () => t("Язык, нижнее меню, начало дня"),
-  },
   notifications: {
     icon: ICONS.bell,
     title: () => t("Уведомления"),
-    note: () => t("Напоминания, план на день, тихие часы"),
-  },
-  apps: {
-    icon: ICONS.phone,
-    title: () => t("Приложения и данные"),
-    note: () => t("Автоотметка сна, скачать своё"),
+    note: () => t("Что присылать и когда молчать"),
   },
   tasks: {
     icon: ICONS.done,
@@ -42,29 +36,32 @@ const SECTIONS = {
     title: () => t("Очки и игры"),
     note: () => t("Режим, цель дня, время игр"),
   },
+  general: {
+    icon: ICONS.settings,
+    title: () => t("Язык и день"),
+    note: () => t("Язык, нижнее меню, начало дня"),
+  },
   guide: {
     icon: ICONS.edit,
-    title: () => t("Быстрый ввод"),
-    note: () => t("Как написать задачу, чтобы срок и список встали сами"),
+    title: () => t("Помощь"),
+    note: () => t("Быстрый ввод и знакомство"),
   },
 };
 export type SettingsSection = keyof typeof SECTIONS;
 
-export const SETTINGS_GROUPS: { title: (() => string) | null; ids: SettingsSection[] }[] = [
-  { title: null, ids: ["profile", "privacy"] },
-  {
-    title: () => t("Приложение"),
-    ids: ["appearance", "general", "notifications", "apps"],
-  },
-  { title: () => t("Задачи и очки"), ids: ["tasks", "points"] },
-  { title: () => t("Помощь"), ids: ["guide"] },
+/** Группы без подписей: разделов мало, их делит воздух. */
+export const SETTINGS_GROUPS: SettingsSection[][] = [
+  ["profile", "privacy"],
+  ["appearance", "notifications", "tasks", "points"],
+  ["general", "guide"],
 ];
 
 /** Прежние разделы, которые вошли в другие: старые ссылки продолжают работать. */
 export const MOVED_SECTIONS: Record<string, SettingsSection> = {
   look: "general",
   day: "general",
-  data: "apps",
+  data: "profile",
+  apps: "general",
 };
 
 export const isSettingsSection = (value: string): value is SettingsSection =>

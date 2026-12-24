@@ -102,11 +102,7 @@ export function SleepHero({
             : t("Поставь будильник и спи. Отметить подъём можно за час до него"),
         ]
       : now
-        ? [
-            t("Пора спать"),
-            formatDuration(coach.sleep),
-            t("Столько поспишь, если ляжешь сейчас и встанешь в {0}", time(coach.wakeAt)),
-          ]
+        ? [t("Пора спать"), formatDuration(coach.sleep), t("сна, если лечь сейчас")]
         : coach.kind === "drift"
           ? [t("Режим съехал на"), formatDuration(coach.drift), null]
           : [t("Ложись сегодня в"), time(coach.bedAt), null];
@@ -131,7 +127,8 @@ export function SleepHero({
           {value}
         </p>
         {text && <p className="mt-3 text-muted">{text}</p>}
-        {!morning && (!asleep || coach.rescue) && (
+        {/* Сколько можно доспать, написано ниже, в плане до утра. */}
+        {!morning && (!asleep || coach.rescue) && (!now || coach.rescue) && (
           <p className="mx-auto mt-3 max-w-xl leading-relaxed text-balance">
             <Advice coach={coach} time={time} />
           </p>
@@ -178,7 +175,7 @@ export function SleepHero({
           >
             {label}
           </button>
-          <p className="text-sm text-muted">{t("Время запишем, но ночь не засчитается")}</p>
+          <p className="text-sm text-muted">{t("Ночь не засчитается")}</p>
         </div>
       ))}
       {error && (
@@ -224,14 +221,6 @@ function Advice({ coach, time }: { coach: Coach; time: (at: Date) => string }) {
           formatDuration(rescue.minutes),
           time(sleepIn),
         );
-  }
-  if (kind === "late") {
-    return sleepIn
-      ? t(
-          "Утром можно доспать, но не позже {0}: так вечером снова захочется спать вовремя.",
-          time(sleepIn),
-        )
-      : t("Утром вставай как обычно, и режим не собьётся.");
   }
   if (kind === "drift") {
     return t(

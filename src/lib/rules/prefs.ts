@@ -44,10 +44,6 @@ export interface Prefs extends Appearance {
   askPoints: boolean;
   /** Привычки и в «Сегодня». */
   habitsInToday: boolean;
-  /** Включённый режим дня («Болею» и другие) плашкой у даты в «Сегодня». */
-  modeInToday: boolean;
-  /** Дата под заголовком «Сегодня». */
-  dateInToday: boolean;
   mobileTabs: MobileTab[];
   goalView: GoalView;
   dayPlan: number;
@@ -60,8 +56,6 @@ export const DEFAULT_PREFS: Prefs = {
   pointsMode: "points",
   askPoints: false,
   habitsInToday: false,
-  modeInToday: false,
-  dateInToday: false,
   mobileTabs: ["tasks", "focus", "habits"],
   goalView: "plan",
   dayPlan: 30,
@@ -84,8 +78,6 @@ export function prefsOf(row: {
   points_mode: string;
   ask_points: boolean;
   habits_in_today: boolean;
-  mode_in_today?: boolean;
-  date_in_today?: boolean;
   mobile_tabs: string[];
   goal_view?: string;
   day_plan?: number;
@@ -102,8 +94,6 @@ export function prefsOf(row: {
     pointsMode: isMode(row.points_mode) ? row.points_mode : DEFAULT_PREFS.pointsMode,
     askPoints: row.ask_points,
     habitsInToday: row.habits_in_today,
-    modeInToday: row.mode_in_today ?? DEFAULT_PREFS.modeInToday,
-    dateInToday: row.date_in_today ?? DEFAULT_PREFS.dateInToday,
     mobileTabs: tabs.length ? tabs : DEFAULT_PREFS.mobileTabs,
     goalView: isView(row.goal_view) ? row.goal_view : DEFAULT_PREFS.goalView,
     dayPlan: row.day_plan ?? DEFAULT_PREFS.dayPlan,
@@ -124,8 +114,6 @@ export function readPrefs(body: Record<string, unknown>) {
     points_mode?: PointsMode;
     ask_points?: boolean;
     habits_in_today?: boolean;
-    mode_in_today?: boolean;
-    date_in_today?: boolean;
     mobile_tabs?: MobileTab[];
     goal_view?: GoalView;
     day_plan?: number;
@@ -185,8 +173,6 @@ export function readPrefs(body: Record<string, unknown>) {
   for (const [key, column] of [
     ["askPoints", "ask_points"],
     ["habitsInToday", "habits_in_today"],
-    ["modeInToday", "mode_in_today"],
-    ["dateInToday", "date_in_today"],
   ] as const) {
     if (body[key] === undefined) continue;
     if (typeof body[key] !== "boolean") throw invalid();

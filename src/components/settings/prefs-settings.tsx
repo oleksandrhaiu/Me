@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
-import { Icon, ICONS } from "@/components/icon";
 import { Switch } from "@/components/switch";
 import { Segments } from "@/components/segments";
 import { ModeCards } from "./mode-cards";
@@ -60,66 +58,22 @@ export function ModePicker() {
   );
 }
 
-/** Из настроек задач — к примерам, как их писать. */
-export function QuickInputLink() {
-  return (
-    <div className="group-card">
-      <Link
-        href="/settings/guide"
-        prefetch
-        className="flex min-h-14 items-center gap-3 rounded-control px-3 py-2 transition-colors hover:bg-foreground/5"
-      >
-        <Icon path={ICONS.edit} className="size-5 text-primary" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{t("Быстрый ввод")}</span>
-          <span className="mt-0.5 block text-sm text-muted">
-            {t("Напиши «завтра в 18:30» — срок встанет сам")}
-          </span>
-        </span>
-        <Icon path={ICONS.next} className="size-4 text-muted" />
-      </Link>
-    </div>
-  );
-}
-
-/** Дела и привычки: вопрос об очках при создании и привычки в «Сегодня». */
+/** Что видно в «Сегодня». */
 export function TaskPrefs() {
   const { prefs, change } = usePrefs();
   const { state } = useToday();
   const { setExtra } = useSidebar();
   return (
     <SettingGroup>
-      {hasPoints(prefs.pointsMode) && (
-        <Switch
-          label={t("Спрашивать очки при создании")}
-          note={t("На компьютере после Enter всплывает выбор: стрелки меняют, Enter сохраняет")}
-          checked={prefs.askPoints}
-          onChange={(askPoints) => void change({ askPoints })}
-        />
-      )}
       <Switch
-        label={t("Разбор просроченного")}
-        note={t("Когда накопилось две и больше, над «Сегодня» можно разобрать их по одной")}
+        label={t("Предлагать разобрать просроченное")}
         checked={state.sidebar.show["extra:review"] !== "never"}
         onChange={(on) => setExtra("extra:review", on)}
       />
       <Switch
         label={t("Привычки в «Сегодня»")}
-        note={t("Иначе они только в своём разделе")}
         checked={prefs.habitsInToday}
         onChange={(habitsInToday) => void change({ habitsInToday })}
-      />
-      <Switch
-        label={t("Дата в «Сегодня»")}
-        note={t("Под заголовком")}
-        checked={prefs.dateInToday}
-        onChange={(dateInToday) => void change({ dateInToday })}
-      />
-      <Switch
-        label={t("Режим дня в «Сегодня»")}
-        note={t("«Болею» или «Нет сил на задачи» рядом с датой, пока режим включён")}
-        checked={prefs.modeInToday}
-        onChange={(modeInToday) => void change({ modeInToday })}
       />
     </SettingGroup>
   );
@@ -220,7 +174,7 @@ const onBackdrop = (onChange: () => void) => {
 export function BackdropPicker() {
   const value = useSyncExternalStore(onBackdrop, readBackdrop, () => DEFAULT_BACKDROP);
   return (
-    <SettingRow title={t("Сферы на фоне")} note={t("Только на этом устройстве")}>
+    <SettingRow title={t("Сферы на фоне")}>
       <Segments
         label={t("Сферы на фоне")}
         options={BACKDROPS.map((key) => ({ key, label: BACKDROP_NAMES[key]() }))}
@@ -232,31 +186,23 @@ export function BackdropPicker() {
 }
 
 const GOAL_NAMES: Record<GoalView, () => string> = {
-  plan: () => t("План"),
-  games: () => t("С играми"),
-  off: () => t("Выключить"),
-};
-const GOAL_NOTES: Record<GoalView, () => string> = {
-  plan: () =>
-    t("После каждой задачи всплывает плашка: сколько очков из плана и что примерно добрать"),
-  games: () => t("То же, но считает до игр: сколько осталось и сколько можно играть"),
-  off: () => t("Цели дня в задачах не видно. Очки считаются как обычно"),
+  plan: () => t("Моя цель"),
+  games: () => t("До игр"),
+  off: () => t("Нет"),
 };
 
-/** Как в «Делах» видна цель дня: строка плана, плашка с играми или никак. */
+/** Что показывает плашка цели дня и спрашивать ли очки у новой задачи. */
 export function GoalPicker() {
   const { prefs, change } = usePrefs();
-  const { state } = useToday();
-  const { setExtra } = useSidebar();
   if (!hasPoints(prefs.pointsMode)) return null;
   const games = hasGames(prefs.pointsMode);
   // Считать до игр без игр нечего: остаётся план.
   const goalView = !games && prefs.goalView === "games" ? "plan" : prefs.goalView;
   return (
     <SettingGroup>
-      <SettingRow title={t("Цель дня в задачах")} note={GOAL_NOTES[goalView]()}>
+      <SettingRow title={t("Показывать цель дня")} note={t("Всплывает после сделанной задачи")}>
         <Segments
-          label={t("Цель дня в задачах")}
+          label={t("Показывать цель дня")}
           options={GOAL_VIEWS.filter((key) => games || key !== "games").map((key) => ({
             key,
             label: GOAL_NAMES[key](),
@@ -267,29 +213,27 @@ export function GoalPicker() {
       </SettingRow>
       <Unfold show={goalView === "plan"} className="row-line">
         <SettingRow
-          title={t("План на день")}
+          title={t("Моя цель")}
           note={
             games
-              ? t("Только для тебя: хороший день и игры — от {0} очков", DAY_GOAL_POINTS)
-              : t("Только для тебя: хороший день — от {0} очков", DAY_GOAL_POINTS)
+              ? t("Игры открываются с {0} очков", DAY_GOAL_POINTS)
+              : t("Хороший день — от {0} очков", DAY_GOAL_POINTS)
           }
         >
           <Segments
-            label={t("План на день")}
+            label={t("Моя цель")}
             options={DAY_PLANS.map((plan) => ({ key: `${plan}`, label: `${plan}` }))}
             value={`${prefs.dayPlan}`}
             onChange={(key) => void change({ dayPlan: Number(key) })}
           />
         </SettingRow>
       </Unfold>
-      <Unfold show={goalView !== "off"}>
-        <Switch
-          label={t("Очки летят в цель дня")}
-          note={t("Сделал задачу — её кружок улетает в плашку")}
-          checked={state.sidebar.show["extra:fly"] !== "never"}
-          onChange={(on) => setExtra("extra:fly", on)}
-        />
-      </Unfold>
+      <Switch
+        label={t("Спрашивать очки у новой задачи")}
+        note={t("Только на компьютере")}
+        checked={prefs.askPoints}
+        onChange={(askPoints) => void change({ askPoints })}
+      />
     </SettingGroup>
   );
 }

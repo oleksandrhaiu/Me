@@ -14,11 +14,7 @@ export function SnowSwitch({ theme }: { theme: Theme }) {
   return (
     <Switch
       label={t("Снег зимой")}
-      note={
-        fog
-          ? t("В этой теме вместо снега туман")
-          : t("Идёт с декабря по февраль, потом выключится сам. Только на этом устройстве")
-      }
+      note={fog && t("В этой теме вместо снега туман")}
       checked={on}
       onChange={setSnow}
     />

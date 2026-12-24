@@ -60,7 +60,7 @@ export function DayWidget() {
   const title = plan
     ? left > 0
       ? t("{0} из {1}", points.total, target)
-      : t("План выполнен")
+      : t("Цель выполнена")
     : goal.title;
   // Пока цели нет, вместо общих слов — сколько примерно дел добрать.
   const note =
@@ -80,7 +80,7 @@ export function DayWidget() {
       setGain(points.total - total);
       setFlash(true);
       // Кружок ещё летит: число в плашке меняется, когда он долетит.
-      setHeld(state.sidebar.show["extra:fly"] !== "never" && hasFlying() ? total : null);
+      setHeld(hasFlying() ? total : null);
     } else setHeld(null);
   }
   const disc = useRef<HTMLSpanElement>(null);
