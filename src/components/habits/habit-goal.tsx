@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { t } from "@/lib/i18n";
-import { amountOf, isAmount, isGoal, MAX_AMOUNT, MAX_GOAL, MAX_UNIT } from "@/lib/rules/habit-goal";
+import {
+  amountOf,
+  isAmount,
+  isGoal,
+  MAX_AMOUNT,
+  MAX_GOAL,
+  MAX_UNIT,
+  type Goal,
+} from "@/lib/rules/habit-goal";
 import type { TodayHabit } from "@/lib/today/types";
 import { Choices, Field, PILL } from "./form-parts";
 
@@ -15,7 +23,7 @@ export interface GoalDraft {
   step: string;
 }
 
-export const draftOf = (habit?: TodayHabit): GoalDraft => ({
+export const draftOf = (habit?: Goal): GoalDraft => ({
   on: Boolean(habit?.goal),
   goal: String(habit?.goal ?? 8),
   unit: habit?.unit ?? "",
@@ -132,7 +140,7 @@ export const progressLabel = (habit: TodayHabit): string | null =>
   habit.goal ? `${amountOf(habit)}/${habit.goal}${habit.unit ? ` ${habit.unit}` : ""}` : null;
 
 /** «8 стаканов в день» — сама цель. */
-export const goalLabel = ({ goal, unit }: TodayHabit): string | null =>
+export const goalLabel = ({ goal, unit }: Goal): string | null =>
   goal ? t("{0} в день", `${goal}${unit ? ` ${unit}` : ""}`) : null;
 
 /** Набранное сегодня в карточке: шаг назад, точное число и шаг вперёд. Больше цели — можно. */

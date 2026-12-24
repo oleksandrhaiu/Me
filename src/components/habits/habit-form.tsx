@@ -1,7 +1,7 @@
 "use client";
 
 import { plural, t } from "@/lib/i18n";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Unfold } from "@/components/unfold";
 import { PHONE, useMedia } from "@/components/use-media";
@@ -25,20 +25,54 @@ import { addDays } from "@/lib/rules/time";
 import type { TodayHabit } from "@/lib/today/types";
 import { LookButton, LookPicker } from "./emoji-picker";
 import { Choices, Field } from "./form-parts";
+import { HabitGallery } from "./habit-gallery";
 import { HabitReminders } from "./habit-reminders";
 import { HabitDates } from "./habit-dates";
 import { draftOf, GoalFields, readDraft } from "./habit-goal";
 import { partLabel } from "./habit-look";
 import { LINKS } from "./habit-sleep";
+import type { HabitTemplate } from "./habit-templates";
 import { PanelHead } from "./panel-head";
 
 /** Курсор сразу в названии, экран на месте. */
 const focusQuietly = (input: HTMLInputElement | null) => input?.focus({ preventScroll: true });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Новая привычка: значок, название и всё, что можно выбрать. Сохраняет кнопка сверху, она всегда на виду. */
+/** Новая привычка: сначала шаблоны и «Своя», потом форма. Из формы можно вернуться к шаблонам на то же место. */
 export function NewHabit({ onClose }: { onClose: () => void }) {
-  return <HabitForm onClose={onClose} />;
+  // undefined — ещё выбирают, null — своя с нуля.
+  const [template, setTemplate] = useState<HabitTemplate | null>();
+  const box = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(0);
+  const choosing = template === undefined;
+
+  // Листается сама панель: форма начинается сверху, а шаблоны — там, где их оставили.
+  useLayoutEffect(() => {
+    const panel = box.current?.closest("aside");
+    if (panel) panel.scrollTop = choosing ? scrolled.current : 0;
+  }, [choosing]);
+
+  function pick(next: HabitTemplate | null) {
+    scrolled.current = box.current?.closest("aside")?.scrollTop ?? 0;
+    setTemplate(next);
+  }
+
+  return (
+    <div ref={box}>
+      {choosing ? (
+        <div className="screen-in flex flex-col gap-3 p-5 max-md:min-h-[calc(88dvh-0.75rem-env(safe-area-inset-bottom))] md:px-6">
+          <PanelHead title={t("Новая привычка")} onClose={onClose} />
+          <HabitGallery onPick={pick} />
+        </div>
+      ) : (
+        <HabitForm
+          template={template ?? undefined}
+          onClose={onClose}
+          onBack={() => setTemplate(undefined)}
+        />
+      )}
+    </div>
+  );
 }
 
 /** Настройка в карточке привычки. Название и значок правят над ней, поэтому здесь их нет. */
@@ -46,17 +80,29 @@ export function HabitSetup({ habit }: { habit: TodayHabit }) {
   return <HabitForm habit={habit} />;
 }
 
-function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => void }) {
+function HabitForm({
+  habit,
+  template,
+  onClose,
+  onBack,
+}: {
+  habit?: TodayHabit;
+  /** С чего начать новую. */
+  template?: HabitTemplate;
+  onClose?: () => void;
+  onBack?: () => void;
+}) {
   const { state, act, openHabit } = useToday();
   const today = state.dayDate;
-  const was = habit?.weekdays ?? null;
+  const from = habit ?? template;
+  const was = from?.weekdays ?? null;
   const cycle = was && !Array.isArray(was) && "weeks" in was ? was : null;
   const every = was && !Array.isArray(was) && "every" in was ? was : null;
 
-  const [name, setName] = useState(habit?.name ?? "");
-  const [emoji, setEmoji] = useState(habit?.emoji ?? null);
-  const [color, setColor] = useState(habit?.color ?? null);
-  const [part, setPart] = useState<Part | "any">(habit?.part ?? "any");
+  const [name, setName] = useState(from?.name ?? "");
+  const [emoji, setEmoji] = useState(from?.emoji ?? null);
+  const [color, setColor] = useState(from?.color ?? null);
+  const [part, setPart] = useState<Part | "any">(from?.part ?? "any");
   const [picking, setPicking] = useState(false);
   const look = useRef<HTMLButtonElement>(null);
   const phone = useMedia(PHONE, false);
@@ -76,9 +122,9 @@ function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => voi
   const [end, setEnd] = useState(habit?.ends ?? null);
   // Уже идущей «раз в N дней» ближайший день выбирают кнопками, остальным хватает даты начала.
   const going = Boolean(habit) && start <= today;
-  const [reminds, setReminds] = useState(habit?.reminds ?? []);
-  const [link, setLink] = useState<(typeof LINKS)[number]["key"]>(habit?.link ?? "none");
-  const [draft, setDraft] = useState(() => draftOf(habit));
+  const [reminds, setReminds] = useState(from?.reminds ?? []);
+  const [link, setLink] = useState<(typeof LINKS)[number]["key"]>(from?.link ?? "none");
+  const [draft, setDraft] = useState(() => draftOf(from));
   // Со сном привычка отмечается сама, числа у неё нет.
   const goal = readDraft(link === "none" ? draft : { ...draft, on: false });
   // Привычка «Режим сна» бывает одна: если она есть, второй такой не предлагаем.
@@ -170,7 +216,7 @@ function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => voi
       }
     >
       {onClose && (
-        <PanelHead title={t("Новая привычка")} onClose={onClose}>
+        <PanelHead title={t("Шаблоны")} onClose={onClose} onBack={onBack}>
           <button
             type="submit"
             disabled={!title || !rules}
@@ -215,7 +261,8 @@ function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => voi
             }}
             maxLength={60}
             // Панель ещё едет: Safari не должен прокручивать страницу к полю за краем экрана.
-            ref={focusQuietly}
+            // У шаблона название уже есть: клавиатура только закрыла бы форму.
+            ref={template ? undefined : focusQuietly}
             autoComplete="off"
             enterKeyHint="done"
             className="h-11 min-w-0 flex-1 rounded-control bg-transparent px-2 text-xl font-bold outline-none transition-colors placeholder:text-muted/70 hover:bg-foreground/4 focus:bg-foreground/6"

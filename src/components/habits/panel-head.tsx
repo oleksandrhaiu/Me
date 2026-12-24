@@ -30,6 +30,7 @@ export function PanelHead({
           </span>
           <span className="truncate">{title}</span>
         </button>
+        {children && <div className="ml-auto flex shrink-0">{children}</div>}
         <button
           type="button"
           aria-label={t("Закрыть")}
