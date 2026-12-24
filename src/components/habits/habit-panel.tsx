@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { HabitDetail } from "@/components/today/habit-detail";
 import { useTogether } from "@/components/today/habit-together";
 import { useKeyboard } from "@/components/today/mobile-add";
@@ -24,6 +24,13 @@ export function HabitPanel({ day }: { day?: string }) {
   const phone = useMedia(PHONE, false);
   const habit = state.habits.find(({ id }) => id === habitId);
   const close = useCallback(() => openHabit(null), [openHabit]);
+  // Привычку открыли из общей настройки — из карточки можно вернуться туда же.
+  const [was, setWas] = useState(habitId);
+  const [fromSettings, setFromSettings] = useState(false);
+  if (was !== habitId) {
+    setWas(habitId);
+    setFromSettings(was === HABIT_SETTINGS);
+  }
   // Пока пишут название, страница под листом стоит, а низ формы можно докрутить из-под клавиатуры.
   const keyboard = useKeyboard(phone && habitId === NEW_HABIT);
 
@@ -60,6 +67,7 @@ export function HabitPanel({ day }: { day?: string }) {
               day={day}
               together={together}
               onClose={close}
+              onBack={fromSettings ? () => openHabit(HABIT_SETTINGS) : undefined}
             />
           ) : habitId === NEW_HABIT ? (
             <div style={{ paddingBottom: keyboard }}>

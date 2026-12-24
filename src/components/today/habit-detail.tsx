@@ -47,12 +47,15 @@ export function HabitDetail({
   together,
   day,
   onClose,
+  onBack,
 }: {
   habit: TodayHabit;
   /** День, выбранный на экране привычек: заметка сначала к нему. */
   day?: string;
   together?: Together;
   onClose: () => void;
+  /** Открыта из «Настройки привычек»: туда и возвращает. */
+  onBack?: () => void;
 }) {
   const { state, act, send, showToast, habitTab, openHabit } = useToday();
   const path = `/api/habits/${habit.id}`;
@@ -128,7 +131,7 @@ export function HabitDetail({
   function remove() {
     setAsking(null);
     act("DELETE", path, undefined, withoutHabit(habit.id));
-    onClose();
+    (onBack ?? onClose)();
   }
 
   async function reset() {
@@ -153,7 +156,11 @@ export function HabitDetail({
       style={habitTint(habit.color)}
       className="screen-in flex min-h-full flex-col gap-6 p-5 max-md:min-h-[calc(88dvh-0.75rem-env(safe-area-inset-bottom))] md:px-8"
     >
-      <PanelHead title={t("Привычка")} onClose={onClose} />
+      <PanelHead
+        title={onBack ? t("Настройка привычек") : t("Привычка")}
+        onClose={onClose}
+        onBack={onBack}
+      />
 
       <div className="-ml-2 flex items-center gap-1">
         <button

@@ -41,7 +41,7 @@ export function HabitSettings({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="screen-in flex flex-col gap-5 p-5 max-md:min-h-[calc(88dvh-0.75rem-env(safe-area-inset-bottom))] md:px-8">
+    <div className="screen-in flex flex-col gap-5 p-5 md:px-8">
       <PanelHead title={t("Настройка привычек")} onClose={onClose} />
       {habits.length > 0 && (
         <SettingGroup>

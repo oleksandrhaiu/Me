@@ -69,7 +69,7 @@ describe("настройки", () => {
     expect(() => readPrefs({ mobileTabs: MOBILE_TABS.slice(0, 6) })).toThrow();
     expect(() => readPrefs({ pointsMode: "chaos" })).toThrow();
     expect(() => readPrefs({})).toThrow();
-    expect(DEFAULT_PREFS.mobileTabs).toContain("me");
+    expect(DEFAULT_PREFS.mobileTabs).toEqual(["tasks", "habits", "sleep", "me"]);
   });
 });
 
@@ -80,7 +80,7 @@ describe("нижнее меню", () => {
 
   it("больше пяти не бывает, «Я» при этом остаётся", () => {
     expect(saved(["sleep", "me"])).toEqual(["sleep", "me"]);
-    expect(saved([...MOBILE_TABS])).toEqual(["tasks", "focus", "games", "sleep", "me"]);
+    expect(saved([...MOBILE_TABS])).toEqual(["tasks", "focus", "games", "habits", "me"]);
     expect(saved(["tasks", "focus", "games", "sleep", "habits", "people"])).toHaveLength(5);
   });
 });

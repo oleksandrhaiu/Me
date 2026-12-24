@@ -142,20 +142,22 @@ export function Pult({ path, person }: { path: string; person: Person }) {
   }
 
   return (
-    // Лист едет, а плитки все вместе чуть догоняют его.
-    <motion.div
-      initial={still ? false : { opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, delay: 0.04, ease: [0.2, 0.8, 0.2, 1] }}
-    >
+    <>
       <div className="flex flex-col gap-2 not-empty:mb-2 [&_.card]:bg-raised">
         <NowCards />
       </div>
       <div className="grid grid-cols-4 gap-2">
-        {cards.map(({ key, span, node }) => (
-          <div key={key} className={SPAN[span]}>
+        {cards.map(({ key, span, node }, index) => (
+          // Плитки проявляются одна за другой, чуть вырастая на своём месте.
+          <motion.div
+            key={key}
+            initial={still ? false : { opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.24, delay: 0.08 + index * 0.03, ease: "easeOut" }}
+            className={SPAN[span]}
+          >
             {node}
-          </div>
+          </motion.div>
         ))}
       </div>
       {canInstall && (
@@ -170,7 +172,7 @@ export function Pult({ path, person }: { path: string; person: Person }) {
           </Link>
         </div>
       )}
-    </motion.div>
+    </>
   );
 }
 
