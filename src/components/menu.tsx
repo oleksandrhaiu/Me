@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 
 /** Ширина списка с небольшим запасом до края экрана. */
 const WIDTH = 232;
-const WIDE = 280;
+const WIDE = 312;
 /** Если снизу меньше места, а сверху его больше, список открывается вверх. */
 const HEIGHT = 320;
 const WIDE_HEIGHT = 480;
@@ -104,7 +104,7 @@ export function Menu({
             className={`absolute z-20 flex overflow-y-auto overscroll-contain border border-foreground/10 bg-raised shadow-xl shadow-shade/50 ${
               above
                 ? `inset-x-0 bottom-full mb-2 max-h-[calc(100dvh-12rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] rounded-card p-2 ${wide ? "flex-col" : "flex-wrap gap-1"}`
-                : `flex-col rounded-control p-1 ${wide ? "w-68" : "w-56"} ${side.right ? "right-0" : "left-0"} ${side.up ? "bottom-full mb-1" : "top-full mt-1"}`
+                : `flex-col rounded-control p-1 ${wide ? "w-76" : "w-56"} ${side.right ? "right-0" : "left-0"} ${side.up ? "bottom-full mb-1" : "top-full mt-1"}`
             }`}
           >
             {children(() => setOpen(false))}

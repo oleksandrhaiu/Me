@@ -1,7 +1,7 @@
 "use client";
 
 import { dateLocale, plural, t } from "@/lib/i18n";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Unfold } from "@/components/unfold";
 import { MenuItem } from "@/components/menu";
@@ -11,7 +11,7 @@ import { REMINDS, REPEATS, type Remind, type Repeat } from "@/lib/rules/repeat";
 import { MAX_DAYS_AHEAD, MAX_DAYS_BACK } from "@/lib/rules/tasks";
 import { addDays } from "@/lib/rules/time";
 import type { TodayTask } from "@/lib/today/types";
-import { formatDay, formatDuration } from "./format";
+import { formatDay } from "./format";
 import { tagsOf } from "./lists";
 import { useServerNow, useToday } from "./today-provider";
 import { ListMark } from "./list-mark";
@@ -38,13 +38,20 @@ export const scheduleOf = (task: TodayTask): Schedule => ({
 
 export const remindLabel = (minutes: Remind) =>
   minutes === 0
-    ? t("В момент начала")
-    : minutes === 1440
-      ? t("За день")
-      : t("За {0}", remindSpan(minutes));
+    ? t("В срок")
+    : minutes === 60
+      ? t("За час")
+      : minutes === 1440
+        ? t("За день")
+        : t("За {0}", remindSpan(minutes));
 
+/** Словами, а не «10 мин»: в списке это целая фраза. */
 const remindSpan = (minutes: Remind) =>
-  minutes >= 1440 ? plural(minutes / 1440, "день|дня|дней") : formatDuration(minutes);
+  minutes >= 1440
+    ? plural(minutes / 1440, "день|дня|дней")
+    : minutes >= 60
+      ? plural(minutes / 60, "час|часа|часов")
+      : plural(minutes, "минуту|минуты|минут");
 
 const REPEAT_LABELS: Record<Repeat, () => string> = {
   daily: () => t("Каждый день"),
@@ -90,12 +97,12 @@ export function DatePicker({
     "grid size-8 place-items-center rounded-lg text-muted hover:bg-foreground/8 hover:text-foreground disabled:opacity-30";
   const first = addDays(today, -MAX_DAYS_BACK);
   const pickDay = (day: string) => setDraft((current) => ({ ...current, day }));
-  const row = "flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm";
+  const row = "flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm";
   const control =
-    "w-32 shrink-0 rounded-lg bg-foreground/5 px-2 py-1.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary disabled:opacity-40";
+    "w-38 shrink-0 rounded-lg bg-foreground/5 px-2 py-1.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary disabled:opacity-40";
 
   return (
-    <div className="flex flex-col gap-2 p-1">
+    <div data-wide className="flex flex-col gap-2 p-1">
       <div className="flex gap-1">
         {quick.map(([label, day]) => (
           <button
@@ -191,39 +198,12 @@ export function DatePicker({
             className={`${control} tabular-nums`}
           />
         </label>
-        {/* Напоминаний сколько угодно: каждое включается нажатием. Без времени напоминать не о чем. */}
+        {/* Без времени напоминать не о чем. */}
         <Unfold show={Boolean(draft.time)}>
-          <div role="group" aria-label={t("Напомнить")} className="flex gap-3 px-2 py-1.5">
-            <Icon path={ICONS.bell} className="mt-1.5 size-4 shrink-0 text-muted" />
-            <div className="flex flex-wrap gap-1">
-              {REMINDS.map((minutes) => {
-                const on = draft.reminds?.includes(minutes) ?? false;
-                return (
-                  <button
-                    key={minutes}
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={remindLabel(minutes)}
-                    title={remindLabel(minutes)}
-                    onClick={() =>
-                      setDraft((current) => {
-                        const reminds = current.reminds ?? [];
-                        return {
-                          ...current,
-                          reminds: on
-                            ? reminds.filter((item) => item !== minutes)
-                            : [...reminds, minutes].toSorted((a, b) => a - b),
-                        };
-                      })
-                    }
-                    className="min-h-7 rounded-full bg-foreground/5 px-2.5 text-xs font-semibold text-muted transition-colors hover:bg-foreground/10 hover:text-foreground aria-pressed:bg-primary/25 aria-pressed:text-foreground pointer-coarse:min-h-9 pointer-coarse:px-3"
-                  >
-                    {minutes === 0 ? t("В срок") : remindSpan(minutes)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <RemindSelect
+            value={draft.reminds ?? []}
+            onChange={(reminds) => setDraft((current) => ({ ...current, reminds }))}
+          />
         </Unfold>
         <label className={row}>
           <Icon path={ICONS.repeat} className="size-4 text-muted" />
@@ -264,6 +244,108 @@ export function DatePicker({
           {t("Готово")}
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Напоминания списком. Их сколько угодно, поэтому выбор список не закрывает. Он встаёт вверх, поверх
+ * календаря: там ему всегда хватает места, и окошко не меняет высоту.
+ */
+function RemindSelect({
+  value,
+  onChange,
+}: {
+  value: Remind[];
+  onChange: (reminds: Remind[]) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    // На window: раньше окошка с календарём, иначе Esc закрыл бы его вместе со списком.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setOpen(false);
+      ref.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+
+  const item =
+    "flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-semibold transition-colors hover:bg-foreground/8 pointer-coarse:min-h-11";
+  const check = (on: boolean) => (
+    <Icon path={ICONS.check} className={`size-4 shrink-0 text-primary ${on ? "" : "invisible"}`} />
+  );
+
+  return (
+    <div ref={ref} className="relative flex items-center gap-2.5 px-2 py-1.5 text-sm">
+      <Icon path={ICONS.bell} className="size-4 shrink-0 text-muted" />
+      <span className="min-w-0 flex-1 truncate text-muted">{t("Напомнить")}</span>
+      <button
+        type="button"
+        aria-label={`${t("Напомнить")}: ${value.map(remindLabel).join(", ") || t("Не напоминать")}`}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-38 shrink-0 items-center gap-1 rounded-lg bg-foreground/5 px-2 py-1.5 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <span className="min-w-0 flex-1 truncate">
+          {value.length ? remindLabel(value[0]) : t("Не напоминать")}
+        </span>
+        {value.length > 1 && <span className="shrink-0 text-muted">+{value.length - 1}</span>}
+        <Icon path={ICONS.next} className="size-3.5 shrink-0 rotate-90" />
+      </button>
+      {open && (
+        <div
+          role="group"
+          aria-label={t("Напомнить")}
+          className="pop-in absolute right-2 bottom-full z-10 max-h-84 w-48 overflow-y-auto overscroll-contain rounded-control border border-foreground/10 bg-raised p-1 shadow-xl shadow-shade/50 pointer-coarse:max-h-72"
+        >
+          <button
+            type="button"
+            aria-pressed={!value.length}
+            onClick={() => {
+              onChange([]);
+              setOpen(false);
+            }}
+            className={item}
+          >
+            {check(!value.length)}
+            {t("Не напоминать")}
+          </button>
+          {REMINDS.map((minutes) => {
+            const on = value.includes(minutes);
+            return (
+              <button
+                key={minutes}
+                type="button"
+                aria-pressed={on}
+                onClick={() =>
+                  onChange(
+                    on
+                      ? value.filter((one) => one !== minutes)
+                      : [...value, minutes].toSorted((a, b) => a - b),
+                  )
+                }
+                className={item}
+              >
+                {check(on)}
+                {remindLabel(minutes)}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
