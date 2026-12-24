@@ -1,42 +1,31 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { ArchivedHabits } from "@/components/history/archived-habits";
 import { PHONE, useMedia } from "@/components/use-media";
 import { t } from "@/lib/i18n";
 import { Icon, ICONS } from "@/components/icon";
-import { HabitDetail } from "@/components/today/habit-detail";
 import { HabitList } from "@/components/today/habit-list";
-import { useTogether } from "@/components/today/habit-together";
-import { TaskPeek } from "@/components/today/task-detail";
 import { useToday } from "@/components/today/today-provider";
 import { withHabit } from "@/lib/rules/optimistic";
 import { HabitAdd } from "./habit-add";
-import { HabitDialog } from "./habit-form";
-import { HabitSettingsDialog } from "./habit-settings";
+import { HabitPanel } from "./habit-panel";
 import { HabitCalendar, useHabitWeek, WeekHead, WeekStrip } from "./habit-week";
 import { monthName } from "./month";
+import { HABIT_SETTINGS, NEW_HABIT, useHabitPanel } from "./use-habit-panel";
 import { Popover, type Point } from "@/components/popover";
-import { SidePanel } from "@/components/shell/screen";
 import { formatDay } from "@/components/today/format";
 import { hasPoints } from "@/lib/rules/prefs";
 
 /**
- * Раздел привычек: список с неделей отметок за любой день, справа карточка выбранной. На компьютере карточка
- * встаёт рядом, когда привычку выбрали, на телефоне выезжает снизу. Новая — кнопкой «+» на телефоне.
+ * Раздел привычек: список с неделей отметок за любой день, справа панель с карточкой выбранной, новой
+ * привычкой или настройкой всех. На телефоне панель выезжает снизу, новая — кнопкой «+».
  */
 export function HabitsScreen() {
-  // Карточка одна: на широком экране рядом со списком, на узком — выезжает.
-  const wide = useMedia("(min-width: 64rem)");
-  const { state, habitId, openHabit } = useToday();
-  const { data: together } = useTogether();
-  const habit = state.habits.find(({ id }) => id === habitId);
-  const close = () => openHabit(null);
+  const { state, openHabit } = useToday();
+  const open = useHabitPanel();
   const phone = useMedia(PHONE, false);
   const week = useHabitWeek();
-  const [adding, setAdding] = useState(false);
-  const [tuning, setTuning] = useState(false);
   const [calendar, setCalendar] = useState<Point | null>(null);
   const closeCalendar = useCallback(() => setCalendar(null), []);
 
@@ -44,17 +33,23 @@ export function HabitsScreen() {
   useEffect(() => () => openHabit(null), [openHabit]);
 
   return (
-    <div className="pane flex min-h-full flex-col md:h-full lg:flex-row lg:overflow-hidden">
-      <div className="min-w-0 p-4 pb-24 [scrollbar-width:thin] md:p-8 lg:h-full lg:flex-1 lg:overflow-y-auto">
+    <>
+      {/* Панель не накрывает список, а отодвигает его, так же плавно, как у задач. */}
+      <div
+        className={`pane min-h-full p-4 pb-24 transition-[padding] duration-240 ease-out md:h-full md:p-8 ${
+          open ? "xl:pr-[calc(28rem+2rem)]" : ""
+        }`}
+      >
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
-          <header className="flex flex-col gap-4">
+          {/* Панель остаётся открытой, пока листают дни и переходят к новой привычке. */}
+          <header data-keep-peek className="flex flex-col gap-4">
             {/* Раздел уже назван в меню: заголовок только для чтения с экрана. */}
             <h1 className="sr-only">{t("Привычки")}</h1>
             <div className="flex items-center justify-between gap-2 md:items-end">
               {/* На телефоне новая привычка и настройка — капсулой справа внизу. */}
               <button
                 type="button"
-                onClick={() => setAdding(true)}
+                onClick={() => openHabit(NEW_HABIT)}
                 className="btn btn-sm max-md:hidden"
               >
                 <Icon path={ICONS.plus} className="size-4" />
@@ -64,10 +59,10 @@ export function HabitsScreen() {
                 type="button"
                 aria-label={t("Настройка привычек")}
                 title={t("Настройка привычек")}
-                onClick={() => setTuning(true)}
+                onClick={() => openHabit(HABIT_SETTINGS)}
                 className="icon-btn mr-auto max-md:hidden"
               >
-                <Icon path={ICONS.settings} className="size-4.5" />
+                <Icon path={ICONS.gear} className="size-4.5" />
               </button>
               {state.habits.length > 0 && (
                 <div className="flex items-end gap-1">
@@ -104,7 +99,7 @@ export function HabitsScreen() {
                 <WeekStrip week={week} />
               ))}
           </header>
-          <HabitList week={week} onAdd={() => setAdding(true)} />
+          <HabitList week={week} />
           {/* Под списком, а не над ним: иначе он прыгал бы при каждом выборе дня. */}
           {week.day !== week.today && (
             <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
@@ -125,18 +120,6 @@ export function HabitsScreen() {
           <ArchivedHabits />
         </div>
       </div>
-      {/* Карточка справа — только у выбранной привычки: пустая колонка место не занимает. */}
-      {habit && wide && (
-        <SidePanel label={t("Привычка")} className="lg:w-md">
-          <HabitDetail
-            key={habit.id}
-            habit={habit}
-            day={week.day}
-            together={together}
-            onClose={close}
-          />
-        </SidePanel>
-      )}
       {calendar && !phone && (
         <Popover label={t("Календарь")} at={calendar} onClose={closeCalendar}>
           <div className="p-1.5">
@@ -144,28 +127,9 @@ export function HabitsScreen() {
           </div>
         </Popover>
       )}
-      {phone ? (
-        <HabitAdd open={adding} onOpen={setAdding} />
-      ) : (
-        adding && <HabitDialog onClose={() => setAdding(false)} />
-      )}
-      {tuning && !phone && <HabitSettingsDialog onClose={() => setTuning(false)} />}
-      <div className="lg:hidden">
-        <AnimatePresence>
-          {habit && !wide && (
-            <TaskPeek key="habit" label={t("Привычка")} onClose={close}>
-              <HabitDetail
-                key={habit.id}
-                habit={habit}
-                day={week.day}
-                together={together}
-                onClose={close}
-              />
-            </TaskPeek>
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
+      {phone && <HabitAdd />}
+      <HabitPanel day={week.day} />
+    </>
   );
 }
 

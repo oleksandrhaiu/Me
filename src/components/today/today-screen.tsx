@@ -8,6 +8,8 @@ import { Icon, ICONS } from "@/components/icon";
 import type { Point } from "@/components/popover";
 import { CHOICES, currentChoice } from "@/components/state-choices";
 import { addDays } from "@/lib/rules/time";
+import { HabitPanel } from "@/components/habits/habit-panel";
+import { useHabitPanel } from "@/components/habits/use-habit-panel";
 import { DayWidget } from "./day-widget";
 import { HabitList } from "./habit-list";
 import { ListDialog } from "./list-dialog";
@@ -18,25 +20,13 @@ import { PHONE, useMedia } from "@/components/use-media";
 import { ReviewRow } from "./review";
 import { TaskDetail, TaskPeek } from "./task-detail";
 import { BulkMenu, PickedBar } from "./bulk-menu";
-import { HabitDetail } from "./habit-detail";
-import { useTogether } from "./habit-together";
 import { TaskList } from "./task-list";
 import { TaskMenu } from "./task-menu";
 import { useToday } from "./today-provider";
 
 export function TodayScreen() {
-  const {
-    state,
-    list,
-    setList,
-    selectedId,
-    openTask,
-    habitId,
-    openHabit,
-    picked,
-    setPicked,
-    showToast,
-  } = useToday();
+  const { state, list, setList, selectedId, openTask, openHabit, picked, setPicked, showToast } =
+    useToday();
   const [bulk, setBulk] = useState<Point | null>(null);
   const [menu, setMenu] = useState<{ id: string; at: Point } | null>(null);
   const [editing, setEditing] = useState(false);
@@ -48,8 +38,7 @@ export function TodayScreen() {
   const find = (id: string | null | undefined) =>
     tasks.find((task) => task.id === id && !task.archived);
   const selected = find(selectedId);
-  const habit = state.habits.find(({ id }) => id === habitId);
-  const { data: together } = useTogether();
+  const habits = useHabitPanel();
   const menuTask = find(menu?.id);
   const own = state.lists.find(({ id }) => list === `list:${id}`);
   const defaultDay = list === "today" ? dayDate : list === "upcoming" ? addDays(dayDate, 1) : null;
@@ -105,7 +94,7 @@ export function TodayScreen() {
       {/* Открытое дело не накрывает список, а отодвигает его. */}
       <div
         className={`pane p-4 pb-40 transition-[padding] duration-240 ease-out md:h-full md:p-8 md:pb-28 ${
-          selected || habit ? "xl:pr-[calc(28rem+2rem)]" : ""
+          selected || habits ? "xl:pr-[calc(28rem+2rem)]" : ""
         }`}
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -152,7 +141,7 @@ export function TodayScreen() {
             <MobileAdd
               key={`${list}-${dayDate}`}
               // Открыта карточка дела или привычки — круглая «+» её не перекрывает.
-              hidden={Boolean(selected || habit)}
+              hidden={Boolean(selected || habits)}
               defaultDay={defaultDay}
               listId={own?.id ?? null}
               tags={list.startsWith("tag:") ? [list.slice(4)] : []}
@@ -187,12 +176,8 @@ export function TodayScreen() {
             />
           </TaskPeek>
         )}
-        {habit && !selected && (
-          <TaskPeek key="habit" label={t("Привычка")} onClose={close}>
-            <HabitDetail key={habit.id} habit={habit} together={together} onClose={close} />
-          </TaskPeek>
-        )}
       </AnimatePresence>
+      <HabitPanel />
       <PickedBar onMenu={setBulk} />
       {bulk && <BulkMenu at={bulk} onClose={() => setBulk(null)} />}
       {menu && menuTask && (

@@ -261,8 +261,6 @@ export const EN: Words = {
   Отдых: "Rest",
   "В этом месяце записей нет": "No records this month",
   "Эта неделя": "This week",
-  "{0} за всю прошлую": "{0} over the whole last week",
-  "На прошлой не было": "Nothing last week",
   " г.": "",
   Календарь: "Calendar",
   "Предыдущий месяц": "Previous month",
@@ -397,7 +395,6 @@ export const EN: Words = {
   "Отметить сон можно в пределах {0} до и после этого времени.":
     "You can log sleep up to {0} before or after this time.",
   "Сколько тебе лет?": "How old are you?",
-  "Твой график": "Your schedule",
   Назад: "Back",
   "Обычный день": "Regular day",
   Болею: "Sick",
@@ -718,7 +715,6 @@ export const EN: Words = {
   Шахматы: "Chess",
   "Ведьмак 3": "The Witcher 3",
   "Кто со мной": "Who’s with me",
-  "Делать с друзьями": "Do it with friends",
   "{0}: отмечено": "{0}: done",
   "{0}: ещё нет": "{0}: not yet",
   "{0} зовёт делать вместе": "{0} invites you to do it together",
@@ -752,7 +748,6 @@ export const EN: Words = {
   Рекорд: "Best",
   "Всего раз": "Times total",
   "По дням недели": "By weekday",
-  "С друзьями": "With friends",
   "Начать заново": "Start over",
   "Начать «{0}» заново?": "Start “{0}” over?",
   "Сотрутся все отметки, стрик и рекорд. Очки за прошлые дни останутся.":
@@ -782,8 +777,6 @@ export const EN: Words = {
   "Не повторять": "Don't repeat",
   "Неверное время": "Invalid time",
   "Обновить страницу": "Reload page",
-  "Отметь первый день — тут начнут расти календарь и графики":
-    "Check off the first day and the calendar and charts will start to grow",
   "По будням": "On weekdays",
   Повтор: "Repeat",
   Повторяется: "Repeats",
@@ -812,7 +805,6 @@ export const EN: Words = {
     "No points, games are open. You see how much you play",
   Режим: "Mode",
   "Привычки в «Сегодня»": "Habits in “Today”",
-  "Иначе они только в своём разделе": "Otherwise only in their own section",
   "Разделы в нижнем меню": "Bottom menu sections",
   "До трёх разделов внизу экрана, остальное — в «Обзоре»":
     "Up to three sections at the bottom, everything else is in “Overview”",
@@ -961,13 +953,9 @@ export const EN: Words = {
     "Goes into your history and average, but the night won’t count",
   Ночи: "Nights",
   "В среднем": "Average",
-  "ночей за неделю": "nights this week",
-  "Обычный отбой": "Usual bedtime",
-  "подъём {0}": "up at {0}",
   "{0}: {1}. Записать": "{0}: {1}. Log it",
   "не засчитано": "didn’t count",
   график: "schedule",
-  "Подъём отмечен в {0}": "Wake-up logged at {0}",
   "Проверь время: ночь длиннее 16 часов": "Check the times: that night is over 16 hours",
   "Эту ночь вручную не записать": "This night can’t be logged by hand",
   Записать: "Log it",
@@ -1126,39 +1114,13 @@ export const EN: Words = {
   "Мешает жить": "It gets in the way of life",
   "Засыпаешь за рулём, на работе или из-за сна плохо на душе — не жди трёх месяцев.":
     "If you fall asleep driving or at work, or bad sleep makes you feel low, don’t wait three months.",
-  "нужно {0}": "you need {0}",
   Недосып: "Sleep debt",
-  "за эти 7 дней": "over these 7 days",
   Советы: "Guides",
-  "Поставь будильник и спи. Отметить подъём можно за час до него":
-    "Set an alarm and sleep. You can log the wake-up from an hour before it",
   "Ложись сегодня в": "Tonight, go to bed at",
-  "Настолько позже графика ты ложишься последние ночи. Сразу вернуться не выйдет: просто не уснёшь. Поставим график на твоё время и за каждую ночь вовремя будем сдвигать его на 15 минут.":
-    "That’s how much later than your schedule you’ve been going to bed. You can’t jump back at once: you just won’t fall asleep. We’ll set the schedule to your real time and move it by 15 minutes for every night on time.",
-  "Прошлой ночью отбой был в {0}, вышло {1}.": "Last night you went to bed at {0} and got {1}.",
-  "Сегодня ложись на {0} раньше графика, а вставай как обычно, в {1}.":
-    "Tonight go to bed {0} earlier than your schedule and get up as usual, at {1}.",
-  "Ложись по графику и встань в {0}: раньше обычного скорее всего не уснёшь.":
-    "Go to bed on schedule and get up at {0}: earlier than usual, you probably won’t fall asleep.",
-  "За неделю не хватило {0} сна. Добирай понемногу: сегодня на {1} раньше графика, подъём прежний.":
-    "You’re {0} short of sleep this week. Catch up bit by bit: {1} earlier than your schedule tonight, same wake-up.",
-  "За неделю не хватило {0} сна. Ложись по графику несколько ночей подряд.":
-    "You’re {0} short of sleep this week. Go to bed on schedule several nights in a row.",
-  "Это шаг к твоей цели. Ляжешь вовремя и встанешь в {0} — завтра на 15 минут раньше.":
-    "This is a step to your goal. Go to bed on time and get up at {0}, and tomorrow is 15 minutes earlier.",
-  "Отметь отбой вечером и подъём утром. После первой ночи совет будет про твой сон.":
-    "Log your bedtime in the evening and your wake-up in the morning. After the first night the advice will be about your sleep.",
-  "Ты в режиме. Встань в {0}, и так же завтра.":
-    "You’re on schedule. Get up at {0}, and do the same tomorrow.",
   "Вернуть режим шагами": "Get back step by step",
   "Изменить график": "Edit schedule",
   "Сна нужно": "Sleep you need",
   "Идём к {0} – {1}": "Heading for {0} – {1}",
-  "Каждая ночь вовремя сдвигает график на 15 минут, осталось таких ночей: {0}":
-    "Every night on time moves the schedule by 15 minutes, nights left: {0}",
-  "Пройти тест заново": "Retake the test",
-  "Уточнить тестом": "Fine-tune with a test",
-  "Подобрать под себя: тест на 2 минуты": "Fit it to you: a 2-minute test",
   "Если сохранить своё время, шаги к цели остановятся.":
     "If you save your own time, the steps to your goal will stop.",
   "Долго не могу уснуть": "I take long to fall asleep",
@@ -1205,16 +1167,9 @@ export const EN: Words = {
   "Это расчёт по нормам и твоим ответам, а не медицинский совет.":
     "This is calculated from norms and your answers, it’s not medical advice.",
   "Вздремни до этого времени": "Nap before this time",
-  "10–20 минут, с будильником. Позже — помешает уснуть вечером":
-    "10–20 minutes, with an alarm. Later will keep you up in the evening",
-  "Выпитый позже, он укорачивает ночь": "Drunk later, it shortens the night",
   "Убавь свет, отложи телефон": "Dim the lights, put the phone away",
-  "Яркий свет вечером отодвигает сон": "Bright light in the evening pushes sleep later",
   Ложись: "Go to bed",
-  "Успеешь поспать {0}": "You’ll get {0} of sleep",
   "Вставай и сразу на свет": "Get up and into the light",
-  "Дневной свет утром помогает вечером уснуть раньше":
-    "Morning daylight helps you fall asleep earlier in the evening",
   "План до утра": "Plan until morning",
   "Проверь, во сколько ложишься и встаёшь": "Check when you go to bed and get up",
   "Источники:": "Sources:",
@@ -1231,11 +1186,6 @@ export const EN: Words = {
     "You need {0} of sleep and {1} more to fall asleep. Your sleep is uneven, so we used the norm for your age, {2} to {3}.",
   "Начинаем сразу: шаги не нужны.": "We start right away, no steps needed.",
   "Поставь будильник и спи. Выйдет {0}": "Set an alarm and sleep. You’ll get {0}",
-  "Подъём по графику оставил бы {0} сна. Лучше поспи, но встань не позже {1}: иначе вечером не уснёшь.":
-    "The scheduled wake-up would leave you {0} of sleep. Sleep instead, but get up no later than {1}, or you won’t fall asleep in the evening.",
-  "Это мало, но позже не успеешь к началу. Можно прийти позже — поспи до {0}. Нельзя — вздремни днём 20 минут и не садись за руль.":
-    "It’s not enough, but any later and you’ll miss the start. If you can come in later, sleep until {0}. If not, take a 20-minute nap during the day and don’t drive.",
-  "Отбой в {0}, сон считаем с {1}": "To bed at {0}, sleep counted from {1}",
   "Лёг позже, чем отметил?": "Went to bed later than you logged?",
   "Отбой в {0}. Во сколько лёг на самом деле?": "Logged at {0}. When did you really go to bed?",
   "Во сколько лёг": "When you went to bed",
@@ -1257,8 +1207,6 @@ export const EN: Words = {
   "Когда присылать план": "When to send the plan",
   "Напоминания о привычках": "Habit reminders",
   "Что осталось отметить": "Habits left to check",
-  "Раз за вечер, если отмечены не все": "Once in the evening if some are not checked",
-  "Когда напомнить о привычках": "When to remind about habits",
   "На этом устройстве": "On this device",
   Подсказки: "Suggestions",
   "Задача добавлена": "Task added",
@@ -1368,8 +1316,6 @@ export const EN: Words = {
     "Points, day goal and streak as usual. No games section",
   "Хороший день — от {0} очков.": "A good day starts at {0} points.",
   "Настройка привычек": "Habit settings",
-  "Потяни за ручку, чтобы переставить. Нажми, чтобы изменить":
-    "Drag the handle to reorder. Tap to edit",
   "Для всех привычек": "For all habits",
   "Нужны очки и игры?": "Want points and games?",
   "Поменять можно в настройках.": "You can change it in settings.",
@@ -1406,7 +1352,6 @@ export const EN: Words = {
   "Статистика скрыта": "Stats are hidden",
   "Выполнение привычек": "Habit completion",
   "Все привычки за 30 дней": "All habits over 30 days",
-  "Друзья видят твои задачи, привычки и очки.": "Friends see your tasks, habits and points.",
   привычки: "habits",
   "Включить напоминания и здесь?": "Turn on reminders here too?",
   "Каждое устройство спрашивает разрешение отдельно": "Each device asks for permission separately",
@@ -1526,6 +1471,38 @@ export const EN: Words = {
   "Все советы": "All tips",
   "сна, если лечь сейчас": "of sleep if you go to bed now",
   "Ночь не засчитается": "This night will not count",
-  "Можно доспать до {0}, но не позже": "You can sleep in until {0}, no later",
   "Цель выполнена": "Goal reached",
+  "Напоминать вечером": "Remind me in the evening",
+  Обычно: "Usually",
+  "Поставь будильник и спи": "Set an alarm and sleep",
+  "Отбой в {0}": "In bed at {0}",
+  "Подъём в {0}": "Up at {0}",
+  "Мало, но позже не успеешь. Можешь прийти позже — поспи до {0}. За руль не садись":
+    "Not much, but later you’d miss your start. If you can come in late, sleep until {0}. Don’t drive",
+  "Поспи подольше, но встань не позже {0}": "Sleep longer, but get up by {0}",
+  "Вернём прежний график шагами по 15 минут за ночь":
+    "We’ll bring your schedule back in 15-minute steps, night by night",
+  "Прошлой ночью вышло {0}, поэтому на {1} раньше": "You slept {0} last night, so it’s {1} earlier",
+  "Прошлой ночью вышло {0}. Встань в {1}": "You slept {0} last night. Get up at {1}",
+  "За неделю не хватило {0}, поэтому на {1} раньше":
+    "You’re {0} short this week, so it’s {1} earlier",
+  "За неделю не хватило {0} сна": "You’re {0} short on sleep this week",
+  "Шаг к твоей цели. Встань в {0}": "A step toward your goal. Get up at {0}",
+  "Отметь отбой вечером и подъём утром": "Log bedtime tonight and wake-up in the morning",
+  "Ты в режиме. Встань в {0}": "You’re on track. Get up at {0}",
+  График: "Schedule",
+  "осталось ночей: {0}": "nights left: {0}",
+  "Подобрать под себя": "Find what fits you",
+  "Подобрать тестом": "Take the sleep test",
+  "{0} сна": "{0} of sleep",
+  "не позже {0}": "by {0} at the latest",
+  Настройка: "Setup",
+  "Делать с другом": "Build with a friend",
+  "Отметь первый день, и здесь появится статистика":
+    "Check off the first day and your stats will show up here",
+  Подробнее: "Details",
+  "Хороших дней: {0}": "Good days: {0}",
+  "Что видят друзья": "What friends see",
+  "на прошлой {0}": "{0} last week",
+  "привычка|привычки|привычек": "habit|habits",
 };

@@ -22,7 +22,8 @@ const DAYS = 7;
 const WEEKS = 4;
 const STEP = 4 * 60;
 const ON_TIME = "bg-primary";
-const OFF_TIME = "bg-amber";
+/** Не засчитанная — тем же цветом, но бледно: это та же ночь, а не тревога. */
+const OFF_TIME = "bg-primary/30";
 
 const weekday = (day: string) =>
   new Intl.DateTimeFormat(dateLocale(), { timeZone: "UTC", weekday: "short" }).format(
@@ -36,7 +37,7 @@ const spanOf = (bed: string, wake: string) => {
 };
 
 /**
- * Ночи недели на одной шкале времени: видно, где время скачет. Светлая полоса под каждой — график.
+ * Одна карточка: числа недели строкой, под ними ночи на одной шкале времени: видно, где время скачет. Светлая полоса под каждой — график.
  * Незасчитанную ночь можно записать или поправить нажатием.
  */
 export function Nights({
@@ -99,8 +100,8 @@ export function Nights({
   );
 
   return (
-    <section aria-label={t("Ночи")} className="flex min-w-0 flex-col gap-5">
-      <div className="flex items-center gap-1">
+    <section aria-label={t("Ночи")} className="card flex min-w-0 flex-col overflow-hidden">
+      <div className="flex items-center gap-1 px-4 pt-4 pb-3 md:px-5">
         <h2 className="section-title mr-auto">{t("Ночи")}</h2>
         {arrow(back + 1, t("Неделя назад"), ICONS.back, back === WEEKS - 1)}
         <span className="min-w-32 text-center text-sm text-muted tabular-nums">
@@ -109,136 +110,121 @@ export function Nights({
         {arrow(back - 1, t("Неделя вперёд"), ICONS.next, back === 0)}
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-6 lg:grid-cols-1">
-          <Figure
-            name={t("В среднем")}
-            value={average ? formatDuration(average.minutes) : "—"}
-            note={t("нужно {0}", formatDuration(schedule.goalMinutes))}
-          />
-          <Figure
-            name={t("Недосып")}
-            value={average ? formatDuration(debt) : "—"}
-            note={t("за эти 7 дней")}
-          />
-          <Figure
-            name={t("По графику")}
-            value={t("{0} из {1}", week.filter(({ ok }) => ok).length, DAYS)}
-            note={t("ночей за неделю")}
-          />
-          <Figure
-            name={t("Обычный отбой")}
-            value={average?.bed ?? "—"}
-            note={average ? t("подъём {0}", average.wake) : ""}
-          />
-        </dl>
+      <dl className="grid grid-cols-2 border-y border-foreground/6 lg:grid-cols-4">
+        <Figure name={t("В среднем")} value={average ? formatDuration(average.minutes) : "—"} />
+        <Figure name={t("Недосып")} value={average ? formatDuration(debt) : "—"} />
+        <Figure
+          name={t("По графику")}
+          value={t("{0} из {1}", week.filter(({ ok }) => ok).length, DAYS)}
+        />
+        <Figure name={t("Обычно")} value={average ? `${average.bed} – ${average.wake}` : "—"} />
+      </dl>
 
-        <div className="min-w-0">
-          <ol>
-            {days.map((day) => {
-              const night = byDay.get(day);
-              const { bed, wake } = night ?? {};
-              const full = bed && wake;
-              const text = full ? `${bed} – ${wake}` : bed ? `${bed} – ?` : t("не отмечено");
-              const row = (
-                <>
-                  <span
-                    className={`truncate text-left text-sm first-letter:uppercase ${
-                      day === today ? "font-bold" : "text-muted"
-                    }`}
-                  >
-                    {weekday(day)} <span className="tabular-nums">{Number(day.slice(8))}</span>
-                  </span>
-                  <span className="relative block h-full">
-                    {ticks.map((tick) => (
-                      <span
-                        key={tick}
-                        aria-hidden
-                        style={{ left: at(tick) }}
-                        className="absolute inset-y-0 w-px bg-foreground/6"
-                      />
-                    ))}
-                    <span
-                      aria-hidden
-                      style={place(spanOf(usual(day).bed, usual(day).wake))}
-                      className="absolute inset-y-1.5 rounded-full bg-foreground/7"
-                    />
-                    {full ? (
-                      <span
-                        style={place(spanOf(bed, wake))}
-                        className={`@container absolute inset-y-1.5 rounded-full ${night?.ok ? ON_TIME : OFF_TIME}`}
-                      >
-                        <span className="hidden h-full items-center justify-between px-1.5 text-xs font-bold text-background tabular-nums @min-[5rem]:flex @min-[8rem]:px-3">
-                          <span>{bed}</span>
-                          <span>{wake}</span>
-                        </span>
-                      </span>
-                    ) : (
-                      <span
-                        style={place(spanOf(usual(day).bed, usual(day).wake))}
-                        className="absolute inset-y-0 flex items-center justify-center gap-1.5 text-xs whitespace-nowrap text-muted"
-                      >
-                        {canRecord(day) ? (
-                          <>
-                            <Icon path={ICONS.plus} className="size-3" />
-                            <span className="font-bold">{t("Записать")}</span>
-                          </>
-                        ) : (
-                          text
-                        )}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-right text-sm font-bold whitespace-nowrap tabular-nums">
-                    {full && night?.minutes != null ? (
-                      formatDuration(night.minutes)
-                    ) : (
-                      <span className="font-normal text-muted">—</span>
-                    )}
-                  </span>
-                </>
-              );
-              const grid =
-                "grid h-10 w-full grid-cols-[3.25rem_minmax(0,1fr)_5.25rem] items-center gap-2 pointer-coarse:h-11";
-              return (
-                <li key={day}>
-                  {canRecord(day) ? (
-                    <button
-                      type="button"
-                      title={text}
-                      aria-label={t("{0}: {1}. Записать", formatShortDay(day, today), text)}
-                      onClick={() => setEditing(day)}
-                      className={`${grid} rounded-control transition-colors hover:bg-foreground/5`}
-                    >
-                      {row}
-                    </button>
-                  ) : (
-                    <div title={text} className={grid}>
-                      {row}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          <div aria-hidden className="mt-2 mr-23 ml-15 h-4 text-xs text-muted/80 tabular-nums">
-            <div className="relative">
-              {ticks.map((tick) => (
-                <span key={tick} style={{ left: at(tick) }} className="absolute -translate-x-1/2">
-                  {String((tick / 60 + 12) % 24).padStart(2, "0")}:00
+      <div className="min-w-0 px-2 pt-3 pb-4 md:px-3">
+        <ol>
+          {days.map((day) => {
+            const night = byDay.get(day);
+            const { bed, wake } = night ?? {};
+            const full = bed && wake;
+            const text = full ? `${bed} – ${wake}` : bed ? `${bed} – ?` : t("не отмечено");
+            const row = (
+              <>
+                <span
+                  className={`truncate text-left text-sm first-letter:uppercase ${
+                    day === today ? "font-bold" : "text-muted"
+                  }`}
+                >
+                  {weekday(day)} <span className="tabular-nums">{Number(day.slice(8))}</span>
                 </span>
-              ))}
-            </div>
+                <span className="relative block h-full">
+                  {ticks.map((tick) => (
+                    <span
+                      key={tick}
+                      aria-hidden
+                      style={{ left: at(tick) }}
+                      className="absolute inset-y-0 w-px bg-foreground/6"
+                    />
+                  ))}
+                  <span
+                    aria-hidden
+                    style={place(spanOf(usual(day).bed, usual(day).wake))}
+                    className="absolute inset-y-1.5 rounded-full bg-foreground/7"
+                  />
+                  {full ? (
+                    <span
+                      style={place(spanOf(bed, wake))}
+                      className={`@container absolute inset-y-1.5 rounded-full ${night?.ok ? ON_TIME : OFF_TIME}`}
+                    >
+                      <span
+                        className={`hidden h-full items-center justify-between px-1.5 text-xs font-bold tabular-nums ${night?.ok ? "text-background" : ""} @min-[5rem]:flex @min-[8rem]:px-3`}
+                      >
+                        <span>{bed}</span>
+                        <span>{wake}</span>
+                      </span>
+                    </span>
+                  ) : (
+                    <span
+                      style={place(spanOf(usual(day).bed, usual(day).wake))}
+                      className="absolute inset-y-0 flex items-center justify-center gap-1.5 text-xs whitespace-nowrap text-muted"
+                    >
+                      {canRecord(day) ? (
+                        <>
+                          <Icon path={ICONS.plus} className="size-3" />
+                          <span className="font-bold opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:hidden">
+                            {t("Записать")}
+                          </span>
+                        </>
+                      ) : (
+                        text
+                      )}
+                    </span>
+                  )}
+                </span>
+                <span className="text-right text-sm font-bold whitespace-nowrap tabular-nums">
+                  {full && night?.minutes != null && formatDuration(night.minutes)}
+                </span>
+              </>
+            );
+            const grid =
+              "group grid h-10 w-full px-2 grid-cols-[3.25rem_minmax(0,1fr)_5.25rem] items-center gap-2 pointer-coarse:h-11";
+            return (
+              <li key={day}>
+                {canRecord(day) ? (
+                  <button
+                    type="button"
+                    title={text}
+                    aria-label={t("{0}: {1}. Записать", formatShortDay(day, today), text)}
+                    onClick={() => setEditing(day)}
+                    className={`${grid} rounded-control transition-colors hover:bg-foreground/5`}
+                  >
+                    {row}
+                  </button>
+                ) : (
+                  <div title={text} className={grid}>
+                    {row}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <div aria-hidden className="mt-2 mr-25 ml-17 h-4 text-xs text-muted/80 tabular-nums">
+          <div className="relative">
+            {ticks.map((tick) => (
+              <span key={tick} style={{ left: at(tick) }} className="absolute -translate-x-1/2">
+                {String((tick / 60 + 12) % 24).padStart(2, "0")}:00
+              </span>
+            ))}
           </div>
-          <div className="mt-4 ml-15">
-            <Legend
-              items={[
-                [ON_TIME, t("вовремя")],
-                [OFF_TIME, t("не засчитано")],
-                ["bg-foreground/15", t("график")],
-              ]}
-            />
-          </div>
+        </div>
+        <div className="mt-4 ml-17">
+          <Legend
+            items={[
+              [ON_TIME, t("вовремя")],
+              [OFF_TIME, t("не засчитано")],
+              ["bg-foreground/15", t("график")],
+            ]}
+          />
         </div>
       </div>
       {editing && (
@@ -254,15 +240,12 @@ export function Nights({
   );
 }
 
-function Figure({ name, value, note }: { name: string; value: string; note: string }) {
+function Figure({ name, value }: { name: string; value: string }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 border-foreground/6 px-4 py-3.5 max-lg:nth-[-n+2]:border-b max-lg:odd:border-r md:px-5 lg:not-last:border-r">
       <dt className="text-sm text-muted">{name}</dt>
-      <dd>
-        <p className="mt-0.5 text-xl leading-tight font-extrabold tabular-nums md:text-2xl">
-          {value}
-        </p>
-        <p className="text-sm text-muted tabular-nums">{note}</p>
+      <dd className="mt-0.5 text-lg leading-tight font-bold whitespace-nowrap tabular-nums md:text-xl">
+        {value}
       </dd>
     </div>
   );

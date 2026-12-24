@@ -25,6 +25,9 @@ import { applyMarks, isCompleting, toMark } from "@/lib/rules/offline";
 import type { Optimistic } from "@/lib/rules/optimistic";
 import { share } from "@/lib/rules/share";
 import type { TodayState } from "@/lib/today/types";
+
+/** Вкладка карточки привычки. */
+export type HabitTab = "progress" | "setup";
 import { publishPrefs } from "@/components/shell/live-prefs";
 import { useLiveSettings } from "./live-settings";
 import type { ListKey } from "./lists";
@@ -74,7 +77,9 @@ interface Today {
   openTask: (id: string | null) => void;
   /** Привычка, открытая сбоку. Открыть её — закрыть дело, и наоборот. */
   habitId: string | null;
-  openHabit: (id: string | null) => void;
+  /** Второе — вкладка карточки: прогресс или настройка. */
+  openHabit: (id: string | null, tab?: HabitTab) => void;
+  habitTab: HabitTab;
   /** Несколько дел, выбранных с Cmd или Ctrl: меню действует на все. */
   picked: string[];
   setPicked: (ids: string[]) => void;
@@ -117,13 +122,15 @@ export function TodayProvider({
   const [list, setList] = useState<ListKey>("today");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [habitId, setHabitId] = useState<string | null>(null);
+  const [habitTab, setHabitTab] = useState<HabitTab>("progress");
   const [picked, setPicked] = useState<string[]>([]);
   const openTask = useCallback((id: string | null) => {
     setSelectedId(id);
     if (id) setHabitId(null);
   }, []);
-  const openHabit = useCallback((id: string | null) => {
+  const openHabit = useCallback((id: string | null, tab: HabitTab = "progress") => {
     setHabitId(id);
+    if (id) setHabitTab(tab);
     if (id) setSelectedId(null);
   }, []);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -334,6 +341,7 @@ export function TodayProvider({
         openTask,
         habitId,
         openHabit,
+        habitTab,
         picked,
         setPicked,
         now,

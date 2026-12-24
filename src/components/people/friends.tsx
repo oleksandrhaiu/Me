@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/lib/i18n";
+import { plural, t } from "@/lib/i18n";
 import Link from "next/link";
 import { useDeferredValue, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
@@ -8,6 +8,7 @@ import { Segments } from "@/components/segments";
 import { MeTabs } from "@/components/shell/me-tabs";
 import { Screen } from "@/components/shell/screen";
 import type { Friend, Period, Person, Profile, Standing } from "@/lib/people/types";
+import { formatPoints } from "@/components/today/format";
 import { FriendButton } from "./friend-button";
 import { Empty, Loading } from "./people-page";
 import { useRemote } from "./remote";
@@ -71,12 +72,12 @@ export function Friends() {
               maxLength={40}
               className="field"
             />
-            <p className="px-4 text-sm text-muted">
-              {t("Друзья видят твои задачи, привычки и очки.")}{" "}
-              <Link href="/settings/privacy" className="font-semibold text-primary hover:underline">
-                {t("Настроить")}
-              </Link>
-            </p>
+            <Link
+              href="/settings/privacy"
+              className="self-start px-4 text-sm text-muted transition-colors hover:text-foreground pointer-coarse:py-2"
+            >
+              {t("Что видят друзья")}
+            </Link>
           </div>
           {text ? (
             <section aria-label={t("Поиск")}>
@@ -130,80 +131,96 @@ export function Friends() {
   );
 }
 
+/** Колонки чисел: заголовок над таблицей один на всех. */
+const COLUMNS = "grid w-54 shrink-0 grid-cols-3 text-center max-md:hidden";
+
 /** Места по сделанным задачам. Привычки и очки рядом, если человек их не скрыл и не выключил. */
 function Table({ rows, period }: { rows: Standing[]; period: Period }) {
   const best = Math.max(1, ...rows.map(({ tasks }) => tasks?.[period] ?? 0));
+  // Очки выключены у всех — и колонки нет.
+  const scored = rows.some(({ points }) => points);
   return (
-    <ol className="group-card">
-      {rows.map((person) => {
-        const count = person.tasks?.[period] ?? 0;
-        // У равных одно место.
-        const place = rows.findIndex(({ tasks }) => (tasks?.[period] ?? 0) === count) + 1;
-        return (
-          <li
-            key={person.id}
-            className={`row-line flex items-center gap-3 rounded-control px-3 transition-colors md:gap-4 ${person.me ? "bg-primary/15" : "hover:bg-foreground/5"}`}
-          >
-            <span
-              className={`w-5 shrink-0 text-center text-lg font-extrabold tabular-nums ${place === 1 && count > 0 ? "text-amber" : "text-muted"}`}
-            >
-              {/* Пока ноль, места нет. */}
-              {count > 0 ? place : "–"}
-            </span>
-            <Link
-              href={person.me ? "/me" : `/people/${person.id}`}
-              className="flex min-w-0 flex-1 items-center gap-3 py-4 md:gap-4"
-            >
-              <FireRing fire={fireOf(person)}>
-                <Avatar person={person} className="size-12 text-xl" />
-              </FireRing>
-              {/* На телефоне числа под именем: рядом с ним трём колонкам тесно. */}
-              <span className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row md:items-center md:gap-4">
+    <div className="group-card">
+      {rows.length > 0 && (
+        <div
+          aria-hidden
+          className="flex justify-end px-4 pt-2.5 pb-1 text-xs text-muted max-md:hidden"
+        >
+          <span className={COLUMNS}>
+            <span>{t("задачи")}</span>
+            <span>{t("привычки")}</span>
+            <span>{scored && t("очки")}</span>
+          </span>
+        </div>
+      )}
+      <ol>
+        {rows.map((person) => {
+          const count = person.tasks?.[period] ?? 0;
+          // У равных одно место.
+          const place = rows.findIndex(({ tasks }) => (tasks?.[period] ?? 0) === count) + 1;
+          const tasks = person.tasks?.[period];
+          const habits = person.habits?.[period];
+          const points = person.points?.[period];
+          return (
+            <li key={person.id} className="row-line">
+              <Link
+                href={person.me ? "/me" : `/people/${person.id}`}
+                className={`flex items-center gap-3 rounded-control px-4 py-2.5 transition-colors ${
+                  person.me
+                    ? "bg-linear-to-r from-primary/20 to-primary/4"
+                    : "hover:bg-foreground/5"
+                }`}
+              >
+                <span
+                  className={`w-4 shrink-0 text-center font-extrabold tabular-nums ${place === 1 && count > 0 ? "text-primary" : "text-muted"}`}
+                >
+                  {/* Пока ноль, места нет. */}
+                  {count > 0 ? place : "–"}
+                </span>
+                <FireRing fire={fireOf(person)}>
+                  <Avatar person={person} className="size-9 text-base" />
+                </FireRing>
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="flex items-baseline justify-between gap-3 md:flex-col md:gap-0">
-                    <span className="max-w-full truncate text-lg leading-6 font-bold">
+                  <span className="flex items-baseline gap-2">
+                    <span className="truncate leading-5 font-bold">
                       {person.name || t("Без имени")}
                     </span>
                     {person.streak > 0 && (
-                      <span className="shrink-0 text-sm text-muted">
+                      <span className="shrink-0 text-xs text-muted">
                         {t("{0} подряд", formatDays(person.streak))}
                       </span>
                     )}
                   </span>
                   {/* Доля от лидера: видно, насколько близко. */}
-                  <span className="h-1.5 overflow-hidden rounded-full bg-foreground/8">
+                  <span className="h-1 overflow-hidden rounded-full bg-foreground/8">
                     <span
-                      className="goal-bar block h-full rounded-full transition-[width] duration-500 ease-out"
+                      className="block h-full rounded-full bg-linear-to-r from-primary/35 to-primary transition-[width] duration-500 ease-out"
                       style={{ width: `${(count / best) * 100}%` }}
                     />
                   </span>
+                  {/* На телефоне колонкам тесно: те же числа словами. */}
+                  <span className="truncate text-xs text-muted tabular-nums md:hidden">
+                    {[
+                      tasks !== undefined && plural(tasks, "задача|задачи|задач"),
+                      habits !== undefined && plural(habits, "привычка|привычки|привычек"),
+                      points !== undefined && formatPoints(points),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                 </span>
                 {/* Скрытое и выключенное — пустое место: числа у всех стоят друг под другом. */}
-                <span className="grid shrink-0 grid-cols-3 text-center md:w-60">
-                  <Count value={person.tasks?.[period]} label={t("задачи")} />
-                  <Count value={person.habits?.[period]} label={t("привычки")} />
-                  <Count value={person.points?.[period]} label={t("очки")} quiet />
+                <span className={`${COLUMNS} text-lg font-extrabold tabular-nums`}>
+                  <span>{tasks}</span>
+                  <span>{habits}</span>
+                  <span className="text-muted">{points}</span>
                 </span>
-              </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function Count({ value, label, quiet }: { value?: number; label: string; quiet?: boolean }) {
-  if (value === undefined) return <span />;
-  return (
-    <span className="flex flex-col items-center gap-1">
-      <span
-        className={`text-xl leading-none font-extrabold tabular-nums ${quiet ? "text-muted" : ""}`}
-      >
-        {value}
-      </span>
-      <span className="text-xs text-muted">{label}</span>
-    </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 

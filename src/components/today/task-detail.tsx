@@ -65,6 +65,8 @@ export function TaskPeek({
       if (!panel?.getClientRects().length || panel.contains(target)) return;
       if (target.closest("li.row-line, [role=dialog], [role=menu], dialog, [data-keep-peek]"))
         return;
+      // Начатую форму случайное нажатие мимо не стирает.
+      if (panel.querySelector("[data-dirty]")) return;
       onClose();
     };
     document.addEventListener("pointerdown", onDown);
@@ -75,7 +77,7 @@ export function TaskPeek({
     <>
       <motion.div
         aria-hidden
-        onClick={onClose}
+        onClick={() => !ref.current?.querySelector("[data-dirty]") && onClose()}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}

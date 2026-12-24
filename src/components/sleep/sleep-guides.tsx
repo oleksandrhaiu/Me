@@ -43,7 +43,7 @@ export function SleepGuides({ suited }: { suited: string[] }) {
 function GuideList({ items, suited }: { items: ReturnType<typeof guides>; suited: string[] }) {
   return (
     <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map(({ slug, icon, title, about }) => {
+      {items.map(({ slug, icon, title }) => {
         const mine = suited.includes(slug);
         return (
           <li key={slug}>
@@ -59,10 +59,7 @@ function GuideList({ items, suited }: { items: ReturnType<typeof guides>; suited
               >
                 <Icon path={icon} className="size-5" />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-bold">{title}</span>
-                <span className="block text-sm text-muted">{about}</span>
-              </span>
+              <span className="min-w-0 flex-1 font-semibold">{title}</span>
               <Icon path={ICONS.next} className="size-3.5 text-muted" />
             </Link>
           </li>

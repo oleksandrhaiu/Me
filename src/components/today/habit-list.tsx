@@ -16,7 +16,7 @@ import { HabitInvites, PartnerFaces, TogetherDialog, useTogether } from "./habit
 import { PointsMark } from "./difficulty";
 import { SectionHead, useSection } from "./section-head";
 import { useToday } from "./today-provider";
-import { HabitDialog } from "@/components/habits/habit-form";
+import { NEW_HABIT } from "@/components/habits/use-habit-panel";
 import { checkLocked, linkedTitle, SleepParts } from "@/components/habits/habit-sleep";
 import { WeekCells, type HabitWeek } from "@/components/habits/habit-week";
 import { useHabitSkip } from "@/components/habits/use-habit-skip";
@@ -31,7 +31,7 @@ import { hasPoints } from "@/lib/rules/prefs";
 
 /** Привычки живут рядом с делами: здесь их отмечают, добавляют и убирают. */
 /** week — на своём экране: без сворачиваемого заголовка, с неделей и отметками выбранного дня. */
-export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => void }) {
+export function HabitList({ week }: { week?: HabitWeek }) {
   const standalone = week !== undefined;
   const { state, act, habitId, openHabit } = useToday();
   const open = (id: string) => openHabit(habitId === id ? null : id);
@@ -55,7 +55,6 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
   const [menu, setMenu] = useState<{ habit: TodayHabit; at: Point } | null>(null);
   const { archive } = useHabitArchive();
   const skip = useHabitSkip();
-  const [editing, setEditing] = useState<TodayHabit | null>(null);
   const [inviting, setInviting] = useState<TodayHabit | null>(null);
   const { data: together } = useTogether();
   // Пальцем отмечают всей строкой, карточка — через «⋯».
@@ -64,8 +63,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
   const closed = folded && !standalone;
   // В «Сегодня» справа кружок очков, под мышью на его месте кнопка действий.
   const scored = hasPoints(state.prefs.pointsMode) && !standalone;
-  const [adding, setAdding] = useState(false);
-  const add = onAdd ?? (() => setAdding(true));
+  const add = () => openHabit(NEW_HABIT);
   const done = due.filter((habit) => habit.done).length;
 
   return (
@@ -319,8 +317,6 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
           {t("Добавить привычку")}
         </button>
       )}
-      {adding && <HabitDialog onClose={() => setAdding(false)} />}
-      {editing && <HabitDialog habit={editing} onClose={() => setEditing(null)} />}
       {menu && (
         <Popover
           label={t("Действия: {0}", menu.habit.name)}
@@ -343,7 +339,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
           <MenuItem
             selected={false}
             onSelect={() => {
-              setEditing(menu.habit);
+              openHabit(menu.habit.id, "setup");
               setMenu(null);
             }}
           >
@@ -376,7 +372,7 @@ export function HabitList({ week, onAdd }: { week?: HabitWeek; onAdd?: () => voi
               }}
             >
               <Icon path={ICONS.people} className="size-4.5 text-muted" />
-              {together.shared.includes(menu.habit.id) ? t("Кто со мной") : t("Делать с друзьями")}
+              {together.shared.includes(menu.habit.id) ? t("Кто со мной") : t("Делать с другом")}
             </MenuItem>
           )}
           <MenuItem

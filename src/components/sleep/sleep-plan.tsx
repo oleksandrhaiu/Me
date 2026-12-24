@@ -2,7 +2,7 @@
 
 import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
 import { Modal } from "@/components/modal";
 import { formatDuration } from "@/components/today/format";
@@ -26,15 +26,20 @@ const ROWS = [
   },
 ] as const;
 
-/** График сна, путь к цели и тест. Пока тест не пройден, здесь же приглашение, одной строкой. */
+/**
+ * График сна и путь к цели. Пока тест не пройден, здесь же приглашение, одной строкой. Пройти его
+ * заново и автоотметка — в окне графика.
+ */
 export function SleepSettings({
   schedule,
   plan,
   tuned,
+  auto,
 }: {
   schedule: SleepSchedule;
   plan: SleepPlan;
   tuned: boolean;
+  auto: ReactNode;
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<"quiz" | "edit" | null>(null);
@@ -43,55 +48,52 @@ export function SleepSettings({
   const left = target ? nightsLeft(schedule, target) : 0;
 
   return (
-    <section aria-label={t("График сна")}>
+    <section aria-label={t("График сна")} className="group-card p-4 md:p-5">
       <div className="flex min-h-9 items-center justify-between gap-3">
-        <h2 className="section-title">{t("Твой график")}</h2>
+        <h2 className="section-title">
+          {t("График")}
+          <span className="ml-2.5 text-sm font-normal text-muted tabular-nums">
+            {t("{0} сна", formatDuration(schedule.goalMinutes))}
+          </span>
+        </h2>
         <button
           type="button"
           aria-label={t("Изменить график")}
           title={t("Изменить график")}
           onClick={() => setDialog("edit")}
-          className="icon-btn"
+          className="icon-btn -mr-2"
         >
           <Icon path={ICONS.edit} className="size-4" />
         </button>
       </div>
-      <dl className="mt-2">
+      <dl className="mt-1">
         {ROWS.map(({ key, label }) => (
-          <div key={key} className="row-line flex items-baseline justify-between gap-4 py-3">
+          <div key={key} className="row-line flex items-baseline justify-between gap-4 py-2.5">
             <dt className="text-muted">{label}</dt>
             <dd className="text-lg font-bold tabular-nums">
               {schedule[key].bed} – {schedule[key].wake}
             </dd>
           </div>
         ))}
-        <div className="row-line flex items-baseline justify-between gap-4 py-3">
-          <dt className="text-muted">{t("Сна нужно")}</dt>
-          <dd className="text-lg font-bold tabular-nums">{formatDuration(schedule.goalMinutes)}</dd>
-        </div>
       </dl>
       {target && (
         <p className="mt-3 text-sm text-muted">
           <span className="font-bold text-foreground tabular-nums">
             {t("Идём к {0} – {1}", target.weekday.bed, target.weekday.wake)}
           </span>
-          {". "}
-          {t("Каждая ночь вовремя сдвигает график на 15 минут, осталось таких ночей: {0}", left)}
+          {" · "}
+          {t("осталось ночей: {0}", left)}
         </p>
       )}
-      <button
-        type="button"
-        onClick={() => setDialog("quiz")}
-        className={`mt-3 py-1.5 text-sm font-bold transition-colors pointer-coarse:min-h-11 ${
-          plan.answers || tuned ? "text-muted hover:text-foreground" : "text-primary"
-        }`}
-      >
-        {plan.answers
-          ? t("Пройти тест заново")
-          : tuned
-            ? t("Уточнить тестом")
-            : t("Подобрать под себя: тест на 2 минуты")}
-      </button>
+      {!plan.answers && !tuned && (
+        <button
+          type="button"
+          onClick={() => setDialog("quiz")}
+          className="mt-1 min-h-9 text-sm font-bold text-primary pointer-coarse:min-h-11"
+        >
+          {t("Подобрать под себя")}
+        </button>
+      )}
 
       {dialog === "quiz" && (
         <SleepQuiz
@@ -105,6 +107,8 @@ export function SleepSettings({
         <EditSchedule
           schedule={schedule}
           stops={target !== null}
+          auto={auto}
+          onQuiz={() => setDialog("quiz")}
           onClose={close}
           onSaved={() => {
             close();
@@ -119,12 +123,16 @@ export function SleepSettings({
 function EditSchedule({
   schedule,
   stops,
+  auto,
+  onQuiz,
   onClose,
   onSaved,
 }: {
   schedule: SleepSchedule;
   /** Идём к цели шагами: график, поставленный руками, их отменит. */
   stops: boolean;
+  auto: ReactNode;
+  onQuiz: () => void;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -207,6 +215,16 @@ function EditSchedule({
           {pending ? t("Сохраняем…") : t("Сохранить")}
         </button>
       </form>
+      <div className="mt-4 border-t border-foreground/6 pt-2">
+        <button
+          type="button"
+          onClick={onQuiz}
+          className="min-h-9 text-sm font-bold text-muted transition-colors hover:text-foreground pointer-coarse:min-h-11"
+        >
+          {t("Подобрать тестом")}
+        </button>
+        {auto}
+      </div>
     </Modal>
   );
 }

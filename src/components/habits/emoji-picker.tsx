@@ -29,12 +29,15 @@ export function LookButton({
   emoji,
   color,
   open,
+  small = false,
   onToggle,
 }: {
   ref: RefObject<HTMLButtonElement | null>;
   emoji: string | null;
   color: ListColor | null;
   open: boolean;
+  /** В карточке, рядом с отметкой. */
+  small?: boolean;
   onToggle: () => void;
 }) {
   return (
@@ -46,17 +49,19 @@ export function LookButton({
       title={t("Смайлик и цвет")}
       onClick={onToggle}
       style={habitTint(color)}
-      className={`relative grid size-16 shrink-0 place-items-center rounded-card text-3xl leading-none transition ${
+      className={`relative grid shrink-0 place-items-center leading-none ${small ? "size-12 rounded-control text-2xl" : "size-16 rounded-card text-3xl"} transition ${
         color ? "bg-done/25 hover:bg-done/35" : "bg-foreground/6 hover:bg-foreground/12"
       } ${open ? "ring-2 ring-primary" : ""}`}
     >
       {emoji ?? <Icon path={SMILE} className={`size-7 ${color ? "text-done" : "text-muted"}`} />}
-      <span
-        aria-hidden
-        className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-raised text-muted shadow-md shadow-shade/40 ring-1 ring-foreground/10"
-      >
-        <Icon path={ICONS.edit} className="size-3" />
-      </span>
+      {!small && (
+        <span
+          aria-hidden
+          className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-raised text-muted shadow-md shadow-shade/40 ring-1 ring-foreground/10"
+        >
+          <Icon path={ICONS.edit} className="size-3" />
+        </span>
+      )}
     </button>
   );
 }

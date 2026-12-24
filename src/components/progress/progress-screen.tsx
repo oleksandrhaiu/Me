@@ -11,6 +11,8 @@ import { Loading } from "@/components/people/people-page";
 import { useRemote } from "@/components/people/remote";
 import { Check } from "@/components/today/check";
 import { formatDay, formatDayRange, formatDuration, formatPoints } from "@/components/today/format";
+import { Unfold } from "@/components/unfold";
+import { hasGames } from "@/lib/rules/prefs";
 import { useToday } from "@/components/today/today-provider";
 import { gameTitle } from "@/lib/games";
 import type { DayDetails } from "@/lib/progress/types";
@@ -24,33 +26,16 @@ import {
 } from "@/lib/rules/progress";
 import { weekAdvice, type WeekReview } from "@/lib/rules/week";
 
-const COLORS: Record<DayColor, { label: string; dot: string }> = {
-  green: {
-    get label() {
-      return t("Хороший день");
-    },
-    dot: "bg-done",
-  },
-  yellow: {
-    get label() {
-      return t("Меньше цели");
-    },
-    dot: "bg-mid",
-  },
-  red: {
-    get label() {
-      return t("Мимо");
-    },
-    dot: "bg-late",
-  },
-  gray: {
-    get label() {
-      return t("Отдых");
-    },
-    dot: "bg-foreground/35",
-  },
-};
-const MAX_TASKS = 6;
+/** Чем был день, словами: в подсказке и для чтения с экрана. Цветом в календаре отмечен только хороший. */
+const dayLabel = (color: DayColor) =>
+  ({
+    green: t("Хороший день"),
+    yellow: t("Меньше цели"),
+    red: t("Мимо"),
+    gray: t("Отдых"),
+  })[color];
+/** Сколько сделанного видно сразу. */
+const FIRST = 3;
 const CHART = 132;
 const LINES = 2;
 
@@ -64,7 +49,7 @@ const shortDate = () =>
 
 type Day = ClosedDay & { day_date: string };
 
-/** Эта неделя, календарь, выбранный день и фокус с играми за полтора месяца. */
+/** Эта неделя двумя числами, календарь и выбранный день. Графики и игры — под «Подробнее». */
 export function ProgressScreen({
   month,
   days,
@@ -89,9 +74,9 @@ export function ProgressScreen({
   const selected = picked?.startsWith(month) ? picked : dayDate.startsWith(month) ? dayDate : last;
 
   return (
-    <div className="flex flex-col gap-10">
-      <ThisWeek week={week} />
-      <div className="grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-2">
+    <div className="flex flex-col gap-4">
+      <ThisWeek week={week} weeks={weeks} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Calendar
           month={month}
           today={dayDate}
@@ -109,84 +94,67 @@ export function ProgressScreen({
           <p className="py-12 text-center text-muted">{t("В этом месяце записей нет")}</p>
         )}
       </div>
-      <Weeks weeks={weeks} />
     </div>
   );
 }
 
-/** Итоги недели отдельной плашкой: фокус, игры и во что играл. */
-function ThisWeek({ week }: { week: WeekReview }) {
-  const advice = weekAdvice(week);
+/** Итоги недели: два числа. Во что играл, совет и шесть недель графиком — по нажатию. */
+function ThisWeek({ week, weeks }: { week: WeekReview; weeks: Week[] }) {
+  const { prefs } = useToday().state;
+  const [open, setOpen] = useState(false);
+  const games = hasGames(prefs.pointsMode);
   return (
-    <section aria-label={t("Эта неделя")} className="card snow-cap p-5 md:p-6">
-      <h2 className="section-title">{t("Эта неделя")}</h2>
-      <div
-        className={`mt-5 grid grid-cols-1 gap-x-12 gap-y-7 sm:grid-cols-2 ${
-          week.games.length > 0 ? "lg:grid-cols-3" : ""
-        }`}
-      >
-        <Compare
-          name={t("Фокус")}
-          now={week.focusMinutes}
-          before={week.focusBefore}
-          color={CAPS.primary}
-        />
-        <Compare
-          name={t("Игры")}
-          now={week.playedMinutes}
-          before={week.playedBefore}
-          color={CAPS.glow}
-        />
-        {week.games.length > 0 && (
-          <div className="sm:max-lg:col-span-2">
-            <h3 className="group-title mb-3">{t("Во что играл")}</h3>
-            <Games games={week.games} />
-          </div>
-        )}
+    <section aria-label={t("Эта неделя")} className="card snow-cap p-4 md:p-5">
+      <div className="flex min-h-9 items-center justify-between gap-3">
+        <h2 className="section-title">{t("Эта неделя")}</h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="-mr-2 flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground pointer-coarse:min-h-11"
+        >
+          {open ? t("Свернуть") : t("Подробнее")}
+          <Icon
+            path={ICONS.next}
+            className={`size-3 transition-transform duration-200 ${open ? "-rotate-90" : "rotate-90"}`}
+          />
+        </button>
       </div>
-      {advice.map((text) => (
-        <p key={text} className="mt-5 text-sm text-muted">
-          {text}
-        </p>
-      ))}
+      <div className="mt-2 grid grid-cols-2 gap-4">
+        <Compare name={t("Фокус")} now={week.focusMinutes} before={week.focusBefore} />
+        {games && <Compare name={t("Игры")} now={week.playedMinutes} before={week.playedBefore} />}
+      </div>
+      <Unfold show={open}>
+        <div className="mt-5 flex flex-col gap-7 border-t border-foreground/6 pt-5">
+          {weekAdvice(week).map((text) => (
+            <p key={text} className="text-sm text-muted">
+              {text}
+            </p>
+          ))}
+          {games && week.games.length > 0 && (
+            <div className="max-w-md">
+              <h3 className="group-title mb-3">{t("Во что играл")}</h3>
+              <Games games={week.games} />
+            </div>
+          )}
+          <Weeks weeks={weeks} />
+        </div>
+      </Unfold>
     </section>
   );
 }
 
-/** Число и две полосы: эта неделя и вся прошлая в одном масштабе. */
-function Compare({
-  name,
-  now,
-  before,
-  color,
-}: {
-  name: string;
-  now: number;
-  before: number;
-  color: string;
-}) {
-  const longest = Math.max(now, before, 1);
+/** Число этой недели и тихо прошлая рядом. */
+function Compare({ name, now, before }: { name: string; now: number; before: number }) {
   return (
     <div>
-      <h3 className="group-title">{name}</h3>
-      <p className="mt-1 text-3xl leading-tight font-extrabold tabular-nums">
-        {formatDuration(now)}
-      </p>
-      <div aria-hidden className="mt-4 flex flex-col gap-1.5">
-        {[
-          { key: "now", minutes: now, tone: `h-2.5 ${color}` },
-          { key: "before", minutes: before, tone: "h-1.5 bg-foreground/20" },
-        ].map(({ key, minutes, tone }) => (
-          <span
-            key={key}
-            style={{ width: `${(minutes / longest) * 100}%` }}
-            className={`rounded-full ${tone}`}
-          />
-        ))}
-      </div>
-      <p className="mt-2 text-sm text-muted tabular-nums">
-        {before > 0 ? t("{0} за всю прошлую", formatDuration(before)) : t("На прошлой не было")}
-      </p>
+      <h3 className="text-sm text-muted">{name}</h3>
+      <p className="text-2xl leading-tight font-extrabold tabular-nums">{formatDuration(now)}</p>
+      {before > 0 && (
+        <p className="mt-0.5 text-sm text-muted tabular-nums">
+          {t("на прошлой {0}", formatDuration(before))}
+        </p>
+      )}
     </div>
   );
 }
@@ -206,6 +174,7 @@ function Calendar({
   selected: string | null;
   onSelect: (day: string) => void;
 }) {
+  const good = days.filter((day) => dayColor(day) === "green").length;
   const byDate = new Map(days.map((day) => [day.day_date, day]));
   const title = new Intl.DateTimeFormat(dateLocale(), {
     timeZone: "UTC",
@@ -216,7 +185,7 @@ function Calendar({
     .replace(t(" г."), "");
 
   return (
-    <section aria-label={t("Календарь")} className="flex min-w-0 flex-col gap-3">
+    <section aria-label={t("Календарь")} className="card flex min-w-0 flex-col gap-3 p-4 md:p-5">
       <div className="flex items-center gap-1">
         <h2 className="section-title flex-1 first-letter:uppercase">{title}</h2>
         <Link
@@ -251,7 +220,7 @@ function Calendar({
         {monthGrid(month).map((day, index) => {
           if (!day) return <li key={`empty-${index}`} aria-hidden />;
           const closed = byDate.get(day);
-          const color = closed && COLORS[dayColor(closed)];
+          const color = closed && dayColor(closed);
           const number = Number(day.slice(8));
           return (
             <li key={day} className="grid place-items-center">
@@ -260,26 +229,27 @@ function Calendar({
                 disabled={day > today}
                 aria-pressed={day === selected}
                 aria-current={day === today ? "date" : undefined}
-                aria-label={`${shortDate().format(date(day))}${color ? `: ${color.label}` : ""}`}
-                title={color?.label}
+                aria-label={`${shortDate().format(date(day))}${color ? `: ${dayLabel(color)}` : ""}`}
+                title={color && dayLabel(color)}
                 onClick={() => onSelect(day)}
-                className={`flex h-10 w-full max-w-12 flex-col items-center justify-center gap-1 rounded-control text-sm font-semibold tabular-nums transition-colors enabled:hover:bg-foreground/8 disabled:text-muted/40 aria-pressed:bg-foreground/12 ${
-                  day === today ? "font-extrabold text-primary" : ""
-                }`}
+                className={`grid size-10 place-items-center rounded-full text-sm font-semibold tabular-nums transition-colors disabled:text-muted/40 aria-pressed:ring-2 aria-pressed:ring-foreground/35 ${
+                  color === "green"
+                    ? "bg-done/25 text-done enabled:hover:bg-done/35"
+                    : "enabled:hover:bg-foreground/8"
+                } ${day === today ? "font-extrabold" : ""}`}
               >
                 {number}
-                <span aria-hidden className={`size-1.5 rounded-full ${color ? color.dot : ""}`} />
               </button>
             </li>
           );
         })}
       </ol>
-      <Legend
-        items={Object.entries(COLORS).map(([color, { label, dot }]) => {
-          const count = days.filter((day) => dayColor(day) === color).length;
-          return [dot, count > 0 ? `${label}: ${count}` : label];
-        })}
-      />
+      {good > 0 && (
+        <p className="flex items-center gap-2 text-sm text-muted tabular-nums">
+          <span aria-hidden className="size-2 rounded-full bg-done" />
+          {t("Хороших дней: {0}", good)}
+        </p>
+      )}
     </section>
   );
 }
@@ -292,13 +262,26 @@ function DayPanel({ day, closed }: { day: string; closed: Day | undefined }) {
   const total = isToday ? points.total : (closed?.points ?? data?.points ?? null);
   const focus = data?.records.reduce((sum, { minutes }) => sum + minutes, 0) ?? 0;
   const played = data?.games.reduce((sum, { minutes }) => sum + minutes, 0) ?? 0;
+  const [open, setOpen] = useState(false);
+  const done = data
+    ? [
+        ...data.tasks.map(({ id, title }) => ({ id, name: title })),
+        ...data.habits.map((habit) => ({ id: habit.id, name: withEmoji(habit) })),
+      ]
+    : [];
+  const row = ({ id, name }: { id: string; name: string }) => (
+    <li key={id} className="row-line relative flex items-center gap-3 py-2">
+      <Check done small round />
+      <span className="min-w-0 flex-1 truncate">{gameTitle(name)}</span>
+    </li>
+  );
   const empty =
     data && !data.sleep && !focus && !played && !data.tasks.length && !data.habits.length;
 
   return (
     <section
       aria-label={t("Выбранный день")}
-      className="flex min-w-0 flex-col gap-4 card p-5 md:p-6 lg:min-h-92"
+      className="card flex min-w-0 flex-col gap-4 p-4 md:p-5"
     >
       <div className="flex min-h-9 items-center justify-between gap-4">
         <h2 className="section-title first-letter:uppercase">
@@ -312,37 +295,33 @@ function DayPanel({ day, closed }: { day: string; closed: Day | undefined }) {
       )}
       {data && !empty && (
         <>
-          <dl className="grid grid-cols-3 gap-4">
-            <Fact name={t("Сон")}>
-              {data.sleep?.minutes != null ? formatDuration(data.sleep.minutes) : "—"}
-              {data.sleep?.bed && data.sleep.wake && (
-                <span className="block text-sm font-normal text-muted">
-                  {data.sleep.bed} – {data.sleep.wake}
-                </span>
-              )}
-            </Fact>
-            <Fact name={t("Фокус")}>{focus ? formatDuration(focus) : "—"}</Fact>
-            <Fact name={t("Игры")}>{played ? formatDuration(played) : "—"}</Fact>
+          {/* Только то, что было: прочерки ничего не говорят. */}
+          <dl className="flex flex-wrap gap-x-10 gap-y-3 empty:hidden">
+            {data.sleep?.minutes != null && (
+              <Fact name={t("Сон")}>{formatDuration(data.sleep.minutes)}</Fact>
+            )}
+            {focus > 0 && <Fact name={t("Фокус")}>{formatDuration(focus)}</Fact>}
+            {played > 0 && <Fact name={t("Игры")}>{formatDuration(played)}</Fact>}
           </dl>
-          {(data.tasks.length > 0 || data.habits.length > 0) && (
-            <ul className="flex flex-col">
-              {[
-                ...data.tasks.map((task) => ({ ...task, name: task.title })),
-                ...data.habits.map((habit) => ({ ...habit, name: withEmoji(habit) })),
-              ]
-                .slice(0, MAX_TASKS)
-                .map(({ id, name }) => (
-                  <li key={id} className="row-line relative flex items-center gap-3 py-2">
-                    <Check done small round />
-                    <span className="min-w-0 flex-1 truncate">{gameTitle(name)}</span>
-                  </li>
-                ))}
-            </ul>
-          )}
-          {data.tasks.length + data.habits.length > MAX_TASKS && (
-            <p className="text-sm text-muted">
-              {t("и ещё {0}", data.tasks.length + data.habits.length - MAX_TASKS)}
-            </p>
+          {done.length > 0 && (
+            <div>
+              <ul className="flex flex-col">{done.slice(0, FIRST).map(row)}</ul>
+              {done.length > FIRST && (
+                <>
+                  <Unfold show={open}>
+                    <ul className="flex flex-col">{done.slice(FIRST).map(row)}</ul>
+                  </Unfold>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpen(!open)}
+                    className="min-h-9 text-sm font-semibold text-muted transition-colors hover:text-foreground pointer-coarse:min-h-11"
+                  >
+                    {open ? t("Свернуть") : t("и ещё {0}", done.length - FIRST)}
+                  </button>
+                </>
+              )}
+            </div>
           )}
         </>
       )}

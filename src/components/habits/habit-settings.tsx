@@ -2,9 +2,7 @@
 
 import { Reorder, useDragControls } from "motion/react";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { Icon, ICONS } from "@/components/icon";
-import { Modal } from "@/components/modal";
 import { SettingGroup, SettingRow } from "@/components/settings/group";
 import { usePrefs } from "@/components/settings/prefs-settings";
 import { Switch } from "@/components/switch";
@@ -15,30 +13,18 @@ import { withEmoji } from "@/lib/rules/emoji";
 import type { NotifyPrefs } from "@/lib/rules/notify-prefs";
 import { withHabitOrder } from "@/lib/rules/optimistic";
 import type { TodayHabit } from "@/lib/today/types";
-import { HabitDialog } from "./habit-form";
 import { goalLabel } from "./habit-goal";
 import { partLabel } from "./habit-look";
 import { LINKS } from "./habit-sleep";
-
-/** На компьютере настройка привычек — окном, на телефоне — листом из капсулы. */
-export function HabitSettingsDialog({ onClose }: { onClose: () => void }) {
-  return (
-    <Modal title={t("Настройка привычек")} onClose={onClose}>
-      <div className="mt-4">
-        <HabitSettings />
-      </div>
-    </Modal>
-  );
-}
+import { PanelHead } from "./panel-head";
 
 /** Порядок привычек, правка каждой нажатием и общее для всех. */
-export function HabitSettings() {
-  const { state, act } = useToday();
+export function HabitSettings({ onClose }: { onClose: () => void }) {
+  const { state, act, openHabit } = useToday();
   const { prefs, change } = usePrefs();
   const { notify } = prefs;
   const setNotify = (patch: Partial<NotifyPrefs>) =>
     void change({ notify: { ...notify, ...patch } });
-  const [editing, setEditing] = useState<TodayHabit | null>(null);
   // Пока тащат, порядок живёт здесь. На сервер он уходит, когда привычку отпустили.
   const [dragged, setDragged] = useState<string[] | null>(null);
   const ids = dragged ?? state.habits.map(({ id }) => id);
@@ -55,9 +41,10 @@ export function HabitSettings() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="screen-in flex flex-col gap-5 p-5 max-md:min-h-[88dvh] md:px-8">
+      <PanelHead title={t("Настройка привычек")} onClose={onClose} />
       {habits.length > 0 && (
-        <SettingGroup note={t("Потяни за ручку, чтобы переставить. Нажми, чтобы изменить")}>
+        <SettingGroup>
           <Reorder.Group axis="y" values={ids} onReorder={setDragged}>
             {habits.map((habit) => (
               <Row
@@ -65,7 +52,7 @@ export function HabitSettings() {
                 habit={habit}
                 onStep={(by) => step(habit.id, by)}
                 onDrop={() => dragged && commit(dragged)}
-                onOpen={() => setEditing(habit)}
+                onOpen={() => openHabit(habit.id, "setup")}
               />
             ))}
           </Reorder.Group>
@@ -74,18 +61,16 @@ export function HabitSettings() {
       <SettingGroup title={t("Для всех привычек")}>
         <Switch
           label={t("Привычки в «Сегодня»")}
-          note={t("Иначе они только в своём разделе")}
           checked={prefs.habitsInToday}
           onChange={(habitsInToday) => void change({ habitsInToday })}
         />
         <Switch
-          label={t("Что осталось отметить")}
-          note={t("Раз за вечер, если отмечены не все")}
+          label={t("Напоминать вечером")}
           checked={notify.habitsLeft}
           onChange={(habitsLeft) => setNotify({ habitsLeft })}
         />
         {notify.habitsLeft && (
-          <SettingRow title={t("Когда напомнить о привычках")} field>
+          <SettingRow title={t("Во сколько")} field>
             <input
               type="time"
               value={notify.habitsAt}
@@ -97,12 +82,6 @@ export function HabitSettings() {
           </SettingRow>
         )}
       </SettingGroup>
-      {/* Вне листа: палец в окне не должен тянуть лист под ним. */}
-      {editing &&
-        createPortal(
-          <HabitDialog habit={editing} onClose={() => setEditing(null)} />,
-          document.body,
-        )}
     </div>
   );
 }

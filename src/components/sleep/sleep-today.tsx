@@ -9,54 +9,73 @@ import type { Coach } from "@/lib/rules/sleep-plan";
 
 type Key = Coach["plan"][number]["key"];
 
-/** План до утра: что и когда сделать и зачем. Прошедшее пропадает. */
+/** План до утра: что и когда сделать, зачем — в статье по нажатию. Прошедшее пропадает. */
 export function SleepToday({ coach }: { coach: Coach }) {
   const { state } = useToday();
-  const words: Record<Key, { icon: string; title: string; why: string; guide?: string }> = {
+  const words: Record<Key, { icon: string; title: string; note?: string; guide?: string }> = {
     nap: {
       icon: ICONS.leaf,
       title: t("Вздремни до этого времени"),
-      why: t("10–20 минут, с будильником. Позже — помешает уснуть вечером"),
+      note: t("10–20 минут"),
       guide: "naps",
     },
     coffee: {
       icon: ICONS.coffee,
       title: t("Последний кофе"),
-      why: t("Выпитый позже, он укорачивает ночь"),
       guide: "coffee",
     },
     dim: {
       icon: ICONS.noScreen,
       title: t("Убавь свет, отложи телефон"),
-      why: t("Яркий свет вечером отодвигает сон"),
       guide: "evening",
     },
     bed: {
       icon: ICONS.moon,
       title: t("Ложись"),
-      why: t("Успеешь поспать {0}", formatDuration(coach.sleep)),
+      note: t("{0} сна", formatDuration(coach.sleep)),
       guide: "fall-asleep",
     },
     wake: {
       icon: ICONS.sun,
       title: t("Вставай и сразу на свет"),
-      why:
+      note:
         coach.kind === "late" && coach.sleepIn && !coach.rescue
-          ? t(
-              "Можно доспать до {0}, но не позже",
-              formatTime(coach.sleepIn.toISOString(), state.timeZone),
-            )
-          : t("Дневной свет утром помогает вечером уснуть раньше"),
+          ? t("не позже {0}", formatTime(coach.sleepIn.toISOString(), state.timeZone))
+          : undefined,
       guide: "wake-up",
     },
   };
 
+  // К ночи остаётся одно: тогда оно крупно и занимает всю карточку рядом с графиком.
+  const [only] = coach.plan;
+  if (coach.plan.length === 1) {
+    const { icon, title, note, guide } = words[only.key];
+    return (
+      <section aria-label={t("План до утра")} className="group-card grid p-0">
+        <Link
+          href={`/sleep/guides/${guide}`}
+          className="flex flex-col rounded-card p-4 transition-colors hover:bg-foreground/4 md:p-5"
+        >
+          <span className="flex min-h-9 items-center justify-between">
+            <span className="section-title">{t("План до утра")}</span>
+            <Icon path={ICONS.next} className="size-3.5 text-muted" />
+          </span>
+          <span className="mt-auto flex items-center gap-2.5 pt-3 text-4xl leading-tight font-extrabold tabular-nums">
+            {formatTime(only.at.toISOString(), state.timeZone)}
+            <Icon path={icon} className="size-6 text-amber" />
+          </span>
+          <span className="mt-0.5 text-muted">{[title, note].filter(Boolean).join(", ")}</span>
+        </Link>
+      </section>
+    );
+  }
+
   return (
-    <section aria-label={t("План до утра")}>
+    <section aria-label={t("План до утра")} className="group-card p-4 md:p-5">
       <h2 className="section-title flex min-h-9 items-center">{t("План до утра")}</h2>
-      <ol className="mt-2">
+      <ol className="mt-1">
         {coach.plan.map(({ key, at }) => {
-          const { icon, title, why, guide } = words[key];
+          const { icon, title, note, guide } = words[key];
           return (
             <li key={key} className="row-line">
               <Link
@@ -67,11 +86,18 @@ export function SleepToday({ coach }: { coach: Coach }) {
                   {formatTime(at.toISOString(), state.timeZone)}
                 </span>
                 <Icon path={icon} className="size-5 text-muted" />
-                <span className="min-w-0">
-                  <span className="block font-bold">{title}</span>
-                  <span className="block text-sm text-muted">{why}</span>
+                <span className="min-w-0 font-semibold">
+                  {title}
+                  {note && (
+                    <span className="block text-sm font-normal text-muted tabular-nums lg:hidden">
+                      {note}
+                    </span>
+                  )}
                 </span>
-                <Icon path={ICONS.next} className="size-3.5 text-muted" />
+                <span className="flex items-center gap-2 text-sm text-muted tabular-nums">
+                  <span className="max-lg:hidden">{note}</span>
+                  <Icon path={ICONS.next} className="size-3.5" />
+                </span>
               </Link>
             </li>
           );

@@ -2,10 +2,17 @@ import { t } from "@/lib/i18n";
 import type { ReactNode } from "react";
 
 /** Четыре числа о разделе. Число крупное, подпись тихая. */
-export function Overview({ items }: { items: [label: string, value: ReactNode][] }) {
+export function Overview({
+  items,
+  bare = false,
+}: {
+  items: [label: string, value: ReactNode][];
+  /** Без заголовка: его уже сказала вкладка. */
+  bare?: boolean;
+}) {
   return (
     <section aria-label={t("Обзор")} className="flex flex-col gap-3">
-      <h2 className="section-title">{t("Обзор")}</h2>
+      {!bare && <h2 className="section-title">{t("Обзор")}</h2>}
       {/* Одна плитка, числа делят тонкие линии: четыре одинаковые карточки читаются шаблоном. */}
       <dl className="grid grid-cols-2 card overflow-hidden">
         {items.map(([label, value], index) => (

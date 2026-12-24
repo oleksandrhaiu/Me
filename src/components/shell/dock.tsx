@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useHabitPanel } from "@/components/habits/use-habit-panel";
 import { useToday } from "@/components/today/today-provider";
 import { isTaskPath } from "./task-paths";
 
@@ -30,10 +31,11 @@ export function Dock() {
   const path = usePathname();
   const onTasks = isTaskPath(path);
   const onHabits = path === "/habits";
-  const { selectedId, habitId } = useToday();
+  const { selectedId } = useToday();
+  const habits = useHabitPanel();
   // Открытая карточка задачи или привычки стоит справа, на планшете — поверх списка: стопка встаёт левее,
   // иначе закрыла бы её нижние кнопки.
-  const beside = (onTasks && Boolean(selectedId)) || ((onTasks || onHabits) && Boolean(habitId));
+  const beside = (onTasks && Boolean(selectedId)) || ((onTasks || onHabits) && habits);
   const corner = usePhoneCorner();
   return (
     <div
@@ -56,12 +58,13 @@ export function Dock() {
 /** Что на телефоне в правом нижнем углу: капсула «☰ +» задач или привычек, открытая карточка или ничего. */
 export function usePhoneCorner(): "tasks" | "habits" | "card" | "none" {
   const path = usePathname();
-  const { state, selectedId, habitId } = useToday();
+  const { state, selectedId } = useToday();
+  const habits = useHabitPanel();
   if (path !== "/" && path !== "/habits") return "none";
   // Удалённая задача ещё может числиться открытой, но карточки уже нет.
   const task =
     path === "/" && state.tasks.some(({ id, archived }) => id === selectedId && !archived);
-  if (task || state.habits.some(({ id }) => id === habitId)) return "card";
+  if (task || habits) return "card";
   return path === "/" ? "tasks" : "habits";
 }
 

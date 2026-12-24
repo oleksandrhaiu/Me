@@ -3,7 +3,6 @@
 import { plural, t } from "@/lib/i18n";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Icon, ICONS } from "@/components/icon";
-import { Modal } from "@/components/modal";
 import { Switch } from "@/components/switch";
 import { Unfold } from "@/components/unfold";
 import { PHONE, useMedia } from "@/components/use-media";
@@ -31,6 +30,7 @@ import { HabitDates } from "./habit-dates";
 import { draftLabel, draftOf, GoalFields, readDraft } from "./habit-goal";
 import { partLabel } from "./habit-look";
 import { LINKS } from "./habit-sleep";
+import { PanelHead } from "./panel-head";
 
 /** Мишень. */
 const TARGET = "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM8 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z";
@@ -43,18 +43,21 @@ const PART_ICONS = {
 const LINK_ICONS = { none: ICONS.check, wake: ICONS.sunrise, sleep: ICONS.moon } as const;
 
 const REMIND_AT = "20:00";
+/** Курсор сразу в названии, экран на месте. */
+const focusQuietly = (input: HTMLInputElement | null) => input?.focus({ preventScroll: true });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Новая привычка или правка: смайлик, название, цвет, цель, время дня, расписание, начало и срок, напоминание и как отмечать. */
-export function HabitDialog({ habit, onClose }: { habit?: TodayHabit; onClose: () => void }) {
-  return (
-    <Modal title={habit ? t("Привычка") : t("Новая привычка")} onClose={onClose}>
-      <HabitForm habit={habit} onClose={onClose} />
-    </Modal>
-  );
+/** Новая привычка: значок, название и всё, что можно выбрать. Сохраняет кнопка сверху, она всегда на виду. */
+export function NewHabit({ onClose }: { onClose: () => void }) {
+  return <HabitForm onClose={onClose} />;
 }
 
-export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () => void }) {
+/** Настройка в карточке привычки. Название и значок правят над ней, поэтому здесь их нет. */
+export function HabitSetup({ habit }: { habit: TodayHabit }) {
+  return <HabitForm habit={habit} />;
+}
+
+function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => void }) {
   const { state, act, openHabit } = useToday();
   const today = state.dayDate;
   const was = habit?.weekdays ?? null;
@@ -118,16 +121,14 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
   );
   const title = name.trim();
 
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!title || schedule === undefined || !goal) return;
+  /** Всё, что выбрано в строках, или null, если так сохранить нельзя. */
+  function read() {
+    if (schedule === undefined || !goal) return null;
+
     const linked = link === "none" ? null : link;
     // Дату не трогали и срока нет — начала не пишем: тогда можно отметить и дни до него.
     const starts = habit?.starts || end || start !== firstDay ? start : null;
-    const next = {
-      name: title,
-      emoji,
-      color,
+    return {
       part: part === "any" ? null : part,
       ...goal,
       weekdays: schedule,
@@ -136,80 +137,108 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
       starts,
       ends: end,
     };
+  }
+  const rules = read();
+  /** Что поменяли у привычки, которая уже есть. */
+  function changes() {
+    if (!habit || !rules) return {};
+    const old = {
+      part: habit.part ?? null,
+      goal: habit.goal ?? null,
+      unit: habit.unit ?? null,
+      step: habit.step ?? 1,
+      weekdays: was,
+      link: habit.link,
+      remind: habit.remind ?? null,
+      starts: habit.starts ?? null,
+      ends: habit.ends ?? null,
+    };
+    return Object.fromEntries(
+      Object.entries(rules).filter(([key, value]) => !same(value, old[key as keyof typeof old])),
+    );
+  }
+  const patch = changes();
+  const changed = Object.keys(patch).length > 0;
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!rules) return;
     if (habit) {
-      const old = {
-        name: habit.name,
-        emoji: habit.emoji ?? null,
-        color: habit.color ?? null,
-        part: habit.part ?? null,
-        goal: habit.goal ?? null,
-        unit: habit.unit ?? null,
-        step: habit.step ?? 1,
-        weekdays: was,
-        link: habit.link,
-        remind: habit.remind ?? null,
-        starts: habit.starts ?? null,
-        ends: habit.ends ?? null,
-      };
-      const patch = Object.fromEntries(
-        Object.entries(next).filter(([key, value]) => !same(value, old[key as keyof typeof old])),
-      );
-      if (Object.keys(patch).length > 0) {
-        act("PATCH", `/api/habits/${habit.id}`, patch, withHabitPatch(habit.id, patch));
-      }
-    } else {
-      const id = crypto.randomUUID();
-      act("POST", "/api/habits", { id, ...next }, withHabit(id, next));
-      openHabit(id);
+      if (changed) act("PATCH", `/api/habits/${habit.id}`, patch, withHabitPatch(habit.id, patch));
+      return setOpen(null);
     }
-    onClose();
+    if (!title) return;
+    const id = crypto.randomUUID();
+    const next = { name: title, emoji, color, ...rules };
+    act("POST", "/api/habits", { id, ...next }, withHabit(id, next));
+    // На компьютере в той же панели остаётся карточка новой привычки, на телефоне лист уходит.
+    openHabit(phone ? null : id);
   }
 
   return (
-    <form onSubmit={save} className="mt-4 flex flex-col gap-5 bg-inherit">
-      <div className="flex items-center gap-2">
-        <LookButton
-          ref={look}
-          emoji={emoji}
-          color={color}
-          open={picking}
-          onToggle={() => setPicking(true)}
-        />
-        {picking && (
-          <LookPicker
-            anchor={look}
-            phone={phone}
+    <form
+      onSubmit={save}
+      // Нажатие мимо панели не должно стереть начатое.
+      data-dirty={(habit ? changed : Boolean(title)) || undefined}
+      className={
+        habit
+          ? "flex flex-col gap-5"
+          : "screen-in flex flex-col gap-5 p-5 max-md:min-h-[88dvh] md:px-8"
+      }
+    >
+      {onClose && (
+        <PanelHead title={t("Новая привычка")} onClose={onClose}>
+          <button
+            type="submit"
+            disabled={!title || !rules}
+            className="btn btn-primary btn-sm mr-2 disabled:opacity-40"
+          >
+            {t("Добавить")}
+          </button>
+        </PanelHead>
+      )}
+      {!habit && (
+        <div className="flex items-center gap-2">
+          <LookButton
+            ref={look}
             emoji={emoji}
             color={color}
-            onEmoji={(next) => {
-              setEmoji(next);
-              setPicking(false);
-            }}
-            onColor={setColor}
-            onClose={() => setPicking(false)}
+            open={picking}
+            onToggle={() => setPicking(true)}
           />
-        )}
-        <input
-          aria-label={t("Название")}
-          placeholder={t("Название")}
-          value={name}
-          onChange={(event) => {
-            // Смайлик с клавиатуры встаёт на значок, в названии его не остаётся.
-            const taken = takeEmoji(event.target.value);
-            setName(taken.name);
-            if (taken.emoji) setEmoji(taken.emoji);
-          }}
-          maxLength={60}
-          autoFocus={!habit}
-          // Окно само ставит курсор на первую кнопку, если не увидит этой метки: React её в разметку не пишет.
-          ref={(input) => {
-            if (!habit) input?.setAttribute("autofocus", "");
-          }}
-          autoComplete="off"
-          enterKeyHint="done"
-          className="h-14 min-w-0 flex-1 rounded-control bg-transparent px-3 text-xl font-bold outline-none transition-colors placeholder:text-muted/70 hover:bg-foreground/4 focus:bg-foreground/6"
-        />
-      </div>
+          {picking && (
+            <LookPicker
+              anchor={look}
+              phone={phone}
+              emoji={emoji}
+              color={color}
+              onEmoji={(next) => {
+                setEmoji(next);
+                setPicking(false);
+              }}
+              onColor={setColor}
+              onClose={() => setPicking(false)}
+            />
+          )}
+          <input
+            aria-label={t("Название")}
+            placeholder={t("Название")}
+            value={name}
+            onChange={(event) => {
+              // Смайлик с клавиатуры встаёт на значок, в названии его не остаётся.
+              const taken = takeEmoji(event.target.value);
+              setName(taken.name);
+              if (taken.emoji) setEmoji(taken.emoji);
+            }}
+            maxLength={60}
+            // Панель ещё едет: Safari не должен прокручивать страницу к полю за краем экрана.
+            ref={focusQuietly}
+            autoComplete="off"
+            enterKeyHint="done"
+            className="h-14 min-w-0 flex-1 rounded-control bg-transparent px-3 text-xl font-bold outline-none transition-colors placeholder:text-muted/70 hover:bg-foreground/4 focus:bg-foreground/6"
+          />
+        </div>
+      )}
 
       <FormGroup>
         <FormRow
@@ -393,23 +422,22 @@ export function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose: () 
         )}
       </FormGroup>
 
-      {/* Раскрыли длинную строку — кнопки остаются под рукой. */}
-      <div className="sticky bottom-0 z-10 -mt-2 flex gap-2 bg-inherit pt-2 after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-inherit in-[dialog]:after:h-6">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-control px-5 py-3 font-semibold text-muted transition-colors hover:bg-foreground/6 hover:text-foreground"
-        >
-          {t("Отмена")}
-        </button>
-        <button
-          type="submit"
-          disabled={!title || schedule === undefined || !goal}
-          className="btn btn-primary flex-1 py-3 disabled:opacity-40"
-        >
-          {habit ? t("Сохранить") : t("Добавить")}
-        </button>
-      </div>
+      {/* Поменяли — кнопка выходит снизу и остаётся под рукой. Не меняли — её нет. */}
+      {habit && (
+        <div className="sticky bottom-0 z-10 -mt-3 bg-raised xl:bg-pane">
+          <Unfold show={changed || !rules}>
+            <div className="pt-3 pb-5">
+              <button
+                type="submit"
+                disabled={!rules}
+                className="btn btn-primary w-full py-3 disabled:opacity-40"
+              >
+                {t("Сохранить")}
+              </button>
+            </div>
+          </Unfold>
+        </div>
+      )}
     </form>
   );
 }

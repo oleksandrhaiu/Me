@@ -96,6 +96,7 @@ export const sheetPose = (open: boolean, keyboard: number) =>
 export function Capsule({
   shown,
   menu,
+  icon = ICONS.menu,
   add,
   onMenu,
   onAdd,
@@ -103,6 +104,7 @@ export function Capsule({
   shown: boolean;
   /** Названия двух половин. */
   menu: string;
+  icon?: string;
   add: string;
   onMenu: () => void;
   onAdd: () => void;
@@ -125,7 +127,10 @@ export function Capsule({
         whileTap={{ scale: 0.88 }}
         className="grid h-13 w-14 place-items-center rounded-full text-foreground"
       >
-        <Icon path={ICONS.menu} className="size-5.5 [stroke-width:1.8]" />
+        <Icon
+          path={icon}
+          className={icon === ICONS.menu ? "size-5.5 [stroke-width:1.8]" : "size-5.5"}
+        />
       </motion.button>
       <motion.button
         type="button"

@@ -67,12 +67,9 @@ export function SleepSky() {
  */
 export function SleepHero({
   coach,
-  latency,
   manual,
 }: {
   coach: Coach;
-  /** За сколько минут засыпает. */
-  latency: number;
   /** Последняя ночь записана вручную: подъём у неё не поправляют. */
   manual: boolean;
 }) {
@@ -84,7 +81,6 @@ export function SleepHero({
   const marks = ACTIONS.map((action) => ({ ...action, ...state.sleepMarks[action.kind] }));
   const open = marks.filter((item) => item.state === "open");
   const late = marks.filter((item) => item.state === "late");
-  const done = marks.filter((item) => item.state === "done" && item.at);
 
   // Утреннее окно открыто — главное подъём, о вечере поговорим потом.
   const morning = isOpen && !isBed;
@@ -99,7 +95,7 @@ export function SleepHero({
           time(coach.wakeAt),
           coach.rescue
             ? t("Поставь будильник и спи. Выйдет {0}", formatDuration(coach.sleep))
-            : t("Поставь будильник и спи. Отметить подъём можно за час до него"),
+            : t("Поставь будильник и спи"),
         ]
       : now
         ? [t("Пора спать"), formatDuration(coach.sleep), t("сна, если лечь сейчас")]
@@ -133,22 +129,16 @@ export function SleepHero({
             <Advice coach={coach} time={time} />
           </p>
         )}
-        {done.map(({ kind, at }) => (
-          <p
-            key={kind}
-            className="mt-2 flex items-center justify-center gap-1.5 text-sm text-muted"
-          >
+        {/* Одна тихая строка: отметка принята. Ночью она уже не нужна, время видно в «Ночах». */}
+        {!now && state.sleepMarks[asleep ? "bed" : "wake"].state === "done" && (
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-sm text-muted">
             <Icon path={ICONS.check} className="size-3.5 text-done" />
-            {kind === "bed"
-              ? t(
-                  "Отбой в {0}, сон считаем с {1}",
-                  iso(at!),
-                  time(new Date(Date.parse(at!) + latency * 60_000)),
-                )
-              : t("Подъём отмечен в {0}", iso(at!))}
+            {asleep
+              ? t("Отбой в {0}", iso(state.sleepMarks.bed.at!))
+              : t("Подъём в {0}", iso(state.sleepMarks.wake.at!))}
           </p>
-        ))}
-        {missed && <p className="mt-2 text-sm text-glow">{missed}</p>}
+        )}
+        {missed && !now && <p className="mt-2 text-sm text-glow">{missed}</p>}
       </div>
 
       {coach.kind === "drift" && !morning && (
@@ -213,58 +203,33 @@ function Advice({ coach, time }: { coach: Coach; time: (at: Date) => string }) {
   if (rescue && sleepIn) {
     return rescue.work
       ? t(
-          "Это мало, но позже не успеешь к началу. Можно прийти позже — поспи до {0}. Нельзя — вздремни днём 20 минут и не садись за руль.",
+          "Мало, но позже не успеешь. Можешь прийти позже — поспи до {0}. За руль не садись",
           time(sleepIn),
         )
-      : t(
-          "Подъём по графику оставил бы {0} сна. Лучше поспи, но встань не позже {1}: иначе вечером не уснёшь.",
-          formatDuration(rescue.minutes),
-          time(sleepIn),
-        );
+      : t("Поспи подольше, но встань не позже {0}", time(sleepIn));
   }
-  if (kind === "drift") {
-    return t(
-      "Настолько позже графика ты ложишься последние ночи. Сразу вернуться не выйдет: просто не уснёшь. Поставим график на твоё время и за каждую ночь вовремя будем сдвигать его на 15 минут.",
-    );
-  }
+  if (kind === "drift") return t("Вернём прежний график шагами по 15 минут за ночь");
   if (kind === "short" && last) {
-    const slept = t(
-      "Прошлой ночью отбой был в {0}, вышло {1}.",
-      last.bed,
-      formatDuration(last.minutes),
-    );
-    const plan =
-      early > 0
-        ? t(
-            "Сегодня ложись на {0} раньше графика, а вставай как обычно, в {1}.",
-            formatDuration(early),
-            wake,
-          )
-        : t("Ложись по графику и встань в {0}: раньше обычного скорее всего не уснёшь.", wake);
-    return `${slept} ${plan}`;
+    return early > 0
+      ? t(
+          "Прошлой ночью вышло {0}, поэтому на {1} раньше",
+          formatDuration(last.minutes),
+          formatDuration(early),
+        )
+      : t("Прошлой ночью вышло {0}. Встань в {1}", formatDuration(last.minutes), wake);
   }
   if (kind === "debt") {
     return early > 0
       ? t(
-          "За неделю не хватило {0} сна. Добирай понемногу: сегодня на {1} раньше графика, подъём прежний.",
+          "За неделю не хватило {0}, поэтому на {1} раньше",
           formatDuration(debt),
           formatDuration(early),
         )
-      : t(
-          "За неделю не хватило {0} сна. Ложись по графику несколько ночей подряд.",
-          formatDuration(debt),
-        );
+      : t("За неделю не хватило {0} сна", formatDuration(debt));
   }
-  if (kind === "step") {
-    return t(
-      "Это шаг к твоей цели. Ляжешь вовремя и встанешь в {0} — завтра на 15 минут раньше.",
-      wake,
-    );
-  }
-  if (kind === "empty") {
-    return t("Отметь отбой вечером и подъём утром. После первой ночи совет будет про твой сон.");
-  }
-  return t("Ты в режиме. Встань в {0}, и так же завтра.", wake);
+  if (kind === "step") return t("Шаг к твоей цели. Встань в {0}", wake);
+  if (kind === "empty") return t("Отметь отбой вечером и подъём утром");
+  return t("Ты в режиме. Встань в {0}", wake);
 }
 
 /** Режим уехал: график ставится туда, где человек сейчас, и шагами идёт обратно. */

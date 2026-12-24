@@ -25,7 +25,7 @@ export function SleepScreen({
   plan: SleepPlan;
   tuned: boolean;
   today: string;
-  /** Автоотметка с iPhone, под графиком. */
+  /** Автоотметка с iPhone, в окне графика. */
   auto: ReactNode;
 }) {
   const { state } = useToday();
@@ -45,17 +45,10 @@ export function SleepScreen({
 
   return (
     <>
-      <SleepHero
-        coach={coach}
-        latency={fallAsleep(plan.answers)}
-        manual={nights.some(({ day, manual }) => day === today && manual)}
-      />
-      <div className="grid gap-x-14 gap-y-10 pb-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <SleepHero coach={coach} manual={nights.some(({ day, manual }) => day === today && manual)} />
+      <div className="grid gap-4 md:grid-cols-2">
         <SleepToday coach={coach} />
-        <div>
-          <SleepSettings schedule={schedule} plan={plan} tuned={tuned} />
-          {auto}
-        </div>
+        <SleepSettings schedule={schedule} plan={plan} tuned={tuned} auto={auto} />
       </div>
       <Nights
         nights={nights}
@@ -63,7 +56,7 @@ export function SleepScreen({
         latency={fallAsleep(plan.answers)}
         today={today}
       />
-      <div className="mt-4">
+      <div className="mt-2">
         <SleepGuides suited={guidesFor(coach.kind, plan.answers?.troubles ?? [])} />
       </div>
     </>
