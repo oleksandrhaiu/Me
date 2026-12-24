@@ -5,7 +5,7 @@ import { Icon, ICONS } from "@/components/icon";
 import { t } from "@/lib/i18n";
 import { amountOf, isAmount, isGoal, MAX_AMOUNT, MAX_GOAL, MAX_UNIT } from "@/lib/rules/habit-goal";
 import type { TodayHabit } from "@/lib/today/types";
-import { Choices, PILL } from "./form-parts";
+import { Choices, Field, PILL } from "./form-parts";
 
 /** Цель в форме, как её набирают: пустое поле — ещё не число. */
 export interface GoalDraft {
@@ -39,6 +39,10 @@ const examples = (): Omit<GoalDraft, "on">[] => [
   { goal: "50", unit: t("раз"), step: "10" },
 ];
 
+/** На телефоне 16 px: от меньшего Safari приближает страницу. */
+const INPUT =
+  "h-8 rounded-lg bg-foreground/6 px-2.5 text-sm font-semibold tabular-nums outline-none focus:bg-foreground/12 pointer-coarse:h-10 pointer-coarse:text-base";
+
 const digits = (text: string) => text.replace(/\D/g, "").slice(0, String(MAX_GOAL).length);
 
 /** «Отметка» или «Количество»: сколько нужно за день и сколько прибавляет нажатие. */
@@ -51,19 +55,23 @@ export function GoalFields({
 }) {
   const set = (patch: Partial<GoalDraft>) => onChange({ ...value, ...patch });
   return (
-    <>
-      <Choices
-        label={t("Что отмечать")}
-        options={[
-          { key: "check", label: t("Отметка") },
-          { key: "goal", label: t("Количество") },
-        ]}
-        value={value.on ? "goal" : "check"}
-        onChange={(key) => set({ on: key === "goal" })}
-      />
+    <Field
+      title={t("Что отмечать")}
+      control={
+        <Choices
+          label={t("Что отмечать")}
+          options={[
+            { key: "check", label: t("Отметка") },
+            { key: "goal", label: t("Количество") },
+          ]}
+          value={value.on ? "goal" : "check"}
+          onChange={(key) => set({ on: key === "goal" })}
+        />
+      }
+    >
       {value.on && (
         <>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {examples().map((item) => (
               <button
                 key={item.unit}
@@ -76,14 +84,14 @@ export function GoalFields({
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
-            <span className="flex-1 font-semibold">{t("В день")}</span>
+          <div className="flex items-center gap-1.5 text-sm">
+            <span className="flex-1 text-muted">{t("В день")}</span>
             <input
               inputMode="numeric"
               aria-label={t("Сколько в день")}
               value={value.goal}
               onChange={(event) => set({ goal: digits(event.target.value) })}
-              className="field w-20 text-center tabular-nums"
+              className={`${INPUT} w-16 text-center`}
             />
             <input
               aria-label={t("В чём считать")}
@@ -92,11 +100,11 @@ export function GoalFields({
               onChange={(event) => set({ unit: event.target.value })}
               maxLength={MAX_UNIT}
               autoComplete="off"
-              className="field w-32"
+              className={`${INPUT} w-28`}
             />
           </div>
-          <div className="flex items-center gap-2">
-            <span className="flex-1 font-semibold">{t("Одно нажатие")}</span>
+          <div className="flex items-center gap-1.5 text-sm">
+            <span className="flex-1 text-muted">{t("Одно нажатие")}</span>
             <span aria-hidden className="text-muted">
               +
             </span>
@@ -105,7 +113,7 @@ export function GoalFields({
               aria-label={t("Сколько прибавляет нажатие")}
               value={value.step}
               onChange={(event) => set({ step: digits(event.target.value) })}
-              className="field w-20 text-center tabular-nums"
+              className={`${INPUT} w-16 text-center`}
             />
           </div>
           {!readDraft(value) && (
@@ -115,7 +123,7 @@ export function GoalFields({
           )}
         </>
       )}
-    </>
+    </Field>
   );
 }
 

@@ -86,17 +86,20 @@ export function TabIcon({
   tab,
   person,
   active,
+  size = "size-6",
 }: {
   tab: (typeof TABS)[number];
   person: Pick<Person, "name" | "emoji" | "photo">;
   active: boolean;
+  /** На телефоне: чем больше разделов в меню, тем меньше. */
+  size?: string;
 }) {
-  if (!tab.icon) return <Avatar person={person} className="size-6 text-sm" />;
+  if (!tab.icon) return <Avatar person={person} className={`${size} text-sm`} />;
   return (
     <svg
       aria-hidden
       viewBox="0 0 24 24"
-      className={`size-6 md:size-4.5 ${active ? "text-primary" : ""}`}
+      className={`${size} md:size-4.5 ${active ? "text-primary" : ""}`}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.9"
@@ -109,10 +112,18 @@ export function TabIcon({
 }
 
 const ITEM =
-  "relative flex flex-col items-center gap-0.5 rounded-full py-1 text-[0.6875rem] font-semibold transition-colors duration-150 active:scale-97 md:h-9 md:flex-row md:gap-2 md:px-4 md:py-0 md:text-sm pointer-coarse:md:h-11";
+  "relative flex flex-col items-center gap-0.5 rounded-full py-1 font-semibold transition-colors duration-150 active:scale-97 md:h-9 md:flex-row md:gap-2 md:px-4 md:py-0 md:text-sm pointer-coarse:md:h-11";
+
+/** Размер значка и подписи на телефоне по числу кнопок: до четырёх — обычный, дальше каждая ужимает меню. */
+const FIT = [
+  { icon: "size-6", text: "text-[0.6875rem]" },
+  { icon: "size-5.5", text: "text-[0.65625rem]" },
+  { icon: "size-5.5", text: "text-[0.625rem] tracking-tight" },
+  { icon: "size-5", text: "text-[0.5625rem] tracking-tight" },
+];
 
 /**
- * На телефоне нижнее меню, как в Todoist: один–три раздела на выбор и «Обзор» со всем остальным
+ * На телефоне нижнее меню, как в Todoist: разделы на выбор, хоть все, и «Обзор» со всем остальным
  * (browse-sheet.tsx). На компьютере полоса
  * сверху: разделы по центру, человек справа. Без игр в настройках нет и раздела игр.
  */
@@ -147,6 +158,7 @@ export function AppNav({
   // «Я» на компьютере стоит справа, а не в ряду.
   const first = tabs.find(({ icon }) => icon) ?? TABS[0];
   const pinned = tabs.filter(({ key }) => prefs.mobileTabs.includes(key));
+  const fit = FIT[Math.min(FIT.length - 1, Math.max(0, pinned.length + 1 - 4))];
   const rest = tabs.filter(({ key }) => !prefs.mobileTabs.includes(key));
   const restActive = rest.some(({ href }) => isActive(href, pathname));
 
@@ -229,9 +241,9 @@ export function AppNav({
                   if (!browse) pressAgain(tab.href);
                 }}
                 aria-current={active ? "page" : undefined}
-                className={`${ITEM} ${active ? "text-foreground" : "text-muted hover:text-foreground"}`}
+                className={`${ITEM} ${fit.text} ${active ? "text-foreground" : "text-muted hover:text-foreground"}`}
               >
-                <TabIcon tab={tab} person={person} active={active} />
+                <TabIcon tab={tab} person={person} active={active} size={fit.icon} />
                 {tab.label}
               </Link>
             </Reorder.Item>
@@ -242,12 +254,12 @@ export function AppNav({
             type="button"
             aria-expanded={browse}
             onClick={() => setSheet(browse ? null : "browse")}
-            className={`${ITEM} w-full ${browse || restActive ? "text-foreground" : "text-muted"}`}
+            className={`${ITEM} ${fit.text} w-full ${browse || restActive ? "text-foreground" : "text-muted"}`}
           >
-            <span className="grid size-6 place-items-center">
+            <span className={`grid place-items-center ${fit.icon}`}>
               <Icon
                 path={ICONS.browse}
-                className={`size-5.5 ${browse || restActive ? "text-primary" : ""}`}
+                className={`size-[92%] ${browse || restActive ? "text-primary" : ""}`}
               />
             </span>
             {t("Обзор")}

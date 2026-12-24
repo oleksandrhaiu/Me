@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon, ICONS } from "@/components/icon";
 import { Unfold } from "@/components/unfold";
 import { formatDay, formatShortDay } from "@/components/today/format";
 import { plural, t } from "@/lib/i18n";
@@ -14,7 +15,7 @@ const TERMS = [21, 30, 100];
 const termOf = (start: string, end: string) => daysBetween(start, end) + 1;
 const formatTerm = (days: number) => plural(days, "день|дня|дней");
 
-/** Начало и конец — две плитки с датами, под ними готовые сроки. Календарь открывается, только если нажать на дату. */
+/** Начало и конец — две строки с датами. Нажал на дату — под ней календарь, у конца ещё и готовые сроки. */
 export function HabitDates({
   start,
   end,
@@ -27,35 +28,66 @@ export function HabitDates({
   onChange: (start: string, end: string | null) => void;
 }) {
   const [open, setOpen] = useState<"start" | "end" | null>(null);
-  const term = end && termOf(start, end);
-  const tile = (key: "start" | "end", label: string, value: string) => (
+  const term = end ? termOf(start, end) : null;
+  const date = (key: "start" | "end", label: string, value: string) => (
     <button
       type="button"
+      aria-label={`${label}: ${value}`}
       aria-expanded={open === key}
       onClick={() => setOpen(open === key ? null : key)}
-      className={`flex min-h-14 flex-col justify-center rounded-control px-3.5 text-left transition-colors ${
-        open === key ? "bg-primary/20" : "bg-foreground/4 hover:bg-foreground/8"
-      }`}
+      className="-mr-2 flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted tabular-nums transition-colors hover:bg-foreground/8 hover:text-foreground aria-expanded:text-foreground pointer-coarse:h-10"
     >
-      <span className="text-xs text-muted">{label}</span>
-      <span className="font-semibold tabular-nums">{value}</span>
+      {value}
+      <Icon
+        path={ICONS.next}
+        className={`size-3 transition-transform duration-200 ${open === key ? "-rotate-90" : "rotate-90"}`}
+      />
     </button>
   );
+  const ending =
+    end && term ? `${formatShortDay(end, today, true)}, ${formatTerm(term)}` : t("Без срока");
 
   return (
-    <Field
-      title={t("Длительность")}
-      aside={term && <span className="text-muted tabular-nums">{formatTerm(term)}</span>}
-    >
-      <div className="grid grid-cols-2 gap-1.5">
-        {tile("start", t("Начало"), formatShortDay(start, today, true))}
-        {tile("end", t("Конец"), end ? formatShortDay(end, today, true) : t("Без срока"))}
-      </div>
-      <Unfold show={open !== null}>
-        <div className="py-1">
-          {open === "end" ? (
+    <div className="group-card">
+      <Field
+        title={t("Начало")}
+        control={date("start", t("Начало"), formatShortDay(start, today, true))}
+      >
+        <Unfold show={open === "start"}>
+          <DayMonth
+            value={start}
+            from={addDays(today, -MAX_START_DAYS)}
+            to={addDays(today, MAX_START_DAYS)}
+            today={today}
+            // Срок той же длины едет вместе с началом.
+            onPick={(day) => {
+              onChange(day, term ? addDays(day, term - 1) : null);
+              setOpen(null);
+            }}
+          />
+        </Unfold>
+      </Field>
+      <Field title={t("Конец")} control={date("end", t("Конец"), ending)}>
+        <Unfold show={open === "end"}>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {[null, ...TERMS].map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={term === days}
+                  onClick={() => {
+                    onChange(start, days ? addDays(start, days - 1) : null);
+                    setOpen(null);
+                  }}
+                  className={PILL}
+                >
+                  {days ? formatTerm(days) : t("Без срока")}
+                </button>
+              ))}
+            </div>
             <DayMonth
-              key={`end-${start}`}
+              key={start}
               value={end}
               from={start}
               to={addDays(start, MAX_TERM - 1)}
@@ -65,39 +97,10 @@ export function HabitDates({
                 setOpen(null);
               }}
             />
-          ) : (
-            <DayMonth
-              key="start"
-              value={start}
-              from={addDays(today, -MAX_START_DAYS)}
-              to={addDays(today, MAX_START_DAYS)}
-              today={today}
-              // Срок той же длины едет вместе с началом.
-              onPick={(day) => {
-                onChange(day, term ? addDays(day, term - 1) : null);
-                setOpen(null);
-              }}
-            />
-          )}
-        </div>
-      </Unfold>
-      <div className="flex flex-wrap gap-1.5">
-        {[null, ...TERMS].map((days) => (
-          <button
-            key={days}
-            type="button"
-            aria-pressed={term === days}
-            onClick={() => {
-              onChange(start, days ? addDays(start, days - 1) : null);
-              setOpen(null);
-            }}
-            className={PILL}
-          >
-            {days ? formatTerm(days) : t("Без срока")}
-          </button>
-        ))}
-      </div>
-    </Field>
+          </div>
+        </Unfold>
+      </Field>
+    </div>
   );
 }
 

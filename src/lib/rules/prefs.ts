@@ -30,7 +30,6 @@ export const hasGames = (mode: string) => mode === "points" || mode === "tracker
 /** Разделы, которые можно поставить в нижнее меню телефона. */
 export const MOBILE_TABS = ["tasks", "focus", "games", "sleep", "habits", "me"] as const;
 export type MobileTab = (typeof MOBILE_TABS)[number];
-export const MAX_MOBILE_TABS = 3;
 
 /** Цель дня в «Делах»: plan — строка плана, games — плашка с играми после дела, off — нигде. */
 export const GOAL_VIEWS = ["plan", "games", "off"] as const;
@@ -182,9 +181,7 @@ export function readPrefs(body: Record<string, unknown>) {
     const tabs = body.mobileTabs;
     if (!Array.isArray(tabs) || !tabs.every(isTab)) throw invalid();
     const unique = [...new Set(tabs)];
-    if (unique.length < 1 || unique.length > MAX_MOBILE_TABS) {
-      throw new RuleError(t("В меню от одного до трёх разделов"), 400);
-    }
+    if (unique.length < 1) throw new RuleError(t("В меню нужен хотя бы один раздел"), 400);
     row.mobile_tabs = unique;
   }
   if (Object.keys(row).length === 0) throw invalid();

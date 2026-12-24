@@ -141,7 +141,8 @@ function MenuCard({ person, path, onPick }: { person: Me; path: string; onPick: 
     </Link>
   );
   // Профиль открывает сама шапка с именем.
-  const pages = ME_PAGES.filter(({ href }) => href !== "/me");
+  const pages = ME_PAGES.filter(({ href }) => href !== "/me" && href !== "/settings");
+  const settings = ME_PAGES.find(({ href }) => href === "/settings")!;
 
   // fixed, а не absolute: снимок для затухания переезжает в body и должен остаться на месте.
   return (
@@ -182,6 +183,8 @@ function MenuCard({ person, path, onPick }: { person: Me; path: string; onPick: 
         {pages.map(({ href, label, icon }) => row(href, label, icon))}
         <hr className="mx-3 my-1.5 border-foreground/8" />
         {row("/state", t("Болеешь или нет сил?"), ICONS.calm)}
+        {/* Настройки последние: там их и ищут. */}
+        {row(settings.href, settings.label, settings.icon)}
       </nav>
     </div>
   );

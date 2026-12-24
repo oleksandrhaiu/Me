@@ -56,7 +56,8 @@ describe("настройки", () => {
     expect(readPrefs({ mobileTabs: ["focus", "focus", "sleep"] })).toEqual({
       mobile_tabs: ["focus", "sleep"],
     });
-    expect(() => readPrefs({ mobileTabs: ["tasks", "focus", "games", "sleep"] })).toThrow();
+    const all = ["tasks", "focus", "games", "sleep", "habits", "me"];
+    expect(readPrefs({ mobileTabs: all })).toEqual({ mobile_tabs: all });
     expect(() => readPrefs({ pointsMode: "chaos" })).toThrow();
     expect(() => readPrefs({})).toThrow();
     expect(DEFAULT_PREFS.mobileTabs).toHaveLength(3);

@@ -172,7 +172,6 @@ export function HabitDetail({
         </button>
         <LookButton
           ref={look}
-          small
           emoji={habit.emoji ?? null}
           color={habit.color ?? null}
           open={picking}
@@ -216,7 +215,7 @@ export function HabitDetail({
       {habitTab === "setup" ? (
         <>
           <HabitSetup habit={habit} />
-          <div className="mt-auto flex flex-wrap gap-2 border-t border-foreground/6 pt-4">
+          <div className="relative z-10 mt-auto flex flex-wrap gap-2 border-t border-foreground/6 pt-4">
             <button type="button" onClick={() => setAsking("reset")} className="btn btn-sm">
               {t("Начать заново")}
             </button>

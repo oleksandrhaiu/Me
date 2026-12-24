@@ -32,14 +32,6 @@ import { partLabel } from "./habit-look";
 import { LINKS } from "./habit-sleep";
 import { PanelHead } from "./panel-head";
 
-const PART_ICONS = {
-  any: ICONS.focus,
-  morning: ICONS.sunrise,
-  day: ICONS.sun,
-  evening: ICONS.moon,
-} as const;
-const LINK_ICONS = { none: ICONS.check, wake: ICONS.sunrise, sleep: ICONS.moon } as const;
-
 /** Курсор сразу в названии, экран на месте. */
 const focusQuietly = (input: HTMLInputElement | null) => input?.focus({ preventScroll: true });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -173,8 +165,8 @@ function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => voi
       data-dirty={(habit ? changed : Boolean(title)) || undefined}
       className={
         habit
-          ? "flex flex-col gap-7"
-          : "screen-in flex flex-col gap-7 p-5 max-md:min-h-[88dvh] md:px-8"
+          ? "flex flex-col gap-3"
+          : "screen-in flex flex-col gap-3 p-5 max-md:min-h-[88dvh] md:px-6"
       }
     >
       {onClose && (
@@ -189,7 +181,7 @@ function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => voi
         </PanelHead>
       )}
       {!habit && (
-        <div className="flex items-center gap-2">
+        <div className="-ml-1 flex items-center gap-1 pb-1">
           <LookButton
             ref={look}
             emoji={emoji}
@@ -226,137 +218,145 @@ function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => voi
             ref={focusQuietly}
             autoComplete="off"
             enterKeyHint="done"
-            className="h-14 min-w-0 flex-1 rounded-control bg-transparent px-3 text-xl font-bold outline-none transition-colors placeholder:text-muted/70 hover:bg-foreground/4 focus:bg-foreground/6"
+            className="h-11 min-w-0 flex-1 rounded-control bg-transparent px-2 text-xl font-bold outline-none transition-colors placeholder:text-muted/70 hover:bg-foreground/4 focus:bg-foreground/6"
           />
         </div>
       )}
 
-      <Field
-        title={t("Повтор")}
-        aside={
-          <span
-            className={`truncate text-right ${schedule === undefined ? "text-danger" : "text-muted"}`}
-          >
-            {schedule === undefined ? t("Выбери хотя бы один день") : scheduleLabel(schedule)}
-          </span>
-        }
-      >
-        <Choices
-          label={t("Повтор")}
-          options={[
-            { key: "weeks", label: t("По дням") },
-            { key: "every", label: t("Через дни") },
-            { key: "times", label: t("За неделю") },
-          ]}
-          value={kind}
-          onChange={setKind}
-        />
-        {kind === "times" ? (
-          <>
-            <Stepper value={times} min={1} max={MAX_TIMES} onChange={setTimes}>
-              {t("{0} в неделю", plural(times, "раз|раза|раз"))}
-            </Stepper>
-            <p className="text-sm text-muted">{t("Дни любые, стрик считается неделями")}</p>
-          </>
-        ) : kind === "weeks" ? (
-          <>
-            {weeks.map((days, index) => (
-              <div key={index} className="flex flex-col gap-1">
-                {weeks.length > 1 && (
-                  <div className="flex h-7 items-center gap-2 text-sm">
-                    <span className="font-semibold">{t("Неделя {0}", index + 1)}</span>
-                    {index === now && <span className="text-muted">{t("идёт сейчас")}</span>}
-                    <button
-                      type="button"
-                      aria-label={t("Убрать неделю {0}", index + 1)}
-                      title={t("Убрать")}
-                      onClick={() => setWeeks(weeks.toSpliced(index, 1))}
-                      className="icon-btn -my-2 -mr-2 ml-auto"
-                    >
-                      <Icon path={ICONS.cross} className="size-3.5" />
-                    </button>
-                  </div>
-                )}
-                <WeekdayPicker
-                  label={t("Неделя {0}", index + 1)}
-                  value={days}
-                  onChange={(next) => setWeeks(weeks.with(index, next))}
+      <div className="group-card">
+        <Field
+          title={t("Повтор")}
+          control={
+            <span
+              className={`min-w-0 truncate text-sm ${schedule === undefined ? "text-danger" : "text-muted"}`}
+            >
+              {schedule === undefined ? t("Выбери хотя бы один день") : scheduleLabel(schedule)}
+            </span>
+          }
+        >
+          <Choices
+            wide
+            label={t("Повтор")}
+            options={[
+              { key: "weeks", label: t("По дням") },
+              { key: "every", label: t("Через дни") },
+              { key: "times", label: t("За неделю") },
+            ]}
+            value={kind}
+            onChange={setKind}
+          />
+          {kind === "times" ? (
+            <>
+              <Stepper value={times} min={1} max={MAX_TIMES} onChange={setTimes}>
+                {t("{0} в неделю", plural(times, "раз|раза|раз"))}
+              </Stepper>
+              <p className="text-sm text-muted">{t("Дни любые, стрик считается неделями")}</p>
+            </>
+          ) : kind === "weeks" ? (
+            <>
+              {weeks.map((days, index) => (
+                <div key={index} className="flex flex-col gap-1">
+                  {weeks.length > 1 && (
+                    <div className="flex h-7 items-center gap-2 text-sm">
+                      <span className="font-semibold">{t("Неделя {0}", index + 1)}</span>
+                      {index === now && <span className="text-muted">{t("идёт сейчас")}</span>}
+                      <button
+                        type="button"
+                        aria-label={t("Убрать неделю {0}", index + 1)}
+                        title={t("Убрать")}
+                        onClick={() => setWeeks(weeks.toSpliced(index, 1))}
+                        className="icon-btn -my-2 -mr-2 ml-auto"
+                      >
+                        <Icon path={ICONS.cross} className="size-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  <WeekdayPicker
+                    label={t("Неделя {0}", index + 1)}
+                    value={days}
+                    onChange={(next) => setWeeks(weeks.with(index, next))}
+                  />
+                </div>
+              ))}
+              {weeks.length < MAX_WEEKS && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    // Вторая неделя начинается с остальных дней: пн, ср, пт — потом вт, чт, сб, вс.
+                    setWeeks([
+                      ...weeks,
+                      weeks.length === 1 && weeks[0].length < 7
+                        ? ALL_DAYS.filter((day) => !weeks[0].includes(day))
+                        : weeks.at(-1)!,
+                    ])
+                  }
+                  className="-my-0.5 -ml-2 flex items-center gap-1.5 self-start rounded-lg px-2 py-1 text-sm font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground pointer-coarse:min-h-11"
+                >
+                  <Icon path={ICONS.plus} />
+                  {weeks.length === 1 ? t("Чередовать недели") : t("Ещё неделя")}
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <Stepper value={step} min={2} max={MAX_EVERY} onChange={setStep}>
+                {step === 2 ? t("Через день") : t("Раз в {0}", plural(step, "день|дня|дней"))}
+              </Stepper>
+              {going && (
+                <Choices
+                  label={t("Начать")}
+                  options={[
+                    { key: "today", label: t("С сегодня") },
+                    { key: "tomorrow", label: t("С завтра") },
+                  ]}
+                  value={fromToday ? "today" : "tomorrow"}
+                  onChange={(key) => setFromToday(key === "today")}
                 />
-              </div>
-            ))}
-            {weeks.length < MAX_WEEKS && (
-              <button
-                type="button"
-                onClick={() =>
-                  // Вторая неделя начинается с остальных дней: пн, ср, пт — потом вт, чт, сб, вс.
-                  setWeeks([
-                    ...weeks,
-                    weeks.length === 1 && weeks[0].length < 7
-                      ? ALL_DAYS.filter((day) => !weeks[0].includes(day))
-                      : weeks.at(-1)!,
-                  ])
-                }
-                className="-ml-2 flex items-center gap-1.5 self-start rounded-lg px-2 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-foreground/8 hover:text-foreground pointer-coarse:min-h-11"
-              >
-                <Icon path={ICONS.plus} />
-                {weeks.length === 1 ? t("Чередовать недели") : t("Ещё неделя")}
-              </button>
-            )}
-          </>
-        ) : (
+              )}
+            </>
+          )}
+        </Field>
+        <Field
+          title={t("Время дня")}
+          control={
+            <Choices
+              wide={phone}
+              label={t("Время дня")}
+              options={(["any", ...PARTS] as const).map((key) => ({
+                key,
+                label: key === "any" ? t("Любое") : partLabel(key),
+              }))}
+              value={part}
+              onChange={setPart}
+            />
+          }
+        />
+      </div>
+      <div className="group-card">
+        {link === "none" && (
           <>
-            <Stepper value={step} min={2} max={MAX_EVERY} onChange={setStep}>
-              {step === 2 ? t("Через день") : t("Раз в {0}", plural(step, "день|дня|дней"))}
-            </Stepper>
-            {going && (
-              <Choices
-                label={t("Начать")}
-                options={[
-                  { key: "today", label: t("С сегодня") },
-                  { key: "tomorrow", label: t("С завтра") },
-                ]}
-                value={fromToday ? "today" : "tomorrow"}
-                onChange={(key) => setFromToday(key === "today")}
-              />
-            )}
+            <HabitReminders value={reminds} onChange={setReminds} />
+            <GoalFields value={draft} onChange={setDraft} />
           </>
         )}
-      </Field>
-      <Field title={t("Время дня")}>
-        <Choices
-          label={t("Время дня")}
-          options={(["any", ...PARTS] as const).map((key) => ({
-            key,
-            label: key === "any" ? t("Любое") : partLabel(key),
-            icon: PART_ICONS[key],
-          }))}
-          value={part}
-          onChange={setPart}
-        />
-      </Field>
-      {link === "none" && (
-        <>
-          <HabitReminders value={reminds} onChange={setReminds} />
-          <Field title={t("Что отмечать")}>
-            <GoalFields value={draft} onChange={setDraft} />
+        {links.length > 1 && (
+          <Field
+            title={t("Как отмечать")}
+            control={
+              <Choices
+                label={t("Как отмечать")}
+                options={links.map(({ key, label }) => ({ key, label: label() }))}
+                value={link}
+                onChange={setLink}
+              />
+            }
+          >
+            {link !== "none" && (
+              <p className="text-sm text-muted">{LINKS.find(({ key }) => key === link)?.note()}</p>
+            )}
           </Field>
-        </>
-      )}
-      {links.length > 1 && (
-        <Field title={t("Как отмечать")}>
-          <Choices
-            label={t("Как отмечать")}
-            options={links.map(({ key, label }) => ({
-              key,
-              label: label(),
-              icon: LINK_ICONS[key],
-            }))}
-            value={link}
-            onChange={setLink}
-          />
-          <p className="text-sm text-muted">{LINKS.find(({ key }) => key === link)?.note()}</p>
-        </Field>
-      )}
+        )}
+      </div>
       <HabitDates
         start={start}
         end={end}
@@ -369,7 +369,8 @@ function HabitForm({ habit, onClose }: { habit?: TodayHabit; onClose?: () => voi
 
       {/* Поменяли — кнопка выходит снизу и остаётся под рукой. Не меняли — её нет. */}
       {habit && (
-        <div className="sticky bottom-0 z-10 -mt-3 bg-raised xl:bg-pane">
+        // Фон тянется и под кнопку: у листа телефона снизу ещё отступ, форма в нём просвечивала.
+        <div className="sticky bottom-0 z-10 -mt-3 bg-raised after:absolute after:inset-x-0 after:top-full after:h-16 after:bg-inherit xl:bg-pane">
           <Unfold show={changed || !rules}>
             <div className="pt-3 pb-5">
               <button

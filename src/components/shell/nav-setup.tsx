@@ -8,13 +8,13 @@ import { usePrefs } from "@/components/settings/prefs-settings";
 import { Switch } from "@/components/switch";
 import { useToday } from "@/components/today/today-provider";
 import { t } from "@/lib/i18n";
-import { hasGames, MAX_MOBILE_TABS, type MobileTab } from "@/lib/rules/prefs";
+import { hasGames, type MobileTab } from "@/lib/rules/prefs";
 import { inOrder } from "@/lib/rules/sidebar";
 import { TABS } from "./app-nav";
 import { saveNavOrder } from "./nav-order";
 
 /**
- * Нижнее меню телефона: от одного до трёх разделов и их порядок, остальное — в «Обзоре». Меню под листом
+ * Нижнее меню телефона: сколько угодно разделов и их порядок, остальное — в «Обзоре». Меню под листом
  * меняется сразу. Порядок общий с главным меню на компьютере.
  */
 export function NavSetup() {
@@ -44,7 +44,7 @@ export function NavSetup() {
   return (
     <SettingGroup
       title={t("Нижнее меню")}
-      note={t("До трёх разделов внизу экрана, остальное — в «Обзоре»")}
+      note={t("Чем больше разделов, тем компактнее меню. Остальное — в «Обзоре»")}
     >
       <Reorder.Group
         axis="y"
@@ -59,7 +59,7 @@ export function NavSetup() {
               key={tab.key}
               tab={tab}
               on={on}
-              disabled={on ? chosen.length === 1 : chosen.length >= MAX_MOBILE_TABS}
+              disabled={on && chosen.length === 1}
               onChange={() =>
                 void change({
                   mobileTabs: on

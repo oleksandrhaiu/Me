@@ -1,25 +1,27 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Icon } from "@/components/icon";
+import { Highlight } from "@/components/highlight";
 
-/** Часть формы: тихое название и сразу сам выбор под ним, раскрывать ничего не нужно. */
+/**
+ * Строка формы внутри group-card, как в настройках: название слева, выбор справа. Не влезло рядом — выбор
+ * уходит ниже во всю ширину. Всё, что раскрывается от выбора, — под ними (children).
+ */
 export function Field({
   title,
-  aside,
+  control,
   children,
 }: {
   title: string;
-  /** Справа от названия: то, что стоит сказать словами. */
-  aside?: ReactNode;
-  children: ReactNode;
+  control: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-2.5">
-      <h3 className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="font-semibold text-muted">{title}</span>
-        {aside}
-      </h3>
+    <section aria-label={title} className="row-line flex flex-col gap-2 px-3 py-2">
+      <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1.5">
+        <h3 className="flex-1 text-sm font-semibold whitespace-nowrap">{title}</h3>
+        {control}
+      </div>
       {children}
     </section>
   );
@@ -27,42 +29,39 @@ export function Field({
 
 /** Готовый вариант: единица или срок. Тихая капсула, выбранная — цветом темы. */
 export const PILL =
-  "min-h-9 rounded-full bg-foreground/5 px-3.5 text-sm font-semibold text-muted transition-colors hover:bg-foreground/10 hover:text-foreground aria-pressed:bg-primary/20 aria-pressed:text-foreground pointer-coarse:min-h-11";
+  "h-8 rounded-full bg-foreground/5 px-3 text-sm font-semibold text-muted transition-colors hover:bg-foreground/10 hover:text-foreground aria-pressed:bg-primary/20 aria-pressed:text-foreground pointer-coarse:h-10";
 
-/** Выбор из двух–четырёх вариантов в ряд: тихие плитки, выбранная — цветом темы. */
+/** Выбор из двух–четырёх вариантов: одна низкая капсула, подсветка переезжает. */
 export function Choices<T extends string>({
   label,
   options,
   value,
   onChange,
+  wide = false,
 }: {
   label: string;
-  options: readonly { key: T; label: string; icon?: string }[];
+  options: readonly { key: T; label: string }[];
   value: T;
   onChange: (key: T) => void;
+  /** Во всю ширину карточки: выбор стоит под названием. */
+  wide?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1.5">
+    <div
+      role="group"
+      aria-label={label}
+      className={`relative flex rounded-full bg-foreground/5 p-0.5 ${wide ? "w-full" : ""}`}
+    >
+      <Highlight className="rounded-full bg-primary/25" />
       {options.map((option) => (
         <button
           key={option.key}
           type="button"
           aria-pressed={option.key === value}
+          data-active={option.key === value}
           onClick={() => onChange(option.key)}
-          className={`flex flex-col items-center justify-center gap-1.5 rounded-control px-1 text-center text-sm leading-tight font-semibold transition-colors ${
-            option.icon ? "min-h-16" : "min-h-11"
-          } ${
-            option.key === value
-              ? "bg-primary/20 text-foreground"
-              : "bg-foreground/4 text-muted hover:bg-foreground/8 hover:text-foreground"
-          }`}
+          className="relative h-8 flex-auto rounded-full px-3 text-sm font-semibold whitespace-nowrap text-muted transition-colors hover:text-foreground aria-pressed:text-foreground pointer-coarse:h-10"
         >
-          {option.icon && (
-            <Icon
-              path={option.icon}
-              className={`size-4.5 ${option.key === value ? "text-primary" : ""}`}
-            />
-          )}
           {option.label}
         </button>
       ))}

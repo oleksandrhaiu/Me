@@ -800,8 +800,8 @@ export const EN: Words = {
   Режим: "Mode",
   "Привычки в «Сегодня»": "Habits in “Today”",
   "Разделы в нижнем меню": "Bottom menu sections",
-  "До трёх разделов внизу экрана, остальное — в «Обзоре»":
-    "Up to three sections at the bottom, everything else is in “Overview”",
+  "Чем больше разделов, тем компактнее меню. Остальное — в «Обзоре»":
+    "More sections make the menu more compact. The rest is in “Overview”",
   Звуки: "Sounds",
   "Конец фокуса и игры, напоминания. Только на этом устройстве":
     "End of focus and games, reminders. This device only",
@@ -816,7 +816,7 @@ export const EN: Words = {
   "Сколько очков": "How many points",
   "Сколько очков?": "How many points?",
   "1–5 — сразу сохранить, ← → и Enter — выбрать": "1–5 to save at once, ← → and Enter to choose",
-  "В меню от одного до трёх разделов": "One to three sections in the menu",
+  "В меню нужен хотя бы один раздел": "The menu needs at least one section",
   "Игры выключены в настройках": "Games are off in Settings",
   "Разделы настроек": "Settings sections",
   "Нижнее меню": "Bottom menu",
@@ -1366,7 +1366,6 @@ export const EN: Words = {
   "Срок не сходится с датой начала": "The duration doesn’t match the start date",
   "В этот день привычка ещё не началась": "The habit hadn’t started on that day",
   "Срок привычки уже закончился": "The habit has already ended",
-  Длительность: "Duration",
   Здоровье: "Health",
   Спорт: "Sport",
   Еда: "Food",

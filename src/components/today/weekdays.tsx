@@ -88,7 +88,7 @@ export function WeekdayPicker({
             onClick={() =>
               onChange(on ? value.filter((item) => item !== day) : [...value, day].toSorted())
             }
-            className={`grid size-9 place-items-center rounded-full text-xs font-semibold transition-colors pointer-coarse:size-11 ${
+            className={`grid size-8 place-items-center rounded-full text-xs font-semibold transition-colors pointer-coarse:size-10 ${
               on
                 ? "bg-primary/25 text-foreground"
                 : "bg-foreground/6 text-muted hover:bg-foreground/12 hover:text-foreground"

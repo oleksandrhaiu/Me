@@ -29,44 +29,47 @@ export function HabitReminders({
   onChange: (value: string[]) => void;
 }) {
   return (
-    <Field title={t("Напоминания")}>
-      <div className="flex flex-wrap gap-1.5">
-        {value.map((time, index) => (
-          <span
-            key={index}
-            className="pop-in flex h-11 items-center rounded-full bg-primary/20 pr-1 pl-3.5 focus-within:ring-2 focus-within:ring-primary"
-          >
-            <input
-              type="time"
-              aria-label={t("Напоминание {0}", index + 1)}
-              value={time}
-              onChange={(event) =>
-                event.target.value && onChange(value.with(index, event.target.value))
-              }
-              className="bg-transparent text-base font-semibold tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:hidden"
-            />
+    <Field
+      title={t("Напоминания")}
+      control={
+        <div className="flex max-w-full flex-wrap justify-end gap-1.5">
+          {value.map((time, index) => (
+            <span
+              key={index}
+              className="pop-in flex h-8 items-center rounded-full bg-primary/20 pr-0.5 pl-3 pointer-coarse:h-10 focus-within:ring-2 focus-within:ring-primary"
+            >
+              <input
+                type="time"
+                aria-label={t("Напоминание {0}", index + 1)}
+                value={time}
+                onChange={(event) =>
+                  event.target.value && onChange(value.with(index, event.target.value))
+                }
+                className="bg-transparent text-sm font-semibold pointer-coarse:text-base tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:hidden"
+              />
+              <button
+                type="button"
+                aria-label={t("Убрать напоминание в {0}", time)}
+                title={t("Убрать")}
+                onClick={() => onChange(value.toSpliced(index, 1))}
+                className="grid size-7 place-items-center rounded-full text-muted pointer-coarse:size-9 transition-colors hover:bg-foreground/10 hover:text-foreground"
+              >
+                <Icon path={ICONS.cross} className="size-3" />
+              </button>
+            </span>
+          ))}
+          {value.length < MAX_TIMES_A_DAY && (
             <button
               type="button"
-              aria-label={t("Убрать напоминание в {0}", time)}
-              title={t("Убрать")}
-              onClick={() => onChange(value.toSpliced(index, 1))}
-              className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-foreground/10 hover:text-foreground"
+              onClick={() => onChange([...value, nextTime(value)])}
+              className={`${PILL} flex items-center gap-1.5`}
             >
-              <Icon path={ICONS.cross} className="size-3" />
+              <Icon path={ICONS.plus} />
+              {value.length === 0 ? t("Напомнить") : t("Ещё")}
             </button>
-          </span>
-        ))}
-        {value.length < MAX_TIMES_A_DAY && (
-          <button
-            type="button"
-            onClick={() => onChange([...value, nextTime(value)])}
-            className={`${PILL} flex h-11 items-center gap-1.5`}
-          >
-            <Icon path={ICONS.plus} />
-            {value.length === 0 ? t("Напомнить") : t("Ещё")}
-          </button>
-        )}
-      </div>
-    </Field>
+          )}
+        </div>
+      }
+    />
   );
 }

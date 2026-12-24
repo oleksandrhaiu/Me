@@ -284,16 +284,26 @@ export function HabitList({ week }: { week?: HabitWeek }) {
                         )}
                       </button>
                     )}
-                    <span
-                      className={`flex shrink-0 empty:hidden ${standalone ? "pr-1" : "pr-3.5"}`}
-                    >
+                    {/* Огонёк раздвигает себе место плавно, а не рывком. */}
+                    <AnimatePresence initial={false}>
                       {habit.streak > 0 && (
-                        <StreakBadge
-                          streak={habit.streak}
-                          label={`${t("Подряд")}: ${formatRun(habit, habit.streak)}`}
-                        />
+                        <motion.span
+                          key="streak"
+                          initial={{ width: 0, opacity: 0 }}
+                          animate={{ width: "auto", opacity: 1 }}
+                          exit={{ width: 0, opacity: 0 }}
+                          transition={{ duration: 0.32, ease: [0.3, 0.7, 0.2, 1] }}
+                          className="flex shrink-0 justify-end overflow-hidden"
+                        >
+                          <span className={`shrink-0 ${standalone ? "pr-1" : "pr-3.5"}`}>
+                            <StreakBadge
+                              streak={habit.streak}
+                              label={`${t("Подряд")}: ${formatRun(habit, habit.streak)}`}
+                            />
+                          </span>
+                        </motion.span>
                       )}
-                    </span>
+                    </AnimatePresence>
                     {more}
                     {standalone && plus}
                   </SwipeRow>
