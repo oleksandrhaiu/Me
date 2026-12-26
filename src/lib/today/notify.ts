@@ -16,6 +16,7 @@ import {
 } from "@/lib/rules/reminders";
 import { loadContext, unwrap, type TodayContext } from "./context";
 import { getTodayState } from "./state";
+import type { Notice, TodayState } from "./types";
 
 /** Заявки старше не напоминаем: о них уже знают. */
 const FRIEND_DAYS = 3;
@@ -95,7 +96,7 @@ async function friendRequests({ db, userId, now }: TodayContext) {
   return (people ?? []).map(friendNotice);
 }
 
-/** Отправляет всё, что пора отправить. Запись в журнале не даёт сделать это дважды. */
+/** Для планировщика: собирает день человека и отправляет всё, что пора. */
 export async function sendDueNotifications(userId: string) {
   const context = await loadContext(userId);
   const { data } = await context.db
@@ -104,24 +105,37 @@ export async function sendDueNotifications(userId: string) {
     .eq("user_id", userId)
     .maybeSingle();
   // Запрос пришёл от планировщика, поэтому язык берём у получателя.
-  return withLanguage(languageOf(isLocale(data?.locale) ? data.locale : "en"), () => send(context));
+  return withLanguage(languageOf(isLocale(data?.locale) ? data.locale : "en"), async () => {
+    // До getTodayState: он сам закрывает фокус, у которого вышло время.
+    const focus = await finishedFocus(context);
+    await sendDue(context, await getTodayState(context, { past: false }), focus);
+  });
 }
 
-async function send(context: TodayContext) {
+/**
+ * Отправляет всё, что пора отправить по готовому состоянию дня, и возвращает новое для показа внутри
+ * приложения. Запись в журнале не даёт сделать это дважды: зовут и планировщик, и открытое приложение.
+ */
+export async function sendDue(
+  context: TodayContext,
+  state: TodayState,
+  focus: ReturnType<typeof focusNotice>[] = [],
+): Promise<Notice[]> {
   const { db, userId } = context;
-  // До getTodayState: он сам закрывает фокус, у которого вышло время.
-  const focus = await finishedFocus(context);
-  const state = await getTodayState(context);
   const { notify } = state.prefs;
   // В тихие часы молчим. План и заявки в друзья придут после них, остальное к тому времени уже не нужно.
-  if (isQuiet(zonedClock(new Date(state.serverTime), state.timeZone).slice(0, 5), notify)) return;
+  if (isQuiet(zonedClock(new Date(state.serverTime), state.timeZone).slice(0, 5), notify))
+    return [];
   const habitsAt = clockToday(state, notify.habitsAt);
   const due = dueNotifications(state, new Date(state.serverTime), {
     tasks: {
       from: zonedInstant(state.dayDate, TASKS_LEFT[0], state.timeZone),
       to: zonedInstant(state.dayDate, TASKS_LEFT[1], state.timeZone),
     },
-    habits: { from: new Date(habitsAt), to: new Date(habitsAt + HABITS_LEFT_MS) },
+    habits: {
+      from: new Date(habitsAt),
+      to: new Date(habitsAt + HABITS_LEFT_MS),
+    },
   });
 
   // Ночь и срок задачи могут прийтись на полночь: в журнале у них своя дата, иначе после смены дня
@@ -142,24 +156,42 @@ async function send(context: TodayContext) {
     ...focus,
     ...(notify.friends ? await friendRequests(context) : []),
   ];
-  for (const { kind, title, body, sessionId, day } of all) {
-    if (!isWanted(kind, notify)) continue;
-    const inserted = unwrap(
+  const wanted = all.filter(({ kind }) => isWanted(kind, notify));
+  if (wanted.length === 0) return [];
+  const inserted =
+    unwrap(
       await db
         .from("notification_log")
         .upsert(
-          {
+          wanted.map(({ kind, title, body, sessionId, day }) => ({
             user_id: userId,
             day_date: day ?? dayOf(kind),
             kind,
             title,
             body,
             session_id: sessionId,
+          })),
+          {
+            onConflict: "user_id,kind,day_date,session_id",
+            ignoreDuplicates: true,
           },
-          { onConflict: "user_id,kind,day_date,session_id", ignoreDuplicates: true },
         )
-        .select("id"),
+        .select("id, kind, title, body, session_id, sent_at"),
+    ) ?? [];
+  for (const { kind, title, body } of inserted) {
+    // Не дошло одно — остальные всё равно отправляем: в журнале они уже есть, второго раза не будет.
+    await sendPush(userId, { kind, title, body, ...delivery(kind) }).catch((error) =>
+      console.error("Push не отправлен", error),
     );
-    if (inserted?.length) await sendPush(userId, { kind, title, body, ...delivery(kind) });
   }
+  // О сессии приложение предупреждает само, по своему таймеру.
+  return inserted
+    .filter(({ session_id }) => session_id === null)
+    .map(({ id, kind, title, body, sent_at }) => ({
+      id,
+      kind: kind as Notice["kind"],
+      title,
+      body,
+      sentAt: sent_at,
+    }));
 }

@@ -30,14 +30,22 @@ const MAX_OLD_DONE = 150;
 /** Сколько минут уведомление показывается внутри приложения. */
 const NOTICE_VISIBLE_MINUTES = 5;
 
+const NOTHING = { data: [], error: null };
+
 const minutesBefore = (now: Date, minutes: number) =>
   new Date(now.getTime() - minutes * 60_000).toISOString();
 
 const daysInMonth = (month: string) =>
   new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 
-/** get_today_state(): единственное место, где вычисляется состояние дня и шлюза. */
-export async function getTodayState(context: TodayContext): Promise<TodayState> {
+/**
+ * get_today_state(): единственное место, где вычисляется состояние дня и шлюза.
+ * past: false — без сделанного в прошлые дни. Уведомлениям оно не нужно, а весит больше всего остального.
+ */
+export async function getTodayState(
+  context: TodayContext,
+  { past = true }: { past?: boolean } = {},
+): Promise<TodayState> {
   const { db, userId, now, timeZone, settings, dayDate, closesAt } = context;
 
   const month = dayDate.slice(0, 7);
@@ -102,26 +110,30 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
       .order("created_at"),
     db.from("focus_presets").select("id, title, minutes").eq("user_id", userId).order("created_at"),
     // Подзадачи, сделанные раньше: без них у дела сбился бы счёт.
-    db
-      .from("focus_tasks")
-      .select()
-      .match({ user_id: userId, status: "done" })
-      .not("parent_id", "is", null)
-      .is("archived_at", null)
-      .lt("day_date", dayDate)
-      .order("day_date", { ascending: false })
-      .limit(MAX_OLD_SUBTASKS),
+    past
+      ? db
+          .from("focus_tasks")
+          .select()
+          .match({ user_id: userId, status: "done" })
+          .not("parent_id", "is", null)
+          .is("archived_at", null)
+          .lt("day_date", dayDate)
+          .order("day_date", { ascending: false })
+          .limit(MAX_OLD_SUBTASKS)
+      : NOTHING,
     // Сделанное в прошлые дни: каждый раздел показывает своё внизу, как сделанное сегодня.
-    db
-      .from("focus_tasks")
-      .select()
-      .match({ user_id: userId, status: "done" })
-      .is("parent_id", null)
-      .is("archived_at", null)
-      .lt("day_date", dayDate)
-      .gte("day_date", addDays(dayDate, -DONE_DAYS))
-      .order("done_at", { ascending: false })
-      .limit(MAX_OLD_DONE),
+    past
+      ? db
+          .from("focus_tasks")
+          .select()
+          .match({ user_id: userId, status: "done" })
+          .is("parent_id", null)
+          .is("archived_at", null)
+          .lt("day_date", dayDate)
+          .gte("day_date", addDays(dayDate, -DONE_DAYS))
+          .order("done_at", { ascending: false })
+          .limit(MAX_OLD_DONE)
+      : NOTHING,
     db
       .from("task_lists")
       .select("id, title, color, folderId:folder_id")
@@ -145,12 +157,12 @@ export async function getTodayState(context: TodayContext): Promise<TodayState> 
         p_manual: false,
       }),
     );
-    return getTodayState(context);
+    return getTodayState(context, { past });
   }
   const running = focus.find((session) => !session.ended);
   if (running && isFocusOver(running, now.getTime())) {
     await finishFocus(context, now);
-    return getTodayState(context);
+    return getTodayState(context, { past });
   }
   const recent = unwrap(recentResult) ?? [];
   const current = [...tasks, ...(unwrap(plannedResult) ?? [])];
